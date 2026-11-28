@@ -210,8 +210,16 @@ class Engine:
                                          kuru=bool(og.get("kuru", False)), sanal=sanal, sanal_agirlik=float(og.get("sanal_agirlik", 1.0)),
                                          sinama_aralik=int(og.get("sinama_aralik", 100)), arsiv_sakla=int(og.get("arsiv_sakla", 50)),
                                          sinama_ayar={k: og[k] for k in ("sinama_dilim", "sinama_dilim_min", "sinama_oos_oran", "sinama_egitim_min", "sinama_z0",
-                                                                          "sinama_z_artis", "sinama_z_tavan") if k in og})
+                                                                          "sinama_z_artis", "sinama_z_tavan") if k in og},
+                                         sinama_gercek_se_maks=float(og.get("sinama_gercek_se_maks", 0.10)), kesif_tohum=int(og.get("kesif_tohum", 20261128)))
                 self.ml1.ogren = self.ogren
+                if cfg.mode == "paper":                         # 28.11 D1: keşif yalniz kagit (kod korumasi; canli ayarda ml1 blogu zaten ConfigError)
+                    self.ml1.kesif_oran = float(og.get("kesif_oran", 0.0))
+                    self.ml1.kesif_maks_acik = int(og.get("kesif_maks_acik", 2))
+                    self.ml1.kesif_tohum = int(og.get("kesif_tohum", 20261128))
+                if og.get("tohum_golge", True):                 # A6: tarihsel tohum golge model (yalniz puan kaydi; paket yokken hicbir sey olmaz)
+                    from pathlib import Path as _P
+                    self.ml1.tohum_yolu = self.ogren.tohum_yolu = _P(cfg.path("ml1_tohum")) / "ml1_tohum_package.json"
                 self.ml1.kume_fn = lambda pair: asset_class(pair, cfg.clusters)
             except Exception as e:  # noqa: BLE001 - ogrenme kurulamazsa motor ogrenmesiz calisir (D2: girisler kapali)
                 self._ml1_ariza = "ogrenici"

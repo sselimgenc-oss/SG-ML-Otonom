@@ -2,8 +2,8 @@
 
 Kural kollarinin adaylarindan hangisinin islem olacagina ML1 modeli karar verir. SIFIRDAN BASLAR (sahip karari): tohum paket YOK.
 OGRENME ASAMASI: ogrenilmis paket yokken kapi uygun HER adayi gecirir (Verdict.code None; `ml1_neden="ogrenme"`, `ml1_skor` yok);
-yalniz AYNI_OLAY (bir olay = bir giris) ve motorun mevcut risk/kume/azami-pozisyon kapilari uygulanir. Ogrenici (`ml1_ogren`) yalniz GERCEKTEN
-acilip kapanan islemlerden ogrenir; ilk DENEME `ogrenme.min_islem` kapanan islemden sonra (paket yalniz orneklem-disi sinamayi gecerse yayinlanir), sonra kapi esik ile suzer. Ozellikler cevrimdisi hatla AYNI islevlerle hesaplanir
+yalniz AYNI_OLAY (bir olay = bir giris) ve motorun mevcut risk/kume/azami-pozisyon kapilari uygulanir. Ogrenici (`ml1_ogren`) gercek kapanan islemlerden ve alinmayan adaylarin sanal sonucundan
+ogrenir; ilk DENEME `ogrenme.min_islem` kapanan islemden sonra (paket yalniz orneklem-disi sinamayi gecerse yayinlanir), sonra kapi esik ile suzer. Ozellikler cevrimdisi hatla AYNI islevlerle hesaplanir
 (`trader_ml.ml1.features.confluence` ve `bar_features`; yeniden yazim YOK): konfluans, motorun adim adim biriktirdigi aday tamponundan;
 mum ozellikleri, kolun o adimda zaten yukledigi mum pencerelerinden (yalniz aday satirlari icin; her mumda degil).
 
@@ -20,6 +20,7 @@ Konfluans tamponu bellektedir; yeniden baslatmada defterdeki son kararlardan kur
 pozisyon varken yok sayilan adaylar eksiktir) => yeniden baslatmadan sonra en cok k mum (<= 3 gun) konfluans eksik sayilabilir."""
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import os
@@ -57,6 +58,16 @@ def kos_paket_yolu() -> Path:
     return Path(os.environ.get("TRADER_ML_RUNTIME_DIR") or (_ROOT / "var" / "learner" / "models")) / KOS_PAKET_ALT
 
 
+def cekilis(tohum: int, anahtar: str) -> float:
+    """Belirlenimli [0, 1) cekilis (D: yalniz sha256; `random`/saat YOK): `int(sha256(f"{tohum}|{anahtar}")[:16], 16) / 2**64`."""
+    return int(hashlib.sha256(f"{int(tohum)}|{anahtar}".encode("utf-8")).hexdigest()[:16], 16) / 2 ** 64
+
+
+def aday_anahtari(pair: str, arm_id: str, side: str, D) -> str:
+    """Kararin kimligi `pair|arm_id|side|decision_ts` (defter `decision_id`'si kapi aninda henuz yoktur; bu anahtar onunla bire birdir)."""
+    return f"{pair}|{arm_id}|{side}|{pd.Timestamp(D).isoformat()}"
+
+
 @dataclass(frozen=True)
 class Verdict:
     code: str | None                 # None = esigi gecti (ya da ogrenme asamasi: puansiz gecis); aksi halde ml1_esik_alti | ml1_ayni_olay | ml1_paket_yok
@@ -88,6 +99,11 @@ class Ml1Gate:
         self._baglam_onb: dict[tuple, dict] = {}              # (cift, tf, D) -> ust dilim yonleri; yalniz adim boyunca
         self.risk_bant_izni: bool = False                     # olcum `kalibrasyon` karnesi tuttu mu (motor yazar); False = risk bantlari kapali, duz %1
         self.ogren = None                                     # Ml1Ogrenici (yalniz kagit + ogrenme.aktif); YALNIZ alinan adayin ozellik vektorunu saklar
+        self.kesif_oran = 0.0                                 # D1 (28.11): yayin sonrasi esik alti adaylardan bu pay KESIF islemi olur (motor yalniz mode=paper'da kurar; kod varsayilani 0)
+        self.kesif_maks_acik = 2
+        self.kesif_tohum = 20261128
+        self.tohum_yolu: Path | None = None                   # A6: tarihsel tohum golge model (motor kurar; `_paths`'e EKLENMEZ; yalniz puan kaydi, karari etkilemez)
+        self._tohum_onb: tuple | None = None                  # (yol, mtime_ns, boyut) -> paket | None
         self._x: dict[tuple[str, str, str], tuple[Any, dict]] = {}   # (cift, arm_id, yon) -> (ozellik vektoru x, aday ozeti); yalniz adim boyunca
 
     # ------------------------------------------------------------------ paket
@@ -275,6 +291,8 @@ class Ml1Gate:
             x, ozet = got
             v = self._verd.get((pair, arm_id))
             ek: dict = {"skor": None if v is None else v.score, "mod": None, "time_stop": None, "trail_atr": trail_atr}     # olcum kaydi (karar/x degismez)
+            if v is not None and v.features.get("ml1_kesif"):
+                ek["kesif"] = True                                                                                    # D1: keşif islemi (egitimde gercek satir; karnelerde ayri)
             try:
                 from . import position_manager as PM
                 from .strategies import arms as AR
@@ -360,7 +378,39 @@ class Ml1Gate:
 
     def _koy(self, row, v: Verdict) -> None:
         self._verd[(row.pair, row.arm_id)] = v
-        self.counters[v.code or "ml1_gecti"] += 1
+        if v.features.get("ml1_kesif"):
+            self.counters[ESIK_ALTI] += 1                       # kesif: puani esigin altinda (gecme orani izlemesinde esik alti sayilir)
+            self.counters["ml1_kesif"] += 1
+        else:
+            self.counters[v.code or "ml1_gecti"] += 1
+
+    def _tohum(self, D: datetime) -> dict | None:
+        """A6: tarihsel tohum golge model (mtime/boyut onbellekli). `online.kaynak != "tarihsel_tohum"` ya da ozellik adlari kodla ayni degilse None. Firlatmaz."""
+        yol = self.tohum_yolu
+        if yol is None:
+            return None
+        try:
+            st = os.stat(yol)
+            imza = (str(yol), st.st_mtime_ns, st.st_size)
+        except OSError:
+            self._tohum_onb = None
+            return None
+        if self._tohum_onb is not None and self._tohum_onb[0] == imza:
+            return self._tohum_onb[1]
+        pkg, _ = M.load_package(yol)
+        if pkg is not None and ((pkg.get("online") or {}).get("kaynak") != "tarihsel_tohum" or list(pkg.get("feature_names") or []) != _feature_names()):
+            pkg = None
+        self._tohum_onb = (imza, pkg)
+        return pkg
+
+    def _kesif_mi(self, pair: str, arm_id: str, side: str, D: datetime) -> bool:
+        """D1: yayin sonrasi esik alti aday keşif mi (belirlenimli cekilis + acik kesif sayisi sinirli). Cagiran AYNI_OLAY adayini ve paket-yok durumunu eler."""
+        if not (self.kesif_oran > 0) or self.ogren is None:
+            return False
+        acik = sum(1 for r in getattr(self.ogren, "bekleyen", {}).values() if r.get("kesif"))
+        if acik >= self.kesif_maks_acik:
+            return False
+        return cekilis(self.kesif_tohum, "kesif|" + aday_anahtari(pair, arm_id, side, D)) < self.kesif_oran
 
     def _prepare(self, pair: str, D: datetime, cands: tuple, uygun: list[int]) -> tuple:
         pkg = self._paket(D)                                  # None = ogrenme asamasi (hata degil)
@@ -388,20 +438,32 @@ class Ml1Gate:
             sha = str(pkg["sha256"])[:12]
         else:
             pr, thr, sha = None, None, None
+        pt = None
+        if self.ogren is not None and self.tohum_yolu is not None:        # A6: yalniz puan kaydi; karar/Verdict/defter/siralama bu degeri OKUMAZ
+            try:
+                tp = self._tohum(D)
+                if tp is not None:
+                    pt = M.score(tp, full)
+            except Exception:  # noqa: BLE001
+                pt = None
+                self.counters["ml1_tohum_hata"] += 1
         if self.ogren is not None:
-            self._x_hazirla(full, cur, rows, cands)           # ogrenme: yalniz ALINAN adayin x'i ogreniciye gider (note_taken)
+            self._x_hazirla(full, cur, rows, cands, tohum=pt)  # ogrenme: yalniz ALINAN adayin x'i ogreniciye gider (note_taken)
         out = []
         for n, i in enumerate(rows):
             r = cands[i].last
             tf = r.tf
             p = None if pr is None else float(pr[n])
             code = None
+            kesif = False
+            e = self._son_giris.get((pair, r.side, tf))
+            ayni = e is not None and timedelta(0) <= D - e <= K_BARS * AT.arm_tf_delta(tf)
             if p is not None and p < thr:
                 code = ESIK_ALTI
-            else:
-                e = self._son_giris.get((pair, r.side, tf))
-                if e is not None and timedelta(0) <= D - e <= K_BARS * AT.arm_tf_delta(tf):
-                    code = AYNI_OLAY
+                if not ayni and self._kesif_mi(pair, r.arm_id, r.side, D):            # D1: yayin sonrasi kucuk bir esik alti pay GERCEK kagit islem olur
+                    code, kesif = None, True
+            elif ayni:
+                code = AYNI_OLAY
             cr = conf.loc[cur.index[n]]
             feats = {"ml1_grup": str(cur.iloc[n]["group"]),
                      "ml1_conf_same_tf": int(cr["conf_same_tf"]), "ml1_conf_all_tf": int(cr["conf_all_tf"]),
@@ -411,6 +473,8 @@ class Ml1Gate:
                 self.counters["ml1_ogrenme"] += 1
             else:
                 feats.update({"ml1_skor": p, "ml1_esik": thr, "ml1_sha": sha})
+                if kesif:
+                    feats.update({"ml1_neden": "kesif", "ml1_kesif": True})
             self._koy(r, Verdict(code, p, feats))
             out.append((-(p if p is not None else 0.0), n, i))
         # puana gore (yuksek once; esitlikte mevcut sira) yalniz uygun adaylarin yuvalarinda yeniden diz; ogrenme asamasinda sira DEGISMEZ
@@ -419,7 +483,7 @@ class Ml1Gate:
             yeni[slot] = cands[src]
         return tuple(yeni)
 
-    def _x_hazirla(self, full: pd.DataFrame, cur: pd.DataFrame, rows: list[int], cands: tuple) -> None:
+    def _x_hazirla(self, full: pd.DataFrame, cur: pd.DataFrame, rows: list[int], cands: tuple, tohum=None) -> None:
         """Bu adimin uygun adaylarinin ham ozellik vektoru (bellekte, adim boyunca). Dosyaya YAZILMAZ; hata = sayac."""
         try:
             X = _design_matrix(full, _feature_names())
@@ -433,7 +497,8 @@ class Ml1Gate:
                      "entry_ref": float(c["entry_ref"]), "stop": float(c["stop"]),
                      "target": None if not np.isfinite(tgt) else float(tgt), "stop_dist_atr": float(c["stop_dist_atr"]),
                      "oz": int(F.OZELLIK_SURUM),                  # ozellik tanimi surumu (alan yoksa 1 sayilir)
-                     "baglam": self._baglam(c["pair"], c["tf"], c["side"], c["decision_ts"])})   # YALNIZ kayit: x'e ve model girdilerine girmez
+                     "baglam": self._baglam(c["pair"], c["tf"], c["side"], c["decision_ts"]),   # YALNIZ kayit: x'e ve model girdilerine girmez
+                     **({} if tohum is None or not np.isfinite(tohum[n]) else {"skor_tohum": float(tohum[n])})})
         except Exception as e:  # noqa: BLE001
             self.counters["ml1_ogren_log_hata"] += 1
             log.error("ML1 ogrenme ozellik vektoru hatasi: %r", e)

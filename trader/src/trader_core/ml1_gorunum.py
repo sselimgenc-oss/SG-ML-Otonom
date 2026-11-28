@@ -102,6 +102,11 @@ def ogrenme_mi(d: Any) -> bool:
     return _feat(d, "ml1_neden") == OGRENME
 
 
+def kesif_mi(d: Any) -> bool:
+    """Kayit yayin sonrasi KESIF islemi mi (`features.ml1_kesif`). Kesif ML1'in aldigi islem sayilmaz (ML1 reddetti)."""
+    return _feat(d, "ml1_kesif") is True
+
+
 def ml1_mi(d: Any) -> bool:
     """ML1 kapisindan gecen kayit: puanli (suzme asamasi) YA DA ogrenme asamasi. Islem sayimlari bununla ayrilir (eski kol kaydi degil)."""
     return d is not None and (skor(d) is not None or ogrenme_mi(d))
@@ -146,7 +151,7 @@ def ml1_ozet(decisions: Sequence[Any], closed: Sequence[Any], open_: Sequence[An
     def eleme(a: datetime) -> dict:
         sel = [d for d in puanli if d.bar_close_ts >= a]
         gecen = [d for d in sel if (e := _f(_feat(d, "ml1_esik"))) is not None and skor(d) >= e]
-        islem = [d for d in sel if d.final_action == "entered"]
+        islem = [d for d in sel if d.final_action == "entered" and not kesif_mi(d)]
         alinmayan = {"ayni_olay": 0, "limit": 0, "diger": 0}
         for d in gecen:
             if d.final_action == "entered":
@@ -161,11 +166,13 @@ def ml1_ozet(decisions: Sequence[Any], closed: Sequence[Any], open_: Sequence[An
         if t.exit_ts is None:
             continue
         d = dec.get(t.decision_id)
+        if kesif_mi(d):
+            continue                                                  # kesif: gercek kagit islem ama ML1'in aldigi degil (GOLGE sekmesinde)
         (ml1_islem if ml1_mi(d) else eski).append(t)
     acik_tf: dict[str, int] = {}
     for t in open_:
         d = dec.get(t.decision_id)
-        if ml1_mi(d):
+        if ml1_mi(d) and not kesif_mi(d):
             tf = _tf_of(t, d)
             acik_tf[tf] = acik_tf.get(tf, 0) + 1
     zd = []
@@ -222,7 +229,7 @@ def gruplar(decisions: Sequence[Any], closed: Sequence[Any]) -> dict:
     yalniz `tumu` icinde ve en sonda."""
     dec = {d.id: d for d in decisions}
     kap = [(t, dec.get(t.decision_id)) for t in closed if t.exit_ts is not None]
-    ml1 = [(t, d) for t, d in kap if ml1_mi(d)]
+    ml1 = [(t, d) for t, d in kap if ml1_mi(d) and not kesif_mi(d)]
     return {"ml1": _grup_satirlari(ml1, eski_ayri=False), "tumu": _grup_satirlari(kap, eski_ayri=True)}
 
 
@@ -241,11 +248,15 @@ def durum(decisions: Sequence[Any], now: datetime, aktif: Any) -> dict:
     return {"metin": "Açık: son 24 saatte puanlanacak aday çıkmadı", "renk": "sari"}
 
 
+SINAMA_NEDEN_METNI = {"sinama_eskiden_kotu": "yeni model öncekinden kötü"}
+
+
 def sinama_metni(s: Any) -> str | None:
     """Ogrenicinin son orneklem-disi sinama denemesi (`durum.json` `son_sinama`) gecmediyse 'son deneme: geçmedi (<neden>)'; gectiyse/yoksa None."""
     if not isinstance(s, dict) or s.get("gecti") is not False:
         return None
-    return f"son deneme: geçmedi ({s.get('neden') or 'bilinmiyor'})"
+    neden = s.get("neden") or "bilinmiyor"
+    return f"son deneme: geçmedi ({SINAMA_NEDEN_METNI.get(str(neden), neden)})"
 
 
 def _sinama_of(d: Any) -> dict | None:
@@ -269,7 +280,8 @@ def ogr_durumu(d: Any, kapanan_defter: int, tf: Mapping[str, int], puanli_var: b
             "gunluk_hiz": _f(d.get("gunluk_hiz")), "tahmini_varis": d.get("tahmini_varis") if isinstance(d.get("tahmini_varis"), str) else None,
             "sanal_kiyas": dict(d["sanal_kiyas"]) if isinstance(d.get("sanal_kiyas"), Mapping) else None, "sanal_agirlik_etkin": _f(d.get("sanal_agirlik_etkin")),
             "gercek": int(d["gercek"]) if isinstance(d.get("gercek"), int) and not isinstance(d.get("gercek"), bool) else None,
-            "kalibrasyon": dict(d["kalibrasyon"]) if isinstance(d.get("kalibrasyon"), Mapping) else None}
+            "kalibrasyon": dict(d["kalibrasyon"]) if isinstance(d.get("kalibrasyon"), Mapping) else None,
+            "gercek_kosulu": dict(d["gercek_kosulu"]) if isinstance(d.get("gercek_kosulu"), Mapping) else None}
 
 
 def kalibrasyon_satiri(oz: Mapping) -> str | None:
@@ -302,6 +314,18 @@ def kayma_uyarisi(blok: Any) -> str | None:
     return "ML1 girdi kayması: " + ", ".join(parca) + ". Model eğitim dönemine benzemeyen veriyle puanlıyor."
 
 
+def kapi_uyarisi(blok: Any) -> str | None:
+    """`kapi_karnesi` uyarisi (Telegram). `uyari` True degilse None. Sayilar blogun kendi `ret` / `kabul` kesitlerinden; 'gölge' sozcugu kaynak keşifse 'keşif' olur."""
+    if not isinstance(blok, Mapping) or blok.get("uyari") is not True:
+        return None
+    ret, kabul = blok.get("ret"), blok.get("kabul")
+    if not (isinstance(ret, Mapping) and isinstance(kabul, Mapping)):
+        return None
+    kaynak = "keşif" if blok.get("kaynak") == "kesif" else "gölge"
+    return (f"ML1 kapısı ters çalışıyor olabilir: reddettikleri ({kaynak}, {int(ret.get('n') or 0)} işlem) ort. {r_metni(ret.get('ort_r'))}, "
+            f"aldıkları ({int(kabul.get('n') or 0)} işlem) {r_metni(kabul.get('ort_r'))}. Otomatik işlem yapılmadı.")
+
+
 def hiz_satiri(oz: Mapping) -> str | None:
     """'Hız: son 7 günde günde ortalama 4,5 etiketli işlem · 200'e tahmini varış: 14.12' (pano + Telegram AYNI metin). Ölçülemediyse None (satır gösterilmez)."""
     o = oz.get("ogr") or {}
@@ -325,7 +349,12 @@ def durum_satiri(oz: Mapping) -> str:
     else:
         t = f"ML1 öğrenme aşamasında: {n}/{o.get('min_islem', MIN_ISLEM_VARSAYILAN)} kapanan işlem; puanlama başlamadı"
     sn = sinama_metni(o.get("son_sinama"))
-    return t + (f" ({sn})" if sn else "")
+    t = t + (f" ({sn})" if sn else "")
+    k = o.get("gercek_kosulu")
+    if o.get("asama") != "suzme" and isinstance(k, Mapping) and k.get("tuttu") is False and isinstance(k.get("gercek_gerekli"), int):
+        g = o.get("gercek")
+        t += f" · sınav için gerçek işlem {int(g) if isinstance(g, int) and not isinstance(g, bool) else 0}/~{k['gercek_gerekli']}"
+    return t
 
 
 def sanal_notu(oz: Mapping) -> str | None:

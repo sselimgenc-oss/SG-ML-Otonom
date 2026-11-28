@@ -1,4 +1,4 @@
-"""P2b kabul: 11 olcumun hepsi `ozet.json`'da; 1.000 etiketli satirla olcum adimi butce icinde (tests/hiz_olcek.py olcegi)."""
+"""P2b/P2c kabul: 19 olcumun hepsi `ozet.json`'da; 1.000 etiketli satirla olcum adimi butce icinde (tests/hiz_olcek.py olcegi)."""
 from __future__ import annotations
 
 import json
@@ -42,7 +42,7 @@ def _ogr(tmp_path, n=1000):
     return og
 
 
-def test_11_olcum_ozet_json_icinde_ve_adim_butcesi(tmp_path):
+def test_19_olcum_ozet_json_icinde_ve_adim_butcesi(tmp_path):
     og = _ogr(tmp_path)
     y = OL.OlcumYonetici(tmp_path / "olcum", now_fn=lambda: NOW, ml1_cfg={"ogrenme": {}, "risk_bantlari": {"bantlar": [[0.5, 0.005], [0.6, 0.01], [0.7, 0.015]]}}, ogren=og)
     assert y.baslat(NOW)
@@ -50,7 +50,7 @@ def test_11_olcum_ozet_json_icinde_ve_adim_butcesi(tmp_path):
     y.adim(NOW)                                                                        # ilk adim: saatlik agir olcumler dahil
     agir = time.perf_counter() - t
     oz = json.loads((tmp_path / "olcum" / "ozet.json").read_text())["olcumler"]
-    assert len(OL.KAYIT) == 11 and set(oz) == set(OL.KAYIT)
+    assert len(OL.KAYIT) == 19 and set(oz) == set(OL.KAYIT)
     assert oz["capraz_tf_tekrar"]["n_satir"] == 1000 and oz["baglam_kaydi"]["gercek"]["n"] > 0 and oz["kol_karnesi"]["durum"] in ("ok", "veri_yok")
     sk = olcek()
     sureler = []

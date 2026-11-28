@@ -1,11 +1,13 @@
 """ML1 sifirdan ogrenme (yalniz kagit): gercekten acilip kapanan kagit islemlerden VE (27.11 sahip karari, "golge ogrenme") alinmayan adaylardan ogrenir;
 alinmayan adayin etiketi AYNI kurallarla simulasyondan gelir (`ml1_sanal.py`; dosya `sanallar-*.jsonl`; defter/islem tablolarina HICBIR ZAMAN girmez).
 Tohum paket ve taban model YOKTUR (sahip karari). Egitim satirlarinda `sanal` sutunu; ornek agirligi `sanal_agirlik` (0..1, varsayilan 1).
-Bilinen risk (sahip karari #11, 26.11): model yalniz kendi gecirdigi islemleri gorur (secilim yanlilgi); rastgele gecis payi bilerek yok.
+Bilinen risk (27.11'den beri model alinmayan adaylari da gorur: olay basina bir sanal aday, etiketi simulasyondan): model acildiktan sonra reddettigi bolge
+YALNIZ sanal etiketle olculur ve sanal hesap gercek kagit islemden kabadir. (28.11 sahip karari, yayin sonrasi: kucuk bir KESIF payi + rastgele golge adayi, `ml1_gate.cekilis`.)
+Izleme: `golge_gercek`, `gercek_golge_payi`, `kapi_karnesi`.
 
 Akis (karar adimi sonunda, `_shadow_step` kalibi: durum/broker/emir/kapi uzerinde YAZMA yok, istisna sizmaz):
   1) motor bir islem actiginda (`Engine._enter`) kapi, o adayin ham ozellik vektorunu (x) islem kimligiyle (trade_id + decision_id) birlikte
-     `islem_alindi` ile dosyaya ekler (`alinanlar-YYYY-MM.jsonl`). Alinmayan adayin vektoru HICBIR yere yazilmaz.
+     `islem_alindi` ile dosyaya ekler (`alinanlar-YYYY-MM.jsonl`). Alinmayan adayin vektoru yalniz `sanallar-*.jsonl`'e yazilir (defter/islem tablolarina girmez).
   2) `adim`: bekleyen alinan islemlerin defterde KAPANIP kapanmadigina bakilir; baglanti kesin: defter islemi trade_id ve decision_id (+ cift/yon)
      ile eslesir (gevsek zaman/kurulum eslesmesi yok). Etiket gercek kapanan islemden: y = 1 eger net r_multiple > 0. Sonuc `sonuclar-*.jsonl`.
   3) kapanan ogrenilmis islem sayisi `ogrenme.min_islem` (ve `min_islem_tf` > 0 ise her zaman diliminde en az o kadar) olana dek paket YOKTUR
@@ -26,7 +28,7 @@ import json
 import logging
 import math
 import os
-from collections import Counter
+from collections import Counter, deque
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, Mapping
@@ -37,6 +39,7 @@ import pandas as pd
 from trader_ml.ml1 import features as F
 from trader_ml.ml1 import groups as G        # olcumler.py ml1 koprusu: trader_ml yalniz bu modul uzerinden
 from trader_ml.ml1 import model as M
+from trader_ml.ml1.hiz import hiz_hesapla   # noqa: F401 - olcumler (etkin_orneklem) bu modul uzerinden kullanir
 
 log = logging.getLogger("engine.ml1_ogren")
 
@@ -59,6 +62,10 @@ MAKS_GUN = 30                     # etiket ufku (= ml1_sanal.MAKS_GUN): exit_ts 
 ARSIV_SAKLA = 50                  # arsivde tutulan en yeni paket sayisi (config ogrenme.arsiv_sakla)
 ARSIV_DIZIN_MAKS = 1_000_000      # arsiv/dizin.jsonl bu bayti asarsa en eski yarisi atilir
 KAYMA_OZELLIKLER: tuple[str, ...] = (*M.REG_COLS, *M.VOL_COLS, *M.CONF_COLS, "stop_dist_atr", "tgt_stop_ratio")    # PSI icin surekli girdiler (one-hot haric)
+GERCEK_SE_MAKS = 0.10             # ilk sinav icin havuzdaki GERCEK satirlarla AUC sans payi (se0) ust siniri (config ogrenme.sinama_gercek_se_maks)
+GERCEK_GEREKLI_VARSAYILAN = 72    # havuzda gercek islem yokken "yaklasik bu kadar gercek islem" (dengeli sonucta havuzda ~36, toplamda ~72)
+KESIF_TOHUM = 20261128            # `ml1_gate.cekilis` tohumu (config ogrenme.kesif_tohum)
+KIYAS_MIN_N = 30                  # yeni-eski kapisi: eslesik fark icin en az sinama satiri
 SINAMA_VARSAYILAN = {"sinama_dilim": 4, "sinama_dilim_min": 25, "sinama_oos_oran": 0.5, "sinama_egitim_min": 80,
                      "sinama_z0": 1.645, "sinama_z_artis": 0.30, "sinama_z_tavan": 3.0}
 
@@ -70,6 +77,18 @@ def olay_agirligi(d: pd.DataFrame) -> np.ndarray:
         return np.zeros(0)
     ev = F.events(d[["decision_ts", "pair", "side", "tf"]].reset_index(drop=True))
     return ev["event_weight"].to_numpy(float)
+
+
+def agirliklar(d: pd.DataFrame, simdi: datetime, *, yari_omur_gun: float = YARI_OMUR_GUN, sanal_agirlik: float = 1.0) -> np.ndarray:
+    """Ornek agirligi (saf): olay agirligi x yari omur azalmasi x (sanal satirda `sanal_agirlik`). `uydur` bunu kullanir (bit bit ayni)."""
+    simdi_ns = pd.Timestamp(simdi).as_unit("ns").value
+    ts = pd.DatetimeIndex(d["decision_ts"]).as_unit("ns").asi8
+    age = np.maximum((simdi_ns - ts) / 86_400e9, 0.0)
+    e = olay_agirligi(d)
+    w = e * np.exp2(-age / float(yari_omur_gun))
+    if "sanal" in d.columns:
+        w = w * np.where(d["sanal"].to_numpy(bool), float(sanal_agirlik), 1.0)
+    return w
 
 
 def uydur(d: pd.DataFrame, X: np.ndarray, simdi: datetime, *, yari_omur_gun: float = YARI_OMUR_GUN, pencere_gun: float = PENCERE_GUN,
@@ -91,11 +110,7 @@ def uydur(d: pd.DataFrame, X: np.ndarray, simdi: datetime, *, yari_omur_gun: flo
     y = dd["y"].to_numpy(float)
     if len(np.unique(y)) < 2:
         return None
-    e = olay_agirligi(dd)
-    age = np.maximum(yas_gun[keep], 0.0)
-    w = e * np.exp2(-age / float(yari_omur_gun))
-    if "sanal" in dd.columns:
-        w = w * np.where(dd["sanal"].to_numpy(bool), float(sanal_agirlik), 1.0)
+    w = agirliklar(dd, simdi, yari_omur_gun=yari_omur_gun, sanal_agirlik=sanal_agirlik)
     if not w.sum() > 0:
         return None
     Xk = np.asarray(X, float)[keep]
@@ -135,13 +150,13 @@ def _sina_ayar(ayar: Mapping | None) -> dict:
 
 
 def sina(d: pd.DataFrame, X: np.ndarray, simdi: datetime, *, yari_omur_gun: float = YARI_OMUR_GUN, pencere_gun: float = PENCERE_GUN,
-         maks_satir: int = MAKS_SATIR, ridge: float = RIDGE, sanal_agirlik: float = 1.0, deneme: int = 1, ayar: Mapping | None = None) -> dict:
+         maks_satir: int = MAKS_SATIR, ridge: float = RIDGE, sanal_agirlik: float = 1.0, deneme: int = 1, ayar: Mapping | None = None, kiyas_pkg=None) -> dict:
     """Orneklem-disi sinama (yayin kapisi), cok dilimli: satir kumesi/sirasi `uydur` ile AYNI; son `K*m` satir K zaman sirali dilime bolunur, her dilimin
     egitimi kendinden onceki satirlardir (olay ambargosu + etiket ufku arindirmasi). Gecme: dilimlerin cogunlugu (K//2+1) gecer VE havuz log-kaybi tabandan
     iyi VE havuz AUC'si `0.5 + z_k * se0` (z_k deneme numarasiyla yukselir). Firlatmaz."""
     try:
         return _sina(d, X, simdi, yari_omur_gun=yari_omur_gun, pencere_gun=pencere_gun, maks_satir=maks_satir, ridge=ridge, sanal_agirlik=sanal_agirlik,
-                     deneme=deneme, ayar=ayar)
+                     deneme=deneme, ayar=ayar, kiyas_pkg=kiyas_pkg)
     except Exception as e:  # noqa: BLE001
         return {"gecti": False, "neden": f"sinama_hatasi:{type(e).__name__}"}
 
@@ -152,7 +167,27 @@ def sinama_z(deneme: int, ayar: Mapping | None = None) -> float:
     return float(min(float(a["sinama_z0"]) + float(a["sinama_z_artis"]) * (k - 1), float(a["sinama_z_tavan"])))
 
 
-def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_agirlik=1.0, deneme=1, ayar=None) -> dict:
+def kiyas_kotu_mu(k: Mapping) -> bool:
+    """D3 marji: `n >= 30` ve fark_alt (ort - 1,96 se) > 0 => yeni model referanstan %95 guvenle KOTU. Belirsiz durumda yayin yapilir (taze veri tercih edilir)."""
+    return bool(k.get("n", 0) >= KIYAS_MIN_N and k.get("fark_alt") is not None and k["fark_alt"] > 0)
+
+
+def _kiyas_hesapla(p: np.ndarray, y: np.ndarray, pr: np.ndarray, sha12: str | None) -> dict:
+    """Yeni model (p) ile referans paketin (pr) AYNI sinama satirlarindaki esli log-kayip farki d_i = ll_yeni_i - ll_ref_i."""
+    def ll(q):
+        q = np.clip(np.asarray(q, float), 1e-9, 1 - 1e-9)
+        return -(y * np.log(q) + (1 - y) * np.log(1 - q))
+    d = ll(p) - ll(pr)
+    n = int(len(d))
+    ort = float(d.mean()) if n else None
+    se = float(d.std(ddof=1)) / math.sqrt(n) if n >= 2 else None
+    a_y, a_r = _auc(p, y), _auc(pr, y)
+    r6 = lambda v: None if v is None or not math.isfinite(v) else round(float(v), 6)  # noqa: E731
+    return {"sha12": sha12, "n": n, "ll_yeni": r6(float(ll(p).mean())) if n else None, "ll_ref": r6(float(ll(pr).mean())) if n else None, "fark_ort": r6(ort),
+            "fark_se": r6(se), "fark_alt": None if ort is None or se is None else r6(ort - 1.96 * se), "auc_yeni": r6(a_y), "auc_ref": r6(a_r)}
+
+
+def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_agirlik=1.0, deneme=1, ayar=None, kiyas_pkg=None) -> dict:
     if len(d) == 0:
         return {"gecti": False, "neden": "sinama_yetersiz_veri"}
     ay = _sina_ayar(ayar)
@@ -180,7 +215,15 @@ def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_a
     gercek_m = ~dd["sanal"].to_numpy(bool) if "sanal" in dd.columns else None
     sinirlar = [int(ts_k[n - (K - j) * m]) for j in range(K)] + [None]
     dilimler: list[dict] = []
-    P, Y, P0, GM = [], [], [], []
+    P, Y, P0, GM, PR = [], [], [], [], []
+    kiyas_pkg_, kiyas_ozet = None, None
+    if kiyas_pkg is not None:                                                     # D3: referans paket (callable: ilk dilimin basi -> paket | None)
+        try:
+            kp = kiyas_pkg(pd.Timestamp(sinirlar[0], unit="ns", tz="UTC")) if callable(kiyas_pkg) else kiyas_pkg
+            if kp is not None and list(kp.get("feature_names") or []) == M.feature_names():
+                kiyas_pkg_, kiyas_ozet = kp, str(kp.get("sha256", ""))[:12]
+        except Exception:  # noqa: BLE001 - referans okunamazsa kapi uygulanmaz
+            kiyas_pkg_ = None
     for j in range(K):
         t_b = sinirlar[j]
         h = (ts_k >= t_b) if sinirlar[j + 1] is None else ((ts_k >= t_b) & (ts_k < sinirlar[j + 1]))
@@ -201,6 +244,9 @@ def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_a
         dl.update({"ll_model": round(ll_m, 6), "ll_taban": round(ll_t, 6), "auc": None if not np.isfinite(auc) else round(auc, 6), "taban_oran": round(p0, 6)})
         dl["gecti"] = bool(len(np.unique(y_h)) == 2 and ll_m < ll_t and auc > 0.5)
         P.append(p), Y.append(y_h), P0.append(np.full(len(y_h), p0))
+        if kiyas_pkg_ is not None:
+            PR.append(M._sigmoid(M.standardize(Xk[h], kiyas_pkg_["standardization"]) @ np.asarray(kiyas_pkg_["weights"]["coef"], float)
+                                 + float(kiyas_pkg_["weights"]["intercept"])))
         if gercek_m is not None:
             GM.append(gercek_m[h])
     out: dict = {"gecti": False, "neden": "", "n_egitim": dilimler[0]["n_egitim"], "n_sinama": 0, "sinir_ts": dilimler[0]["sinir_ts"], "deneme": int(deneme),
@@ -224,7 +270,12 @@ def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_a
             yg, pg, p0g = y[gh], p[gh], p0[gh]
             a_g = _auc(pg, yg)
             out["gercek"] = {"n": int(gh.sum()), "ll_model": round(M.log_loss(pg, yg), 6), "ll_taban": round(M.log_loss(p0g, yg), 6),
-                             "auc": None if not np.isfinite(a_g) else round(a_g, 6)}
+                             "auc": None if not np.isfinite(a_g) else round(a_g, 6), "n1": int((yg > 0.5).sum()), "n0": int((yg <= 0.5).sum())}
+    kiyas_kotu = False
+    if PR:
+        kiyas = _kiyas_hesapla(p, y, np.concatenate(PR), kiyas_ozet)
+        out["kiyas"] = kiyas
+        kiyas_kotu = kiyas_kotu_mu(kiyas)
     if len(np.unique(y)) < 2:
         out["neden"] = "sinama_tek_sinif"
     elif out["gecen_dilim"] < K // 2 + 1:
@@ -233,6 +284,8 @@ def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_a
         out["neden"] = "sinama_logloss"
     elif not (np.isfinite(auc) and auc >= gerekli):
         out["neden"] = "sinama_auc"
+    elif kiyas_kotu:                                                              # D3: yeni paket, sinav penceresinden onceki yayinlanmis paketten %95 guvenle KOTU
+        out["neden"] = "sinama_eskiden_kotu"
     else:
         out["gecti"], out["neden"] = True, "gecti"
     return out
@@ -294,8 +347,25 @@ def _ay(ts) -> str:
     return pd.Timestamp(ts).strftime("%Y-%m")
 
 
+def _sayi_ya_none(v) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) and not isinstance(v, bool) else None
+
+
 def _vek(x) -> np.ndarray:
     return np.array([np.nan if v is None else v for v in x], np.float32)
+
+
+def gercek_kosulu_hesapla(n1: int, n0: int, se_maks: float, n_gercek_toplam: int) -> dict:
+    """Saf: havuzdaki gercek kazanan (n1) / kaybeden (n0) ile AUC sans payi `se0 = sqrt((n1+n0+1)/(12 n1 n0))`; `tuttu` = se0 <= se_maks (se_maks = 0: kosul yok)."""
+    se0 = math.sqrt((n1 + n0 + 1.0) / (12.0 * n1 * n0)) if n1 > 0 and n0 > 0 else None
+    if se_maks <= 0:
+        return {"n1": int(n1), "n0": int(n0), "se0": se0, "se_maks": float(se_maks), "tuttu": True, "gercek_gerekli": None}
+    gerekli = GERCEK_GEREKLI_VARSAYILAN if (se0 is None or n_gercek_toplam <= 0) else int(math.ceil(n_gercek_toplam * (se0 / se_maks) ** 2))
+    return {"n1": int(n1), "n0": int(n0), "se0": se0, "se_maks": float(se_maks), "tuttu": bool(se0 is not None and se0 <= se_maks), "gercek_gerekli": gerekli}
 
 
 # ----------------------------------------------------------------------------------------------------------- ogrenici
@@ -304,7 +374,8 @@ class Ml1Ogrenici:
                  min_islem_tf: int = 0, esik: float = ESIK, yari_omur_gun: float = YARI_OMUR_GUN, kuru: bool = False,
                  sinama: bool = True, sanal=None, sanal_agirlik: float = 1.0, sinama_aralik: int = SINAMA_ARALIK, agirlik_fn: Callable[[], float] | None = None,
                  kiyas_fn: Callable[[], dict | None] | None = None, sinama_ayar: Mapping | None = None,
-                 kalibrasyon_fn: Callable[[], dict | None] | None = None, arsiv_sakla: int = ARSIV_SAKLA) -> None:
+                 kalibrasyon_fn: Callable[[], dict | None] | None = None, arsiv_sakla: int = ARSIV_SAKLA, sinama_gercek_se_maks: float = 0.0,
+                 kesif_tohum: int = KESIF_TOHUM) -> None:
         self.dir = Path(dizin)
         self.paket_yolu = Path(paket_yolu)
         self.son_iyi_yolu = self.paket_yolu.with_name("ml1_package.son_iyi.json")
@@ -323,6 +394,14 @@ class Ml1Ogrenici:
         self.sinama_deneme = 1                           # kalici: basarisiz her sinavda +1 (cita yukselir), gecince -1
         self.kalibrasyon_fn = kalibrasyon_fn             # olcum `kalibrasyon` ozetinin kucuk aynasi (durum.json); motor baglar
         self.arsiv_sakla = int(arsiv_sakla)
+        self.sinama_gercek_se_maks = float(sinama_gercek_se_maks)   # 0 = ilk sinav icin gercek-islem kosulu yok (motor config'ten 0,10 gecirir)
+        self.kesif_tohum = int(kesif_tohum)
+        self.tohum_yolu: Path | None = None              # tarihsel tohum golge model dosyasi (motor kurar; yalniz olcum okur)
+        self._sinama_gecmisi: deque = deque(maxlen=10)   # [ts, n, gecti, auc, auc_gerekli, deneme]
+        self._sinama_nedenleri: deque = deque(maxlen=10)
+        self._sinama_kiyas: deque = deque(maxlen=10)
+        self._gercek_kosulu_onb: tuple | None = None
+        self.sanal_secim: Counter = Counter()            # sanal aday secimi: rastgele (puanli grup) | ilk (puansiz grup)
         self.sonraki_sinama_n: int | None = None         # basarisiz sinamadan sonra: bu kadar etiketli satira ulasilmadan yeni deneme yok
         self.sanal_bekleyen: dict[str, dict] = {}        # sid -> bekleyen sanal aday (x dahil)
         self.sanal_bilinen: set[str] = set()
@@ -418,8 +497,37 @@ class Ml1Ogrenici:
         except Exception:  # noqa: BLE001
             return None
 
+    def _hiz_gercek(self, simdi: datetime, kosul: dict) -> tuple[float | None, str | None]:
+        from trader_ml.ml1.hiz import hiz_hesapla
+        try:
+            n_g = self.n_kapali - self.n_sanal
+            return hiz_hesapla([pd.Timestamp(s[1], unit="ns", tz="UTC") for s in self._sn if not s[7]], n_g, int(kosul.get("gercek_gerekli") or GERCEK_GEREKLI_VARSAYILAN), simdi)
+        except Exception:  # noqa: BLE001
+            return None, None
+
+    def sinama_gecmisi(self) -> list[list]:
+        """Salt-okur: son 10 sinav denemesi [ts, n, gecti, auc, auc_gerekli, deneme] (eskiden yeniye)."""
+        return [list(x) for x in self._sinama_gecmisi]
+
+    def sinama_nedenleri(self) -> list[str]:
+        """Salt-okur: son 10 sinav denemesinin nedenleri (eskiden yeniye)."""
+        return list(self._sinama_nedenleri)
+
+    def _sinama_kaydet(self, ts, s: Mapping) -> None:
+        self._sinama_gecmisi.append([str(ts), s.get("n_sinama"), bool(s.get("gecti")), s.get("auc"), s.get("auc_gerekli"), s.get("deneme")])
+        self._sinama_nedenleri.append(str(s.get("neden") or ""))
+        self._sinama_kiyas.append(isinstance(s.get("kiyas"), Mapping))
+
+    def sinama_kiyas_sayisi(self) -> int:
+        """Salt-okur: son 10 denemede yeni-eski kiyasinin yapildigi deneme sayisi."""
+        return int(sum(self._sinama_kiyas))
+
     def _durum_yaz(self, simdi: datetime) -> None:
         hiz, varis = self._hiz(simdi)
+        kosul = self.gercek_kosulu() if self.sinama_gercek_se_maks > 0 else None
+        hiz_g, varis_g = (None, None) if kosul is None else self._hiz_gercek(simdi, kosul)
+        if varis_g and (varis is None or varis_g > varis):
+            varis = varis_g                                                    # tahmini varis: iki varistan GEC olan
         d = {"aktif": True, "kuru": self.kuru, "asama": self.asama(), "kapali_islem": self.n_kapali, "gercek": self.n_kapali - self.n_sanal, "sanal": self.n_sanal,
              "bekleyen_sanal": len(self.sanal_bekleyen), "sanal_agirlik": self.sanal_agirlik, "sanal_agirlik_etkin": self.etkin_sanal_agirlik(),
              "sanal_kiyas": self._kiyas(), "sinama_aralik": self.sinama_aralik,
@@ -430,7 +538,8 @@ class Ml1Ogrenici:
              "bugun": dict(self.bugun), "n_etkin": round(self.n_etkin, 3), "n_tampon": len(self._sn), "bekleyen": len(self.bekleyen),
              "duraklat_bitis": None if self.duraklat_bitis is None else self.duraklat_bitis.isoformat(),
              "son_geri_donus": self.son_geri_donus, "son_sinama": self.son_sinama, "sayac": dict(self.sayac),
-             "gunluk_hiz": hiz, "tahmini_varis": varis}
+             "gunluk_hiz": hiz, "tahmini_varis": varis, "gercek_kosulu": kosul, "gunluk_hiz_gercek": hiz_g, "tahmini_varis_gercek": varis_g,
+             "sanal_secim": {k: int(v) for k, v in sorted(self.sanal_secim.items())}}
         _atomik_yaz_bayt(self._p("durum.json"), json.dumps(d, sort_keys=True, indent=1).encode("utf-8"))
 
     # ------------------------------------------------------------------ baslangic: dosyalardan kurulum
@@ -456,6 +565,7 @@ class Ml1Ogrenici:
                 db = dur.get("duraklat_bitis")
                 self.duraklat_bitis = pd.Timestamp(db).to_pydatetime() if db else None
             self._kur(simdi)
+            self._sinama_gecmisi_kur()
             self.hazir = True
             self._imza = self._dosya_imza()
             self._durum_yaz(simdi)
@@ -465,23 +575,35 @@ class Ml1Ogrenici:
             log.error("ML1 ogrenme baslatilamadi: %r", e, exc_info=True)
             return False
 
+    def _sinama_gecmisi_kur(self) -> None:
+        """`guncellemeler.jsonl` sonundan son 10 sinav denemesini kurar (yeniden baslatmada geri gelir)."""
+        self._sinama_gecmisi.clear()
+        self._sinama_nedenleri.clear()
+        self._sinama_kiyas.clear()
+        for r in list(self._oku(self._p("guncellemeler.jsonl")))[-400:]:
+            if isinstance(r.get("sinama"), dict):
+                self._sinama_kaydet(r.get("ts"), r["sinama"])
+
     def _aylar(self, simdi: datetime, n: int) -> list[str]:
         t = pd.Timestamp(simdi)
         return [(t - pd.DateOffset(months=i)).strftime("%Y-%m") for i in range(n)][::-1]
 
     @staticmethod
-    def _demet(k, ts_ns: int, y: float, pair, side, tf, x, sanal: bool, exit_ts=None, r_net=None, arm_id=None, baglam=None) -> tuple:
+    def _demet(k, ts_ns: int, y: float, pair, side, tf, x, sanal: bool, exit_ts=None, r_net=None, arm_id=None, baglam=None, skor=None, skor_tohum=None,
+               kesif=False) -> tuple:
         try:
             ex = None if exit_ts is None else pd.Timestamp(exit_ts).as_unit("ns").value
         except (ValueError, TypeError):
             ex = None
         rn = None if r_net is None or not math.isfinite(float(r_net)) else float(r_net)
-        return (k, ts_ns, float(y), pair, side, tf, x, bool(sanal), ex, rn, arm_id, baglam if isinstance(baglam, dict) else None)
+        return (k, ts_ns, float(y), pair, side, tf, x, bool(sanal), ex, rn, arm_id, baglam if isinstance(baglam, dict) else None, _sayi_ya_none(skor),
+                _sayi_ya_none(skor_tohum), bool(kesif))
 
     def _kur(self, simdi: datetime) -> None:
         sinir_ns = (pd.Timestamp(simdi) - pd.Timedelta(days=PENCERE_GUN)).as_unit("ns").value
         self._sn, self.n_kapali, self.n_tf, self.n_oz = [], 0, Counter(), Counter()
         self.n_sanal, self.sanal_bekleyen, self.sanal_bilinen, self._sanal_son = 0, {}, set(), {}
+        self.sanal_secim = Counter()
         self.gercek = {}
         sonuc_satir: dict[int, dict] = {}
         for ay in self._aylar(simdi, SAKLA_AY):
@@ -496,7 +618,8 @@ class Ml1Ogrenici:
                     self.n_oz[str(int(r.get("oz") or 1))] += 1
                     ts = pd.Timestamp(r["decision_ts"]).as_unit("ns").value
                     if ts >= sinir_ns:
-                        self._sn.append(self._demet(r["k"], ts, r["y"], r["pair"], r["side"], r["tf"], _vek(r["x"]), False, r.get("exit_ts"), r.get("r_net"), r.get("arm_id"), r.get("baglam")))
+                        self._sn.append(self._demet(r["k"], ts, r["y"], r["pair"], r["side"], r["tf"], _vek(r["x"]), False, r.get("exit_ts"), r.get("r_net"), r.get("arm_id"), r.get("baglam"),
+                                                    r.get("skor"), r.get("skor_tohum"), r.get("kesif")))
         for ay in self._aylar(simdi, SAKLA_AY):
             for r in self._oku(self._p(f"alinanlar-{ay}.jsonl")):
                 tid = int(r["trade_id"])
@@ -569,12 +692,17 @@ class Ml1Ogrenici:
             row = {"trade_id": tid, "decision_id": int(r["decision_id"]), "k": r["k"], "decision_ts": r["decision_ts"],
                    "exit_ts": pd.Timestamp(t.exit_ts).isoformat(), "y": y, "r_net": float(rm), "exit_reason": t.exit_reason, "tf": r["tf"],
                    "pair": r["pair"], "side": r["side"], "arm_id": r["arm_id"], "x": r["x"], "oz": int(r.get("oz") or 1), "baglam": r.get("baglam")}
+            for kk in ("skor", "skor_tohum"):                                  # olcum kaydi (egitimde kullanilmaz); yoksa anahtar yazilmaz (eski satirlarla ayni bicim)
+                if _sayi_ya_none(r.get(kk)) is not None:
+                    row[kk] = float(r[kk])
+            if r.get("kesif"):
+                row["kesif"] = True
             self._ekle(self._p(f"sonuclar-{_ay(D)}.jsonl"), [row])
             self._gercek_ekle(tid, r, row)
             self.kapali.add(tid)
             self.bekleyen.pop(tid, None)
             self._sn.append(self._demet(r["k"], pd.Timestamp(r["decision_ts"]).as_unit("ns").value, y, r["pair"], r["side"], r["tf"], _vek(r["x"]), False,
-                                        row["exit_ts"], row["r_net"], r["arm_id"], r.get("baglam")))
+                                        row["exit_ts"], row["r_net"], r["arm_id"], r.get("baglam"), r.get("skor"), r.get("skor_tohum"), r.get("kesif")))
             self.n_kapali += 1
             self.n_tf[r["tf"]] += 1
             self.n_oz[str(int(r.get("oz") or 1))] += 1
@@ -598,6 +726,9 @@ class Ml1Ogrenici:
         d["r_net"] = np.array([np.nan if s[9] is None else s[9] for s in self._sn], float)
         d["arm_id"] = [s[10] for s in self._sn]
         d["baglam"] = [s[11] for s in self._sn]
+        d["skor"] = np.array([np.nan if s[12] is None else s[12] for s in self._sn], float)
+        d["skor_tohum"] = np.array([np.nan if s[13] is None else s[13] for s in self._sn], float)
+        d["kesif"] = np.array([bool(s[14]) for s in self._sn], bool)
         return d
 
     def _tampon_buda(self, simdi: datetime) -> None:
@@ -606,18 +737,44 @@ class Ml1Ogrenici:
         if len(self._sn) > MAKS_SATIR:
             self._sn = sorted(self._sn, key=lambda s: (s[1], s[0]))[-MAKS_SATIR:]
 
-    def esik_asildi(self) -> bool:
-        """Ilk paket icin yeterli kapanan ogrenilmis islem var mi (toplam >= min_islem; min_islem_tf > 0 ise her zaman diliminde >= min_islem_tf)."""
+    def _esik_temel(self) -> bool:
         if self.n_kapali < self.min_islem:
             return False
         if self.min_islem_tf > 0 and any(self.n_tf.get(tf, 0) < self.min_islem_tf for tf in M.TFS):
             return False
         return True
 
+    def gercek_kosulu(self) -> dict:
+        """Salt-okur: ilk sinav icin havuzdaki (en yeni `ceil(sinama_oos_oran * n)` etiketli satir) GERCEK satirlarla AUC sans payi `se0 <= se_maks` mi.
+        {"n1", "n0", "se0", "se_maks", "tuttu", "gercek_gerekli"}; `gercek_gerekli` TOPLAM gercek islem cinsinden (havuzda gercek yoksa 72). `n_kapali` basina onbellekli."""
+        anahtar = (self.n_kapali, len(self._sn), self.sinama_gercek_se_maks)
+        if self._gercek_kosulu_onb is not None and self._gercek_kosulu_onb[0] == anahtar:
+            return dict(self._gercek_kosulu_onb[1])
+        oran = float(_sina_ayar(self.sinama_ayar)["sinama_oos_oran"])
+        sira = sorted(range(len(self._sn)), key=lambda i: (self._sn[i][1], self._sn[i][0]))
+        havuz = sira[len(sira) - min(len(sira), int(math.ceil(oran * len(sira)))):]
+        n1 = sum(1 for i in havuz if not self._sn[i][7] and self._sn[i][2] > 0.5)
+        n0 = sum(1 for i in havuz if not self._sn[i][7] and self._sn[i][2] <= 0.5)
+        out = gercek_kosulu_hesapla(n1, n0, self.sinama_gercek_se_maks, self.n_kapali - self.n_sanal)
+        self._gercek_kosulu_onb = (anahtar, out)
+        return dict(out)
+
+    def esik_asildi(self) -> bool:
+        """Ilk paket icin yeterli kapanan ogrenilmis islem var mi (toplam >= min_islem; min_islem_tf > 0 ise her zaman diliminde >= min_islem_tf) VE
+        (paket daha once yayinlandiysa ya da) havuzdaki gercek islemlerle sinav belirsizligi yeterince dar mi (`gercek_kosulu`; yalniz ILK yayina kadar)."""
+        if not self._esik_temel():
+            return False
+        if self.surum > 0 or self.sinama_gercek_se_maks <= 0:
+            return True
+        return bool(self.gercek_kosulu()["tuttu"])
+
     def guncelle(self, D: datetime) -> dict | None:
         """Bir uydurma + denetim + (kuru degilse) yazim denemesi. Denetim kaydi satirini doner (esik asilmadiysa None)."""
         if not self.esik_asildi():
-            self.sayac["esik_bekle"] += 1
+            if self._esik_temel():
+                self.sayac["gercek_bekle"] += 1                            # yalniz gercek-islem kosulu yuzunden bekliyor
+            else:
+                self.sayac["esik_bekle"] += 1
             return None
         t0 = self.now_fn()
         self._tampon_buda(D)
@@ -633,8 +790,10 @@ class Ml1Ogrenici:
         self.n_etkin = r["n_etkin"]
         s = None
         if self.sinama:
-            s = sina(d, X, D, yari_omur_gun=self.yari_omur, sanal_agirlik=self.etkin_sanal_agirlik(), deneme=self.sinama_deneme, ayar=self.sinama_ayar)
+            s = sina(d, X, D, yari_omur_gun=self.yari_omur, sanal_agirlik=self.etkin_sanal_agirlik(), deneme=self.sinama_deneme, ayar=self.sinama_ayar,
+                     kiyas_pkg=self._referans_paket)
             self.son_sinama = {"ts": pd.Timestamp(D).isoformat(), **s}
+            self._sinama_kaydet(pd.Timestamp(D).isoformat(), s)
             self.sonraki_sinama_n = None if s["gecti"] else self.n_kapali + self.sinama_aralik
             if s["gecti"]:
                 self.sinama_deneme = max(1, self.sinama_deneme - 1)
@@ -759,6 +918,28 @@ class Ml1Ogrenici:
         except OSError:
             pass
 
+    def _referans_paket(self, sinir_ts) -> dict | None:
+        """D3 yeni-eski kapisi referansi: arsivdeki (`arsiv/dizin.jsonl`) `train_end < sinir_ts` olan EN YENI paket (yayindaki modelin sinav penceresinden onceki hali).
+        Yoksa / okunamazsa None (kapi uygulanmaz); hata sayac `kiyas_hata`. Salt-okur."""
+        try:
+            t0 = pd.Timestamp(sinir_ts)
+            satirlar = [r for r in self._oku(self.dir / "arsiv" / "dizin.jsonl") if r.get("dosya") and not r.get("olay")]
+            for r in reversed(satirlar):
+                try:
+                    pkg, _ = M.load_package(self.dir / "arsiv" / str(r["dosya"]))
+                except Exception:  # noqa: BLE001
+                    pkg = None
+                if pkg is None:
+                    continue
+                son = (pkg.get("train_range") or {}).get("end")
+                if son is not None and pd.Timestamp(son) < t0:
+                    return pkg
+            return None
+        except Exception as e:  # noqa: BLE001
+            self.sayac["kiyas_hata"] += 1
+            log.warning("ML1 yeni-eski referans paketi okunamadi: %r", e)
+            return None
+
     def arsiv_referans(self, sha: str) -> dict | None:
         """Etkin paketin sha'sina ait PSI referansi (`.egitim.json`) ya da None. Salt-okur; firlatmaz."""
         try:
@@ -871,6 +1052,8 @@ class Ml1Ogrenici:
                     self._sanal_olay_isle(r["pair"], r["side"], r["tf"], pd.Timestamp(r["decision_ts"]), False)
                     if sid not in self.sanal_bilinen:
                         bek[sid] = r
+                        if r.get("secim") in ("rastgele", "ilk"):
+                            self.sanal_secim[r["secim"]] += 1
                     self.sanal_bilinen.add(sid)
                 elif t == "sonuc":
                     bek.pop(sid, None)
@@ -882,7 +1065,8 @@ class Ml1Ogrenici:
                         self.n_oz[str(int(r.get("oz") or 1))] += 1
                         ts = pd.Timestamp(r["decision_ts"]).as_unit("ns").value
                         if ts >= sinir_ns:
-                            self._sn.append(self._demet(r["k"], ts, r["y"], r["pair"], r["side"], r["tf"], _vek(r["x"]), True, r.get("exit_ts"), r.get("r_net"), r.get("arm_id"), r.get("baglam")))
+                            self._sn.append(self._demet(r["k"], ts, r["y"], r["pair"], r["side"], r["tf"], _vek(r["x"]), True, r.get("exit_ts"), r.get("r_net"), r.get("arm_id"), r.get("baglam"),
+                                                        r.get("skor"), r.get("skor_tohum")))
                 elif t == "iptal":
                     bek.pop(sid, None)
         self.sanal_bekleyen = bek
@@ -904,7 +1088,8 @@ class Ml1Ogrenici:
 
     def sanal_adaylar(self, D: datetime, adaylar: list[dict]) -> int:
         """Bu adimda ML1 kapisina ulasip ALINMAYAN uygun adaylar (stop tabani gecmis, sinyal dogru; her biri ozet + x + skor + mod/time_stop/trail_atr).
-        Olay basina en cok bir sanal aday: yeni olayda en yuksek puanli (puan yoksa kapi sirasindaki ilk). Doner: yeni kayit sayisi."""
+        Olay basina en cok bir sanal aday. Grupta EN AZ BIR adayin puani varsa (model etkin) `cekilis` en kucuk olan (RASTGELE: en yuksek puanliyi secmek ret kumesini
+        iyimser yanli yapiyordu); hicbirinde puan yoksa kapi sirasindaki ilk (ogrenme asamasi, eski davranis aynen). Doner: yeni kayit sayisi."""
         if self.sanal is None or not self.hazir or not adaylar:
             return 0
         ts = pd.Timestamp(D)
@@ -915,10 +1100,13 @@ class Ml1Ogrenici:
         for (pair, side, tf), lst in gr.items():
             if not self._sanal_olay_isle(pair, side, tf, ts, False):
                 continue
-            en = lst[0]
-            for a in lst[1:]:
-                if (a.get("skor") is not None) and (en.get("skor") is None or a["skor"] > en["skor"]):
-                    en = a
+            if any(_sayi_ya_none(a.get("skor")) is not None for a in lst):
+                from .ml1_gate import aday_anahtari, cekilis
+                en = min(lst, key=lambda a: cekilis(self.kesif_tohum, "sanal|" + aday_anahtari(a["pair"], a["arm_id"], a["side"], ts)))
+                secim = "rastgele"
+            else:
+                en = lst[0]
+                secim = "ilk"
             if len(self.sanal_bekleyen) >= self.sanal.tavan:
                 self.sayac["sanal_tavan"] += 1
                 continue
@@ -929,7 +1117,9 @@ class Ml1Ogrenici:
             rec["t"] = "aday"
             if rec["sid"] in self.sanal_bilinen:
                 continue
+            rec["secim"] = secim
             self._sanal_yaz(ts, rec)
+            self.sanal_secim[secim] += 1
             self.sanal_bilinen.add(rec["sid"])
             self.sanal_bekleyen[rec["sid"]] = rec
             self.sayac["sanal_aday"] += 1
@@ -973,10 +1163,14 @@ class Ml1Ogrenici:
             row = {"t": "sonuc", "sid": sid, "k": r["k"], "decision_ts": r["decision_ts"], "exit_ts": res.exit_ts.isoformat(), "y": res.y,
                    "r_net": res.r_net, "exit_reason": res.exit_reason, "kesildi": res.kesildi, "tf": r["tf"], "pair": r["pair"], "side": r["side"],
                    "arm_id": r["arm_id"], "x": r["x"], "oz": int(r.get("oz") or 1), "baglam": r.get("baglam")}
+            for kk in ("skor", "skor_tohum"):
+                if _sayi_ya_none(r.get(kk)) is not None:
+                    row[kk] = float(r[kk])
             self._sanal_yaz(now, row)
             self.sanal_bekleyen.pop(sid, None)
             self._sanal_kontrol.pop(sid, None)
-            self._sn.append(self._demet(r["k"], ts.as_unit("ns").value, res.y, r["pair"], r["side"], r["tf"], _vek(r["x"]), True, res.exit_ts, res.r_net, r["arm_id"], r.get("baglam")))
+            self._sn.append(self._demet(r["k"], ts.as_unit("ns").value, res.y, r["pair"], r["side"], r["tf"], _vek(r["x"]), True, res.exit_ts, res.r_net, r["arm_id"], r.get("baglam"),
+                                        r.get("skor"), r.get("skor_tohum")))
             self.n_kapali += 1
             self.n_sanal += 1
             self.n_tf[r["tf"]] += 1

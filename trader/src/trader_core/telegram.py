@@ -1341,6 +1341,7 @@ class TelegramDaemon:
                     islem_tick(self.cfg, n, self.now())
                     dayaniklilik_tick(self.cfg, n, self.now())
                     ml1_kayma_bildir(self.cfg, n, self.now())
+                    ml1_kapi_bildir(self.cfg, n, self.now())
                 except Exception as e:  # noqa: BLE001
                     log.warning("islem bildirimi: %s", type(e).__name__)
             if nowt - last_drain >= 30:
@@ -2054,6 +2055,21 @@ def ml1_kayma_bildir(cfg: TelegramConfig, notifier: "TelegramNotifier", now: dat
         return 0
     anahtar = f"ml1_kayma:{str(blk.get('sha') or '')[:12]}"
     if not notifier.kayit.gonder_mi(anahtar, 24):
+        return 0
+    return int(bool(notifier.send_text(metin, "WARN", f"{anahtar}:{int(now.timestamp())}")))
+
+
+def ml1_kapi_bildir(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime) -> int:
+    """`ozet.json` `kapi_karnesi.uyari` True iken uyari gonderir; en cok 7 gunde bir (`alarm_kaydi.json`, anahtar `ml1_kapi_ters`). Yalniz uyari: otomatik islem yok."""
+    try:
+        blk = json.loads((Path(cfg.var_dir).parent / "learner" / "olcum" / "ozet.json").read_text(encoding="utf-8"))["olcumler"]["kapi_karnesi"]
+    except Exception:  # noqa: BLE001
+        return 0
+    metin = MG.kapi_uyarisi(blk)
+    if metin is None:
+        return 0
+    anahtar = "ml1_kapi_ters"
+    if not notifier.kayit.gonder_mi(anahtar, 168):
         return 0
     return int(bool(notifier.send_text(metin, "WARN", f"{anahtar}:{int(now.timestamp())}")))
 

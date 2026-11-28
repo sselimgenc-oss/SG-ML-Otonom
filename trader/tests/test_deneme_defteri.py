@@ -27,9 +27,10 @@ def test_sayi_depodan_dogrulanir():
     assert "16 kurulum kaldirildi" in (ROOT / "src" / "trader_ml" / "ml1" / "groups.py").read_text(encoding="utf-8")
     csv_n = len(list(csv.DictReader(open(ROOT / "research" / "trial_registry.csv", encoding="utf-8"))))
     ek_n = len(json.loads((ROOT / "research" / "extra_registry.json").read_text(encoding="utf-8")))
-    assert kurulum == 71 and OL.DENEME_SAYISI == kurulum + csv_n + ek_n
+    assert kurulum == 71 and OL.DENEME_SAYISI == kurulum + csv_n + ek_n + 1                 # +1: 28.11 tarihsel tohumlu golge ML1 (belgede satir)
+    assert "Tarihsel tohumlu gölge ML1 (yalnız puan)" in DOC and OL.DENEME_SAYISI == 131
 
 
 def test_belge_ilani_ve_kurali_iceriyor_ve_dogrulanmadi_isareti():
     assert "26.11.2026 sıfırlamasından sonraki kâğıt işlemler" in DOC and "saklı dönemi 23.11.2026'da açıldı" in DOC and "yeni kurulum/ayar denemesi" in DOC
-    assert "DOĞRULANMADI" in DOC                                              # canli defter bu ortamda yok: sunucuda dogrulanmali
+    assert "doğrulandı 28.11, sunucu defteri: ilk giriş 2026-11-26T20:00Z" in DOC and "DOĞRULANMADI" not in DOC

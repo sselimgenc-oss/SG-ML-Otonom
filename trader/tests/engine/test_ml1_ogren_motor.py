@@ -50,7 +50,7 @@ def hist(tmp_path_factory):
 def _cfg(tmp: Path, kuru: bool = False, aktif: bool | None = True, min_islem: int = MIN_ISLEM) -> dict:
     d = {"aktif": True, "paket_yolu": str(tmp / "models" / "ml1_package.json")}
     if aktif is not None:
-        d["ogrenme"] = {"aktif": aktif, "kuru": kuru, "min_islem": min_islem, "min_islem_tf": 0, "esik": 0.50}
+        d["ogrenme"] = {"aktif": aktif, "kuru": kuru, "min_islem": min_islem, "min_islem_tf": 0, "esik": 0.50, "sinama_gercek_se_maks": 0.0}      # A1: kucuk-n mekanik testte gercek-islem kosulu yok
     return d
 
 

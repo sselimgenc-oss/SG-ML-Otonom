@@ -192,6 +192,14 @@ class PanelData:
         except (OSError, ValueError, TypeError):
             return None
 
+    def _olcum_ozet(self, bot: str) -> dict | None:
+        """Olcum kayit defterinin ozeti (`olcum/ozet.json`, defterin yaninda); okunamazsa None. YALNIZ GOLGE sekmesi okur."""
+        try:
+            d = json.loads((Path(self._ledger_path(bot)).parent / "olcum" / "ozet.json").read_text(encoding="utf-8"))
+            return d if isinstance(d, dict) else None
+        except (OSError, ValueError, TypeError):
+            return None
+
     def _max_positions(self, mode: Any = "paper") -> int | None:
         v = self._motor_ayari(mode).get("max_positions")
         return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else None
@@ -260,9 +268,13 @@ class PanelData:
             teknik = PP.teknik_view(health=safe["health"], risk_rows=safe["risk"], budget=safe["budget"], tut=safe["tut"],
                                     pbo=safe["pbo"], ctx=ctx, mutabakat=safe["mut"],
                                     dayaniklilik=(status or {}).get("dayaniklilik"))
+            try:
+                golge = PP.golge_view(self._olcum_ozet(b), self._ogr_durum(b), now)
+            except Exception:  # noqa: BLE001 - GOLGE sekmesi istege bagli
+                golge = None
             isik = PP._problem(teknik.get("saglik"), s["state"], serit["risk"], safe["budget"], ml1)
             return {"bot_durum": s["state"], "mod": (status or {}).get("mode"), "serit": serit, "acik": acik, "kz": kz,
-                    "son3": PP.closed_view(lp, b, "tumu", now, 3)["rows"], "ml1": ml1, "teknik": teknik,
+                    "son3": PP.closed_view(lp, b, "tumu", now, 3)["rows"], "ml1": ml1, "teknik": teknik, "golge": golge,
                     "isik": isik, "yapmali": PP.ne_yapmali(s["state"], serit["risk"], acik["n"], None, teknik.get("saglik"))}
         return self._wrap(fn)
 
