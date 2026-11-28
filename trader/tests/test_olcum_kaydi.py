@@ -20,6 +20,9 @@ from trader_engine import olcumler as OL  # noqa: E402
 
 DOC = ROOT / "docs" / "inceleme-200.md"
 KIMLIK = re.compile(r"`([a-z0-9_]+)`")
+ZAMAN = {"veri": "veri yetince", "canli": "canlı"}
+CEVRIMDISI = "cevrimdisi"          # kayit defterinde OLMAYAN, onceden yazilmis kurali olan cevrimdisi arastirma satirlari (zaman: "çevrimdışı")
+UST = ("baslik", "aciklama", "karar_noktasi", "karar_kurali", "yarar_kurali")
 
 
 def _satirlar():
@@ -27,7 +30,7 @@ def _satirlar():
     for ln in DOC.read_text(encoding="utf-8").splitlines():
         if not ln.startswith("|") or set(ln.replace("|", "").strip()) <= {"-", " "}:
             continue
-        h = [c.strip() for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]
+        h = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]
         if h[0] == "soru":
             assert h == ["soru", "ölçüm", "ne zaman", "karar kuralı (önceden yazıldı)"]
             continue
@@ -35,36 +38,54 @@ def _satirlar():
     return out
 
 
-CEVRIMDISI = "cevrimdisi"          # kayit defterinde OLMAYAN, onceden yazilmis kurali olan cevrimdisi arastirma satirlari (zaman: "çevrimdışı")
-
-
-def test_kayit_ve_belge_birebir():
-    satirlar = _satirlar()
-    kimlikler, cevrimdisi = set(), []
-    for soru, olc, zaman, kural in satirlar:
-        ids = KIMLIK.findall(olc)
-        assert ids, f"satirda olcum kimligi yok: {soru!r}"
-        assert zaman in ("200", "300", "canlı", "çevrimdışı"), zaman
-        assert soru and kural
-        if zaman == "çevrimdışı":
-            assert ids == [CEVRIMDISI], f"cevrimdisi satir yalniz `{CEVRIMDISI}` isaretini tasir: {olc!r}"
-            cevrimdisi.append(soru)
-            continue
-        assert CEVRIMDISI not in ids
-        kimlikler |= set(ids)
-    assert kimlikler == set(OL.KAYIT)
-    assert any("15m + HTF" in q for q in cevrimdisi) and not set(OL.KAYIT) & {CEVRIMDISI}
-
-
-def test_bakis_belgeyle_ayni():
-    zaman = {}
-    for _, olc, z, _ in _satirlar():
-        if z == "çevrimdışı":
-            continue
-        for i in KIMLIK.findall(olc):
-            zaman.setdefault(i, set()).add("canli" if z == "canlı" else z)
+def test_belge_tablosu_belgede_aynen_ve_19_kimlik():
+    assert OL.belge_tablosu() in DOC.read_text(encoding="utf-8")
+    assert len(OL.KAYIT) == 19 and "cevrimdisi" not in OL.KAYIT
     for ad, o in OL.KAYIT.items():
-        assert o.bakis in zaman[ad], ad
+        assert all(getattr(o, k).strip() for k in UST), ad
+        assert len(o.baslik) <= 40 and o.bakis in ("veri", "canli"), ad
+        assert o.aciklama.endswith(".") and len(re.split(r"(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ])", o.aciklama)) == 1, (ad, o.aciklama)    # tek sade cumle
+        assert o.yarar_kurali.startswith("Evet = ") and "aksi halde henüz bilinmiyor" in o.yarar_kurali, ad
+    assert OL.BIRLESIK_KURAL in DOC.read_text(encoding="utf-8")
+
+
+def test_kimlik_basina_tam_bir_satir_ve_kural_birebir():
+    sat = _satirlar()
+    gorulen, cevrimdisi = [], []
+    for soru, olc, zaman, kural in sat:
+        ids = KIMLIK.findall(olc)
+        assert len(ids) == 1, f"satir basina tek kimlik: {olc!r}"
+        if zaman == "çevrimdışı":
+            assert ids == [CEVRIMDISI]
+            cevrimdisi.append((soru, kural))
+            continue
+        ad = ids[0]
+        gorulen.append(ad)
+        assert zaman == ZAMAN[OL.KAYIT[ad].bakis] and zaman in ("veri yetince", "canlı"), ad
+        assert kural == OL.KAYIT[ad].karar_kurali and soru == OL.KAYIT[ad].soru, ad
+    assert sorted(gorulen) == sorted(OL.KAYIT) and len(gorulen) == 19
+    assert cevrimdisi == [(c["soru"], c["karar_kurali"]) for c in OL.CEVRIMDISI] and "≥ 100 işlem tabanı" in cevrimdisi[0][1] and "15m kalıcı kapanır" in cevrimdisi[0][1]
+    assert any("15m + HTF" in q for q, _ in cevrimdisi)
+
+
+def test_belgede_eski_kural_ve_eski_baslik_yok():
+    t = DOC.read_text(encoding="utf-8")
+    assert "0,15 R" not in t and "n ≥ 40" not in t
+    assert t.startswith("# Veri yetince bakılacak sorular (eski adı: 200/300 listesi)")
+    assert "| 200 |" not in t and "| 300 |" not in t
+
+
+def test_ust_verisiz_olcum_valueerror():
+    for eksik in UST:
+        kw = {k: "x." for k in UST}
+        kw[eksik] = ""
+        with pytest.raises(ValueError):
+            OL.olcum("deneme_olcumu", soru="s", bakis="veri", tur="ozet", **kw)(lambda y, D: {})
+    with pytest.raises(ValueError):
+        OL.olcum("deneme_olcumu", soru="s", bakis="veri", tur="ozet")(lambda y, D: {})
+    with pytest.raises(ValueError):
+        OL.olcum("deneme_olcumu", soru="s", bakis="200", tur="ozet", **{k: "x." for k in UST})(lambda y, D: {})
+    assert "deneme_olcumu" not in OL.KAYIT
 
 
 def _yon(tmp, ogren=None, view=None):
@@ -81,6 +102,10 @@ def test_ozet_her_olcumu_icerir(tmp_path):
     assert oz["sema"] == 1 and set(oz["olcumler"]) == set(OL.KAYIT)
     assert {b["durum"] for b in oz["olcumler"].values()} <= {"veri_yok", "ok"}
     assert all(b["soru"] and b["bakis"] for b in oz["olcumler"].values())
+    for ad, b in oz["olcumler"].items():                                         # ust veri + karar + yarar + ilerleme her blokta
+        assert all(b[k] == getattr(OL.KAYIT[ad], k) for k in UST), ad
+        assert b["karar"] in ("oner", "kapat", "bekle") and b["yarar"] in ("evet", "hayir", "bilinmiyor") and "ilerleme" in b, ad
+    assert oz["cevrimdisi"] == [dict(c) for c in OL.CEVRIMDISI] and oz["sira"] == list(OL.KAYIT)
 
 
 def test_olcum_hatasi_motoru_dusurmez(tmp_path, monkeypatch):
@@ -91,12 +116,14 @@ def test_olcum_hatasi_motoru_dusurmez(tmp_path, monkeypatch):
     y.adim(D0)
     oz = json.loads((tmp_path / "olcum" / "ozet.json").read_text())["olcumler"]
     assert oz["eksik_dakika_stop"]["durum"] == "hata" and oz["eksik_dakika_stop"]["hata"] == "RuntimeError"
+    assert all(oz["eksik_dakika_stop"][k] == getattr(OL.KAYIT["eksik_dakika_stop"], k) for k in UST)      # hata blogunda da ust veri
+    assert oz["eksik_dakika_stop"]["karar"] == "bekle" and oz["eksik_dakika_stop"]["yarar"] == "bilinmiyor" and oz["eksik_dakika_stop"]["ilerleme"] is None
     assert oz["golge_gercek"]["durum"] in ("veri_yok", "ok")
 
 
 def test_ayni_ad_iki_kez_kaydedilemez():
     with pytest.raises(ValueError):
-        OL.olcum("eksik_dakika_stop", soru="x", bakis="200", tur="ozet")(lambda y, D: {})
+        OL.olcum("eksik_dakika_stop", soru="x", bakis="veri", tur="ozet", **{k: "x." for k in UST})(lambda y, D: {})
 
 
 def test_islem_olcumu_bir_kez_yazar(tmp_path):

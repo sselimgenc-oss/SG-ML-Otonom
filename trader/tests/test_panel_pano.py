@@ -161,7 +161,7 @@ def test_panel_js_free_of_forbidden_text():
 
 def test_panel_js_new_structure():
     js = (STATIC / "panel.js").read_text(encoding="utf-8")
-    for t in ("ÖZET", "AÇIK", "KAPANAN", "K/Z", "ML1", "TEKNİK", "Risk durumu", "Zirveden düşüş", "Toplam K/Z", "Kasa = başlangıç + kapanan K/Z + açık K/Z − açık işlemlerin giriş komisyonu", "'açık K/Z ' + usdS(s.acik_kz)", "Bugün K/Z", "Açık işlem",
+    for t in ("ÖZET", "AÇIK", "KAPANAN", "K/Z", "ML1", "TEKNİK", "GÖLGE", "Risk durumu", "Zirveden düşüş", "Toplam K/Z", "Kasa = başlangıç + kapanan K/Z + açık K/Z − açık işlemlerin giriş komisyonu", "'açık K/Z ' + usdS(s.acik_kz)", "Bugün K/Z", "Açık işlem",
               "window.self !== window.top", "data-theme", "YENILE_S = 300", "son güncelleme"):
         assert t in js, t
     assert "TAB_MS" not in js and "setInterval" in js and "location.reload" in js

@@ -193,7 +193,8 @@ def _aday(arm="T1@1h", side="long", tf="1h", skor=None, pair="BTC/USDT", rng=Non
             "time_stop": 48, "trail_atr": 2.0}
 
 
-def test_olay_basina_bir_sanal_en_yuksek_puanli():
+def test_olay_basina_bir_sanal_rastgele_puanli_grupta():
+    """28.11 (D2): grupta puan varsa secim `cekilis` ile RASTGELE (en yuksek puanli degil); puansiz grupta kapi sirasindaki ilk (eski davranis)."""
     import tempfile
     with tempfile.TemporaryDirectory() as t:
         og = _og(Path(t))
@@ -201,7 +202,11 @@ def test_olay_basina_bir_sanal_en_yuksek_puanli():
         n = og.sanal_adaylar(D, [_aday("T1@1h", skor=0.4), _aday("TF1@1h", skor=0.7), _aday("H2@1h", skor=0.5), _aday("T1@4h", tf="4h"),
                                  _aday("T1@1h", side="short")])
         assert n == 3                                                                   # (long,1h), (long,4h), (short,1h): her olay icin bir
-        assert {r["arm_id"] for r in og.sanal_bekleyen.values() if r["tf"] == "1h" and r["side"] == "long"} == {"TF1@1h"}
+        from trader_engine.ml1_gate import aday_anahtari, cekilis
+        beklenen = min(("T1@1h", "TF1@1h", "H2@1h"), key=lambda a: cekilis(og.kesif_tohum, "sanal|" + aday_anahtari("BTC/USDT", a, "long", D)))
+        assert {r["arm_id"] for r in og.sanal_bekleyen.values() if r["tf"] == "1h" and r["side"] == "long"} == {beklenen}
+        assert {r["secim"] for r in og.sanal_bekleyen.values() if r["tf"] == "1h" and r["side"] == "long"} == {"rastgele"}
+        assert {r["secim"] for r in og.sanal_bekleyen.values() if r["tf"] == "4h"} == {"ilk"}                  # puansiz grup: eski davranis
         # ayni olayin sonraki adimlari (K mum icinde, zincir) yeni sanal uretmez
         assert og.sanal_adaylar(D + timedelta(hours=1), [_aday("T1@1h")]) == 0
         assert og.sanal_adaylar(D + timedelta(hours=4), [_aday("T1@1h")]) == 0          # zincir bosluk <= K mum: ayni olay

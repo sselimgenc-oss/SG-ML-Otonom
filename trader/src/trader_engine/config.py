@@ -173,7 +173,8 @@ _OGRENME_KEYS = {"aktif": bool, "kuru": bool, "yari_omur_gun": (int, float), "mi
                   "kiyas_min_n": int, "kiyas_isaret_min": (int, float), "kiyas_dr_maks": (int, float), "kiyas_dusuk_agirlik": (int, float),
                   "sinama_dilim": int, "sinama_dilim_min": int, "sinama_oos_oran": (int, float), "sinama_egitim_min": int, "sinama_z0": (int, float),
                   "sinama_z_artis": (int, float), "sinama_z_tavan": (int, float), "arsiv_sakla": int, "kayma_esik": (int, float), "kayma_pencere": int,
-                  "kayma_min_n": int}
+                  "kayma_min_n": int, "sinama_gercek_se_maks": (int, float), "tohum_golge": bool, "kesif_oran": (int, float), "kesif_risk": (int, float),
+                  "kesif_maks_acik": int, "kesif_tohum": int}
 _RISK_BANT_KEYS = {"aktif": bool, "bantlar": (list, tuple), "tavan": (int, float), "min_islem": int, "ece_maks": (int, float), "kalibrasyon_pencere": int}
 _RISK_BANT_TAVAN_MAX = 0.02
 _PAPER_ONLY_KEYS = ("optional_pairs", "max_positions", "risk", "clusters", "flat_bar_guard", "contract_types",
@@ -402,7 +403,7 @@ def _build_ml1(v: Any) -> dict[str, Any]:
             if not isinstance(x, Mapping) or not set(x) <= set(_OGRENME_KEYS):
                 raise ConfigError(f"ml1.ogrenme {sorted(_OGRENME_KEYS)} anahtarlarindan olusmali: {x!r}")
             for kk, xx in x.items():
-                if isinstance(xx, bool) != (kk in ("aktif", "kuru", "sanal_aktif")) or not isinstance(xx, _OGRENME_KEYS[kk]):
+                if isinstance(xx, bool) != (kk in ("aktif", "kuru", "sanal_aktif", "tohum_golge")) or not isinstance(xx, _OGRENME_KEYS[kk]):
                     raise ConfigError(f"ml1.ogrenme.{kk} gecersiz: {xx!r}")
                 if (kk == "yari_omur_gun" and xx <= 0) or (kk == "min_islem" and xx < 1) or (kk == "min_islem_tf" and xx < 0) \
                         or (kk == "esik" and not 0.0 < xx < 1.0) or (kk == "sanal_agirlik" and not (0.0 <= xx <= 1.0 and math.isfinite(xx))) \
@@ -413,7 +414,10 @@ def _build_ml1(v: Any) -> dict[str, Any]:
                         or (kk == "sinama_oos_oran" and not 0.3 <= xx <= 0.6) or (kk == "sinama_egitim_min" and xx < 50) \
                         or (kk == "sinama_z0" and not 1.0 <= xx <= 3.0) or (kk == "sinama_z_artis" and not 0.0 <= xx <= 1.0) \
                         or (kk == "sinama_z_tavan" and not 1.0 <= xx <= 4.0) or (kk == "arsiv_sakla" and not 5 <= xx <= 500) \
-                        or (kk == "kayma_esik" and not 0.0 < xx <= 2.0) or (kk == "kayma_pencere" and xx < 50) or (kk == "kayma_min_n" and xx < 20):
+                        or (kk == "kayma_esik" and not 0.0 < xx <= 2.0) or (kk == "kayma_pencere" and xx < 50) or (kk == "kayma_min_n" and xx < 20) \
+                        or (kk == "sinama_gercek_se_maks" and not (0.0 <= xx <= 0.25 and math.isfinite(xx))) \
+                        or (kk == "kesif_oran" and not (0.0 <= xx <= 0.25 and math.isfinite(xx))) \
+                        or (kk == "kesif_risk" and not (0.0 < xx <= _RISK_BANT_TAVAN_MAX and math.isfinite(xx))) or (kk == "kesif_maks_acik" and xx < 1):
                     raise ConfigError(f"ml1.ogrenme.{kk} aralik disi: {xx!r}")
             og = x
             if float(og.get("sinama_z_tavan", 3.0)) < float(og.get("sinama_z0", 1.645)):

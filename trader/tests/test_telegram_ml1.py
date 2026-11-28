@@ -209,3 +209,40 @@ def test_kalibrasyon_satiri_dort_durum_tam_metin():
     assert MG.kalibrasyon_satiri(oz(n=37, min_islem=100, ece=None, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi"
     assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.14, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %1): kalibrasyon tutmadı (sapma %14, sınır %10)"
     assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.06, ece_maks=0.1, gecti=True)) == "Risk bantları açık: kalibrasyon tuttu (100+ işlem, sapma %6)"
+
+
+# ----------------------------------------------------------------------------------------------- P2c: kapi uyarisi (haftada bir)
+def _kapi_blok(**kw):
+    b = {"uyari": True, "ters": True, "kaynak": "sanal", "ret": {"n": 120, "ort_r": 0.12, "kazanma": 0.5}, "kabul": {"n": 90, "ort_r": -0.05, "kazanma": 0.4}}
+    b.update(kw)
+    return b
+
+
+def _ozet_kapi(tmp_path, blok):
+    d = tmp_path / "var" / "learner" / "olcum"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "ozet.json").write_text(json.dumps({"sema": 1, "olcumler": {"kapi_karnesi": blok}}))
+
+
+def test_18_kapi_uyarisi_bir_mesaj_6_gun_yok_8_gun_var_false_ve_blok_yok_yok(tmp_path):
+    from datetime import timedelta
+    _ozet_kapi(tmp_path, _kapi_blok())
+    cfg, n, saat, sent = _kayma_rig(tmp_path)
+    assert T.ml1_kapi_bildir(cfg, n, saat[0]) == 1
+    assert sent[0][0] == "WARN" and sent[0][1] == "ML1 kapısı ters çalışıyor olabilir: reddettikleri (gölge, 120 işlem) ort. +0,12 R, aldıkları (90 işlem) −0,05 R. Otomatik işlem yapılmadı."
+    saat[0] += timedelta(days=6)
+    assert T.ml1_kapi_bildir(cfg, n, saat[0]) == 0                       # 6 gun: yok
+    saat[0] += timedelta(days=2)
+    assert T.ml1_kapi_bildir(cfg, n, saat[0]) == 1                       # 8 gun: var
+    assert len(sent) == 2
+    _ozet_kapi(tmp_path, _kapi_blok(uyari=False, ters=False))
+    saat[0] += timedelta(days=30)
+    assert T.ml1_kapi_bildir(cfg, n, saat[0]) == 0                       # uyari False
+    (tmp_path / "var" / "learner" / "olcum" / "ozet.json").unlink()
+    assert T.ml1_kapi_bildir(cfg, n, saat[0]) == 0 and len(sent) == 2    # blok / dosya yok
+
+
+def test_kapi_uyarisi_kaynak_kesifse_metinde_kesif():
+    m = MG.kapi_uyarisi(_kapi_blok(kaynak="kesif"))
+    assert "reddettikleri (keşif, 120 işlem)" in m and "gölge" not in m
+    assert MG.kapi_uyarisi(None) is None and MG.kapi_uyarisi({"uyari": True}) is None

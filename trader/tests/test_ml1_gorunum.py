@@ -210,3 +210,19 @@ def test_sanal_notu_kiyas_ve_etkin_agirlik():
     assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": kiyas, "sanal_agirlik_etkin": 0.5}, 0, {}, False)}) == \
         "Öğrenme verisi: 20 gerçek + 17 sanal işlem · gerçekle kıyas (n=34): yön uyumu %91, ort. |ΔR| 0,21 · sanal ağırlık 0,5"
     assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": {"n": 0}}, 0, {}, False)}) == "Öğrenme verisi: 20 gerçek + 17 sanal işlem"
+
+
+def test_19_durum_satiri_gercek_eki_ve_kapi_uyarisi_tam_metin():
+    kosul = {"n1": 10, "n0": 8, "se0": 0.15, "se_maks": 0.10, "tuttu": False, "gercek_gerekli": 72}
+    d = {"asama": "ogrenme", "kapali_islem": 240, "min_islem": 200, "gercek": 12, "gercek_kosulu": kosul, "kapali_islem_tf": {"1h": 1, "4h": 1, "1d": 1}}
+    oz = {"ogr": MG.ogr_durumu(d, 0, {}, False)}
+    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında: 240/200 kapanan işlem; puanlama başlamadı · sınav için gerçek işlem 12/~72"          # kosul tutmuyor: ek var
+    d["son_sinama"] = {"gecti": False, "neden": "sinama_eskiden_kotu"}
+    assert MG.durum_satiri({"ogr": MG.ogr_durumu(d, 0, {}, False)}).endswith("(son deneme: geçmedi (yeni model öncekinden kötü)) · sınav için gerçek işlem 12/~72")
+    d2 = {**d, "gercek_kosulu": {**kosul, "tuttu": True}, "son_sinama": None}
+    assert "sınav için gerçek" not in MG.durum_satiri({"ogr": MG.ogr_durumu(d2, 0, {}, False)})                                                 # kosul tutuyor: ek yok
+    suz = {**d, "asama": "suzme"}
+    assert "sınav için gerçek" not in MG.durum_satiri({"ogr": MG.ogr_durumu(suz, 0, {}, True)})                                                 # suzmede yok
+    assert "sınav için gerçek" not in MG.durum_satiri({"ogr": MG.ogr_durumu(None, 37, {}, False)})                                              # blok yok: metin degismez
+    assert MG.kapi_uyarisi({"uyari": True, "kaynak": "sanal", "ret": {"n": 120, "ort_r": 0.12}, "kabul": {"n": 90, "ort_r": -0.05}}) == \
+        "ML1 kapısı ters çalışıyor olabilir: reddettikleri (gölge, 120 işlem) ort. +0,12 R, aldıkları (90 işlem) −0,05 R. Otomatik işlem yapılmadı."

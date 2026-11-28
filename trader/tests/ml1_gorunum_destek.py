@@ -15,7 +15,7 @@ COK_ESKI = datetime(2026, 11, 1, 6, 0, tzinfo=UTC)       # 7 gunden eski
 
 def kayit(led: L.Ledger, tid: int, *, bar: datetime, tf: str, setup: str, pair: str, skor: float | None = None, esik: float = 0.6,
           grup: str | None = None, final: str = "entered", skip: str | None = None, veto: str | None = None,
-          cikis: tuple[bool, str] | None = None, side: str = "long", ogrenme: bool = False) -> int:
+          cikis: tuple[bool, str] | None = None, side: str = "long", ogrenme: bool = False, kesif: bool = False) -> int:
     """Tek karar (+ girildiyse islem). cikis=(kazandi_mi, neden) -> kapanan; None -> acik. Donus: karar id'si."""
     ft: dict = {"atr_1h": 20.0, "stop_dist_atr": 2.0, "atr_4h": 40.0, "wick_ratio": 0.5, "rr": 2.5, "edge_dist_atr": 0.1,
           "pullback_ema": 50, "ema_value": 1990.0, "body_ratio": 0.6}
@@ -23,6 +23,8 @@ def kayit(led: L.Ledger, tid: int, *, bar: datetime, tf: str, setup: str, pair: 
         ft.update({"ml1_skor": skor, "ml1_esik": esik, "ml1_sha": "abc123def456", "ml1_conf_same_tf": 1})
         if grup:
             ft["ml1_grup"] = grup
+    if kesif:                                            # 28.11 D1: yayin sonrasi kesif islemi (puan < esik, yine de girildi)
+        ft.update({"ml1_neden": "kesif", "ml1_kesif": True})
     if ogrenme:                                          # 26.11: ogrenme asamasi (paket yok): puansiz gecis, ml1_skor YOK
         ft.update({"ml1_neden": "ogrenme", "ml1_conf_same_tf": 1})
         if grup:

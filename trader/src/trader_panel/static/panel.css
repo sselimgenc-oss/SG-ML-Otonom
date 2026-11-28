@@ -112,6 +112,8 @@ details>div{padding-bottom:12px}
   .ks .b{font-size:16.5px}.ks.risk .b{font-size:13.5px}.ks .e{font-size:11px;letter-spacing:.02em;white-space:normal;line-height:1.2;overflow:visible}
 }
 @media print{.tabs,.un{display:none}.sek{display:block}}
+.kart.golge{overflow-wrap:anywhere}.kart.golge h2 span:first-child{text-transform:none;letter-spacing:0;font-size:13.5px}
+@media (max-width:420px){.tabs button{font-size:11px;padding:9px 0;letter-spacing:-.4px}}
 
 /* ML1 tablolari: grup tablosu 5 sutun, zaman dilimi tablosu 5 sutun; ilk sutun genis, dar ekranda satir atlar */
 .og table.n5 col.c1{width:29%}.og table.n5 col.c2{width:11%}.og table.n5 col.c3{width:17%}.og table.n5 col.c4{width:19%}.og table.n5 col.c5{width:24%}
