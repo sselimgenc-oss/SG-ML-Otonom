@@ -208,8 +208,11 @@ class Engine:
                                          min_islem=int(og.get("min_islem", 200)), min_islem_tf=int(og.get("min_islem_tf", 0)),
                                          esik=float(og.get("esik", 0.50)), yari_omur_gun=og.get("yari_omur_gun", 30.0),
                                          kuru=bool(og.get("kuru", False)), sanal=sanal, sanal_agirlik=float(og.get("sanal_agirlik", 1.0)),
-                                         sinama_aralik=int(og.get("sinama_aralik", 100)))
+                                         sinama_aralik=int(og.get("sinama_aralik", 100)), arsiv_sakla=int(og.get("arsiv_sakla", 50)),
+                                         sinama_ayar={k: og[k] for k in ("sinama_dilim", "sinama_dilim_min", "sinama_oos_oran", "sinama_egitim_min", "sinama_z0",
+                                                                          "sinama_z_artis", "sinama_z_tavan") if k in og})
                 self.ml1.ogren = self.ogren
+                self.ml1.kume_fn = lambda pair: asset_class(pair, cfg.clusters)
             except Exception as e:  # noqa: BLE001 - ogrenme kurulamazsa motor ogrenmesiz calisir (D2: girisler kapali)
                 self._ml1_ariza = "ogrenici"
                 self._c["ml1_ogren_kurulamadi"] += 1
@@ -226,6 +229,7 @@ class Engine:
                 if self.ogren is not None:
                     self.ogren.agirlik_fn = lambda: (self.olcum.deger("golge_gercek") or {}).get("sanal_agirlik_etkin", self.ogren.sanal_agirlik)
                     self.ogren.kiyas_fn = lambda: self.olcum.deger("golge_gercek")
+                    self.ogren.kalibrasyon_fn = lambda: self.olcum.deger("kalibrasyon")
             except Exception as e:  # noqa: BLE001 - olcum kurulamazsa motor olcumsuz calisir
                 self.olcum = None
                 log.error("olcum kurulamadi: %r", e)
@@ -940,6 +944,7 @@ class Engine:
                 self._ml1_ariza = "ogrenici_baslat"
         if self.olcum is not None:
             self.olcum.baslat(now)                                # olcumler: ozet/satirlar dosyalardan bellek (firlatmaz)
+        self._risk_bant_izni_guncelle()                           # son ozet.json degeri (dosya yoksa/olcum yoksa False = duz %1)
         if cfg.mode == "paper":
             g = self.state.kv_get("gap15")
             self._gap15 = {str(k): dict(v) for k, v in g.items() if isinstance(v, Mapping)} if isinstance(g, dict) else {}
@@ -1657,6 +1662,16 @@ class Engine:
         return Maliyet(float(c.taker_fee), float(sl.get("slip_entry_bps", c.slip_entry_bps)), float(sl.get("slip_exit_bps", c.slip_exit_bps)),
                        float(sl.get("slip_stop_bps", c.slip_stop_bps)))
 
+    def _risk_bant_izni_guncelle(self) -> None:
+        """ML1 risk bantlari yalniz olcum `kalibrasyon` karnesi tutuyorsa acik (kapi `risk_bant_izni`). Olcum yoksa/hata = False. Firlatmaz."""
+        try:
+            if self.ml1 is not None:
+                v = (self.olcum.deger("kalibrasyon") or {}) if self.olcum is not None else {}
+                self.ml1.risk_bant_izni = bool(v.get("risk_bantlari_izin", False))
+        except Exception:  # noqa: BLE001
+            if self.ml1 is not None:
+                self.ml1.risk_bant_izni = False
+
     def _ml1_ogren_step(self, D: datetime) -> None:
         """ML1 aninda ogrenme adimi (`_shadow_step` kalibi): cozme + uydurma + guvenlik. Durum/broker/emir/kapi uzerinde YAZMA yok; istisna sizmaz."""
         if (self.ogren is None and self.olcum is None) or self._stop:
@@ -1679,6 +1694,7 @@ class Engine:
         except Exception as e:  # noqa: BLE001
             log.warning("olcum adimi hatasi: %r", e)
         finally:
+            self._risk_bant_izni_guncelle()
             try:
                 rec["adim_ms"] = round((self.clock.now() - t0).total_seconds() * 1000.0, 1)
             except Exception:  # noqa: BLE001

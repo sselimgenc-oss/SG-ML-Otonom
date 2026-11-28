@@ -67,8 +67,8 @@ def _al(og: OG.Ml1Ogrenici, i: int, *, tf="1h", y=None, pair="BTC/USDT", side="l
     return y
 
 
-def _kapat(defter: SahteDefter, og: OG.Ml1Ogrenici, i: int, y: int, *, pair="BTC/USDT", side="long") -> None:
-    defter.kapat(1000 + i, 1000 + i, pair, side, 0.8 if y else -1.0, NOW - timedelta(hours=1))
+def _kapat(defter: SahteDefter, og: OG.Ml1Ogrenici, i: int, y: int, *, pair="BTC/USDT", side="long", exit_ts: datetime | None = None) -> None:
+    defter.kapat(1000 + i, 1000 + i, pair, side, 0.8 if y else -1.0, exit_ts or NOW - timedelta(hours=1))
 
 
 # ================================================================================================================ saf matematik
@@ -422,6 +422,7 @@ def _rastgele_tampon(n: int, seed: int):
     ts = [pd.Timestamp(NOW) - pd.Timedelta(days=1) - pd.Timedelta(hours=10 * (n - i)) for i in range(n)]       # artan zaman
     d = pd.DataFrame({"k": [f"p|a|long|{i:05d}" for i in range(n)], "decision_ts": pd.to_datetime(ts, utc=True), "y": y,
                       "pair": "BTC/USDT", "side": "long", "tf": "1h"})
+    d["exit_ts"] = d["decision_ts"] + pd.Timedelta(hours=2)          # etiket ufku: islem 2 saatte kapanir
     return d, X
 
 
@@ -440,7 +441,7 @@ def _sinama_ogrenici(tmp: Path, defter, n: int, *, ogrenilebilir: bool, seed: in
         og.islem_alindi({"pair": "BTC/USDT", "tf": "1h", "setup": "T1", "arm_id": "T1@1h", "group": "G", "side": "long", "entry_ref": 100.0,
                          "stop": 99.0, "target": None, "stop_dist_atr": 1.0, "decision_ts": ts.isoformat(), "decision_id": 1000 + i,
                          "trade_id": 1000 + i, "x": x})
-        _kapat(defter, og, i, y)
+        _kapat(defter, og, i, y, exit_ts=ts + timedelta(hours=2))
     return og
 
 
@@ -482,23 +483,25 @@ def test_sinama_ogrenilebilir_etiket_paket_yazilir_ve_metrik_paketin_icinde(tmp_
 def test_sinama_bolme_zaman_sirali_ambargolu_ve_en_az_40():
     n = 300
     rng = np.random.default_rng(9)
-    # 4'lu olay kumeleri (1 saat arayla), kumeler 40 saat arayla: sinama siniri kumenin ortasina denk gelebilir
+    # 4'lu olay kumeleri (1 saat arayla), kumeler 40 saat arayla: dilim siniri kumenin ortasina denk gelebilir
     ts = [pd.Timestamp(NOW) - pd.Timedelta(days=1) - pd.Timedelta(hours=40 * (n // 4 - i // 4) - (i % 4)) for i in range(n)]
     y = (rng.random(n) < 0.5).astype(float)
     d = pd.DataFrame({"k": [f"p|a|long|{i:05d}" for i in range(n)], "decision_ts": pd.to_datetime(ts, utc=True), "y": y,
                       "pair": "BTC/USDT", "side": "long", "tf": "1h"})
+    d["exit_ts"] = d["decision_ts"] + pd.Timedelta(hours=2)
     X = np.array([_x(rng, int(v)) for v in y])
     s = OG.sina(d, X, NOW)
-    assert s["n_sinama"] >= 40 and s["n_egitim"] > 0 and s["n_egitim"] + s["n_sinama"] <= n
+    assert s["n_sinama"] >= 4 * 25 and s["n_egitim"] > 0 and s["dilim_sayisi"] == 4
     from trader_ml.ml1 import features as F
     tsn = pd.DatetimeIndex(d["decision_ts"]).as_unit("ns").asi8
-    h = tsn >= pd.Timestamp(s["sinir_ts"]).as_unit("ns").value
-    assert int(h.sum()) == s["n_sinama"]
     ev = F.events(d[["decision_ts", "pair", "side", "tf"]])["event_id"].to_numpy()
-    egit = (~h) & ~np.isin(ev, ev[h])
-    assert int(egit.sum()) == s["n_egitim"]
-    assert not (set(ev[egit]) & set(ev[h]))                    # ayni olay iki tarafta yok
-    assert tsn[h].min() > tsn[egit].max()                      # sinama tamamen egitimden sonra
+    sinirlar = [pd.Timestamp(x["sinir_ts"]).as_unit("ns").value for x in s["dilimler"]] + [None]
+    for j, dl in enumerate(s["dilimler"]):
+        h = (tsn >= sinirlar[j]) if sinirlar[j + 1] is None else ((tsn >= sinirlar[j]) & (tsn < sinirlar[j + 1]))
+        egit = (tsn < sinirlar[j]) & ~np.isin(ev, ev[h]) & (tsn + 2 * 3_600_000_000_000 < sinirlar[j])
+        assert int(h.sum()) == dl["n_sinama"] and int(egit.sum()) == dl["n_egitim"]
+        assert not (set(ev[egit]) & set(ev[h]))                # ayni olay iki tarafta yok
+        assert tsn[h].min() > tsn[egit].max()                  # sinama tamamen egitimden sonra
 
 
 def test_sinama_etkin_paket_varken_gecemeyen_guncelleme_paketi_degistirmez(tmp_path):
@@ -517,7 +520,7 @@ def test_sinama_etkin_paket_varken_gecemeyen_guncelleme_paketi_degistirmez(tmp_p
         og.islem_alindi({"pair": "BTC/USDT", "tf": "1h", "setup": "T1", "arm_id": "T1@1h", "group": "G", "side": "long", "entry_ref": 100.0,
                          "stop": 99.0, "target": None, "stop_dist_atr": 1.0, "decision_ts": ts.isoformat(), "decision_id": 1000 + j,
                          "trade_id": 1000 + j, "x": _x(rng, 1 - y)})                       # sinyal ters: egitimle celisir
-        _kapat(defter, og, j, y)
+        _kapat(defter, og, j, y, exit_ts=ts + timedelta(hours=2))
     og.adim(NOW + timedelta(minutes=5))
     son = [json.loads(x) for x in (tmp_path / "og" / "guncellemeler.jsonl").read_text().splitlines()][-1]
     if og.surum == 1:                                          # reddedildi
@@ -534,7 +537,7 @@ def test_sinama_tek_sinif_ve_yetersiz_veri():
     assert OG.sina(d, X, NOW)["neden"] in ("sinama_tek_sinif", "sinama_egitim_uydurulamadi")
     # yalniz sinama dilimi tek sinif: egitim iki sinifli
     d, X = _rastgele_tampon(240, 1)
-    d.loc[d.index[-60:], "y"] = 1.0
+    d.loc[d.index[-120:], "y"] = 1.0
     s = OG.sina(d, X, NOW)
     assert s["gecti"] is False and s["neden"] == "sinama_tek_sinif"
     d, X = _rastgele_tampon(60, 1)
@@ -553,19 +556,21 @@ def test_sinama_puanlama_paritesi_m_score_ile_birebir_kirpma_yok():
     ts = [pd.Timestamp(NOW) - pd.Timedelta(days=1) - pd.Timedelta(hours=10 * (n - i)) for i in range(n)]
     d = pd.DataFrame({"k": [f"p|a|long|{i:05d}" for i in range(n)], "decision_ts": pd.to_datetime(ts, utc=True), "y": y,
                       "pair": "BTC/USDT", "side": "long", "tf": "1h"})
+    d["exit_ts"] = d["decision_ts"] + pd.Timedelta(hours=2)
     s = OG.sina(d, X, NOW)
     assert s["gecti"] is True
     tsn = pd.DatetimeIndex(d["decision_ts"]).as_unit("ns").asi8
-    h = tsn >= pd.Timestamp(s["sinir_ts"]).as_unit("ns").value
+    t0, t1 = (pd.Timestamp(s["dilimler"][j]["sinir_ts"]).as_unit("ns").value for j in (0, 1))
+    h = (tsn >= t0) & (tsn < t1)                                                    # ilk dilim
     from trader_ml.ml1 import features as F
     ev = F.events(d[["decision_ts", "pair", "side", "tf"]])["event_id"].to_numpy()
-    egit = (~h) & ~np.isin(ev, ev[h])
+    egit = (tsn < t0) & ~np.isin(ev, ev[h]) & (tsn + 2 * 3_600_000_000_000 < t0)
     r_e = OG.uydur(d[egit].reset_index(drop=True), X[egit], NOW)
     pkg = OG.yeni_paket(r_e, esik=0.5, surum=1, simdi=NOW)
     p = M.score(pkg, raw[h].reset_index(drop=True))                              # kapinin kullandigi yol (paket + ham aday tablosu)
     p_sina = M._sigmoid(M.standardize(X[h], r_e["st"]) @ r_e["coef"] + r_e["b"])
     assert np.allclose(p, p_sina, rtol=0, atol=1e-12)
-    assert round(M.log_loss(p, y[h]), 6) == s["ll_model"]
+    assert round(M.log_loss(p, y[h]), 6) == s["dilimler"][0]["ll_model"]
 
 
 def test_sinama_son_sinama_yeniden_baslatmada_korunur(tmp_path):

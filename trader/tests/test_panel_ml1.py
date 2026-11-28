@@ -185,7 +185,7 @@ def test_pano_ogrenici_durum_dosyasini_okur(ml1_env, tmp_path):
     (d / "durum.json").write_text(json.dumps({"asama": "ogrenme", "kapali_islem": 40, "gercek": 15, "sanal": 25, "min_islem": 200, "esik": 0.5,
                                               "kapali_islem_tf": {"1h": 30, "4h": 8, "1d": 2}, "gunluk_hiz": 4.0, "tahmini_varis": "2026-12-28"}))
     m = _pano(ml1_env)["ml1"]
-    assert m["sanal_notu"] == "40 içinde sanal: 25" and m["ogr"]["kaynak"] == "durum"
+    assert m["sanal_notu"] == "Öğrenme verisi: 15 gerçek + 25 sanal işlem" and m["ogr"]["kaynak"] == "durum"
     assert "henüz ölçülemedi" not in m["hiz_satiri"]
 
 
@@ -195,3 +195,21 @@ def test_pano_bozuk_durum_dosyasi_defterden_devam(ml1_env, tmp_path):
     (d / "durum.json").write_text("{bozuk")
     m = _pano(ml1_env)["ml1"]
     assert m["ogr"]["kaynak"] == "defter" and m["sanal_notu"] is None
+
+
+def test_gruplar_anahtari_listeler_ayniysa_gizlenir():
+    js = (STATIC / "panel.js").read_text(encoding="utf-8")
+    g = js[js.index("function ml1Gruplar"):js.index("function ml1Sekme")]
+    assert "var ayni = la.length === lb.length" in g and "if (!ayni)" in g
+    assert "g.grup === lb[i].grup && g.n === lb[i].n && g.net_r === lb[i].net_r" in g
+    assert g.index("if (!ayni)") < g.index("'ML1 işlemleri'") < g.index("add(k, bar)")
+
+
+def test_pano_kalibrasyon_satiri_durum_dosyasindan_ve_js_satiri(ml1_env, tmp_path):
+    assert _pano(ml1_env)["ml1"]["kalibrasyon_satiri"] is None
+    d = tmp_path / "var/learner/ml1_ogren"
+    d.mkdir(parents=True)
+    (d / "durum.json").write_text(json.dumps({"asama": "suzme", "kapali_islem": 250, "min_islem": 200, "kalibrasyon": {"n": 37, "min_islem": 100, "ece": None, "ece_maks": 0.1, "gecti": False}}))
+    assert _pano(ml1_env)["ml1"]["kalibrasyon_satiri"] == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi"
+    js = (STATIC / "panel.js").read_text(encoding="utf-8")
+    assert js.index("m.kalibrasyon_satiri") < js.index("m.sanal_notu")

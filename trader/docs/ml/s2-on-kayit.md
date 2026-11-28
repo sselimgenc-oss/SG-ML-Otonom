@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # S2 ön kayıt: strateji araştırma turu (mentor)
 
 Tarih: 18 Kasım 2026. Dayanak: `otonom-trading-arastirma/karar-notu-strateji-2026-11-18.md` (K6 = CANLI-K1, K8 = S2 bütçesi), kullanıcı kararı A (`tasarim-kararlari.md`, `f9c0d0b`), `docs/ml/s2-maliyet-denetimi.md` (`5274d23`). Bu belge yazılırken yeni geri test koşulmadı. Kilitli dönem (2026-05-01 → 2026-11-01) okunmadı ve bu turda hiçbir adımda okunmaz.

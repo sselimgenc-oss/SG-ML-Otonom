@@ -1340,6 +1340,7 @@ class TelegramDaemon:
                     n.status_path = self.cfg.status_path or None
                     islem_tick(self.cfg, n, self.now())
                     dayaniklilik_tick(self.cfg, n, self.now())
+                    ml1_kayma_bildir(self.cfg, n, self.now())
                 except Exception as e:  # noqa: BLE001
                     log.warning("islem bildirimi: %s", type(e).__name__)
             if nowt - last_drain >= 30:
@@ -1592,7 +1593,7 @@ def _ml1_satirlari(oz: dict | None, aktif: Any) -> list[str]:
 
 
 def ml1_metni(cfg: TelegramConfig, now: datetime) -> str:
-    """/ml1 (ve /kurulumlar): en cok 6 satir; sayilar panodaki ML1 sekmesiyle ayni."""
+    """/ml1 (ve /kurulumlar): en cok 7 satir (7. satir yalniz kalibrasyon); sayilar panodaki ML1 sekmesiyle ayni."""
     oz, aktif = _ml1_veri(cfg, now)
     if oz is None:
         raise SectionError("defter_yok")
@@ -1603,8 +1604,8 @@ def ml1_metni(cfg: TelegramConfig, now: datetime) -> str:
         f"ML1{'' if aktif is True else ' (kapalı)'} · eşik {esik}",
         f"Bugün: {TS.sayi(e['bugun']['puanlanan'], 0)} aday, {TS.sayi(e['bugun']['gecen'], 0)} geçti, {e['bugun']['islem']} işlem",
         f"7 gün: {TS.sayi(e['7g']['puanlanan'], 0)} aday, {TS.sayi(e['7g']['gecen'], 0)} geçti, {e['7g']['islem']} işlem",
-        MG.durum_satiri(oz), MG.tf_satiri(oz), MG.hiz_satiri(oz)]
-    return TS.etiketle("\n".join([x for x in satirlar if x][:TS.MAX_SATIR]))
+        MG.durum_satiri(oz), MG.tf_satiri(oz), MG.hiz_satiri(oz), MG.kalibrasyon_satiri(oz)]
+    return TS.etiketle("\n".join([x for x in satirlar if x][:TS.MAX_SATIR + 1]))      # kalibrasyon satiri eklenince en cok 7 satir
 
 
 def build_report(cfg: TelegramConfig, now: datetime, day: str, sections: Mapping[str, Callable[[], str]] | None = None
@@ -2040,6 +2041,21 @@ def dayaniklilik_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: da
     if s_now != s_prev:
         kayit.durum_yaz("dayaniklilik", {"sembol": s_now})
     return sent
+
+
+def ml1_kayma_bildir(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime) -> int:
+    """`ozet.json` `girdi_kaymasi.uyari` True iken uyari gonderir; ayni paket sha'si icin en cok 24 saatte bir (`alarm_kaydi.json`, anahtar `ml1_kayma:<sha12>`)."""
+    try:
+        blk = json.loads((Path(cfg.var_dir).parent / "learner" / "olcum" / "ozet.json").read_text(encoding="utf-8"))["olcumler"]["girdi_kaymasi"]
+    except Exception:  # noqa: BLE001
+        return 0
+    metin = MG.kayma_uyarisi(blk)
+    if metin is None:
+        return 0
+    anahtar = f"ml1_kayma:{str(blk.get('sha') or '')[:12]}"
+    if not notifier.kayit.gonder_mi(anahtar, 24):
+        return 0
+    return int(bool(notifier.send_text(metin, "WARN", f"{anahtar}:{int(now.timestamp())}")))
 
 
 def zarar_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime) -> int:

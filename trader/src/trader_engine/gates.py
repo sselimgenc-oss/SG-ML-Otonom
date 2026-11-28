@@ -95,11 +95,11 @@ def _fin(x) -> bool:
 _INT_CARRIERS = ("pullback_ema", "rh_touches", "rl_touches")
 
 
-def ml1_risk_orani(ml1_cfg: Mapping | None, skor: object) -> float | None:
-    """26.11 ML1 guven bandi riski (yalniz kagit). Ogrenme asamasi (puan yok), ozellik kapali/yok ya da puan ilk bandin altinda ->
-    None (sabit target_trade_risk). Aksi halde puani en yuksek saglayan bandin riski, `tavan` ile sinirli."""
+def ml1_risk_orani(ml1_cfg: Mapping | None, skor: object, izin: bool = False) -> float | None:
+    """26.11 ML1 guven bandi riski (yalniz kagit). `izin` (olcum `kalibrasyon` karnesi tuttu mu) False ise HER ZAMAN None (duz target_trade_risk).
+    Ogrenme asamasi (puan yok), ozellik kapali/yok ya da puan ilk bandin altinda -> None. Aksi halde puani en yuksek saglayan bandin riski, `tavan` ile sinirli."""
     rb = (ml1_cfg or {}).get("risk_bantlari")
-    if not rb or not rb.get("aktif") or isinstance(skor, bool) or not isinstance(skor, (int, float)) or not math.isfinite(skor):
+    if not izin or not rb or not rb.get("aktif") or isinstance(skor, bool) or not isinstance(skor, (int, float)) or not math.isfinite(skor):
         return None
     r = None
     for esik, risk in rb["bantlar"]:
@@ -481,7 +481,7 @@ class EntryGate:
         src = self.ladder if self.ladder is not None else self.cfg
         rk = None
         if paper and mv is not None:                                                    # 26.11 ML1 guven bandi riski (puansiz/ogrenme: sabit)
-            rk = ml1_risk_orani(self.cfg.ml1, mv.features.get("ml1_skor"))
+            rk = ml1_risk_orani(self.cfg.ml1, mv.features.get("ml1_skor"), izin=bool(getattr(self.ml1, "risk_bant_izni", False)))
             if rk is not None:
                 rk = min(rk, src.risk_config.target_trade_risk) if src.risk_config.target_trade_risk < self.cfg.risk_config.target_trade_risk else rk
                 tk["features"] = {**tk["features"], "ml1_risk": rk}

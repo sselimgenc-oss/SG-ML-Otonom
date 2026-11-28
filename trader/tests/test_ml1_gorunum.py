@@ -203,10 +203,10 @@ def test_tf_satiri_sade_kelimeler(oz):
 def test_sanal_notu_kiyas_ve_etkin_agirlik():
     """P1-b: panel ML1 sekmesindeki gri not; kiyas yoksa eski metin, kiyas varsa ek kisim, agirlik < 1 ise ek kisim."""
     base = {"kapali_islem": 37, "sanal": 17}
-    assert MG.sanal_notu({"ogr": MG.ogr_durumu(base, 0, {}, False)}) == "37 içinde sanal: 17"
+    assert MG.sanal_notu({"ogr": MG.ogr_durumu(base, 0, {}, False)}) == "Öğrenme verisi: 20 gerçek + 17 sanal işlem"
     kiyas = {"n": 34, "ort_mutlak_dr": 0.21, "isaret_uyumu": 0.91, "agirlik_dusur": False}
     assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": kiyas, "sanal_agirlik_etkin": 1.0}, 0, {}, False)}) == \
-        "37 içinde sanal: 17 · gerçekle kıyas (n=34): yön uyumu %91, ort. |ΔR| 0,21"
+        "Öğrenme verisi: 20 gerçek + 17 sanal işlem · gerçekle kıyas (n=34): yön uyumu %91, ort. |ΔR| 0,21"
     assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": kiyas, "sanal_agirlik_etkin": 0.5}, 0, {}, False)}) == \
-        "37 içinde sanal: 17 · gerçekle kıyas (n=34): yön uyumu %91, ort. |ΔR| 0,21 · sanal ağırlık 0,5"
-    assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": {"n": 0}}, 0, {}, False)}) == "37 içinde sanal: 17"
+        "Öğrenme verisi: 20 gerçek + 17 sanal işlem · gerçekle kıyas (n=34): yön uyumu %91, ort. |ΔR| 0,21 · sanal ağırlık 0,5"
+    assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": {"n": 0}}, 0, {}, False)}) == "Öğrenme verisi: 20 gerçek + 17 sanal işlem"

@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # ML-0c mentor incelemesi
 
 Kapsam: `src/trader_ml/`, `scripts/ml_gate.py`, `tests/ml/`, `requirements-ml.txt`. Yollar `trader/` köküne göredir.

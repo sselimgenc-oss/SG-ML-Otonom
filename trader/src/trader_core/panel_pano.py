@@ -342,7 +342,7 @@ def ml1_view(ctx: Ctx, now: datetime, *, aktif: Any = None, ogr_durum: Any = Non
     `ml1.aktif`. Islemi olmayan kol/grup hicbir yerde listelenmez."""
     oz = MG.ml1_ozet(ctx.decisions, ctx.closed, ctx.open, now, ogr_durum)
     return {"durum": MG.durum(ctx.decisions, now, aktif), **oz, "gruplar": MG.gruplar(ctx.decisions, ctx.closed), "durum_satiri": MG.durum_satiri(oz), "tf_satiri": MG.tf_satiri(oz), "hiz_satiri": MG.hiz_satiri(oz),
-            "sanal_notu": MG.sanal_notu(oz)}
+            "sanal_notu": MG.sanal_notu(oz), "kalibrasyon_satiri": MG.kalibrasyon_satiri(oz)}
 
 
 # ----------------------------------------------------------------------------- teknik

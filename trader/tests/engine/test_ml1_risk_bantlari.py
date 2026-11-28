@@ -10,6 +10,7 @@ from trader_engine import gates as G
 from trader_engine.ml1_gate import Verdict
 
 BANT = {"aktif": True, "bantlar": [[0.50, 0.005], [0.60, 0.010], [0.70, 0.015]], "tavan": 0.015}
+BANT_DOSYA = {**BANT, "min_islem": 100, "ece_maks": 0.10, "kalibrasyon_pencere": 300}          # gonderilen paper config (kalibrasyon kosulu acik yazili)
 
 
 @pytest.fixture(autouse=True)
@@ -18,21 +19,22 @@ def _ml1_kaynagi(monkeypatch):
 
 
 class _Stub:
-    def __init__(self, feats):
+    def __init__(self, feats, izin=True):
         self.feats = feats
+        self.risk_bant_izni = izin                            # olcum `kalibrasyon` karnesi (motor yazar)
 
     def verdict(self, row):
         return Verdict(None, self.feats.get("ml1_skor"), dict(self.feats))
 
 
-def _env(tmp_path, bant, feats):
+def _env(tmp_path, bant, feats, izin=True):
     ml1 = {"aktif": True}
     if bant is not None:
         ml1["risk_bantlari"] = bant
     e = Env(tmp_path, ml1=ml1, target_trade_risk=0.01)
     e.start()
     e.engine.ml1 = None                                   # gercek kapi yerine sabit karar
-    e.engine.gate.ml1 = _Stub(feats)
+    e.engine.gate.ml1 = _Stub(feats, izin)
     return e
 
 
@@ -77,8 +79,52 @@ def test_pasif_bayrak_ve_blok_yok_sabit(tmp_path):
             e.close()
 
 
+def test_izin_yoksa_her_puanda_duz_yuzde_bir(tmp_path):
+    for p in (0.55, 0.72, 0.99):
+        assert G.ml1_risk_orani({"risk_bantlari": BANT}, p) is None and G.ml1_risk_orani({"risk_bantlari": BANT}, p, izin=False) is None
+    e = _env(tmp_path, BANT, {"ml1_skor": 0.72, "ml1_esik": 0.5}, izin=False)
+    try:
+        r, d = _risk_orani(e)
+        assert r == pytest.approx(0.01, rel=1e-3) and "ml1_risk" not in d.features
+    finally:
+        e.close()
+
+
+def test_izin_acikken_072_yuzde_bir_bucuk(tmp_path):
+    e = _env(tmp_path, BANT, {"ml1_skor": 0.72, "ml1_esik": 0.5}, izin=True)
+    try:
+        r, d = _risk_orani(e)
+        assert r == pytest.approx(0.015, rel=1e-3) and d.features["ml1_risk"] == 0.015
+    finally:
+        e.close()
+
+
+def _izin(olcum):
+    from types import SimpleNamespace
+    from trader_engine.engine import Engine
+    fake = SimpleNamespace(ml1=SimpleNamespace(risk_bant_izni=True), olcum=olcum)
+    Engine._risk_bant_izni_guncelle(fake)
+    return fake.ml1.risk_bant_izni
+
+
+def test_motor_izni_ozet_json_dan_geri_gelir_dosya_yoksa_false(tmp_path):
+    import json
+    from datetime import datetime, timezone
+    from trader_engine.olcumler import OlcumYonetici
+    now = datetime(2026, 11, 28, tzinfo=timezone.utc)
+    yol = tmp_path / "olcum"
+    yol.mkdir()
+    (yol / "ozet.json").write_text(json.dumps({"sema": 1, "guncellendi": "x", "olcumler": {"kalibrasyon": {"durum": "ok", "guncellendi": "x", "risk_bantlari_izin": True}}}))
+    y = OlcumYonetici(yol, now_fn=lambda: now)
+    assert y.baslat(now) and _izin(y) is True
+    (yol / "ozet.json").unlink()
+    y2 = OlcumYonetici(yol, now_fn=lambda: now)
+    assert y2.baslat(now) and _izin(y2) is False
+    assert _izin(None) is False                                   # olcum kurulamadi
+
+
 def test_bant_orani_saf_fonksiyon():
-    f = G.ml1_risk_orani
+    f = lambda cfg, skor: G.ml1_risk_orani(cfg, skor, izin=True)
     assert f(None, 0.9) is None and f({}, 0.9) is None
     assert f({"risk_bantlari": BANT}, None) is None
     assert f({"risk_bantlari": BANT}, 0.49) is None
@@ -130,7 +176,7 @@ def test_config_gecerli_ve_gonderilen_dosya():
     import json
     from pathlib import Path
     raw = json.loads((Path(__file__).resolve().parents[2] / "config" / "engine.paper.json").read_text())
-    assert raw["ml1"]["risk_bantlari"] == BANT
+    assert raw["ml1"]["risk_bantlari"] == BANT_DOSYA
     live = json.loads((Path(__file__).resolve().parents[2] / "config" / "engine.live.json").read_text())
     assert "risk_bantlari" not in (live.get("ml1") or {})
 
@@ -148,7 +194,17 @@ def test_config_gecerli_ve_gonderilen_dosya():
     {**BANT, "aktif": "evet"},
     {"aktif": True, "bantlar": BANT["bantlar"]},                 # tavan eksik
     {**BANT, "ekstra": 1},
+    {**BANT, "min_islem": 29},
+    {**BANT, "ece_maks": 0},
+    {**BANT, "ece_maks": 0.51},
+    {**BANT, "min_islem": 100, "kalibrasyon_pencere": 99},
+    {**BANT, "min_islem": True},
 ])
 def test_config_gecersiz(b):
     with pytest.raises(C.ConfigError):
         _ml1(b)
+
+
+def test_config_kalibrasyon_anahtarlari_gecerli():
+    assert _ml1(BANT_DOSYA)["risk_bantlari"] == BANT_DOSYA
+    assert _ml1({**BANT, "min_islem": 30, "ece_maks": 0.5, "kalibrasyon_pencere": 30})

@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # S2 adım 0: maliyet dökümü denetimi
 
 Tarih: 2026-11-18. Kapsam: salt okuma, analiz. Strateji, motor ve dondurulmuş dosyalara dokunulmadı. Veri: `var/backtests/corpus_v2_taken_v1b_native/` (v1b, 2021-01 → 2026-04, 10 çift, native dolum, 1h tetik). Okunan en geç işlem çıkışı 2026-04-30; kilitli dönem (2026-05-01 → 2026-11-01) okunmadı. Defter ve `trades.csv` aynı toplamları veriyor (4695 çıkışlı işlem; `trades.csv`'de çıkışsız 3 ek satır var, tüm rakamlar 4695 üzerinden).

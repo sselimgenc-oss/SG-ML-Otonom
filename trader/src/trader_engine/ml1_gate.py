@@ -84,6 +84,9 @@ class Ml1Gate:
         self._verd_d: datetime | None = None
         self._son_giris: dict[tuple[str, str, str], datetime] = {}   # (cift, yon, tf) -> onayli son giris karar zamani
         self.gecersiz_paket: str | None = None                # dosya VAR ama gecersiz ise nedeni; yoksa/gecerliyse None (D2 / P3-11)
+        self.kume_fn = None                                   # cift -> kume/varlik sinifi (motor baglar; yoksa baglam kaydinda kume None)
+        self._baglam_onb: dict[tuple, dict] = {}              # (cift, tf, D) -> ust dilim yonleri; yalniz adim boyunca
+        self.risk_bant_izni: bool = False                     # olcum `kalibrasyon` karnesi tuttu mu (motor yazar); False = risk bantlari kapali, duz %1
         self.ogren = None                                     # Ml1Ogrenici (yalniz kagit + ogrenme.aktif); YALNIZ alinan adayin ozellik vektorunu saklar
         self._x: dict[tuple[str, str, str], tuple[Any, dict]] = {}   # (cift, arm_id, yon) -> (ozellik vektoru x, aday ozeti); yalniz adim boyunca
 
@@ -191,6 +194,7 @@ class Ml1Gate:
         self._verd.clear()
         self._verd_d = None
         self._x.clear()
+        self._baglam_onb.clear()
 
     def _prune(self, pair: str, D: datetime) -> None:
         b = self._buf.get(pair)
@@ -428,10 +432,66 @@ class Ml1Gate:
                     {"pair": c["pair"], "tf": c["tf"], "setup": c["setup"], "arm_id": c["arm_id"], "group": c["group"], "side": c["side"],
                      "entry_ref": float(c["entry_ref"]), "stop": float(c["stop"]),
                      "target": None if not np.isfinite(tgt) else float(tgt), "stop_dist_atr": float(c["stop_dist_atr"]),
-                     "oz": int(F.OZELLIK_SURUM)})                 # ozellik tanimi surumu (alan yoksa 1 sayilir)
+                     "oz": int(F.OZELLIK_SURUM),                  # ozellik tanimi surumu (alan yoksa 1 sayilir)
+                     "baglam": self._baglam(c["pair"], c["tf"], c["side"], c["decision_ts"])})   # YALNIZ kayit: x'e ve model girdilerine girmez
         except Exception as e:  # noqa: BLE001
             self.counters["ml1_ogren_log_hata"] += 1
             log.error("ML1 ogrenme ozellik vektoru hatasi: %r", e)
+
+    # ------------------------------------------------------------------ ust dilim / kume baglami (YALNIZ kayit; karar ve model girdisi degil)
+    # Her aday kendi diliminden BUYUK dilimlerin yonunu kaydeder: 1s -> 4s + 1g, 4s -> 1g, 1g -> 1w (hafta; gunlukten). Yon = sign(kapanis - EMA).
+    UST_DILIMLER = {"1h": ("ust_4s_yon", "ust_1g_yon"), "4h": ("ust_1g_yon",), "1d": ("ust_1w_yon",)}
+
+    @staticmethod
+    def _yon(close: pd.Series, uzunluk: int) -> int | None:
+        from trader_core import indicators as IND
+        if len(close) < uzunluk:
+            return None
+        fark = float(close.iloc[-1]) - float(IND.ema(close, uzunluk).iloc[-1])
+        return None if not math.isfinite(fark) else (1 if fark > 0 else (-1 if fark < 0 else 0))
+
+    def _ust_yonler(self, pair: str, tf: str, D) -> dict:
+        key = (pair, tf, pd.Timestamp(D))
+        got = self._baglam_onb.get(key)
+        if got is not None:
+            return got
+        from . import bars as B
+        out: dict = {"ust_4s_yon": None, "ust_1g_yon": None, "ust_1w_yon": None}
+        trig, h4 = self._bars.get((pair, tf), (None, None))
+        t = pd.Timestamp(D)
+        h4c = None if h4 is None else h4[h4.index + pd.Timedelta(hours=4) <= t]          # yalniz D'den once KAPANMIS mumlar
+        if tf == "1h" and h4c is not None:
+            out["ust_4s_yon"] = self._yon(h4c["close"], 50)
+        d1 = None
+        if tf == "1d" and trig is not None:
+            d1 = trig[trig.index + pd.Timedelta(days=1) <= t]
+        elif h4c is not None:
+            d1 = B.aggregate_4h_to_1d(h4c)
+            d1 = d1[d1.index + pd.Timedelta(days=1) <= t]
+        if d1 is not None and tf in ("1h", "4h"):
+            out["ust_1g_yon"] = self._yon(d1["close"], 20)
+        if tf == "1d" and d1 is not None and len(d1):
+            hafta = d1["close"].groupby(d1.index.tz_localize(None).to_period("W")).last()
+            tam = [p for p in hafta.index if p.end_time <= t.tz_localize(None)]            # yalniz tamamlanmis haftalar
+            out["ust_1w_yon"] = self._yon(hafta.loc[tam].reset_index(drop=True), 10)
+        self._baglam_onb[key] = out
+        return out
+
+    def _baglam(self, pair: str, tf: str, side: str, D) -> dict | None:
+        """{"kume", "ust_4s_yon", "ust_1g_yon", "ust_1w_yon", "yon_uyum_1g", "ust_uyum"} ya da hata olursa None (karar etkilenmez)."""
+        try:
+            kume = None
+            if self.kume_fn is not None:
+                kume = self.kume_fn(pair)
+            y = self._ust_yonler(pair, tf, D)
+            ss = 1 if side == "long" else -1
+            gerekli = [y[k] for k in self.UST_DILIMLER.get(tf, ())]
+            return {"kume": kume if kume is None else str(kume), **y,
+                    "yon_uyum_1g": None if y["ust_1g_yon"] is None else bool(y["ust_1g_yon"] == ss),
+                    "ust_uyum": None if (not gerekli or any(v is None for v in gerekli)) else bool(all(v == ss for v in gerekli))}
+        except Exception:  # noqa: BLE001
+            self.counters["ml1_ogren_log_hata"] += 1
+            return None
 
     def _lookup(self, pair: str, tf: str):
         return self._bars.get((pair, tf))

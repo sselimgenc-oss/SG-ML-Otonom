@@ -29,6 +29,14 @@ _GRUP_KURULUM: dict[str, tuple[str, ...]] = {
     "SD_ZONE": ("PA2-BOLGE", "PA2-EMIRBLOK", "PA2-FVG", "PA2-ONCEKI"),
 }
 GRUP_ADLARI: tuple[str, ...] = tuple(_GRUP_KURULUM)
+# 18 grup -> 4 ust baslik (YALNIZ yalin model olcumu `yalin_model` ve belgeler; etkin modelin girdisi degildir)
+UST_AILE: dict[str, str] = {
+    **dict.fromkeys(("PULLBACK_1LEG", "PULLBACK_2LEG", "TREND_BREAKOUT", "SQUEEZE_BREAK", "MA_CROSS", "MA_TREND_FLIP"), "TREND"),
+    **dict.fromkeys(("RANGE_EDGE", "FALSE_BREAK", "OSC_REVERSAL", "BAND_VWAP"), "DONUS"),
+    **dict.fromkeys(("LEVEL_RETEST", "CHART_CONT", "CHART_REVERSAL", "CHANNEL_TLINE", "SD_ZONE"), "FIYAT_HAREKETI"),
+    **dict.fromkeys(("CANDLE_PIN", "CANDLE_ENGULF", "CANDLE_INSIDE"), "MUM"),
+}
+UST_AILE_ADLARI: tuple[str, ...] = ("TREND", "DONUS", "FIYAT_HAREKETI", "MUM")
 GRUPLAR: dict[str, str] = {s: g for g, ss in _GRUP_KURULUM.items() for s in ss}      # setup -> grup
 DISLANAN_AILELER = ("M1", "DL1", "HB1")                                                # kural kolu degil
 CONFIG_YOLU = Path(__file__).resolve().parents[3] / "config" / "engine.paper.json"

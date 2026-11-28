@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # ML r03 kapı raporu — RED (18 Kasım 2026 — mentor)
 
 **Karar: `ml1-r03-long-regime8` RED.** Tek koşu yapıldı, sonuç kesindir (ön kayıt §8). İlk kalan adım: 1. IC kapısı (rho = −0,007, t = −0,27). 13 kontrolün 7'si kaldı. ML `off`'ta kalır; paket kullanılmaz. Ön kayıtlı iki tarif de (r02, r03) RED ile kapandı; ön kayıtta bekleyen başka tarif yok.

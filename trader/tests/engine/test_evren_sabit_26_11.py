@@ -92,7 +92,7 @@ def test_kaplama_dosyasi_pairs_degistiremez(tmp_path):
 
 def test_ml1_ogrenme_blogu_paper_sifirdan():
     p, l = _raw("engine.paper.json"), _raw("engine.live.json")
-    assert p["ml1"] == {"aktif": True, "risk_bantlari": {"aktif": True, "bantlar": [[0.50, 0.005], [0.60, 0.010], [0.70, 0.015]], "tavan": 0.015}, "ogrenme": {"aktif": True, "kuru": False, "min_islem": 200, "min_islem_tf": 0, "esik": 0.50, "kiyas_min_n": 30, "kiyas_isaret_min": 0.85, "kiyas_dr_maks": 0.30, "kiyas_dusuk_agirlik": 0.5}}
+    assert p["ml1"] == {"aktif": True, "risk_bantlari": {"aktif": True, "bantlar": [[0.50, 0.005], [0.60, 0.010], [0.70, 0.015]], "tavan": 0.015, "min_islem": 100, "ece_maks": 0.10, "kalibrasyon_pencere": 300}, "ogrenme": {"aktif": True, "kuru": False, "min_islem": 200, "min_islem_tf": 0, "esik": 0.50, "kiyas_min_n": 30, "kiyas_isaret_min": 0.85, "kiyas_dr_maks": 0.30, "kiyas_dusuk_agirlik": 0.5, "sinama_dilim": 4, "sinama_dilim_min": 25, "sinama_oos_oran": 0.5, "sinama_egitim_min": 80, "sinama_z0": 1.645, "sinama_z_artis": 0.30, "sinama_z_tavan": 3.0, "arsiv_sakla": 50, "kayma_esik": 0.25, "kayma_pencere": 200, "kayma_min_n": 50}}
     assert "ml1" not in l                                                              # ML1 yalniz paper
     assert not (ROOT / "models" / "ml1" / "ml1_package.json").exists()                 # tohum paket depoda yok
     assert "tohum_yolu" not in C._ML1_KEYS

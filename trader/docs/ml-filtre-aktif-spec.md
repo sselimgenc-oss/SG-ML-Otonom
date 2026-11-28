@@ -30,3 +30,28 @@
 - **Parametre defteri (karar #9, yalnız kâğıt):** defter okunamazsa çıkışlar kv'deki son bilinen sürümle sürer; girişler kapalı kalır (`params_unavailable`).
 - **Sahip adımları (P7-02 / P7-09):** güncelleme dalı koruması ve pano parolası canlıya geçişe ertelendi (bu pakette uygulanmadı).
 - **Sanal ağırlık otomatik 0,5 (P1-b, yalnız kâğıt):** `golge_gercek` ölçümü (`docs/inceleme-200.md`, çıktı `var/learner/olcum/ozet.json`) gerçek kapanan işlemin gölge simülasyonunu (`ml1_sanal.simule`, aynı maliyet) yeniden koşar. En yeni 500 çözülmüş kıyasta `n >= ml1.ogrenme.kiyas_min_n` (30) iken yön uyumu `< kiyas_isaret_min` (0,85) ya da ort. `|ΔR| > kiyas_dr_maks` (0,30) ise öğrenici sanal satır ağırlığını `min(sanal_agirlik, kiyas_dusuk_agirlik)` (0,5) kullanır (`Ml1Ogrenici.etkin_sanal_agirlik`; yalnız DÜŞÜRÜR, ayar değerini yükseltmez; her adımda yeniden hesaplanır). `durum.json`'da `sanal_agirlik` (ayar) ve `sanal_agirlik_etkin`, her güncelleme satırında kullanılan ağırlık yazılır. 300'de uyum < %70 ise sahibe "sanal öğrenmeyi kapat" kararı sorulur (otomatik değil).
+
+## Yayın sınavı (28.11.2026): çok dilimli, her başarısız denemede yükselen çıta
+
+Eski sınav (tek sınama kümesi, ilk deneme: log-kaybı tabandan iyi + AUC > 0,5) gürültü modelini ilk denemede ~%21, dört denemede ~%47 oranında yayına alıyordu. Yeni sınav (`ml1_ogren.sina`):
+- Son `K*m` satır (K = `sinama_dilim` = 4, `m = max(25, ceil(0,5 n) // K)`) K zaman sıralı dilime bölünür; her dilimin eğitimi kendinden öncekilerdir. Eğitimden iki şey çıkarılır: sınamayla aynı olaydaki satırlar (ambargo) ve etiketi (çıkışı) sınama dönemine sarkan satırlar (purge; çıkış bilinmiyorsa karar + 30 gün). n = 200'de 4 dilim x 25, ilk eğitim 100 satır; eğitim 80 satırın altına düşerse `sinama_yetersiz_veri`.
+- Geçme: dilimlerin çoğunluğu (4'te 3) kendi sınavını geçer (log-kaybı < taban ve AUC > 0,5) VE havuz log-kaybı tabandan iyi VE havuz AUC >= 0,5 + z_k · se0 (`se0 = sqrt((n1+n0+1)/(12 n1 n0))`).
+- Çıta: `z_k = min(1,645 + 0,30 (k-1), 3,0)`; `k` = deneme numarası (`durum.json` `sinama_deneme`; başarısız denemede +1, geçince -1, `sinama_yetersiz_veri` sayılmaz).
+- Ayarlar `ml1.ogrenme`: `sinama_dilim`, `sinama_dilim_min`, `sinama_oos_oran`, `sinama_egitim_min`, `sinama_z0`, `sinama_z_artis`, `sinama_z_tavan`. Sınav kapatılamaz.
+
+Yanlış geçiş tahmini (`iyilestirme/sim_sinav.py`, 2.000 tekrar, 63 gürültü girdisi, ridge 50, denemeler n = 200/300/400/500):
+
+| Model | Eski: ilk deneme (200) | Eski: 4 denemede | Yeni: ilk deneme (200) | Yeni: 4 denemede |
+|---|---|---|---|---|
+| Bilgisiz (işe yaramaz) | %20,9 | %46,9 | %2,6 | %4,5 |
+| Bilgisiz + taban oranı kayıyor | %21,3 | %48,2 | %2,5 | %3,8 |
+| Zayıf gerçek sinyal (AUC ≈ 0,62) | %35 | %81 | %8,6 | %26 |
+| Orta gerçek sinyal (AUC ≈ 0,68) | %51 | %97 | %22 | %70 |
+
+Bedel bilinçli: gerçek ama zayıf bir model 200'de çoğunlukla geçemez; orta güçte sinyal ancak 400-500 satırda büyük olasılıkla geçer (yanlış model riski ayarlamaktansa geç model).
+
+## Model arşivi ve kalibrasyon
+
+- Her yayınlanan paket `var/learner/ml1_ogren/arsiv/` altına bayt bayt kopyalanır (`ml1_package-<sürüm>-<zaman>-<sha12>.json` + PSI referansı `.egitim.json` + `dizin.jsonl`); en yeni `arsiv_sakla` (50) paket tutulur. Arşiv hatası yayını geri almaz.
+- Risk bantları (`ml1.risk_bantlari`) yalnız `kalibrasyon` karnesi tutuyorsa açıktır: ≥ `min_islem` (100) ML1 işlemi, ECE ≤ `ece_maks` (0,10), Brier ≤ taban, bantlar monoton. Tutmuyorsa düz %1. Ölçümler: `docs/inceleme-200.md`.
+

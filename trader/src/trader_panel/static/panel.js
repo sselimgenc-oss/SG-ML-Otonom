@@ -475,6 +475,7 @@
       (num(m.esik) ? trn(m.esik, 2) + ' ve üstü olanlar' : 'yeterince yüksek olanlar') + ' işleme girer. Aynı fırsat için tek işlem açar.'));
     add(k, el('div', 'ml1-not', m.durum_satiri));
     if (m.hiz_satiri) add(k, el('div', 'yok', m.hiz_satiri));
+    if (m.kalibrasyon_satiri) add(k, el('div', 'yok', m.kalibrasyon_satiri));
     if (m.sanal_notu) add(k, el('div', 'yok', m.sanal_notu));       // golge veri: kucuk gri not (yalniz bu sekme)
     return k;
   }
@@ -508,14 +509,20 @@
   }
   function ml1Gruplar(m) {
     var k = kart('Fikir grubuna göre'), bar = el('div', 'donem');
-    [['ml1', 'ML1 işlemleri'], ['tumu', 'Tüm işlemler']].forEach(function (x) {
-      var b = el('button', x[0] === S.grup ? 'on' : '', x[1]);
-      b.type = 'button';
-      b.addEventListener('click', function () { S.grup = x[0]; ml1Sekme(); });
-      add(bar, b);
+    var la = (m.gruplar && m.gruplar.ml1) || [], lb = (m.gruplar && m.gruplar.tumu) || [];
+    var ayni = la.length === lb.length && la.every(function (g, i) {
+      return g.grup === lb[i].grup && g.n === lb[i].n && g.net_r === lb[i].net_r;
     });
-    add(k, bar);
-    var liste = m.gruplar[S.grup] || [];
+    if (!ayni) {                       /* iki liste ayni ise anahtar gizlenir; ayrisinca kendiliginden gelir */
+      [['ml1', 'ML1 işlemleri'], ['tumu', 'Tüm işlemler']].forEach(function (x) {
+        var b = el('button', x[0] === S.grup ? 'on' : '', x[1]);
+        b.type = 'button';
+        b.addEventListener('click', function () { S.grup = x[0]; ml1Sekme(); });
+        add(bar, b);
+      });
+      add(k, bar);
+    }
+    var liste = (ayni ? la : m.gruplar[S.grup]) || [];
     if (!liste.length) add(k, yok('Bu görünümde kapanan işlem yok.'));
     else {
       var rows = liste.map(function (g) {

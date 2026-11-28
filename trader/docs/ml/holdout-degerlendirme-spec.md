@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # Holdout degerlendirme -- on kayitli yontem (19 Kasim 2026)
 
 Bu belge **sonuc gorulmeden** yazildi. Holdout (2026-05-01 -> 2026-11-01) bu isle OKUNMADI; `research/holdout/muhur.json` `acildi: false` ve degismedi. Betik: `research/holdout_degerlendir.py` (hazir, calistirilmadi). Karar kapisi degildir; gecme olcutu bolum 4 **ONERIDIR, kullanici onayi gerekir** (CANLI-K1 ve adaylik olcutleri kullanici tarafindan askiya alinmistir, `docs/motor/dd12-capraz-varlik-spec.md`).

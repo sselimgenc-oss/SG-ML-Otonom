@@ -138,3 +138,74 @@ def test_ml1_metni_durum_dosyasindan_asama_ve_son_deneme(cfg, tmp_path):
     ml = T.ml1_metni(cfg, NOW)
     assert "ML1 öğrenme aşamasında: 240/200 kapanan işlem; puanlama başlamadı (son deneme: geçmedi (sinama_auc))" in ml
     assert "Kapanan işlem: 1 saat 100 · 4 saat 90 · 1 gün 50" in ml
+
+
+# ----------------------------------------------------------------------------------------------- P2: kalibrasyon satiri + girdi kaymasi uyarisi
+def _ozet(tmp_path, blok):
+    d = tmp_path / "var" / "learner" / "olcum"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "ozet.json").write_text(json.dumps({"sema": 1, "olcumler": {"girdi_kaymasi": blok}}))
+
+
+def _kayma_rig(tmp_path):
+    cfg = T.TelegramConfig("1:t", 5, str(tmp_path / "var" / "tg"), "", str(tmp_path / "status.json"))
+    saat = [datetime(2026, 11, 28, 12, 0, tzinfo=UTC)]
+    gonderilen = []
+
+    class N:
+        kayit = TS.Kayit(tmp_path / "alarm_kaydi.json", lambda: saat[0])
+
+        def send_text(self, text, sev, key, **k):
+            gonderilen.append((sev, text, key))
+            return True
+    return cfg, N(), saat, gonderilen
+
+
+BLOK = {"sha": "a" * 64, "uyari": True, "asan": ["reg_atr_pct", "vol_ratio"], "en_yuksek": [["reg_atr_pct", 0.41], ["vol_ratio", 0.33], ["vol_20", 0.1]]}
+
+
+def test_kayma_uyarisi_metni_ve_24_saat_hiz_siniri(tmp_path):
+    _ozet(tmp_path, BLOK)
+    cfg, n, saat, sent = _kayma_rig(tmp_path)
+    assert T.ml1_kayma_bildir(cfg, n, saat[0]) == 1
+    assert sent[0][0] == "WARN" and sent[0][1] == "ML1 girdi kayması: reg_atr_pct (PSI 0,41), vol_ratio (0,33). Model eğitim dönemine benzemeyen veriyle puanlıyor."
+    saat[0] += __import__("datetime").timedelta(hours=23)
+    assert T.ml1_kayma_bildir(cfg, n, saat[0]) == 0                      # 23 saat: yok
+    saat[0] += __import__("datetime").timedelta(hours=2)
+    assert T.ml1_kayma_bildir(cfg, n, saat[0]) == 1                      # 25 saat: var
+    _ozet(tmp_path, {**BLOK, "sha": "b" * 64})
+    assert T.ml1_kayma_bildir(cfg, n, saat[0]) == 1                      # farkli paket: hemen
+    assert len(sent) == 3
+
+
+def test_kayma_uyari_yok_ya_da_blok_yoksa_mesaj_yok(tmp_path):
+    cfg, n, saat, sent = _kayma_rig(tmp_path)
+    assert T.ml1_kayma_bildir(cfg, n, saat[0]) == 0                      # dosya yok
+    _ozet(tmp_path, {**BLOK, "uyari": False, "asan": []})
+    assert T.ml1_kayma_bildir(cfg, n, saat[0]) == 0 and sent == []
+    assert MG.kayma_uyarisi(None) is None and MG.kayma_uyarisi({"uyari": True, "asan": [], "en_yuksek": []}) is None
+
+
+def test_kayma_uyarisi_en_cok_3_ozellik():
+    b = {"uyari": True, "asan": list("abcd"), "en_yuksek": [["a", 0.9], ["b", 0.8], ["c", 0.7], ["d", 0.6]]}
+    assert MG.kayma_uyarisi(b).startswith("ML1 girdi kayması: a (PSI 0,90), b (0,80), c (0,70). ")
+
+
+def test_ml1_metni_kalibrasyon_satiri_7_satira_cikar(cfg, tmp_path):
+    d = tmp_path / "var" / "learner" / "ml1_ogren"
+    d.mkdir(parents=True)
+    (d / "durum.json").write_text(json.dumps({"asama": "suzme", "kapali_islem": 250, "min_islem": 200, "gunluk_hiz": 4.5, "tahmini_varis": "2026-12-14T00:00:00+00:00",
+                                              "kalibrasyon": {"n": 37, "min_islem": 100, "ece": None, "ece_maks": 0.1, "gecti": False}}))
+    ml = T.ml1_metni(T.TelegramConfig("1:t", 5, str(tmp_path / "var" / "tg"), "", str(tmp_path / "status.json"), ledger_path=cfg.ledger_path, config_dir=cfg.config_dir), NOW)
+    assert ml.splitlines()[-1] == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi" and len(ml.splitlines()) == 7
+    assert TS.kontrol(ml, TS.MAX_SATIR + 1) == []
+
+
+def test_kalibrasyon_satiri_dort_durum_tam_metin():
+    def oz(**k):
+        return {"ogr": MG.ogr_durumu({"asama": "suzme", "kalibrasyon": k} if k else {"asama": "suzme"}, 0, {}, True)}
+    assert MG.kalibrasyon_satiri(oz()) is None
+    assert MG.kalibrasyon_satiri({"ogr": MG.ogr_durumu({"asama": "ogrenme", "kalibrasyon": {"n": 5, "min_islem": 100}}, 0, {}, False)}) is None
+    assert MG.kalibrasyon_satiri(oz(n=37, min_islem=100, ece=None, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi"
+    assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.14, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %1): kalibrasyon tutmadı (sapma %14, sınır %10)"
+    assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.06, ece_maks=0.1, gecti=True)) == "Risk bantları açık: kalibrasyon tuttu (100+ işlem, sapma %6)"

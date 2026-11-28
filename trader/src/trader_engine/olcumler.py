@@ -41,6 +41,11 @@ SAKLA_AY = 14
 YENIDEN_DENE = pd.Timedelta(hours=1)
 KIYAS_PENCERE = 500              # `golge_gercek` ozeti en yeni bu kadar cozulmus satirdan
 _AD_RE = re.compile(r"^[a-z0-9_]+$")
+BANT_MIN_N = 15                  # `kalibrasyon` monotonluk: bu kadar islemi olmayan bant sayilmaz
+# Deneme defteri (`docs/deneme-defteri.md`) ile AYNI olmak zorunda (tests/test_deneme_defteri.py). Her yeni kurulum/ayar denemesi once defterde satir olur.
+DENEME_SAYISI = 130
+TEMIZ_SINAV_BASI = "2026-11-26T17:11:00+00:00"   # bagimsiz (temiz) sinav baslangici: 26.11.2026 sifirlamasindan sonraki ilk karar (defter dogrulamasi belgede)
+KAYMA_ESIK = 0.25
 
 
 # ----------------------------------------------------------------------------------------------------------- kayit
@@ -201,6 +206,13 @@ class OlcumYonetici:
         """Olcumun son ozeti (`ozet.json`'daki blok). Karar veren kod yalniz bunu okur."""
         b = self._ozet.get("olcumler", {}).get(ad)
         return b if isinstance(b, dict) and b.get("guncellendi") else None
+
+    def onceki(self, ad: str) -> dict:
+        """Olcumun bir onceki blogundaki DEGERLER (`saatlik` kapaliyken ayni sonucu tekrar vermek icin). Yoksa bos sozluk."""
+        b = (self._ozet.get("olcumler", {}) or {}).get(ad)
+        if not isinstance(b, dict):
+            return {}
+        return {k: v for k, v in b.items() if k not in ("guncellendi", "soru", "bakis", "sayac", "hata")}
 
     def saatlik(self, ad: str, D) -> bool:
         """Pahalı `ozet` olcumleri icin: en cok saatte bir True doner (donerken zamani kaydeder)."""
@@ -555,4 +567,425 @@ def _iz_kadans(yon, islem: dict, D) -> dict | None:
     out = {"k": rec.get("k"), "tf": rec["tf"], "arm_id": rec.get("arm_id"), "mod": rec["mod"], "r_gercek": float(islem["r_net"])}
     for k, s in sonuc.items():
         out[f"r_{k}"], out[f"neden_{k}"], out[f"cikis_{k}"] = s["r"], s["neden"], s["cikis_ts"]
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------- ortak: P2/P2b yardimcilari
+def _gercek_temiz(yon) -> list[dict]:
+    """Kapanan GERCEK islemler, yalniz temiz sinav doneminden (`decision_ts >= TEMIZ_SINAV_BASI`)."""
+    t0 = pd.Timestamp(TEMIZ_SINAV_BASI)
+    out = []
+    for r in (getattr(yon.ogren, "gercek", None) or {}).values():
+        try:
+            if pd.Timestamp(r["decision_ts"]) >= t0:
+                out.append(r)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
+def _etiketli_temiz(yon) -> pd.DataFrame:
+    d = yon.ogren.etiketli()
+    if len(d) == 0:
+        return d
+    return d[d["decision_ts"] >= pd.Timestamp(TEMIZ_SINAV_BASI)].reset_index(drop=True)
+
+
+def _sayi(v) -> bool:
+    return isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(v, (bool, np.bool_)) and math.isfinite(float(v))
+
+
+def _kesit(rs: list[float]) -> dict:
+    """R dizisinden ozet: n, kazanma, ort_r, medyan_r, en_kotu_10, en_iyi_10, kar_faktoru, ort_kazanc_r, ort_kayip_r. Bos: n=0, digerleri None."""
+    n = len(rs)
+    out: dict[str, Any] = {"n": n, "kazanma": None, "ort_r": None, "medyan_r": None, "en_kotu_10": None, "en_iyi_10": None, "kar_faktoru": None,
+                           "ort_kazanc_r": None, "ort_kayip_r": None}
+    if n == 0:
+        return out
+    a = np.sort(np.asarray(rs, float))
+    poz, neg = a[a > 0], a[a <= 0]
+    out.update({"kazanma": _yuvarla(float((a > 0).mean())), "ort_r": _yuvarla(float(a.mean())), "medyan_r": _yuvarla(float(np.median(a))),
+                "ort_kazanc_r": _yuvarla(float(poz.mean())) if len(poz) else None, "ort_kayip_r": _yuvarla(float(neg.mean())) if len(neg) else None})
+    if n >= 10:
+        k = max(1, n // 10)
+        out["en_kotu_10"], out["en_iyi_10"] = _yuvarla(float(a[:k].mean())), _yuvarla(float(a[-k:].mean()))
+    neg_toplam = float(np.abs(a[a < 0].sum()))
+    out["kar_faktoru"] = _yuvarla(float(poz.sum()) / neg_toplam) if neg_toplam > 0 else None
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------- P2-b: kalibrasyon karnesi
+KUTU_KENAR = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
+
+
+def kalibrasyon_hesapla(p: np.ndarray, y: np.ndarray, r: np.ndarray, bantlar: list[float], *, min_islem: int = 100, ece_maks: float = 0.10) -> dict:
+    """Saf hesap (testler dogrudan cagirir). p: ML1 puani, y: 0/1 etiket, r: net R, bantlar: risk bandi esikleri (artan)."""
+    p, y, r = np.asarray(p, float), np.asarray(y, float), np.asarray(r, float)
+    n = len(p)
+    out: dict[str, Any] = {"n": int(n), "min_islem": int(min_islem), "ece_maks": float(ece_maks), "ece": None, "brier": None, "brier_taban": None,
+                           "monoton": True, "kutular": [], "bantlar": [], "gecti": False, "risk_bantlari_izin": False}
+    if n == 0:
+        return out
+    brier = float(np.mean((p - y) ** 2))
+    taban = float(np.mean((y.mean() - y) ** 2))
+    kb = np.searchsorted(np.asarray(KUTU_KENAR[1:-1]), p, side="right")           # p < 0.5 ilk kutuya, p >= 0.9 son kutuya
+    ece = 0.0
+    for i in range(len(KUTU_KENAR) - 1):
+        m = kb == i
+        nb = int(m.sum())
+        kb_ = {"aralik": [KUTU_KENAR[i], KUTU_KENAR[i + 1]], "n": nb, "ort_p": _yuvarla(float(p[m].mean())) if nb else None,
+               "kazanma": _yuvarla(float(y[m].mean())) if nb else None}
+        out["kutular"].append(kb_)
+        if nb:
+            ece += nb / n * abs(float(p[m].mean()) - float(y[m].mean()))
+    esik = np.asarray(bantlar, float)
+    bi = np.searchsorted(esik, p, side="right") - 1 if len(esik) else np.full(n, -1)
+    kaz_bant = []
+    for i, e in enumerate(esik):
+        m = bi == i
+        nb = int(m.sum())
+        out["bantlar"].append({"esik": float(e), "n": nb, "ort_p": _yuvarla(float(p[m].mean())) if nb else None,
+                               "kazanma": _yuvarla(float(y[m].mean())) if nb else None, "ort_r": _yuvarla(float(r[m].mean())) if nb else None})
+        if nb >= BANT_MIN_N:
+            kaz_bant.append(float(y[m].mean()))
+    out["monoton"] = all(b >= a for a, b in zip(kaz_bant, kaz_bant[1:]))
+    out.update({"ece": _yuvarla(ece), "brier": _yuvarla(brier), "brier_taban": _yuvarla(taban)})
+    gecti = bool(n >= min_islem and round(ece, 9) <= round(ece_maks, 9) and round(brier, 12) <= round(taban, 12) and out["monoton"])
+    out["gecti"] = out["risk_bantlari_izin"] = gecti
+    return out
+
+
+@olcum("kalibrasyon", soru="ML1 puanı gerçekleşen kazanma oranıyla uyuşuyor mu (risk bantları açılabilir mi)?", bakis="canli", tur="ozet")
+def _kalibrasyon(yon, D) -> dict:
+    rb = (yon.ml1_cfg or {}).get("risk_bantlari") or {}
+    min_islem = int(rb.get("min_islem", 100))
+    pencere = int(rb.get("kalibrasyon_pencere", 300))
+    rows = [r for r in (getattr(yon.ogren, "gercek", None) or {}).values()
+            if _sayi(r.get("skor")) and r.get("y") is not None and _sayi(r.get("r_net"))]
+    rows.sort(key=lambda r: (str(r.get("exit_ts")), str(r.get("decision_ts"))))
+    rows = rows[-pencere:]
+    out = kalibrasyon_hesapla(np.array([float(r["skor"]) for r in rows]), np.array([float(r["y"]) for r in rows]), np.array([float(r["r_net"]) for r in rows]),
+                              [float(b[0]) for b in (rb.get("bantlar") or [])], min_islem=min_islem, ece_maks=float(rb.get("ece_maks", 0.10)))
+    out["pencere"] = pencere
+    if not rows:
+        out["durum"] = "veri_yok"
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------- P2-c: girdi kaymasi (PSI)
+def psi_hesapla(guncel: np.ndarray, kenar: list[float], oran_ref: list[float]) -> float:
+    """PSI: referans kenarlariyla guncel degerler kutulanir; her iki oran `max(., 0.5 / n_guncel)` ile tabanlanir. Sonlu deger yoksa 0."""
+    from .ml1_ogren import kutu_oranlari
+    v = np.asarray(guncel, float)
+    v = v[np.isfinite(v)]
+    if len(v) == 0:
+        return 0.0
+    a = np.maximum(kutu_oranlari(v, np.asarray(kenar, float)), 0.5 / len(v))
+    e = np.maximum(np.asarray(oran_ref, float), 0.5 / len(v))
+    return float(np.sum((a - e) * np.log(a / e)))
+
+
+@olcum("girdi_kaymasi", soru="Modelin girdileri eğitim dönemine göre kaydı mı?", bakis="canli", tur="ozet")
+def _girdi_kaymasi(yon, D) -> dict:
+    from .ml1_ogren import M
+    og = yon.ogren
+    if og is None or og.asama() == "ogrenme":
+        return {"durum": "veri_yok", "neden": "etkin_paket_yok"}
+    if not yon.saatlik("girdi_kaymasi", D):
+        return yon.onceki("girdi_kaymasi")
+    cfg = _ogrenme_cfg(yon)
+    esik, pencere, min_n = float(cfg.get("kayma_esik", KAYMA_ESIK)), int(cfg.get("kayma_pencere", 200)), int(cfg.get("kayma_min_n", 50))
+    pkg, _ = M.load_package(og.paket_yolu)
+    if pkg is None:
+        return {"durum": "veri_yok", "neden": "etkin_paket_yok"}
+    sha = str(pkg["sha256"])
+    ref = og.arsiv_referans(sha)
+    if ref is None:
+        return {"durum": "veri_yok", "neden": "referans_yok", "sha": sha[:12]}
+    vek = og.son_vektorler((pkg.get("train_range") or {}).get("end") or 0)[-pencere:]
+    if len(vek) < min_n:
+        return {"durum": "veri_yok", "neden": "yetersiz_satir", "sha": sha[:12], "n": len(vek), "min_n": min_n}
+    X = np.vstack([v for _, v in vek]).astype(float)
+    adlar = M.feature_names()
+    psi, nan_orani = {}, {}
+    for f, rf in (ref.get("ozellikler") or {}).items():
+        if f not in adlar:
+            continue
+        col = X[:, adlar.index(f)]
+        nan_orani[f] = _yuvarla(float(np.mean(~np.isfinite(col))))
+        psi[f] = _yuvarla(psi_hesapla(col, rf["kenar"], rf["oran"]))
+    en = sorted(psi.items(), key=lambda kv: -(kv[1] or 0.0))[:5]
+    asan = sorted(f for f, v in psi.items() if v is not None and v > esik)
+    return {"sha": sha[:12], "n": int(len(vek)), "esik": esik, "psi": psi, "nan_orani": nan_orani, "en_yuksek": [[a, b] for a, b in en], "asan": asan,
+            "uyari": bool(asan)}
+
+
+# ----------------------------------------------------------------------------------------------------------- P2b-1: dilimler arasi tekrar
+def capraz_hesapla(d: pd.DataFrame) -> dict:
+    """Saf hesap. `d`: decision_ts, pair, side, tf, y, r_net. Mevcut olay (`features.events`, DEGISTIRILMEZ) + capraz-dilim yakinlik kenarlari uzerinde union-find."""
+    from trader_core import arm_time as AT
+    from .ml1_ogren import F
+    n = len(d)
+    out: dict[str, Any] = {"n_satir": int(n), "n_olay": 0, "n_capraz_olay": 0, "bagimsiz_oran": None, "capraz_cift": 0,
+                           "tf_cift": {}, "etiket_uyumu": None, "r_korelasyon": None}
+    if n == 0:
+        return out
+    d = d.reset_index(drop=True)
+    ev = F.events(d[["decision_ts", "pair", "side", "tf"]])["event_id"].to_numpy()
+    par = list(range(n))
+
+    def bul(a: int) -> int:
+        while par[a] != a:
+            par[a] = par[par[a]]
+            a = par[a]
+        return a
+
+    def bagla(a: int, b: int) -> None:
+        ra, rb = bul(a), bul(b)
+        if ra != rb:
+            par[max(ra, rb)] = min(ra, rb)
+    ilk: dict = {}
+    for i, e in enumerate(ev):
+        if e in ilk:
+            bagla(i, ilk[e])
+        else:
+            ilk[e] = i
+    out["n_olay"] = len(ilk)
+    ts = pd.DatetimeIndex(d["decision_ts"]).as_unit("ns").asi8
+    tfs = d["tf"].astype(str).to_numpy()
+    delta = {tf: int(AT.arm_tf_delta(tf).total_seconds() * 1e9) for tf in set(tfs)}
+    y = d["y"].to_numpy(float)
+    r = d["r_net"].to_numpy(float)
+    maks = max(delta.values())
+    cift_y, cift_r, dagilim = [], [], {}
+    for (pair, side), idx in d.groupby(["pair", "side"]).groups.items():
+        ix = np.asarray(idx)
+        ix = ix[np.argsort(ts[ix], kind="stable")]
+        for a_pos, a in enumerate(ix):
+            for b in ix[a_pos + 1:]:
+                dt = ts[b] - ts[a]
+                if dt > maks:
+                    break
+                if tfs[b] == tfs[a] or dt > max(delta[tfs[a]], delta[tfs[b]]):
+                    continue
+                bagla(int(a), int(b))
+                out["capraz_cift"] += 1
+                k = "|".join(sorted((tfs[a], tfs[b]), key=lambda t: delta[t]))
+                dagilim[k] = dagilim.get(k, 0) + 1
+                cift_y.append((y[a], y[b]))
+                cift_r.append((r[a], r[b]))
+    out["n_capraz_olay"] = len({bul(i) for i in range(n)})
+    out["bagimsiz_oran"] = _yuvarla(out["n_capraz_olay"] / n)
+    out["tf_cift"] = dagilim
+    if len(cift_y) >= 10:
+        out["etiket_uyumu"] = _yuvarla(float(np.mean([a == b for a, b in cift_y])))
+        ra, rb = np.array(cift_r, float).T
+        ok = np.isfinite(ra) & np.isfinite(rb)
+        if ok.sum() >= 10 and ra[ok].std() > 0 and rb[ok].std() > 0:
+            out["r_korelasyon"] = _yuvarla(float(np.corrcoef(ra[ok], rb[ok])[0, 1]))
+    return out
+
+
+@olcum("capraz_tf_tekrar", soru="Aynı hareket 1s/4s/1g'de ayrı satır olarak kaç kez sayılıyor; gerçekte kaç bağımsız örnek var?", bakis="200", tur="ozet")
+def _capraz_tf_tekrar(yon, D) -> dict:
+    if not yon.saatlik("capraz_tf_tekrar", D):
+        return yon.onceki("capraz_tf_tekrar")
+    d = yon.ogren.etiketli()
+    if len(d) == 0:
+        return {"durum": "veri_yok"}
+    out = capraz_hesapla(d)
+    out["gercek"] = capraz_hesapla(d[~d["sanal"].to_numpy(bool)])
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------- P2b-2: ust dilim / kume baglami
+def _baglam_grup(rows: pd.DataFrame, anahtar) -> dict:
+    out: dict[str, dict] = {}
+    for k, g in rows.groupby(rows["baglam"].map(anahtar), dropna=True):
+        r = g["r_net"].to_numpy(float)
+        r = r[np.isfinite(r)]
+        out[str(k)] = {"n": int(len(g)), "kazanma": _yuvarla(float(g["y"].mean())), "ort_r": _yuvarla(float(r.mean())) if len(r) else None}
+    return out
+
+
+def baglam_ozeti(d: pd.DataFrame) -> dict:
+    """Etiketli satirlar (gercek / sanal ayri): `yon_uyum_1g`, `ust_uyum` ve `kume` bazinda n, kazanma, ort_r + ust_uyum farki."""
+    out: dict[str, Any] = {}
+    for ad, m in (("gercek", ~d["sanal"].to_numpy(bool)), ("sanal", d["sanal"].to_numpy(bool))):
+        x = d[m]
+        x = x[x["baglam"].map(lambda b: isinstance(b, dict))]
+        blok = {"n": int(len(x))}
+        for alan in ("yon_uyum_1g", "ust_uyum", "kume"):
+            blok[alan] = _baglam_grup(x, lambda b, a=alan: b.get(a)) if len(x) else {}
+        u = blok["ust_uyum"]
+        blok["ust_uyum_fark"] = None
+        if "True" in u and "False" in u and u["True"]["ort_r"] is not None and u["False"]["ort_r"] is not None:
+            blok["ust_uyum_fark"] = {"n_uyumlu": u["True"]["n"], "n_uyumsuz": u["False"]["n"], "fark_ort_r": _yuvarla(u["True"]["ort_r"] - u["False"]["ort_r"])}
+        out[ad] = blok
+    return out
+
+
+@olcum("baglam_kaydi", soru="Üst dilim yönü ve enstrüman türü sonucu ayırıyor mu (ileride girdi yapılmalı mı)?", bakis="200", tur="ozet")
+def _baglam_kaydi(yon, D) -> dict:
+    if not yon.saatlik("baglam_kaydi", D):
+        return yon.onceki("baglam_kaydi")
+    d = yon.ogren.etiketli()
+    if len(d) == 0:
+        return {"durum": "veri_yok"}
+    son = d[d["decision_ts"] >= pd.Timestamp(D) - pd.Timedelta(days=30)]
+    dolu = int(son["baglam"].map(lambda b: isinstance(b, dict)).sum())
+    out = {"kapsama": {"n": int(len(son)), "dolu": dolu, "oran": _yuvarla(dolu / len(son)) if len(son) else None}}
+    out.update(baglam_ozeti(d))
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------- P2b-3: yalin model (yalniz kuru kiyas)
+YALIN_SUTUNLAR = ("tf_1h", "tf_4h", "tf_1d", "side_sign", "stop_dist_atr", "tgt_stop_ratio", "has_target", "reg_trend_align", "reg_atr_pct",
+                  "reg_atr_ratio", "vol_ratio", "vol_range_atr", "conf_same_tf", "conf_all_tf", "conf_groups", "conf_opp")
+
+
+def yalin_matris(X: np.ndarray, adlar: list[str]) -> tuple[np.ndarray, list[str]]:
+    """63 sutunlu X'ten 20 sutunlu yalin matris: 4 ust aile (ilgili `grp_*` toplami) + secili sutunlar. Ad bulunamazsa KeyError."""
+    from .ml1_ogren import G
+    X = np.asarray(X, float)
+    ix = {a: i for i, a in enumerate(adlar)}
+    cols, names = [], []
+    for ua in G.UST_AILE_ADLARI:
+        cols.append(sum(X[:, ix["grp_" + g]] for g, u in G.UST_AILE.items() if u == ua))
+        names.append("aile_" + ua)
+    for a in YALIN_SUTUNLAR:
+        cols.append(X[:, ix[a]])
+        names.append(a)
+    return np.column_stack(cols), names
+
+
+def _sina_ozet(s: dict) -> dict:
+    return {"auc": s.get("auc"), "ll_model": s.get("ll_model"), "ll_taban": s.get("ll_taban"), "gecen_dilim": s.get("gecen_dilim"), "gecti": bool(s.get("gecti")),
+            "neden": s.get("neden")}
+
+
+@olcum("yalin_model", soru="20 girdili yalın model 63 girdili ana modelden daha iyi sınanıyor mu?", bakis="200", tur="ozet")
+def _yalin_model(yon, D) -> dict:
+    from . import ml1_ogren as OG
+    from .ml1_ogren import M
+    og = yon.ogren
+    if og is None or not og.esik_asildi():
+        return {"durum": "veri_yok"}
+    onc = yon.onceki("yalin_model")
+    if not yon.saatlik("yalin_model", D) or getattr(yon, "_yalin_n", None) == og.n_kapali:
+        return onc
+    t0 = yon.now_fn()
+    d, X = og._tampon()                                        # salt-okur: tampon budanmaz, sayac/durum degismez
+    Xs, _ = yalin_matris(X, M.feature_names())
+    ortak = {"yari_omur_gun": og.yari_omur, "sanal_agirlik": og.etkin_sanal_agirlik(), "deneme": 1, "ayar": og.sinama_ayar}
+    ana, yal = OG.sina(d, X, D, **ortak), OG.sina(d, Xs, D, **ortak)
+    yon._yalin_n = og.n_kapali
+    a_ana, a_yal = ana.get("auc"), yal.get("auc")
+    tar = list(onc.get("tarihce") or [])[-19:] + [[pd.Timestamp(D).isoformat(), int(og.n_kapali), a_ana, a_yal]]
+    fark = lambda k: None if ana.get(k) is None or yal.get(k) is None else _yuvarla(float(yal[k]) - float(ana[k]))  # noqa: E731
+    return {"n": int(len(d)), "ana": _sina_ozet(ana), "yalin": _sina_ozet(yal), "auc_fark": fark("auc"), "ll_fark": fark("ll_model"), "tarihce": tar,
+            "sure_ms": round((yon.now_fn() - t0).total_seconds() * 1000.0, 1)}
+
+
+# ----------------------------------------------------------------------------------------------------------- P2b-4: R buyuklugu
+@olcum("r_buyukluk", soru="Model 'evet' dediği işlemlerde yalnız kazanma oranı değil, R büyüklüğü de iyi mi?", bakis="200", tur="ozet")
+def _r_buyukluk(yon, D) -> dict:
+    if not yon.saatlik("r_buyukluk", D):
+        return yon.onceki("r_buyukluk")
+    rows = [r for r in _gercek_temiz(yon) if _sayi(r.get("r_net"))]
+    esik = [float(b[0]) for b in (((yon.ml1_cfg or {}).get("risk_bantlari") or {}).get("bantlar") or [])]
+    pu = [r for r in rows if _sayi(r.get("skor"))]
+    out: dict[str, Any] = {"tumu": _kesit([float(r["r_net"]) for r in rows]), "ml1_puanli": _kesit([float(r["r_net"]) for r in pu]),
+                           "ogrenme": _kesit([float(r["r_net"]) for r in rows if not _sayi(r.get("skor"))]), "bantlar": {}}
+    for i, e in enumerate(esik):
+        ust = esik[i + 1] if i + 1 < len(esik) else math.inf
+        out["bantlar"][f"{e:g}"] = _kesit([float(r["r_net"]) for r in pu if e <= float(r["skor"]) < ust])
+    m = out["ml1_puanli"]
+    out["kazanma_iyi_r_kotu"] = bool(m["n"] >= 50 and m["kazanma"] is not None and m["kazanma"] >= 0.5 and m["ort_r"] is not None and m["ort_r"] <= 0)
+    out["temiz_sinav_basi"] = TEMIZ_SINAV_BASI
+    if not rows:
+        out["durum"] = "veri_yok"
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------- P2b-5: kutuphane payi + kol karnesi
+def _pay(adlar: list[str]) -> dict:
+    n = len(adlar)
+    out: dict[str, dict] = {}
+    for a in sorted(set(adlar)):
+        k = adlar.count(a)
+        out[a] = {"n": k, "pay": _yuvarla(k / n)}
+    return out
+
+
+def _arm_alanlari(arm_id) -> tuple[str, str, str] | None:
+    from .ml1_ogren import G
+    try:
+        g = G.group(arm_id)
+        return G.family(arm_id), g, G.UST_AILE[g]
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def pay_hesapla(arm_idler: list) -> dict:
+    ks = [x for x in (_arm_alanlari(a) for a in arm_idler) if x is not None]
+    n = len(ks)
+    out: dict[str, Any] = {"n": n, "aile": {}, "grup": {}, "ust_aile": {}, "en_buyuk": None}
+    if n == 0:
+        return out
+    out["aile"], out["grup"], out["ust_aile"] = (_pay([k[i] for k in ks]) for i in range(3))
+    top = max(out["aile"].items(), key=lambda kv: kv[1]["n"])
+    out["en_buyuk"] = {"aile": top[0], "pay": top[1]["pay"]}
+    return out
+
+
+@olcum("kutuphane_payi", soru="İşlemler tek kütüphanede mi yığılıyor?", bakis="200", tur="ozet")
+def _kutuphane_payi(yon, D) -> dict:
+    if not yon.saatlik("kutuphane_payi", D):
+        return yon.onceki("kutuphane_payi")
+    g = pay_hesapla([r.get("arm_id") for r in _gercek_temiz(yon)])
+    d = _etiketli_temiz(yon)
+    sn = pay_hesapla(list(d.loc[d["sanal"].to_numpy(bool), "arm_id"])) if len(d) else pay_hesapla([])
+    out = {"gercek": g, "sanal": sn, "asim": bool(g["n"] >= 50 and g["en_buyuk"] is not None and g["en_buyuk"]["pay"] > 0.50),
+           "en_buyuk": g["en_buyuk"]}
+    if g["n"] == 0 and sn["n"] == 0:
+        out["durum"] = "veri_yok"
+    return out
+
+
+def kol_hesapla(satirlar: list[tuple[str, float]], deneme_sayisi: int) -> dict:
+    """satirlar: (kurulum, net R). Kurulum basina n, ort_r, std_r, t, ust_sinir_90; Bonferroni (tek yonlu alpha = 0.10 / deneme_sayisi)."""
+    from statistics import NormalDist
+    z_bonf = NormalDist().inv_cdf(1.0 - 0.10 / max(1, int(deneme_sayisi)))
+    by: dict[str, list[float]] = {}
+    for k, r in satirlar:
+        by.setdefault(k, []).append(float(r))
+    out: dict[str, Any] = {"deneme_sayisi": int(deneme_sayisi), "z_bonf": _yuvarla(z_bonf), "kurulumlar": {}, "kapatma_adayi": [], "iyi_gorunen_ama_sans": []}
+    for k in sorted(by):
+        a = np.asarray(by[k], float)
+        n = len(a)
+        ort = float(a.mean())
+        sd = float(a.std(ddof=1)) if n >= 2 else None
+        t = ort / (sd / math.sqrt(n)) if sd is not None and sd > 0 else None
+        ust = ort + 1.645 * sd / math.sqrt(n) if sd is not None else None
+        out["kurulumlar"][k] = {"n": n, "ort_r": _yuvarla(ort), "std_r": _yuvarla(sd), "t": _yuvarla(t), "ust_sinir_90": _yuvarla(ust)}
+        if n >= 20 and ust is not None and ust < 0:
+            out["kapatma_adayi"].append(k)
+        if t is not None and 1.645 < t < z_bonf:
+            out["iyi_gorunen_ama_sans"].append(k)
+    return out
+
+
+@olcum("kol_karnesi", soru="Hangi kurulumlar 300'de kapatma adayı?", bakis="300", tur="ozet")
+def _kol_karnesi(yon, D) -> dict:
+    if not yon.saatlik("kol_karnesi", D):
+        return yon.onceki("kol_karnesi")
+    from .ml1_ogren import G
+    sat = []
+    for r in _gercek_temiz(yon):
+        if _sayi(r.get("r_net")) and r.get("arm_id"):
+            sat.append((G.split_arm_id(str(r["arm_id"]))[0], float(r["r_net"])))
+    out = kol_hesapla(sat, DENEME_SAYISI)
+    if not sat:
+        out["durum"] = "veri_yok"
     return out
