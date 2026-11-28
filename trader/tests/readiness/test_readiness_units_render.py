@@ -72,7 +72,7 @@ def test_exec_lines_resolve_to_real_module_script_subcommand(rendered):
                 seen["script"] += 1
             # tum yol argumanlari (--config ... gibi) gercek dosya mi
             for t in toks[1:]:
-                if t.startswith(T + "/") and not t.startswith(T + "/.venv"):
+                if t.startswith(T + "/") and not t.startswith((T + "/.venv", T + "/var")):   # var/ calisma zamani dizini (sunucuda olusur, repoda yok)
                     assert _repo(t).exists(), f"{name}: yol yok {t}"
     assert seen["module"] >= 4 and seen["script"] >= 8, seen
 
