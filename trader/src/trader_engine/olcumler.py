@@ -62,10 +62,12 @@ class Olcum:
     karar_noktasi: str = ""       # tetik, kisa metin
     karar_kurali: str = ""        # `docs/inceleme-200.md` hucresiyle BIREBIR ayni metin
     yarar_kurali: str = ""        # "ise yariyor mu"nun onceden yazilmis kurali, tek cumle
+    grup: str = ""                # panel ana basligi (GRUPLAR'dan biri)
 
 
 KAYIT: dict[str, Olcum] = {}
-UST_VERI = ("baslik", "aciklama", "karar_noktasi", "karar_kurali", "yarar_kurali")
+UST_VERI = ("baslik", "aciklama", "karar_noktasi", "karar_kurali", "yarar_kurali", "grup")
+GRUPLAR = ("Veri doğruluğu", "ML1 sağlığı", "Alternatif modeller", "Kurulum havuzu", "Kural soruları")
 BAKIS_DEGERLERI = ("veri", "canli")
 ZAMAN_METNI = {"veri": "veri yetince", "canli": "canlı"}
 
@@ -75,7 +77,8 @@ CEVRIMDISI: tuple[dict, ...] = (
      "baslik": "15m + HTF testi (çevrimdışı)", "aciklama": "Geçmiş veride 15 dakikalık kurulumun üst zaman dilimi filtresiyle ve filtresiz kıyaslanması.",
      "karar_noktasi": "çevrimdışı araştırma sırası geldiğinde",
      "karar_kurali": "≥ 100 işlem tabanı ve net beklentinin %95 GA alt sınırı > 0 ve aynı kurulumun 1s sonucuyla farkın %95 GA alt sınırı > 0. Tutmazsa 15m kalıcı kapanır.",
-     "yarar_kurali": "Evet = kural tutar; hayır = tutmaz (15m kalıcı kapanır); aksi halde henüz bilinmiyor."},
+     "yarar_kurali": "Evet = kural tutar; hayır = tutmaz (15m kalıcı kapanır); aksi halde henüz bilinmiyor.",
+     "grup": "Kural soruları", "tamam": True, "sonuc": "15m kalıcı kapalı; HTF filtresi önerilmez (28.11 çevrimdışı test)"},
 )
 BIRLESIK_KURAL = ("Tekilleştirme anahtarı, model girdileri ve etiket (`capraz_tf_tekrar`, `baglam_kaydi`, `r_buyukluk`, `yalin_model`): hiçbiri ilgili ölçüm 'öner' "
                   "demeden değişmez; her değişiklik deneme defterine yazılır, sınav sayacı sıfırlanmaz.")
@@ -84,16 +87,18 @@ BIRLESIK_NOT = ("Olay başına gölge adayı artık rastgele seçilir (`cekilis`
 
 
 def olcum(ad: str, *, soru: str, bakis: str, tur: str, ozet_fn: Callable | None = None, baslik: str = "", aciklama: str = "", karar_noktasi: str = "",
-          karar_kurali: str = "", yarar_kurali: str = ""):
+          karar_kurali: str = "", yarar_kurali: str = "", grup: str = ""):
     """Dekorator: olcumu `KAYIT`'a ekler. Ayni ad ikinci kez kaydedilirse, ust veri (baslik/aciklama/karar_noktasi/karar_kurali/yarar_kurali) eksikse ValueError."""
     if not _AD_RE.match(ad):
         raise ValueError(f"gecersiz olcum adi: {ad!r}")
     if bakis not in BAKIS_DEGERLERI or tur not in ("islem", "ozet"):
         raise ValueError(f"gecersiz bakis/tur: {bakis!r}/{tur!r}")
-    ust = {"baslik": baslik, "aciklama": aciklama, "karar_noktasi": karar_noktasi, "karar_kurali": karar_kurali, "yarar_kurali": yarar_kurali}
+    ust = {"baslik": baslik, "aciklama": aciklama, "karar_noktasi": karar_noktasi, "karar_kurali": karar_kurali, "yarar_kurali": yarar_kurali, "grup": grup}
     bos = [k for k, v in ust.items() if not isinstance(v, str) or not v.strip()]
     if bos:
         raise ValueError(f"olcum ust verisi eksik: {ad}: {bos}")
+    if grup not in GRUPLAR:
+        raise ValueError(f"olcum grubu gecersiz: {ad}: {grup!r}")
     if len(baslik) > 40:
         raise ValueError(f"olcum basligi 40 karakteri asiyor: {ad}")
 
@@ -111,11 +116,11 @@ def _hucre(t: str) -> str:
 
 def belge_tablosu() -> str:
     """`docs/inceleme-200.md` tablosu (elle yazilmaz): `KAYIT` sirasiyla olcum basina TEK satir + `CEVRIMDISI` + bos satir + `BIRLESIK_KURAL`."""
-    satir = ["| soru | ölçüm | ne zaman | karar kuralı (önceden yazıldı) |", "|---|---|---|---|"]
+    satir = ["| soru | ölçüm | grup | ne zaman | karar kuralı (önceden yazıldı) |", "|---|---|---|---|---|"]
     for ad, o in KAYIT.items():
-        satir.append(f"| {_hucre(o.soru)} | `{ad}` | {ZAMAN_METNI[o.bakis]} | {_hucre(o.karar_kurali)} |")
+        satir.append(f"| {_hucre(o.soru)} | `{ad}` | {o.grup} | {ZAMAN_METNI[o.bakis]} | {_hucre(o.karar_kurali)} |")
     for c in CEVRIMDISI:
-        satir.append(f"| {_hucre(c['soru'])} | `{c['kimlik']}` | çevrimdışı | {_hucre(c['karar_kurali'])} |")
+        satir.append(f"| {_hucre(c['soru'])} | `{c['kimlik']}` | {c['grup']} | çevrimdışı | {_hucre(c['karar_kurali'])} |")
     return "\n".join(satir) + "\n\n" + BIRLESIK_KURAL + "\n\n" + BIRLESIK_NOT + "\n"
 
 
@@ -513,7 +518,7 @@ def _gecerli(rec: Mapping) -> bool:
 
 
 # ----------------------------------------------------------------------------------------------------------- P1-a: eksik dakika
-@olcum("eksik_dakika_stop", soru="Eksik dakikalar ölçümü bozuyor mu?", bakis="veri", tur="ozet",
+@olcum("eksik_dakika_stop", grup="Veri doğruluğu", soru="Eksik dakikalar ölçümü bozuyor mu?", bakis="veri", tur="ozet",
        baslik="Eksik dakika ve stop", aciklama="Eksik 1 dakikalık mumda temkinli stopla kapanan gerçek işlemlerin payını sayar.",
        karar_noktasi="temkinli stop payının %95 aralığı %5'in bir tarafında kalınca",
        karar_kurali="Temkinli stopla kapanan işlemlerin payının %95 (Wilson) alt sınırı > %5 ise veri akışı (feed) hata düzeltmesi önerilir; üst sınırı < %5 ise yalnız izlenir ve soru kapanır; aksi halde daha çok veri gerekir.",
@@ -555,7 +560,7 @@ def _golge_ozet(yon, satirlar: list[dict]) -> dict:
             "bekleyen": bekleyen, "min_n": min_n, "isaret_min": isaret_min, "dr_maks": dr_maks, "agirlik_dusur": dusur, "sanal_agirlik_etkin": float(etkin)}
 
 
-@olcum("golge_gercek", soru="Sanal (gölge) satırlar gerçek işlemle aynı sonucu veriyor mu?", bakis="veri", tur="islem", ozet_fn=_golge_ozet,
+@olcum("golge_gercek", grup="Veri doğruluğu", soru="Sanal (gölge) satırlar gerçek işlemle aynı sonucu veriyor mu?", bakis="veri", tur="islem", ozet_fn=_golge_ozet,
        baslik="Gölge ile gerçek uyumu", aciklama="Sanal (gölge) etiketin aynı işlemin gerçek sonucuyla yön ve R bakımından uyuşup uyuşmadığını ölçer.",
        karar_noktasi="yön uyumunun %95 aralığı %70 / %80'in bir tarafına geçince",
        karar_kurali="Yön uyumunun %95 (Wilson) alt sınırı > %80 ise gölge etiketine güvenilir; üst sınırı < %70 ise sahibe 'sanal öğrenmeyi kapat' sorulur; aksi halde daha çok veri gerekir. Kodda otomatik kural aynen kalır: n ≥ 30 iken yön uyumu < %85 ya da ort. |ΔR| > 0,30 ise sanal ağırlık 0,5.",
@@ -715,7 +720,7 @@ def _iz_ozet(yon, satirlar: list[dict]) -> dict:
     return out
 
 
-@olcum("iz_kadans", soru="İz süren stop ve zaman çıkışı 1/5/15 dk'da mı güncellenmeli?", bakis="veri", tur="islem", ozet_fn=_iz_ozet,
+@olcum("iz_kadans", grup="Kural soruları", soru="İz süren stop ve zaman çıkışı 1/5/15 dk'da mı güncellenmeli?", bakis="veri", tur="islem", ozet_fn=_iz_ozet,
        baslik="İz kadansı", aciklama="İz süren stop ve zaman çıkışı 1 ve 5 dakikada güncellenseydi 15 dakikaya göre ne kadar R fark edeceğini eşli hesaplar.",
        karar_noktasi="eşli fark aralığı 0,05 R'nin bir tarafına geçince",
        karar_kurali="Eşli farklardan (R_1dk − R_15dk, R_5dk − R_15dk) herhangi birinin güven aralığı (z = 2,24; iki kıyas) alt sınırı > 0 ve ort. ≥ +0,05 R ise kadans değişikliği sahibe önerilir (dondurma sonrası); ikisinin de üst sınırı < 0,05 R ise 15 dk kalır, soru kapanır; aksi halde daha çok veri gerekir.",
@@ -844,7 +849,7 @@ def kalibrasyon_hesapla(p: np.ndarray, y: np.ndarray, r: np.ndarray, bantlar: li
     return out
 
 
-@olcum("kalibrasyon", soru="ML1 puanı gerçekleşen kazanma oranıyla uyuşuyor mu (risk bantları açılabilir mi)?", bakis="canli", tur="ozet",
+@olcum("kalibrasyon", grup="ML1 sağlığı", soru="ML1 puanı gerçekleşen kazanma oranıyla uyuşuyor mu (risk bantları açılabilir mi)?", bakis="canli", tur="ozet",
        baslik="Puan kalibrasyonu", aciklama="ML1 puanının gerçekleşen kazanma oranıyla uyuşup uyuşmadığını karneler; keşif işlemleri ayrı kutuda raporlanır.",
        karar_noktasi="sürekli; karne tutunca ya da yeterli işlemde tutmayınca",
        karar_kurali="Otomatik (kodda): ≥ 100 ML1 işlemi, sapma (ECE) ≤ %10, Brier ≤ taban ve bantlar monoton ise risk bantları açık; değilse düz %1. Keşif işlemleri bu karneye girmez. Canlıya geçiş değerlendirmesinde karne ayrıca okunur; tutmuyorsa canlıda bant yok.",
@@ -883,7 +888,7 @@ def psi_hesapla(guncel: np.ndarray, kenar: list[float], oran_ref: list[float]) -
     return float(np.sum((a - e) * np.log(a / e)))
 
 
-@olcum("girdi_kaymasi", soru="Modelin girdileri eğitim dönemine göre kaydı mı?", bakis="canli", tur="ozet",
+@olcum("girdi_kaymasi", grup="ML1 sağlığı", soru="Modelin girdileri eğitim dönemine göre kaydı mı?", bakis="canli", tur="ozet",
        baslik="Girdi kayması", aciklama="Modelin güncel girdilerinin eğitim dönemindeki dağılımdan ne kadar saptığını (PSI) ölçer.",
        karar_noktasi="sürekli; uyarı gelirse",
        karar_kurali="PSI > 0,25 uyarısı 7 gün üst üste sürerse sahibe 'modeli yeniden eğit / geri al' kararı sorulur; tek seferlik uyarı yalnız izlenir.",
@@ -988,7 +993,7 @@ def capraz_hesapla(d: pd.DataFrame) -> dict:
     return out
 
 
-@olcum("capraz_tf_tekrar", soru="Aynı hareket 1s/4s/1g'de ayrı satır olarak kaç kez sayılıyor; gerçekte kaç bağımsız örnek var?", bakis="veri", tur="ozet",
+@olcum("capraz_tf_tekrar", grup="Kurulum havuzu", soru="Aynı hareket 1s/4s/1g'de ayrı satır olarak kaç kez sayılıyor; gerçekte kaç bağımsız örnek var?", bakis="veri", tur="ozet",
        baslik="Dilimler arası tekrar", aciklama="Aynı hareketin 1s/4s/1g'de ayrı satır sayılması yüzünden gerçekte kaç bağımsız örnek olduğunu ölçer.",
        karar_noktasi="yakın çiftlerde etiket uyumunun %95 aralığı %80'in bir tarafına geçince",
        karar_kurali="Bağımsız oran < 0,80 ve yakın çiftlerde etiket uyumunun %95 (Wilson) alt sınırı > %80 ise tekilleştirme anahtarından dilimi çıkarmak sahibe önerilir; uyumun üst sınırı < %80 ya da (≥ 100 satırda) bağımsız oran ≥ 0,80 ise anahtar kalır ve soru kapanır; aksi halde daha çok veri gerekir.",
@@ -1045,7 +1050,7 @@ def baglam_ozeti(d: pd.DataFrame) -> dict:
     return out
 
 
-@olcum("baglam_kaydi", soru="Üst dilim yönü ve enstrüman türü sonucu ayırıyor mu (ileride girdi yapılmalı mı)?", bakis="veri", tur="ozet",
+@olcum("baglam_kaydi", grup="Kural soruları", soru="Üst dilim yönü ve enstrüman türü sonucu ayırıyor mu (ileride girdi yapılmalı mı)?", bakis="veri", tur="ozet",
        baslik="Üst dilim ve küme bağlamı", aciklama="Üst zaman dilimi yönüne uyumlu ve uyumsuz gerçek işlemlerin ortalama R farkını ölçer.",
        karar_noktasi="fark aralığı ±0,10 R'ye daralınca",
        karar_kurali="Gerçek işlemlerde üst yöne uyumlu − uyumsuz ort. R farkının %95 alt sınırı > 0 ve fark ≥ 0,10 R ise üst dilim filtresi sahibe önerilir; üst sınırı < 0,10 R ise filtre eklenmez ve soru kapanır; aksi halde daha çok veri gerekir (kesin karar grup başına yaklaşık 350-1.000 işlem ister; `n_gerekli` bunu gösterir).",
@@ -1096,7 +1101,7 @@ def _sina_ozet(s: dict) -> dict:
             "neden": s.get("neden")}
 
 
-@olcum("yalin_model", soru="20 girdili yalın model 63 girdili ana modelden daha iyi sınanıyor mu?", bakis="veri", tur="ozet",
+@olcum("yalin_model", grup="Alternatif modeller", soru="20 girdili yalın model 63 girdili ana modelden daha iyi sınanıyor mu?", bakis="veri", tur="ozet",
        baslik="Yalın model kıyası", aciklama="20 girdili yalın modelin havuz AUC'sini 63 girdili ana modelle aynı satırlarda kıyaslar.",
        karar_noktasi="AUC farkı belirsizlik payını (1,645·√2·se) aşınca",
        karar_kurali="Aynı satırlarda AUC farkı (yalın − ana) belirsizlik payını (1,645·√2·se) aşıyor ve bir hafta arayla iki ölçümde 'öner' çıkıyorsa sahibe 'etkin modeli yalına çevir' önerilir; fark −pay'ı geçiyorsa soru kapanır; aksi halde daha çok veri gerekir. Tek ölçümle karar verilmez.",
@@ -1147,7 +1152,7 @@ def _se0_sinav(s: Mapping) -> float | None:
 
 
 # ----------------------------------------------------------------------------------------------------------- P2b-4: R buyuklugu
-@olcum("r_buyukluk", soru="Model 'evet' dediği işlemlerde yalnız kazanma oranı değil, R büyüklüğü de iyi mi?", bakis="veri", tur="ozet",
+@olcum("r_buyukluk", grup="Kurulum havuzu", soru="Model 'evet' dediği işlemlerde yalnız kazanma oranı değil, R büyüklüğü de iyi mi?", bakis="veri", tur="ozet",
        baslik="R büyüklüğü", aciklama="Modelin 'evet' dediği işlemlerde kazanma oranının yanında ortalama R'nin de iyi olup olmadığını ölçer.",
        karar_noktasi="ort. R'nin %95 aralığı sıfırın bir tarafına geçince",
        karar_kurali="ML1 puanlı gerçek işlemlerde kazanma oranının %95 (Wilson) alt sınırı ≥ %50 iken ort. R'nin %95 üst sınırı < 0 ise büyüklük ağırlıklı etiket denemesi sahibe önerilir; ort. R'nin alt sınırı > 0 ise soru kapanır; aksi halde daha çok veri gerekir. Keşif işlemleri sayılmaz.",
@@ -1214,7 +1219,7 @@ def pay_hesapla(arm_idler: list) -> dict:
     return out
 
 
-@olcum("kutuphane_payi", soru="İşlemler tek kütüphanede mi yığılıyor?", bakis="veri", tur="ozet",
+@olcum("kutuphane_payi", grup="Kurulum havuzu", soru="İşlemler tek kütüphanede mi yığılıyor?", bakis="veri", tur="ozet",
        baslik="Kütüphane payı", aciklama="Gerçek işlemlerin en büyük kütüphanede yığılıp yığılmadığını ölçer.",
        karar_noktasi="en büyük payın %95 aralığı %50'nin bir tarafına geçince",
        karar_kurali="En büyük kütüphane payının %95 (Wilson) alt sınırı > %50 ise sahibe 'pay tavanı koy' kararı sorulur; üst sınırı < %50 ise yalnız izlenir ve soru kapanır; aksi halde daha çok veri gerekir.",
@@ -1259,7 +1264,7 @@ def kol_hesapla(satirlar: list[tuple[str, float]], deneme_sayisi: int) -> dict:
     return out
 
 
-@olcum("kol_karnesi", soru="Hangi kurulumlar kapatma adayı?", bakis="veri", tur="ozet",
+@olcum("kol_karnesi", grup="Kurulum havuzu", soru="Hangi kurulumlar kapatma adayı?", bakis="veri", tur="ozet",
        baslik="Kol karnesi", aciklama="Her kurulumun ortalama R'sinin %90 üst sınırını hesaplar ve kapatma adaylarını listeler.",
        karar_noktasi="bir kurulumda ≥ 20 işlem birikince",
        karar_kurali="n ≥ 20 ve ort. R'nin %90 üst sınırı < 0 olan kurulum kapatma adayıdır; liste sahibe sunulur. İyi görünen kurulum Bonferroni eşiğini geçmiyorsa 'şans olabilir' diye işaretlenir; yeniden ayarlama yapılmaz.",
@@ -1328,7 +1333,7 @@ def _esik_ml1(yon) -> float:
 
 
 # ----------------------------------------------------------------------------------------------------------- A1: gercek / golge ayrimi + sinav icin gercek islem kosulu
-@olcum("gercek_golge_payi", soru="İlk sınav için havuzda yeterince gerçek işlem var mı; sınav hangi AUC'yi ayırt edebilir?", bakis="veri", tur="ozet",
+@olcum("gercek_golge_payi", grup="Veri doğruluğu", soru="İlk sınav için havuzda yeterince gerçek işlem var mı; sınav hangi AUC'yi ayırt edebilir?", bakis="veri", tur="ozet",
        baslik="Gerçek işlem payı ve sınav gücü", aciklama="İlk sınavın, havuzdaki gerçek işlemlerle AUC belirsizliği ±0,10'a inecek kadar gerçek işlem birikmeden başlamadığını ve sınavın gücünü gösterir.",
        karar_noktasi="ilk sınav yapılınca; gerçek-satır AUC'sinin aralığı 0,5'in bir tarafına geçince",
        karar_kurali="Otomatik (kodda): ilk sınav, havuzdaki gerçek işlemlerle AUC belirsizliği ±0,10'a inmeden (yaklaşık 70-85 gerçek işlem) başlamaz. Sınav geçse bile gerçek-satır AUC'si ≤ 0,50 ise sahibe 'sanal ağırlığı 0,5'e indir / modeli beklet' sorulur. `auc_saptanabilir` > 0,65 iken geçemeyen sınav 'model işe yaramaz' değil 'veri yetmedi' diye okunur.",
@@ -1383,7 +1388,7 @@ def _etkin(w: np.ndarray) -> float | None:
     return None if len(w) == 0 or not s2 > 0 else float(w.sum()) ** 2 / s2
 
 
-@olcum("etkin_orneklem", soru="Yarı ömür ve yeni/eski ağırlık dengesi, etiketli satırların kaçını gerçekten etkin kılıyor?", bakis="veri", tur="ozet",
+@olcum("etkin_orneklem", grup="Veri doğruluğu", soru="Yarı ömür ve yeni/eski ağırlık dengesi, etiketli satırların kaçını gerçekten etkin kılıyor?", bakis="veri", tur="ozet",
        baslik="Etkin örnek sayısı", aciklama="Eğitimde kullanılan ağırlıklarla etiketli satırların kaçının gerçekten etkin sayıldığını (ve bu hızda varılacak tavanı) ölçer.",
        karar_noktasi="n ≥ min_işlem iken etkin oran 0,5'in bir tarafına geçince",
        karar_kurali="Etiketli satırların yarısından azı etkin sayılıyorsa (yarı ömür veriyi hızdan çabuk eskitiyor) sahibe yarı ömrü uzatma (30 → 60 gün) sorulur; tavan (`denge_etkin_n`) < 150 ise bu hızda sınavın gücü hiç yetmeyecektir, aynı soru hemen sorulur. Otomatik değişiklik yok.",
@@ -1451,7 +1456,7 @@ def geometri_hesapla(d: pd.DataFrame, X: np.ndarray, adlar: list[str]) -> dict:
     return out
 
 
-@olcum("geometri_taban", soru="Model geometriden (stop mesafesi, hedef oranı) fazlasını biliyor mu?", bakis="veri", tur="ozet",
+@olcum("geometri_taban", grup="ML1 sağlığı", soru="Model geometriden (stop mesafesi, hedef oranı) fazlasını biliyor mu?", bakis="veri", tur="ozet",
        baslik="Geometri tabanı", aciklama="Ana modelin AUC'sini yalnız stop/hedef geometrisini bilen basit modelle kıyaslar ve hedefli işlemlerde becerisiz kazanma oranını hesaplar.",
        karar_noktasi="AUC farkı belirsizlik payını (1,645·√2·se) aşınca",
        karar_kurali="Ana modelin havuz AUC'si yalnız-geometri modelini belirsizlik payı (1,645·√2·se) kadar geçmeden model 'beceri gösterdi' sayılmaz: risk bantları açılsa da sahibe 'geometri öğrenmiş olabilir' notu düşülür. Geometri modeli aynı payla öndeyse sahibe 'modeli beklet' sorulur. Hedefli işlemlerde kazanma oranı becerisiz orandan z < 1,96 farklıysa giriş avantajı kanıtlanmamış sayılır.",
@@ -1511,7 +1516,7 @@ def _egim(y: list[float]) -> dict | None:
     return {"egim": _yuvarla(b), "alt": _yuvarla(b - Z_GA * se), "ust": _yuvarla(b + Z_GA * se), "n_hafta": n}
 
 
-@olcum("havuz_seyri", soru="Tüm adayların (gerçek + sanal) sonuçları zamanla nasıl gidiyor; sorun filtrede mi, kurulumlarda mı?", bakis="veri", tur="ozet",
+@olcum("havuz_seyri", grup="Kurulum havuzu", soru="Tüm adayların (gerçek + sanal) sonuçları zamanla nasıl gidiyor; sorun filtrede mi, kurulumlarda mı?", bakis="veri", tur="ozet",
        baslik="Havuz seyri", aciklama="Etiketli havuzun ortalama R'sini haftalık seyri, geçiş oranının eğimi ve son sınav denemeleriyle gösterir.",
        karar_noktasi="havuz ort. R'sinin %95 aralığı sıfırın bir tarafına geçince",
        karar_kurali="Tüm adayların ort. R'sinin %95 GA üst sınırı < 0 olduğu an sorun filtrede değil kurulumlardadır: model ayarlanmaz, `kol_karnesi` kapatma listesi sahibe sunulur. Geçiş oranının eğimi de GA'sıyla birlikte eksiyse hüküm kesinleşir. Alt sınır > 0 ise soru kapanır.",
@@ -1563,7 +1568,7 @@ def _sinav_seyri(yon) -> list:
 KAPI_PENCERE = 300
 
 
-@olcum("kapi_karnesi", soru="ML1 kapısı doğru ayırıyor mu: reddettikleri aldıklarından kötü mü?", bakis="canli", tur="ozet",
+@olcum("kapi_karnesi", grup="ML1 sağlığı", soru="ML1 kapısı doğru ayırıyor mu: reddettikleri aldıklarından kötü mü?", bakis="canli", tur="ozet",
        baslik="Kapı karnesi", aciklama="ML1'in reddettiği adayların (gölge ya da keşif sonucu) aldıklarından daha iyi olup olmadığını ölçer ve ters çalışıyorsa uyarır.",
        karar_noktasi="sürekli; reddedilen − kabul edilen farkının aralığı 0,10 R'nin bir tarafına geçince",
        karar_kurali="Yalnız uyarı. İki ardışık haftalık uyarı gelirse sahibe 'modeli duraklat (öğrenme aşamasına dön)' sorulur; otomatik geri alma ayrı sahip kararıdır.",
@@ -1605,7 +1610,7 @@ TOHUM_UYARI = ("55 kurulum kısmen 2024-2026 geçmişine bakılarak seçildi; to
 TOHUM_SE_HEDEF = 0.07
 
 
-@olcum("tohum_golge", soru="Geçmiş veriyle eğitilmiş tohum model, 26.11 sonrası gerçek sonuçlarda sıralama gücü gösteriyor mu?", bakis="veri", tur="ozet",
+@olcum("tohum_golge", grup="Alternatif modeller", soru="Geçmiş veriyle eğitilmiş tohum model, 26.11 sonrası gerçek sonuçlarda sıralama gücü gösteriyor mu?", bakis="veri", tur="ozet",
        baslik="Tarihsel tohum gölge modeli", aciklama="Geçmiş veriyle eğitilmiş tohum modelin 26.11 sonrası sonuçlardaki sıralama gücünü (AUC) yalnız kayıt amaçlı, karara karışmadan ölçer.",
        karar_noktasi="gerçek satırlarda AUC belirsizliği ±0,07'ye inince (yaklaşık 150-200 gerçek işlem)",
        karar_kurali="Tohum modelin 26.11 sonrası GERÇEK sonuçlardaki AUC'si şans çıtasını (0,5 + 1,96·se) geçerse VE canlı modelden aynı satırlarda belirsizlik payı kadar iyiyse (ya da canlı model henüz sınavı geçemediyse) sahibe 'geçmişle ön bilgi kullanılsın mı' sorulur; kullanmak ayrı sahip kararıdır. Belirsizlik ±0,07'ye indiği halde (yaklaşık 150-200 gerçek işlem) çıtayı geçemezse tohum dosyası silinir, satır kapanır. Eğitim penceresi 2024-01-01 → 26.11.2026; kurulum seçimiyle aynı dönem olduğu için tohumun kendi geçmiş başarısı kanıt sayılmaz.",
@@ -1658,7 +1663,7 @@ def _tohum_golge(yon, D) -> dict:
 KESIF_BEDEL_UYARI_R = -20.0      # keşfin toplam bedeli bunu asarsa sahibe "payi azalt" sorulur
 
 
-@olcum("kesif", soru="ML1'in reddettiği bölgeden alınan küçük keşif işlemleri, kapının doğru reddettiğini gerçek veriyle doğruluyor mu?", bakis="canli", tur="ozet",
+@olcum("kesif", grup="ML1 sağlığı", soru="ML1'in reddettiği bölgeden alınan küçük keşif işlemleri, kapının doğru reddettiğini gerçek veriyle doğruluyor mu?", bakis="canli", tur="ozet",
        baslik="Keşif işlemleri", aciklama="Yayın sonrası eşik altından rastgele alınan küçük riskli gerçek kâğıt işlemlerin sonucunu ML1'in aldıklarıyla ve gölge hesabıyla kıyaslar.",
        karar_noktasi="keşif − kabul farkının aralığı 0,10 R'nin bir tarafına geçince",
        karar_kurali="Keşif işlemlerinin ort. R'si ML1'in aldıklarından GA'sıyla düşükse kapı doğrulanmıştır; keşif payı sürer (ölçmeye devam). Keşif, aldıklarından ≥ 0,10 R iyiyse (GA alt > 0) `kapi_karnesi` uyarısı gerçek veriyle kesinleşir ve sahibe 'modeli duraklat' sorulur. Gölge-keşif farkı GA'sıyla ≥ 0,10 R ise reddedilen bölgede gölge etiketi yanlıdır: sahibe 'sanal ağırlığı düşür' sorulur. Keşfin toplam bedeli −20 R'yi aşarsa sahibe payı azaltma sorulur. Canlıda keşif YOK.",
@@ -1703,7 +1708,7 @@ def _kesif(yon, D) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------------------- D3: yeni-eski kapisi
-@olcum("yeni_eski_kiyas", soru="Yeni model, sınav penceresinden önceki yayınlanmış modelden kötü mü (kötüyse yayınlanmaz)?", bakis="canli", tur="ozet",
+@olcum("yeni_eski_kiyas", grup="ML1 sağlığı", soru="Yeni model, sınav penceresinden önceki yayınlanmış modelden kötü mü (kötüyse yayınlanmaz)?", bakis="canli", tur="ozet",
        baslik="Yeni-eski kapısı", aciklama="Yeni paketi, sınav penceresinden önceki arşiv paketiyle aynı satırlarda kıyaslar; kanıtlı kötüyse yayını durdurur.",
        karar_noktasi="sürekli; art arda 3 engelleme olursa",
        karar_kurali="Otomatik (kodda): yeni paket, sınav penceresinden önceki yayınlanmış paketten aynı satırlarda %95 güvenle kötüyse yayınlanmaz. Art arda 3 engelleme olursa sahibe 'öğrenme bozuldu mu (veri kayması / gölge etiketi)' sorulur.",

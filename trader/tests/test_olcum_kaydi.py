@@ -32,7 +32,7 @@ def _satirlar():
             continue
         h = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]
         if h[0] == "soru":
-            assert h == ["soru", "ölçüm", "ne zaman", "karar kuralı (önceden yazıldı)"]
+            assert h == ["soru", "ölçüm", "grup", "ne zaman", "karar kuralı (önceden yazıldı)"]
             continue
         out.append(h)
     return out
@@ -49,10 +49,17 @@ def test_belge_tablosu_belgede_aynen_ve_19_kimlik():
     assert OL.BIRLESIK_KURAL in DOC.read_text(encoding="utf-8")
 
 
+def test_her_olcumun_grubu_var_ve_bes_grup():
+    assert all(o.grup in OL.GRUPLAR for o in OL.KAYIT.values())
+    assert set(o.grup for o in OL.KAYIT.values()) | {c["grup"] for c in OL.CEVRIMDISI} == set(OL.GRUPLAR) and len(OL.GRUPLAR) == 5
+    with pytest.raises(ValueError):
+        OL.olcum("x_yok", soru="s", bakis="veri", tur="ozet", baslik="b", aciklama="a.", karar_noktasi="k", karar_kurali="k", yarar_kurali="y")
+
+
 def test_kimlik_basina_tam_bir_satir_ve_kural_birebir():
     sat = _satirlar()
     gorulen, cevrimdisi = [], []
-    for soru, olc, zaman, kural in sat:
+    for soru, olc, grup, zaman, kural in sat:
         ids = KIMLIK.findall(olc)
         assert len(ids) == 1, f"satir basina tek kimlik: {olc!r}"
         if zaman == "çevrimdışı":
@@ -61,6 +68,7 @@ def test_kimlik_basina_tam_bir_satir_ve_kural_birebir():
             continue
         ad = ids[0]
         gorulen.append(ad)
+        assert grup == OL.KAYIT[ad].grup, ad
         assert zaman == ZAMAN[OL.KAYIT[ad].bakis] and zaman in ("veri yetince", "canlı"), ad
         assert kural == OL.KAYIT[ad].karar_kurali and soru == OL.KAYIT[ad].soru, ad
     assert sorted(gorulen) == sorted(OL.KAYIT) and len(gorulen) == 19
