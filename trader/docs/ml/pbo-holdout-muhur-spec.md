@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # PBO raporu + holdout mührü — belirtim (19 Kasım 2026, Faz 2b)
 
 Bu iş **yalnız rapordur**. Sunucuda çalışmaz, karar kapısı değildir, hiçbir işlemi ya da kurulumu engellemez. Araştırma ortamında (bu repo, `var/history`) çalışır.

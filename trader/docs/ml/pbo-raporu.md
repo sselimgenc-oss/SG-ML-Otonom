@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # PBO raporu (holdout oncesi, yalniz rapor)
 
 Bu rapor **bilgi amaclidir**: karar kapisi degildir, hicbir islemi ya da kurulumu engellemez. Yalniz `2026-05-01` oncesi veri kullanildi; holdout satirlarina dokunulmadi. Uretim: `python research/pbo_rapor.py` (seed 0, sabit).

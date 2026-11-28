@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # Ön kayıt: `ml1-r02-long-ctx-1r` ve `ml1-r03-long-regime8` (17 Kasım 2026 — mentor)
 
 **Durum: derlem v2 henüz YOK.** Bu belge, derlem sunucuda kurulmadan ve kimse tek satırını görmeden yazıldı (geçmiş 2021-01 → 2026-04 şu an indiriliyor). Hiçbir veri dosyası okunmadı; kilitli dönem (2026-05-01 ve sonrası) okunmadı. Aşağıdaki her tanım koşudan önce sabittir; sonuç görüldükten sonra hiçbiri değişmez. Kapı eşikleri (`trader_ml/config.py`: `GATE`, `THRESHOLD_GRID`, `MIN_TAKEN_FRAC`, `BURN_IN_THRESHOLD`) **aynen** kalır; bu belge eşik gevşetmez.

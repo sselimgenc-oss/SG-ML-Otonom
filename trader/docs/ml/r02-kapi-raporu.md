@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # ML r02 kapı raporu — RED (18 Kasım 2026 — mentor)
 
 **Karar: `ml1-r02-long-ctx-1r` RED.** Tek koşu yapıldı, sonuç kesindir (ön kayıt §8). İlk kalan adım: 1. IC kapısı (rho = −0,034, t = −1,22; pozitif dilim 2/4). 13 kontrolün 8'i kaldı. ML `off`'ta kalır; paket (`model_candidate.json`) kullanılmaz. Ön kayıt gereği sıradaki adım r03'tür (r02 KABUL değil).

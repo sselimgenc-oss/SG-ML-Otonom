@@ -35,21 +35,32 @@ def _satirlar():
     return out
 
 
+CEVRIMDISI = "cevrimdisi"          # kayit defterinde OLMAYAN, onceden yazilmis kurali olan cevrimdisi arastirma satirlari (zaman: "çevrimdışı")
+
+
 def test_kayit_ve_belge_birebir():
     satirlar = _satirlar()
-    kimlikler = set()
+    kimlikler, cevrimdisi = set(), []
     for soru, olc, zaman, kural in satirlar:
         ids = KIMLIK.findall(olc)
         assert ids, f"satirda olcum kimligi yok: {soru!r}"
-        kimlikler |= set(ids)
-        assert zaman in ("200", "300", "canlı"), zaman
+        assert zaman in ("200", "300", "canlı", "çevrimdışı"), zaman
         assert soru and kural
+        if zaman == "çevrimdışı":
+            assert ids == [CEVRIMDISI], f"cevrimdisi satir yalniz `{CEVRIMDISI}` isaretini tasir: {olc!r}"
+            cevrimdisi.append(soru)
+            continue
+        assert CEVRIMDISI not in ids
+        kimlikler |= set(ids)
     assert kimlikler == set(OL.KAYIT)
+    assert any("15m + HTF" in q for q in cevrimdisi) and not set(OL.KAYIT) & {CEVRIMDISI}
 
 
 def test_bakis_belgeyle_ayni():
     zaman = {}
     for _, olc, z, _ in _satirlar():
+        if z == "çevrimdışı":
+            continue
         for i in KIMLIK.findall(olc):
             zaman.setdefault(i, set()).add("canli" if z == "canlı" else z)
     for ad, o in OL.KAYIT.items():

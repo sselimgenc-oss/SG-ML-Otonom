@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # DD-12: Sunucuda yapılacaklar (adım adım)
 
 Bu belge sunucu sahibi için. Her adımı sırayla yapın. Her adımın sonunda **"Kontrol"** satırındaki sonucu görmeden bir sonrakine geçmeyin. Komutlar sunucuda **root** olarak çalışır (DigitalOcean > droplet > **Access > Launch Droplet Console**).

@@ -267,7 +267,39 @@ def ogr_durumu(d: Any, kapanan_defter: int, tf: Mapping[str, int], puanli_var: b
             "son_sinama": _sinama_of(d), "kaynak": "durum" if d else "defter",
             "sanal": int(d["sanal"]) if isinstance(d.get("sanal"), int) and not isinstance(d.get("sanal"), bool) else None,
             "gunluk_hiz": _f(d.get("gunluk_hiz")), "tahmini_varis": d.get("tahmini_varis") if isinstance(d.get("tahmini_varis"), str) else None,
-            "sanal_kiyas": dict(d["sanal_kiyas"]) if isinstance(d.get("sanal_kiyas"), Mapping) else None, "sanal_agirlik_etkin": _f(d.get("sanal_agirlik_etkin"))}
+            "sanal_kiyas": dict(d["sanal_kiyas"]) if isinstance(d.get("sanal_kiyas"), Mapping) else None, "sanal_agirlik_etkin": _f(d.get("sanal_agirlik_etkin")),
+            "gercek": int(d["gercek"]) if isinstance(d.get("gercek"), int) and not isinstance(d.get("gercek"), bool) else None,
+            "kalibrasyon": dict(d["kalibrasyon"]) if isinstance(d.get("kalibrasyon"), Mapping) else None}
+
+
+def kalibrasyon_satiri(oz: Mapping) -> str | None:
+    """Risk bandi kalibrasyon satiri (pano + Telegram AYNI metin). Blok yok ya da ogrenme asamasi: None."""
+    o = oz.get("ogr") or {}
+    k = o.get("kalibrasyon")
+    if not isinstance(k, Mapping) or o.get("asama") == "ogrenme":
+        return None
+    n, mn = k.get("n"), k.get("min_islem")
+    if not (isinstance(n, int) and isinstance(mn, int)):
+        return None
+    ece, mx = _f(k.get("ece")), _f(k.get("ece_maks"))
+    yuzde = lambda v: int(round(v * 100))  # noqa: E731
+    if n < mn:
+        return f"Risk bantları kapalı (düz %1): kalibrasyon için {n}/{mn} ML1 işlemi"
+    if not k.get("gecti"):
+        return f"Risk bantları kapalı (düz %1): kalibrasyon tutmadı (sapma %{yuzde(ece or 0.0)}, sınır %{yuzde(mx if mx is not None else 0.10)})"
+    return f"Risk bantları açık: kalibrasyon tuttu ({mn}+ işlem, sapma %{yuzde(ece or 0.0)})"
+
+
+def kayma_uyarisi(blok: Any) -> str | None:
+    """Girdi kaymasi uyarisi (Telegram; en cok 3 ozellik adi). Uyari yoksa None."""
+    if not isinstance(blok, Mapping) or not blok.get("uyari"):
+        return None
+    asan = set(blok.get("asan") or [])
+    en = [(a, v) for a, v in (blok.get("en_yuksek") or []) if a in asan and isinstance(v, (int, float))][:3]
+    if not en:
+        return None
+    parca = [f"{a} (PSI {TS.sayi(v, 2)})" if i == 0 else f"{a} ({TS.sayi(v, 2)})" for i, (a, v) in enumerate(en)]
+    return "ML1 girdi kayması: " + ", ".join(parca) + ". Model eğitim dönemine benzemeyen veriyle puanlıyor."
 
 
 def hiz_satiri(oz: Mapping) -> str | None:
@@ -297,12 +329,15 @@ def durum_satiri(oz: Mapping) -> str:
 
 
 def sanal_notu(oz: Mapping) -> str | None:
-    """Yalniz panel ML1 sekmesinde kucuk gri not: 'N içinde sanal: Y' (golge ogrenme; gercek islem gorunumlerine/Telegram'a KARISMAZ). Sanal yoksa None."""
+    """Yalniz panel ML1 sekmesinde kucuk gri not: 'Öğrenme verisi: G gerçek + Y sanal işlem' (golge ogrenme; gercek islem gorunumlerine/Telegram'a KARISMAZ). Sanal yoksa None."""
     o = oz.get("ogr") or {}
     y = o.get("sanal")
     if not (isinstance(y, int) and y > 0):
         return None
-    t = f"{o.get('kapanan', 0)} içinde sanal: {y}"
+    g = o.get("gercek")
+    if not (isinstance(g, int) and not isinstance(g, bool) and g >= 0):
+        g = max(0, int(o.get("kapanan") or 0) - y)
+    t = f"Öğrenme verisi: {g} gerçek + {y} sanal işlem"
     k = o.get("sanal_kiyas")
     if isinstance(k, Mapping):
         n, uyum, dr = k.get("n"), _f(k.get("isaret_uyumu")), _f(k.get("ort_mutlak_dr"))

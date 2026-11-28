@@ -170,8 +170,11 @@ _STOP_TABANI_KEYS = {"aktif": bool, "maliyet_payi": (int, float), "genislet_esik
 _ML1_KEYS = {"aktif": bool, "paket_yolu": str, "ogrenme": dict, "risk_bantlari": dict}                     # tohum paket YOK (sifirdan ogrenme)
 _OGRENME_KEYS = {"aktif": bool, "kuru": bool, "yari_omur_gun": (int, float), "min_islem": int, "min_islem_tf": int, "esik": (int, float),
                   "sanal_aktif": bool, "sanal_agirlik": (int, float), "sinama_aralik": int,
-                  "kiyas_min_n": int, "kiyas_isaret_min": (int, float), "kiyas_dr_maks": (int, float), "kiyas_dusuk_agirlik": (int, float)}
-_RISK_BANT_KEYS = {"aktif": bool, "bantlar": (list, tuple), "tavan": (int, float)}
+                  "kiyas_min_n": int, "kiyas_isaret_min": (int, float), "kiyas_dr_maks": (int, float), "kiyas_dusuk_agirlik": (int, float),
+                  "sinama_dilim": int, "sinama_dilim_min": int, "sinama_oos_oran": (int, float), "sinama_egitim_min": int, "sinama_z0": (int, float),
+                  "sinama_z_artis": (int, float), "sinama_z_tavan": (int, float), "arsiv_sakla": int, "kayma_esik": (int, float), "kayma_pencere": int,
+                  "kayma_min_n": int}
+_RISK_BANT_KEYS = {"aktif": bool, "bantlar": (list, tuple), "tavan": (int, float), "min_islem": int, "ece_maks": (int, float), "kalibrasyon_pencere": int}
 _RISK_BANT_TAVAN_MAX = 0.02
 _PAPER_ONLY_KEYS = ("optional_pairs", "max_positions", "risk", "clusters", "flat_bar_guard", "contract_types",
                     "cost_overrides", "arms")
@@ -405,8 +408,16 @@ def _build_ml1(v: Any) -> dict[str, Any]:
                         or (kk == "esik" and not 0.0 < xx < 1.0) or (kk == "sanal_agirlik" and not (0.0 <= xx <= 1.0 and math.isfinite(xx))) \
                         or (kk == "sinama_aralik" and xx < 1) or (kk == "kiyas_min_n" and xx < 1) \
                         or (kk == "kiyas_isaret_min" and not (0.0 < xx <= 1.0)) or (kk == "kiyas_dr_maks" and not (xx > 0.0 and math.isfinite(xx))) \
-                        or (kk == "kiyas_dusuk_agirlik" and not (0.0 <= xx <= 1.0)):
+                        or (kk == "kiyas_dusuk_agirlik" and not (0.0 <= xx <= 1.0)) \
+                        or (kk == "sinama_dilim" and not 3 <= xx <= 8) or (kk == "sinama_dilim_min" and xx < 20) \
+                        or (kk == "sinama_oos_oran" and not 0.3 <= xx <= 0.6) or (kk == "sinama_egitim_min" and xx < 50) \
+                        or (kk == "sinama_z0" and not 1.0 <= xx <= 3.0) or (kk == "sinama_z_artis" and not 0.0 <= xx <= 1.0) \
+                        or (kk == "sinama_z_tavan" and not 1.0 <= xx <= 4.0) or (kk == "arsiv_sakla" and not 5 <= xx <= 500) \
+                        or (kk == "kayma_esik" and not 0.0 < xx <= 2.0) or (kk == "kayma_pencere" and xx < 50) or (kk == "kayma_min_n" and xx < 20):
                     raise ConfigError(f"ml1.ogrenme.{kk} aralik disi: {xx!r}")
+            og = x
+            if float(og.get("sinama_z_tavan", 3.0)) < float(og.get("sinama_z0", 1.645)):
+                raise ConfigError("ml1.ogrenme.sinama_z_tavan >= sinama_z0 olmali")
             continue
         if k == "risk_bantlari":
             _build_risk_bantlari(x)
@@ -423,6 +434,15 @@ def _build_risk_bantlari(x: Any) -> None:
         raise ConfigError(f"ml1.risk_bantlari {sorted(_RISK_BANT_KEYS)} anahtarlarindan olusmali: {x!r}")
     if not isinstance(x["aktif"], bool):
         raise ConfigError(f"ml1.risk_bantlari.aktif bool olmali: {x['aktif']!r}")
+    for kk in ("min_islem", "ece_maks", "kalibrasyon_pencere"):
+        if kk in x and (isinstance(x[kk], bool) or not isinstance(x[kk], _RISK_BANT_KEYS[kk]) or not math.isfinite(float(x[kk]))):
+            raise ConfigError(f"ml1.risk_bantlari.{kk} turu gecersiz: {x[kk]!r}")
+    if "min_islem" in x and x["min_islem"] < 30:
+        raise ConfigError(f"ml1.risk_bantlari.min_islem >= 30 olmali: {x['min_islem']!r}")
+    if "ece_maks" in x and not 0.0 < x["ece_maks"] <= 0.5:
+        raise ConfigError(f"ml1.risk_bantlari.ece_maks (0, 0.5] icinde olmali: {x['ece_maks']!r}")
+    if "kalibrasyon_pencere" in x and x["kalibrasyon_pencere"] < int(x.get("min_islem", 100)):
+        raise ConfigError(f"ml1.risk_bantlari.kalibrasyon_pencere >= min_islem olmali: {x['kalibrasyon_pencere']!r}")
     tavan = x["tavan"]
     if isinstance(tavan, bool) or not isinstance(tavan, (int, float)) or not 0 < tavan <= _RISK_BANT_TAVAN_MAX:
         raise ConfigError(f"ml1.risk_bantlari.tavan (0, {_RISK_BANT_TAVAN_MAX}] icinde olmali: {tavan!r}")

@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # ML gölge deneyi (learner paper) — belirtim
 
 > **[KALDIRILDI 18 Kasım — kullanıcı: kâğıtta gölge kip yok, tek düz kâğıt bot; ML etkin (`active`), kapı/süre/onay şartı yok, ayrı deney botu yok]**. 18 Kasım: kullanıcı kararıyla değişti. Bu belge tarihsel kayıttır; aşağıdaki `ml_mode: shadow` / `ml_experimental` tasarımı uygulanmayacak, yerine kâğıtta `ml_mode: active` ve kendi adaylarını üreten ML gelir.

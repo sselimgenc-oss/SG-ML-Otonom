@@ -54,5 +54,12 @@ def islem(tid=1, *, setup="R1", side="long", tf="1h", stop=99.0, target=102.0, e
     return d
 
 
-def sahte_ogren(*gercek, sanal_agirlik=1.0):
-    return SimpleNamespace(gercek={int(g["trade_id"]): g for g in gercek}, sanal_agirlik=sanal_agirlik)
+def sahte_ogren(*gercek, sanal_agirlik=1.0, etiketli=None, **kw):
+    """Olcum testleri icin sahte ogrenici: `gercek` + salt-okur arayuz (etiketli, asama, esik_asildi...). `etiketli`: DataFrame ya da None (bos)."""
+    cols = ["k", "decision_ts", "y", "pair", "side", "tf", "sanal", "exit_ts", "r_net", "arm_id", "baglam"]
+    df = etiketli if etiketli is not None else pd.DataFrame({c: [] for c in cols})
+    ns = SimpleNamespace(gercek={int(g["trade_id"]): g for g in gercek}, sanal_agirlik=sanal_agirlik, etiketli=lambda: df.copy(), asama=lambda: "ogrenme",
+                         esik_asildi=lambda: False, n_kapali=len(df), sinama_ayar={}, yari_omur=30.0, etkin_sanal_agirlik=lambda: sanal_agirlik)
+    for k, v in kw.items():
+        setattr(ns, k, v)
+    return ns

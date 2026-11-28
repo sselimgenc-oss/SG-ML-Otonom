@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # ML 19c kapı raporu — tek gerçek koşu (17 Kasım 2026)
 
 **Karar: KIRMIZI (RED).** ML `off`'ta kalır; kâğıt etkilenmez. Tek koşu yapıldı, yeniden koşu/ayar yok; `trader_ml`, eşik, ızgara, özellik değişmedi.

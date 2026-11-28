@@ -1,3 +1,5 @@
+> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+
 # DD-12 Ek-K: Yeni kurulumların kesin tanımı (TF1, B1, F1, S1, H2)
 
 > **Not (sahip kararı, 26.11):** Kazanç/risk tabanı ve ATR cinsinden stop üst sınırı kütüphane kurulumlarında BİLEREK yoktur (sahip kararı, 26.11): ML1 zayıf oranlı adayları da görür; `rr_below_min` burada yalnız "hedef yanlış tarafta" demektir.
