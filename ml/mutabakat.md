@@ -1,6 +1,6 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-11-28 16:51 (TSİ). İşlem: 19 (kapanan 11, açık 8). Uyuşmazlık: 0.
+Son kontrol: 2026-11-28 18:51 (TSİ). İşlem: 19 (kapanan 11, açık 8). Uyuşmazlık: 0.
 
 ## Kontroller
 
@@ -12,12 +12,12 @@ Son kontrol: 2026-11-28 16:51 (TSİ). İşlem: 19 (kapanan 11, açık 8). Uyuşm
 | Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (10 işlem) |
 | Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (11 işlem) |
 | Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 8 açık işlem, hepsi aynı |
-| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı |
+| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı; fiyat bekleniyor (piyasa kapalı/veri yok): #11, #12, #13, #15, #16, #17, #19, #20 |
 | Günlük zarar limiti oranı (panel = kâğıt ayarı) | geçti | Günlük zarar limiti %8,00 (panelle aynı) |
 
 ## Bilgi
 
-- Açık işlemlerin anlık kâr/zararı: kasada -5,70 $, panelde -5,65 $ · fark 0,06 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Fiyatı gelmeyen açık işlemler: #11, #12, #13, #15, #16, #17, #19, #20 · fiyat bekleniyor (piyasa kapalı/veri yok); uyuşmazlık sayılmaz
 
 ## Telegram kaynağı
 
