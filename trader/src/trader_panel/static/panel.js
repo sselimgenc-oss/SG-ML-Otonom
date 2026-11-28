@@ -594,6 +594,7 @@
     var k = kart(r.baslik, rozet, 'golge');
     if (r.aciklama) add(k, el('div', 'yok', r.aciklama));
     (r.gosterim || []).forEach(function (g) { add(k, satir(g[0], g[1])); });
+    if (r.tamam && r.sonuc) add(k, satir('Sonuç', r.sonuc));
     add(k, satir('İşe yarıyor mu?', r.yarar));
     if (r.yarar_kurali) add(k, el('div', 'yok gri', r.yarar_kurali));
     if (r.ilerleme) {
@@ -617,9 +618,37 @@
     add(ust, el('div', 'yok', g.ozet_satiri), el('div', 'yok gri', 'Buradaki hiçbir şey işlem kararını etkilemez; yalnız ölçer.'));
     if (g.bayat) add(ust, el('div', 'yok kotu', g.guncellendi ? 'Ölçüm özeti eski (son güncelleme ' + g.guncellendi + ').' : 'Ölçüm özeti bulunamadı.'));
     add(root, ust);
-    var ig = el('div', 'ig');
-    (g.satirlar || []).forEach(function (r) { add(ig, golgeKart(r)); });
-    add(root, ig);
+    var by = {};
+    (g.satirlar || []).forEach(function (r) { by[r.kimlik] = r; });
+    var acik = grupOku();
+    (g.gruplar || []).forEach(function (gr) { add(root, golgeGrup(gr, by, acik)); });
+  }
+  /* Ana baslik kartlari: varsayilan kapali; acik/kapali durumu try/catch'li localStorage'da (panel_golge_grup). */
+  function grupOku() {
+    try { var x = JSON.parse(localStorage.getItem('panel_golge_grup') || '{}'); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; }
+  }
+  function grupYaz(ad, v) {
+    try { var x = grupOku(); x[ad] = v ? 1 : 0; localStorage.setItem('panel_golge_grup', JSON.stringify(x)); } catch (e) { /* yok say */ }
+  }
+  function golgeGrup(gr, by, acik) {
+    var k = el('div', 'kart gg'), h = el('button', 'gg-b');
+    h.type = 'button';
+    var parca = [];
+    if (gr.calisan) parca.push(gr.calisan + ' çalışıyor');
+    if (gr.bekleyen) parca.push(gr.bekleyen + ' veri bekliyor');
+    if (gr.hata) parca.push(gr.hata + ' hata');
+    if (gr.biten) parca.push(gr.biten + ' bitti');
+    add(h, el('span', 'gg-a', gr.ad), el('span', 'gg-n', String(gr.sayi)));
+    add(h, el('span', 'gg-s', parca.join(' · ') || '—'));
+    add(h, el('span', 'gg-s gri', gr.en_yakin ? 'En yakın karar: ' + gr.en_yakin.ad + ' · ' + gr.en_yakin.tarih : 'En yakın karar: tarih yok'));
+    var ig = el('div', 'ig gg-i');
+    (gr.kimlikler || []).forEach(function (id) { if (by[id]) add(ig, golgeKart(by[id])); });
+    var ac = !!acik[gr.ad];
+    function goster() { ig.style.display = ac ? '' : 'none'; h.setAttribute('aria-expanded', ac ? 'true' : 'false'); k.className = 'kart gg' + (ac ? ' acik' : ''); }
+    h.addEventListener('click', function () { ac = !ac; grupYaz(gr.ad, ac); goster(); });
+    goster();
+    add(k, h, ig);
+    return k;
   }
 
   function ciz(p) {

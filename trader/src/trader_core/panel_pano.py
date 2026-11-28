@@ -357,6 +357,8 @@ GOLGE_BAYAT_S = 2 * 3600
 GOLGE_DURUM = {"ok": ("çalışıyor", "iyi"), "veri_yok": ("veri bekliyor", "uyar"), "hata": ("hata", "kotu")}
 GOLGE_YARAR = {"evet": "evet", "hayir": "hayır", "bilinmiyor": "henüz bilinmiyor"}
 GOLGE_YIL_GUN = 365
+GOLGE_DIGER = "Diğer"
+GOLGE_GRUP_SIRA = ("Veri doğruluğu", "ML1 sağlığı", "Alternatif modeller", "Kurulum havuzu", "Kural soruları")   # olcumler.GRUPLAR ile AYNI (test pinler)
 
 
 def _golge_kalan(il: Mapping | None, ogr: Mapping | None) -> int | None:
@@ -375,7 +377,11 @@ def _golge_kalan(il: Mapping | None, ogr: Mapping | None) -> int | None:
 
 
 def _golge_satir(kimlik: str, b: Mapping, ogr: Mapping | None, now: datetime, *, cevrimdisi: bool = False) -> dict:
-    if cevrimdisi:
+    tamam = bool(cevrimdisi and b.get("tamam"))
+    if tamam:
+        durum, renk = "bitti", "iyi"
+        yarar, il = "bilinmiyor", None
+    elif cevrimdisi:
         durum, renk = "sırada / çevrimdışı", "notr"
         yarar, il = "bilinmiyor", None
     else:
@@ -399,14 +405,30 @@ def _golge_satir(kimlik: str, b: Mapping, ogr: Mapping | None, now: datetime, *,
     return {"kimlik": kimlik, "baslik": str(b.get("baslik") or kimlik), "aciklama": str(b.get("aciklama") or ""), "durum": durum, "durum_renk": renk,
             "yarar": GOLGE_YARAR[yarar], "yarar_kurali": str(b.get("yarar_kurali") or ""), "ilerleme": None if il is None else {k: il[k] for k in ("n", "hedef", "yuzde")},
             "kalan_gun": kalan, "karar_tarihi": tarih, "karar_noktasi": str(b.get("karar_noktasi") or ""), "karar_kurali": str(b.get("karar_kurali") or ""),
-            "gosterim": gos}
+            "gosterim": gos, "grup": str(b.get("grup") or GOLGE_DIGER), "tamam": tamam, "sonuc": str(b.get("sonuc") or "") if tamam else ""}
+
+
+def _golge_gruplar(satirlar: list[dict], durumlar: Mapping) -> list[dict]:
+    """Ana basliklar: sirayi ilk gorulme belirler; her baslikta calisan / veri bekleyen / hatali / biten sayisi ve en yakin karar (ad + tahmini tarih)."""
+    var = {r["grup"] for r in satirlar}
+    sira = [g for g in GOLGE_GRUP_SIRA if g in var] + sorted(var - set(GOLGE_GRUP_SIRA), key=lambda g: (g == GOLGE_DIGER, g))
+    out = []
+    for ad in sira:
+        rs = [r for r in satirlar if r["grup"] == ad]
+        d = [durumlar.get(r["kimlik"]) for r in rs if not r["tamam"]]
+        aday = [r for r in rs if not r["tamam"] and isinstance(r["kalan_gun"], int) and r["karar_tarihi"]]
+        en = min(aday, key=lambda r: r["kalan_gun"]) if aday else None
+        out.append({"ad": ad, "kimlikler": [r["kimlik"] for r in rs], "sayi": len(rs), "calisan": d.count("ok"), "hata": d.count("hata"),
+                    "bekleyen": len(d) - d.count("ok") - d.count("hata"), "biten": sum(1 for r in rs if r["tamam"]),
+                    "en_yakin": None if en is None else {"ad": en["baslik"], "tarih": en["karar_tarihi"]}})
+    return out
 
 
 def golge_view(ozet: Mapping | None, ogr: Mapping | None, now: datetime) -> dict:
     """GOLGE sekmesi: `olcum/ozet.json` blogundan sade kartlar (tum metin ozetten; `trader_engine` ice aktarilmaz). Yalniz olcer, islem kararini etkilemez.
     `ozet` yoksa bos liste + `bayat`. Ust verisiz eski blok: `baslik` = kimlik; firlatmaz."""
     if not isinstance(ozet, Mapping) or not isinstance(ozet.get("olcumler"), Mapping):
-        return {"guncellendi": None, "bayat": True, "ozet_satiri": "Ölçüm özeti yok.", "satirlar": []}
+        return {"guncellendi": None, "bayat": True, "ozet_satiri": "Ölçüm özeti yok.", "satirlar": [], "gruplar": []}
     bloklar = {k: v for k, v in ozet["olcumler"].items() if isinstance(v, Mapping)}
     sira = [k for k in (ozet.get("sira") or []) if k in bloklar] + [k for k in bloklar if k not in (ozet.get("sira") or [])]
     satirlar = [_golge_satir(k, bloklar[k], ogr, now) for k in sira]
@@ -424,7 +446,8 @@ def golge_view(ozet: Mapping | None, ogr: Mapping | None, now: datetime) -> dict
         g = None
     bayat = g is None or (now - g).total_seconds() > GOLGE_BAYAT_S
     return {"guncellendi": None if g is None else tsi_kisa(g), "bayat": bool(bayat),
-            "ozet_satiri": f"{len(sira)} gölge iş: {n_ok} çalışıyor, {n_bek} veri bekliyor, {n_hata} hata", "satirlar": satirlar}
+            "ozet_satiri": f"{len(sira)} gölge iş: {n_ok} çalışıyor, {n_bek} veri bekliyor, {n_hata} hata", "satirlar": satirlar,
+            "gruplar": _golge_gruplar(satirlar, {k: bloklar[k].get("durum") for k in sira})}
 
 
 def _testnet_alarmi(a: Mapping) -> bool:

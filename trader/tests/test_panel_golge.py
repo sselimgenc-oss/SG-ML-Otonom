@@ -48,7 +48,7 @@ def test_20_golge_view_19_artı_1_satir_ve_ust_bilgi(tmp_path):
     v = PP.golge_view(oz, None, NOW)
     assert len(v["satirlar"]) == 20 and [r["kimlik"] for r in v["satirlar"]][:19] == list(OL.KAYIT) and v["satirlar"][-1]["kimlik"] == "cevrimdisi"
     assert v["bayat"] is False and re.fullmatch(r"19 gölge iş: \d+ çalışıyor, \d+ veri bekliyor, \d+ hata", v["ozet_satiri"])
-    assert v["satirlar"][-1]["durum"] == "sırada / çevrimdışı" and v["satirlar"][-1]["durum_renk"] == "notr" and v["satirlar"][-1]["ilerleme"] is None
+    assert v["satirlar"][-1]["durum"] == "bitti" and v["satirlar"][-1]["durum_renk"] == "iyi" and v["satirlar"][-1]["ilerleme"] is None
     assert PP.golge_view(oz, None, NOW + timedelta(hours=3))["bayat"] is True
 
 
@@ -93,7 +93,7 @@ def _belge_hucreleri():
         h = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]
         m = re.findall(r"`([a-z0-9_]+)`", h[1])
         if m:
-            out[m[0]] = h[3]
+            out[m[0]] = h[4]
     return out
 
 
@@ -196,3 +196,32 @@ def test_39_kesif_islemi_ayrintisinda_kesif_alani_digerlerinde_yok(tmp_path):
         e.close()
     js = (STATIC / "panel.js").read_text(encoding="utf-8")
     assert js.count("['Keşif', r.kesif ? 'evet' : '']") == 2                          # AÇIK + KAPANAN ayrintisi
+
+
+def test_bes_grup_karti_ozet_ve_ozet_jsonda_grup(tmp_path):
+    assert PP.GOLGE_GRUP_SIRA == OL.GRUPLAR
+    oz = _ozet(tmp_path)
+    assert all(b["grup"] in OL.GRUPLAR for b in oz["olcumler"].values()) and oz["cevrimdisi"][0]["grup"] == "Kural soruları"
+    v = PP.golge_view(oz, None, NOW)
+    assert [g["ad"] for g in v["gruplar"]] == list(OL.GRUPLAR) and sum(g["sayi"] for g in v["gruplar"]) == 20
+    kural = v["gruplar"][-1]
+    assert kural["biten"] == 1 and "cevrimdisi" in kural["kimlikler"]
+    for g in v["gruplar"]:
+        assert g["calisan"] + g["bekleyen"] + g["hata"] + g["biten"] == g["sayi"]
+    son = v["satirlar"][-1]
+    assert son["tamam"] and son["durum"] == "bitti" and "HTF filtresi önerilmez" in son["sonuc"]
+
+
+def test_grup_en_yakin_karar_ve_eski_ozet_digerde():
+    il = {"n": 10, "hedef": 100, "birim": "etiketli"}
+    oz = _ozet_sade(a=_blok(grup="G1", baslik="A", ilerleme=il), b=_blok(grup="G1", baslik="B", ilerleme={**il, "n": 50}), c=_blok())
+    v = PP.golge_view(oz, {"gunluk_hiz": 5.0}, NOW)
+    g1 = v["gruplar"][0]
+    assert g1["ad"] == "G1" and g1["en_yakin"]["ad"] == "B" and g1["calisan"] == 2
+    assert v["gruplar"][1]["ad"] == "Diğer" and v["gruplar"][1]["en_yakin"] is None
+
+
+def test_panel_js_grup_kartlari_kapali_ve_depo_try_catch():
+    js = (STATIC / "panel.js").read_text(encoding="utf-8")
+    assert "panel_golge_grup" in js and "g.gruplar" in js and "var ac = !!acik[gr.ad]" in js
+    assert re.search(r"try \{ var x = JSON\.parse\(localStorage\.getItem\('panel_golge_grup'", js) and "localStorage.setItem('panel_golge_grup'" in js
