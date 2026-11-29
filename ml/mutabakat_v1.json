@@ -1,10 +1,10 @@
 {
  "sema": "ml.mutabakat.v1",
- "uretim": "2026-11-29T12:56:22Z",
- "uretim_tsi": "2026-11-29 15:56",
+ "uretim": "2026-11-29T15:51:19Z",
+ "uretim_tsi": "2026-11-29 18:51",
  "islem_sayisi": 21,
- "kapanan": 13,
- "acik": 8,
+ "kapanan": 16,
+ "acik": 5,
  "uyusmazlik_sayisi": 0,
  "uyusmazliklar": [],
  "telegram": {
@@ -14,27 +14,30 @@
   "fazla": 0,
   "oncesi": 0,
   "dagilim": {
-   "gönderildi (kayıt)": 34,
-   "—": 8
+   "gönderildi (kayıt)": 37,
+   "—": 5
   },
   "kaynak": "Telegram geçmişine erişim yok; motorun gönderdi kaydı (imleç) kullanıldı. Sıra: (1) gönderim kaydı islem_gonderildi.jsonl (ts, işlem no, tür, yön, K/Z; kayıt başlangıcından itibaren), (2) outbox 'sent' işaretleri (teslim edilmiş mesajın anahtarı; mesaj metni yok), (3) islem_imleci.json (duyurulmuş işlem numaraları). Gönderim kaydından önceki işlemlerde imleç yalnız 'duyuruldu' sayıldığını gösterir, mesaj metnini kanıtlamaz; mesaj sisteminden önceki işlemler 'Telegram öncesi' sayılır, uyuşmazlık değildir."
  },
- "fiyat_bekleniyor": [],
- "fiyat_bekleniyor_durum": null,
+ "fiyat_bekleniyor": [
+  17
+ ],
+ "fiyat_bekleniyor_durum": "fiyat bekleniyor (piyasa kapalı/veri yok)",
  "panel_notu": "Panel 'tümü' listesi son 200 kapanan işlemi gösterir; toplamlar tüm işlemleri kapsar.",
  "bilgi": [
-  "Açık işlemlerin anlık kâr/zararı: kasada -19,90 $, panelde -19,90 $ · fark 0,01 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)"
+  "Açık işlemlerin anlık kâr/zararı: kasada -16,30 $, panelde -13,21 $ · fark 3,09 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)",
+  "Fiyatı gelmeyen açık işlemler: #17 · fiyat bekleniyor (piyasa kapalı/veri yok); uyuşmazlık sayılmaz"
  ],
  "kontroller": [
   {
    "ad": "Kasa = başlangıç + Σ net K/Z",
    "sonuc": "geçti",
-   "ayrinti": "Kasa 1.013,94 $ tutuyor"
+   "ayrinti": "Kasa 996,40 $ tutuyor"
   },
   {
    "ad": "Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama",
    "sonuc": "geçti",
-   "ayrinti": "Defter toplamları tutuyor (+15,23 $)"
+   "ayrinti": "Defter toplamları tutuyor (-2,65 $)"
   },
   {
    "ad": "Long toplamı (motor = panel)",
@@ -44,23 +47,25 @@
   {
    "ad": "Short toplamı (motor = panel)",
    "sonuc": "geçti",
-   "ayrinti": "Short işlemler panelle aynı (12 işlem)"
+   "ayrinti": "Short işlemler panelle aynı (15 işlem)"
   },
   {
    "ad": "Toplam kapanan (motor = panel 'tümü')",
    "sonuc": "geçti",
-   "ayrinti": "Kapanan işlemlerin toplamı panelle aynı (13 işlem)"
+   "ayrinti": "Kapanan işlemlerin toplamı panelle aynı (16 işlem)"
   },
   {
    "ad": "Açık pozisyon sayısı (motor = panel = şerit = durum)",
    "sonuc": "geçti",
-   "ayrinti": "8 açık işlem, hepsi aynı"
+   "ayrinti": "5 açık işlem, hepsi aynı"
   },
   {
    "ad": "Açık K/Z fiyat kaynağı (panel = motor mark)",
    "sonuc": "geçti",
-   "ayrinti": "Açık işlemlerin kâr/zararı panelle aynı",
-   "fiyat_bekleniyor": []
+   "ayrinti": "Açık işlemlerin kâr/zararı panelle aynı; fiyat bekleniyor (piyasa kapalı/veri yok): #17",
+   "fiyat_bekleniyor": [
+    17
+   ]
   },
   {
    "ad": "Günlük zarar limiti oranı (panel = kâğıt ayarı)",
@@ -265,57 +270,57 @@
    "kol": "Grafik: üçlü tepe · 1 saat",
    "coin": "MSFT",
    "yon": "short",
-   "durum": "açık",
+   "durum": "kapalı",
    "acilis": "2026-11-27 18:00",
-   "kapanis": null,
+   "kapanis": "2026-11-29 18:00",
    "giris": 490.76,
-   "cikis": null,
-   "brut": null,
-   "komisyon": 0.1913964,
+   "cikis": 497.41,
+   "brut": -5.187000000000027,
+   "komisyon": 0.3853863,
    "fonlama": 0.0,
-   "net": null,
+   "net": -5.572386300000027,
    "uyusmazlik": [],
    "panel": "aynı",
    "telegram_acildi": "gönderildi (kayıt)",
-   "telegram_kapandi": "—"
+   "telegram_kapandi": "gönderildi (kayıt)"
   },
   {
    "islem_no": 12,
    "kol": "Mum: iç çubuk aşağı kırılımı · 1 saat",
    "coin": "NVDA",
    "yon": "short",
-   "durum": "açık",
+   "durum": "kapalı",
    "acilis": "2026-11-27 18:00",
-   "kapanis": null,
+   "kapanis": "2026-11-29 18:00",
    "giris": 146.5,
-   "cikis": null,
-   "brut": null,
-   "komisyon": 0.074715,
-   "fonlama": 0.0,
-   "net": null,
+   "cikis": 151.88,
+   "brut": -5.487599999999995,
+   "komisyon": 0.1521738,
+   "fonlama": -0.048634233828,
+   "net": -5.591139566171995,
    "uyusmazlik": [],
    "panel": "aynı",
    "telegram_acildi": "gönderildi (kayıt)",
-   "telegram_kapandi": "—"
+   "telegram_kapandi": "gönderildi (kayıt)"
   },
   {
    "islem_no": 13,
    "kol": "Grafik: üçlü tepe · 1 saat",
    "coin": "GOOGL",
    "yon": "short",
-   "durum": "açık",
+   "durum": "kapalı",
    "acilis": "2026-11-27 18:00",
-   "kapanis": null,
+   "kapanis": "2026-11-29 18:00",
    "giris": 272.17,
-   "cikis": null,
-   "brut": null,
-   "komisyon": 0.12383735000000001,
-   "fonlama": 0.0,
-   "net": null,
+   "cikis": 279.28,
+   "brut": -6.470099999999961,
+   "komisyon": 0.25090975000000004,
+   "fonlama": -0.006602339835,
+   "net": -6.714407410164961,
    "uyusmazlik": [],
    "panel": "aynı",
    "telegram_acildi": "gönderildi (kayıt)",
-   "telegram_kapandi": "—"
+   "telegram_kapandi": "gönderildi (kayıt)"
   },
   {
    "islem_no": 15,
@@ -372,7 +377,8 @@
    "uyusmazlik": [],
    "panel": "aynı",
    "telegram_acildi": "gönderildi (kayıt)",
-   "telegram_kapandi": "—"
+   "telegram_kapandi": "—",
+   "fiyat_durumu": "fiyat bekleniyor (piyasa kapalı/veri yok)"
   },
   {
    "islem_no": 18,

@@ -1,23 +1,24 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-11-29 15:56 (TSİ). İşlem: 21 (kapanan 13, açık 8). Uyuşmazlık: 0.
+Son kontrol: 2026-11-29 18:51 (TSİ). İşlem: 21 (kapanan 16, açık 5). Uyuşmazlık: 0.
 
 ## Kontroller
 
 | Kontrol | Sonuç | Ayrıntı |
 |---|---|---|
-| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 1.013,94 $ tutuyor |
-| Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (+15,23 $) |
+| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 996,40 $ tutuyor |
+| Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (-2,65 $) |
 | Long toplamı (motor = panel) | geçti | Long işlemler panelle aynı (1 işlem) |
-| Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (12 işlem) |
-| Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (13 işlem) |
-| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 8 açık işlem, hepsi aynı |
-| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı |
+| Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (15 işlem) |
+| Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (16 işlem) |
+| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 5 açık işlem, hepsi aynı |
+| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı; fiyat bekleniyor (piyasa kapalı/veri yok): #17 |
 | Günlük zarar limiti oranı (panel = kâğıt ayarı) | geçti | Günlük zarar limiti %8,00 (panelle aynı) |
 
 ## Bilgi
 
-- Açık işlemlerin anlık kâr/zararı: kasada -19,90 $, panelde -19,90 $ · fark 0,01 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Açık işlemlerin anlık kâr/zararı: kasada -16,30 $, panelde -13,21 $ · fark 3,09 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Fiyatı gelmeyen açık işlemler: #17 · fiyat bekleniyor (piyasa kapalı/veri yok); uyuşmazlık sayılmaz
 
 ## Telegram kaynağı
 
@@ -41,9 +42,9 @@ Yok.
 | 8 | Gösterge: RSI(2) tepe · 4 saat | TRX | short | kapalı | 2026-11-27 11:00 | 2026-11-27 19:00 | 0,305280 | 0,301130 | 8,4618 | 0,6182 | 0,0599 | 7,7837 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 9 | Mum: pin bar (üst fitil) · 1 saat | XRP | short | kapalı | 2026-11-27 12:00 | 2026-11-27 17:34 | 0,975700 | 0,954100 | 16,0574 | 0,7173 | 0,0000 | 15,3401 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 10 | Gösterge: RSI(2) dip · 1 saat | BZ | long | kapalı | 2026-11-27 18:00 | 2026-11-27 19:36 | 91,250000 | 90,020000 | -9,6924 | 0,7142 | 0,0000 | -10,4066 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
-| 11 | Grafik: üçlü tepe · 1 saat | MSFT | short | açık | 2026-11-27 18:00 | — | 490,760000 | — | — | 0,1914 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
-| 12 | Mum: iç çubuk aşağı kırılımı · 1 saat | NVDA | short | açık | 2026-11-27 18:00 | — | 146,500000 | — | — | 0,0747 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
-| 13 | Grafik: üçlü tepe · 1 saat | GOOGL | short | açık | 2026-11-27 18:00 | — | 272,170000 | — | — | 0,1238 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 11 | Grafik: üçlü tepe · 1 saat | MSFT | short | kapalı | 2026-11-27 18:00 | 2026-11-29 18:00 | 490,760000 | 497,410000 | -5,1870 | 0,3854 | 0,0000 | -5,5724 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
+| 12 | Mum: iç çubuk aşağı kırılımı · 1 saat | NVDA | short | kapalı | 2026-11-27 18:00 | 2026-11-29 18:00 | 146,500000 | 151,880000 | -5,4876 | 0,1522 | -0,0486 | -5,5911 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
+| 13 | Grafik: üçlü tepe · 1 saat | GOOGL | short | kapalı | 2026-11-27 18:00 | 2026-11-29 18:00 | 272,170000 | 279,280000 | -6,4701 | 0,2509 | -0,0066 | -6,7144 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 15 | Grafik: üçlü tepe · 1 saat | BTC | short | kapalı | 2026-11-27 18:00 | 2026-11-29 11:22 | 59.166,100000 | 58.520,600000 | 1,9365 | 0,1765 | -0,0534 | 1,8134 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 16 | Fiyat: değer boşluğu · 4 saat | META | long | açık | 2026-11-27 19:00 | — | 635,720000 | — | — | 0,1271 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 17 | Mum: iç çubuk · 1 saat | BZ | long | açık | 2026-11-27 23:00 | — | 90,840000 | — | — | 0,3502 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
