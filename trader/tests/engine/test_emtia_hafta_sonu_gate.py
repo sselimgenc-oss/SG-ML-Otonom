@@ -25,7 +25,7 @@ from test_engine_05_impl_smoke import _params, _row  # noqa: E402
 
 UTC = timezone.utc
 ROOT = Path(__file__).resolve().parents[2]
-CFG = load_cli_config(ROOT / "config", "learner", "paper")
+CFG = dataclasses.replace(load_cli_config(ROOT / "config", "learner", "paper"), retired_pairs=())   # 29.11: kapi testleri evren karari degil; hisse/BZ girilebilir olsun
 H = timedelta(hours=1)
 XAU, NVDA, BTC = "XAU/USDT", "NVDA/USDT", "BTC/USDT"
 

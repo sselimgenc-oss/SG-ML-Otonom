@@ -23,7 +23,7 @@ from test_engine_05_impl_smoke import H, T0, _params, _row  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 UTC = timezone.utc
-CFG = dataclasses.replace(load_cli_config(ROOT / "config", "learner", "paper"))
+CFG = dataclasses.replace(load_cli_config(ROOT / "config", "learner", "paper"), retired_pairs=())   # 29.11: kapi testleri evren karari degil
 
 
 def u(*a):
