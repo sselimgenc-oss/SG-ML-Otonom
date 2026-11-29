@@ -23,7 +23,7 @@ Sayılamayanlar (toplama KATILMADI, gerçek sayı bu alt sınırın üstündedir
 - Parametre/sürüm taramaları: `research/jobs_*.txt` iş listeleri (arms 20, main 4, sweep 4, rerun 2 iş) kayıt defterindeki satırlarla çakışabildiği için çift sayılmamak üzere eklenmedi.
 - ML model denemeleri (`docs/ml/`): sayılabilir bir kayıt yok.
 
-Bu sayı `kol_karnesi` ölçümünün Bonferroni eşiğinde kullanılır: tek yönlü alpha = 0,10 / `DENEME_SAYISI`. Sayı alt sınır olduğu için eşik gerçekte olması gerekenden YUMUŞAKTIR.
+`kol_karnesi` (29.11'den beri fikir grubu karnesi) artık bu sayıyı kullanmaz: karar birimi ML1'in 18 fikir grubudur ve çoklu test düzeltmesi 18 grup üzerindendir (tek yönlü alpha = 0,10 / 18). Bu bir kural değişikliğidir, yeni kurulum/ayar denemesi değildir; `DENEME_SAYISI` değişmedi.
 
 ## (b) İlan: bağımsız (temiz) sınav
 
