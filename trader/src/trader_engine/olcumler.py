@@ -1241,34 +1241,43 @@ def _kutuphane_payi(yon, D) -> dict:
     return out
 
 
-def kol_hesapla(satirlar: list[tuple[str, float]], deneme_sayisi: int) -> dict:
-    """satirlar: (kurulum, net R). Kurulum basina n, ort_r, std_r, t, ust_sinir_90; Bonferroni (tek yonlu alpha = 0.10 / deneme_sayisi)."""
+def kol_hesapla(satirlar: list[tuple[str, float]], grup_sayisi: int | None = None) -> dict:
+    """satirlar: (kurulum, net R). Birim = ML1 fikir grubu (`groups.GRUPLAR`; bilinmeyen kurulum 'DIGER').
+    Grup basina n, ort_r, std_r, t, ust_sinir_90, uyeler ve ayrinti olarak kurulum bazinda (n, ort_r).
+    Bonferroni: tek yonlu alpha = 0.10 / grup_sayisi (varsayilan: ML1'in 18 grubu); kurulum ya da DENEME_SAYISI degil."""
     from statistics import NormalDist
-    z_bonf = NormalDist().inv_cdf(1.0 - 0.10 / max(1, int(deneme_sayisi)))
-    by: dict[str, list[float]] = {}
+
+    from .ml1_ogren import G as GR        # motor trader_ml'e yalniz ml1_ogren koprusuyle erisir
+    gs = int(grup_sayisi) if grup_sayisi else len(GR.GRUP_ADLARI)
+    z_bonf = NormalDist().inv_cdf(1.0 - 0.10 / max(1, gs))
+    by: dict[str, dict[str, list[float]]] = {}
     for k, r in satirlar:
-        by.setdefault(k, []).append(float(r))
-    out: dict[str, Any] = {"deneme_sayisi": int(deneme_sayisi), "z_bonf": _yuvarla(z_bonf), "kurulumlar": {}, "kapatma_adayi": [], "iyi_gorunen_ama_sans": []}
-    for k in sorted(by):
-        a = np.asarray(by[k], float)
+        by.setdefault(GR.GRUPLAR.get(str(k), "DIGER"), {}).setdefault(str(k), []).append(float(r))
+    out: dict[str, Any] = {"grup_sayisi": gs, "z_bonf": _yuvarla(z_bonf), "gruplar": {}, "kapatma_adayi": [], "iyi_gorunen_ama_sans": []}
+    for g in sorted(by):
+        tum = [x for v in by[g].values() for x in v]
+        a = np.asarray(tum, float)
         n = len(a)
         ort = float(a.mean())
         sd = float(a.std(ddof=1)) if n >= 2 else None
         t = ort / (sd / math.sqrt(n)) if sd is not None and sd > 0 else None
         ust = ort + 1.645 * sd / math.sqrt(n) if sd is not None else None
-        out["kurulumlar"][k] = {"n": n, "ort_r": _yuvarla(ort), "std_r": _yuvarla(sd), "t": _yuvarla(t), "ust_sinir_90": _yuvarla(ust)}
+        ayr = {k: {"n": len(v), "ort_r": _yuvarla(float(np.mean(v)))} for k, v in sorted(by[g].items())}
+        out["gruplar"][g] = {"n": n, "ort_r": _yuvarla(ort), "std_r": _yuvarla(sd), "t": _yuvarla(t), "ust_sinir_90": _yuvarla(ust),
+                             "uyeler": sorted(by[g]), "kurulumlar": ayr}
         if n >= 20 and ust is not None and ust < 0:
-            out["kapatma_adayi"].append(k)
+            out["kapatma_adayi"].append(g)
         if t is not None and 1.645 < t < z_bonf:
-            out["iyi_gorunen_ama_sans"].append(k)
+            out["iyi_gorunen_ama_sans"].append(g)
     return out
 
 
-@olcum("kol_karnesi", grup="Kurulum havuzu", soru="Hangi kurulumlar kapatma adayı?", bakis="veri", tur="ozet",
-       baslik="Kol karnesi", aciklama="Her kurulumun ortalama R'sinin %90 üst sınırını hesaplar ve kapatma adaylarını listeler.",
-       karar_noktasi="bir kurulumda ≥ 20 işlem birikince",
-       karar_kurali="n ≥ 20 ve ort. R'nin %90 üst sınırı < 0 olan kurulum kapatma adayıdır; liste sahibe sunulur. İyi görünen kurulum Bonferroni eşiğini geçmiyorsa 'şans olabilir' diye işaretlenir; yeniden ayarlama yapılmaz.",
-       yarar_kurali="Evet = kapatma adayı var; hayır = ≥ 20 işlemli kurulumlar var ve hiçbiri aday değil; aksi halde henüz bilinmiyor.")
+@olcum("kol_karnesi", grup="Kurulum havuzu", soru="Hangi fikir grupları kapatma adayı?", bakis="veri", tur="ozet",
+       baslik="Fikir grubu karnesi",
+       aciklama="ML1'in kullandığı 18 fikir grubuna göre toplayıp (veri 55 kuruluma bölünmez) her grubun ortalama R'sinin %90 üst sınırını hesaplar; kurulum dökümü yalnız ayrıntıdır.",
+       karar_noktasi="bir fikir grubunda ≥ 20 işlem birikince",
+       karar_kurali="n ≥ 20 ve ort. R'nin %90 üst sınırı < 0 olan fikir grubu kapatma adayıdır; liste sahibe sunulur. İyi görünen grup, 18 grup üzerinden düzeltilmiş Bonferroni eşiğini geçmiyorsa 'şans olabilir' diye işaretlenir; yeniden ayarlama yapılmaz. Karar birimi kurulum değil gruptur.",
+       yarar_kurali="Evet = kapatma adayı grup var; hayır = ≥ 20 işlemli gruplar var ve hiçbiri aday değil; aksi halde henüz bilinmiyor.")
 def _kol_karnesi(yon, D) -> dict:
     if not yon.saatlik("kol_karnesi", D):
         return yon.onceki("kol_karnesi")
@@ -1277,13 +1286,22 @@ def _kol_karnesi(yon, D) -> dict:
     for r in _gercek_temiz(yon):
         if _sayi(r.get("r_net")) and r.get("arm_id"):
             sat.append((G.split_arm_id(str(r["arm_id"]))[0], float(r["r_net"])))
-    out = kol_hesapla(sat, DENEME_SAYISI)
+    out = kol_hesapla(sat)
     if not sat:
         out["durum"] = "veri_yok"
-    yeterli = [v for v in out["kurulumlar"].values() if v["n"] >= 20]
+    gr = out["gruplar"]
+    yeterli = [v for v in gr.values() if v["n"] >= 20]
     out["karar"] = "oner" if out["kapatma_adayi"] else ("kapat" if yeterli else "bekle")
-    en = max((v["n"] for v in out["kurulumlar"].values()), default=0)
+    en = max((v["n"] for v in gr.values()), default=0)
     out["ilerleme"] = {"n": int(en), "hedef": 20, "birim": "gercek"} if not yeterli else {"n": int(en), "hedef": int(en), "birim": "gercek"}
+    gos: list[list[str]] = [["Fikir grubu", f"{len(gr)} / {out['grup_sayisi']} grupta işlem var, {len(yeterli)} grupta n ≥ 20"]]
+    for g, v in sorted(gr.items(), key=lambda kv: (-kv[1]["n"], kv[0]))[:5]:
+        ust = "—" if v["ust_sinir_90"] is None else _tr(v["ust_sinir_90"])
+        gos.append([g, f"n={v['n']}, ort. {_tr(v['ort_r'])} R, üst sınır {ust} ({len(v['uyeler'])} kurulum)"])
+    gos.append(["Kapatma adayı", ", ".join(out["kapatma_adayi"]) or "yok"])
+    if out["iyi_gorunen_ama_sans"]:
+        gos.append(["Şans olabilir", ", ".join(out["iyi_gorunen_ama_sans"])])
+    out["gosterim"] = gos
     return out
 
 
