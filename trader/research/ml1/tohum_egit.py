@@ -44,8 +44,10 @@ def _etiketle(src: HistoricalSource, c: pd.DataFrame, sinir: pd.Timestamp, mal: 
                "target": None if not np.isfinite(r.target) else float(r.target), "mod": r.exit_mode, "time_stop": None if r.exit_mode == "trail" else int(r.time_stop),
                "trail_atr": float(r.trail_atr)}
         try:
-            b15, trig, fon = SN.veri_al(src, rec, sinir, rec["mod"] == "trail")
-            res = SN.simule(rec, b15, trig, mal, fon, sinir)
+            # veri_al "simdi"ye biten SON n mumu verir: tarihsel adayda pencere karar anina yakin olmali (simdi = min(sinir, D + ufuk + 1g))
+            simdi = min(sinir, pd.Timestamp(rec["decision_ts"]) + pd.Timedelta(days=SN.MAKS_GUN + 1))
+            b15, trig, fon = SN.veri_al(src, rec, simdi, rec["mod"] == "trail")
+            res = SN.simule(rec, b15, trig, mal, fon, simdi)
         except Exception:  # noqa: BLE001 - veri eksigi: aday atlanir
             res = None
         if res is None or not res.exit_ts < sinir:
