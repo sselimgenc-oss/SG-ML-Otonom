@@ -201,7 +201,8 @@ def trail_update(sgn: float, cur: float, ext: float, fill: float, R: float, atr_
 def simulate(b: Bars, rows: list[tuple], mode: str, fee: float, slip_bp: float, trail_atr: float,
              horizon: int = S.TIME_STOP_BARS, slips: tuple[float, float, float] | None = None) -> list[tuple]:
     """rows: [(t, sgn, stop, target|nan)] zaman sirali. Doner: [(cikis_ns, r_net, neden, sgn)].
-    slips = (giris, cikis, stop) bp; yoksa uc bacak da slip_bp."""
+    slips = (giris, cikis, stop) bp; yoksa uc bacak da slip_bp.
+    eski; yeni sorular için research/sim_v2.py kullanın."""
     se, sx, ss = ((slip_bp,) * 3 if slips is None else slips)
     se, sx, ss = se / 1e4, sx / 1e4, ss / 1e4
     n = len(b.c)
