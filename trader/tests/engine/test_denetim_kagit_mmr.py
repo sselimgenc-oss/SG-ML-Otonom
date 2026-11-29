@@ -44,7 +44,8 @@ def test_motor_kagit_brokeri_kapiyla_ayni_sinif_mmr(tmp_path):
     import test_engine_live_spec as LS
     from trader_engine.config import apply_overrides, load_cli_config
     from trader_engine.engine import build_engine
-    cfg = load_cli_config(ROOT / "config", "learner", "paper")
+    from evren_destek import genis_config_dir
+    cfg = load_cli_config(genis_config_dir(), "learner", "paper")      # 29.11: hisse sinifi MMR icin sentetik genis config
     cfg = apply_overrides(cfg, var_dir=str(tmp_path), kill_file=str(tmp_path / "KILL"), pause_file=str(tmp_path / "PAUSE"))
     _, _, view = LS._injected(tmp_path, LS.make_live_cfg(Path(tmp_path)))
     eng = build_engine(cfg, clock=SimClock(T0), view=view, env={})

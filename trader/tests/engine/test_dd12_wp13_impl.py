@@ -19,6 +19,7 @@ from trader_engine import arm_guard as AG  # noqa: E402
 from trader_engine.marketdata.store import MarketStore  # noqa: E402
 from trader_engine.types import Bar  # noqa: E402
 
+from evren_destek import genis_config_dir  # noqa: E402
 from test_dd12_wp04_impl import env, _go  # noqa: E402,F401  (paper kapi fixture'i)
 from test_engine_05_impl_smoke import _row  # noqa: E402
 
@@ -208,7 +209,7 @@ def test_gate_never_blocks_closed_arm(env):
 # ---- yapilandirma koprusu ------------------------------------------------------------------------------------------
 def test_runner_reads_paper_config_cost_table_and_arms():
     import counterfactual_run as RUN
-    table, asset_of, arms = RUN._paper_maps(str(ROOT / "config" / "engine.paper.json"))
+    table, asset_of, arms = RUN._paper_maps(str(genis_config_dir() / "engine.paper.json"))      # 29.11: hisse maliyet/sinif haritasi SENTETIK genis config
     assert table["NVDA/USDT"]["closed"]["slip_stop_bps"] == 15.0
     assert asset_of("NVDA/USDT") == AG.CLASS_EQUITY and asset_of("BTC/USDT") == AG.CLASS_CRYPTO
     assert "R1@1h" in arms and "F1@1d" in arms

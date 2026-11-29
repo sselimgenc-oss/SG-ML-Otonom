@@ -23,7 +23,9 @@ from trader_engine.types import MinuteBar, OrderRequest, SymbolRules
 
 ROOT = Path(__file__).resolve().parents[2]
 UTC = timezone.utc
-PAPER = load_cli_config(ROOT / "config", "learner", "paper")
+from evren_destek import genis_config_dir  # noqa: E402
+
+PAPER = load_cli_config(genis_config_dir(), "learner", "paper")      # 29.11: hisse seans kaymasi mantigi SENTETIK genis config (gercek evren 6 cift)
 
 
 # --------------------------------------------------------------------------- acilis kapisi (D-T5)

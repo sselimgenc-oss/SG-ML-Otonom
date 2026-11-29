@@ -86,10 +86,11 @@ def make_config_dir(dst: Path) -> Path:
     cfgdir.mkdir(parents=True)
     for n in ("engine.base.json", "engine.learner.json"):
         shutil.copy(ROOT / "config" / n, cfgdir / n)
-    ov = json.loads((ROOT / "config" / "engine.paper.json").read_text(encoding="utf-8"))
+    from evren_destek import genis_config_dir
+    ov = json.loads((genis_config_dir() / "engine.paper.json").read_text(encoding="utf-8"))      # 29.11: NVDA maliyet satiri icin SENTETIK genis config
     ov["pairs"] = list(PAIRS)
     ov["optional_pairs"] = ["NVDA/USDT"]
-    ov.pop("kume_risk", None)                            # kume_risk tum 14 cifti kapsar; bu test daraltilmis evren kullanir
+    ov.pop("kume_risk", None)                            # kume_risk tum evreni kapsar; bu test daraltilmis evren kullanir
     ov["arms"] = list(ARMS)
     ov["clusters"] = {"kripto_buyuk": {"pairs": ["BTC/USDT", "ETH/USDT"], "max_positions": 4},
                       "kripto_diger": {"pairs": ["SOL/USDT"], "max_positions": 6},
@@ -219,11 +220,11 @@ def test_cli_parser_env_flag_varsayilan_paper_eski_acikca():
     assert sp.env == "paper" and sp.wallet_start == 950.0
 
 
-def test_varsayilan_build_config_kagit_ortami_14_cift(tmp_path):
+def test_varsayilan_build_config_kagit_ortami_6_cift(tmp_path):
     """P6-03 (Paket 2 / E): `--env`siz CLI = kagit botla ayni yapilandirma."""
     a = BT.build_parser().parse_args(["--id", "v", "--period", "IS"])
     cfg = BT.BacktestRunner(BT.spec_from_args(a, [])).build_config(tmp_path / "o")
-    assert len(cfg.pairs) == 14 and cfg.strategy == "price_action_lab_ml" and cfg.target_mode == "resting" and cfg.target_trade_risk == 0.01
+    assert len(cfg.pairs) == 6 and cfg.strategy == "price_action_lab_ml" and cfg.target_mode == "resting" and cfg.target_trade_risk == 0.01
 
 
 def test_eski_env_meta_kagit_paritesi_false_ve_stderr_uyarisi(tmp_path, capsys):

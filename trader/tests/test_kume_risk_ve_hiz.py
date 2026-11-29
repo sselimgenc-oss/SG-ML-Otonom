@@ -10,6 +10,7 @@ from trader_core import ml1_gorunum as MG
 from trader_core import risk as K
 from trader_ml.ml1.hiz import hiz_hesapla
 from trader_engine.config import ConfigError, load_cli_config
+from evren_destek import genis_config_dir
 
 CONFIG = Path(__file__).resolve().parents[1] / "config"
 EQ = 10_000.0
@@ -79,8 +80,11 @@ def test_gercek_boyut_riski_kullanilir():
 def test_ayar_yuklenir_ve_risk_config_kume_tasir():
     cfg = load_cli_config(CONFIG, "learner", "paper")
     rc = cfg.risk_config
-    assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.03, "hisse": 0.03, "emtia": 0.02}
+    assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.03, "emtia": 0.02}      # 29.11: hisse kumesi silindi
+    assert {n: set(p) for n, p, _c in rc.kume_risk} == {"kripto": {"BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT"}, "emtia": {"XAU/USDT"}}
     assert load_cli_config(CONFIG, "learner", "live").risk_config.kume_risk == rc.kume_risk
+    wide = load_cli_config(genis_config_dir(), "learner", "paper").risk_config     # SENTETIK genis evren: hisse kumesi da yuklenir
+    assert {n: c for n, _p, c in wide.kume_risk} == {"kripto": 0.03, "hisse": 0.03, "emtia": 0.02}
 
 
 @pytest.mark.parametrize("mod", [
@@ -92,7 +96,7 @@ def test_ayar_yuklenir_ve_risk_config_kume_tasir():
 ])
 def test_ayar_dogrulama(mod):
     from trader_engine import config as C
-    cfg = load_cli_config(CONFIG, "learner", "paper")
+    cfg = load_cli_config(genis_config_dir(), "learner", "paper")      # 29.11: BZ'li dogrulama dallari SENTETIK genis config uzerinde
     kr = json.loads(json.dumps(dict(cfg.kume_risk)))
     mod(kr)
     with pytest.raises(ConfigError):
@@ -126,3 +130,18 @@ def test_hiz_metni():
     assert MG.hiz_satiri(oz) == "Hız: son 7 günde günde ortalama 4,5 etiketli işlem · 200'e tahmini varış: 14.12"
     o = MG.ogr_durumu({"gunluk_hiz": 2, "tahmini_varis": "2026-12-01"}, 0, {}, False)
     assert o["gunluk_hiz"] == 2.0 and o["tahmini_varis"] == "2026-12-01"
+
+
+@pytest.mark.parametrize("mod", [
+    lambda k: k["kumeler"]["emtia"].update(ciftler=[]),                       # XAU kumede degil
+    lambda k: k["kumeler"]["kripto"].update(ciftler=["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT"]),   # TRX kumede degil
+    lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT", "BTC/USDT"]),      # cift iki kumede
+    lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT", "BZ/USDT"]),       # config disi (emekli) cift
+])
+def test_ayar_dogrulama_gercek_evren(mod):
+    from trader_engine import config as C
+    cfg = load_cli_config(CONFIG, "learner", "paper")
+    kr = json.loads(json.dumps(dict(cfg.kume_risk)))
+    mod(kr)
+    with pytest.raises(ConfigError):
+        C.apply_overrides(cfg, kume_risk=kr).risk_config

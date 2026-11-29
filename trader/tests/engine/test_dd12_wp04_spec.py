@@ -31,6 +31,8 @@ from trader_engine.state import StateStore
 from trader_engine.strategy_runner import SignalFrame, SignalRow
 from trader_engine.types import Position, SymbolRules
 
+from evren_destek import genis_config_dir  # noqa: E402
+
 ag = pytest.importorskip("trader_engine.arm_guard")
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -89,7 +91,7 @@ _CFG = []
 def _paper_cfg():
     if not _CFG:
         import dataclasses
-        _CFG.append(dataclasses.replace(load_cli_config(CONFIG, "learner", "paper"), retired_pairs=()))   # 29.11: kapi testleri evren karari degil
+        _CFG.append(load_cli_config(genis_config_dir(), "learner", "paper"))   # 29.11: gercek evren 6 cift; hisse/BZ kapi mantigi SENTETIK genis config
     return _CFG[0]
 
 
@@ -323,7 +325,7 @@ def _clusters_of(cfg, base):
 
 
 def test_cluster_membership_multi():
-    cfg = load_cli_config(CONFIG, "learner", "paper")
+    cfg = load_cli_config(genis_config_dir(), "learner", "paper")      # sentetik genis evren: coklu kume uyeligi mantigi (gercek config 29.11'de 6 cift)
     assert _clusters_of(cfg, "NVDA") == {"hisse"}
     assert _clusters_of(cfg, "TSLA") == {"hisse"}      # 26.11: 7 hissenin hepsi teknoloji kumesinde
     assert _clusters_of(cfg, "BTC") == {"kripto_buyuk"}
