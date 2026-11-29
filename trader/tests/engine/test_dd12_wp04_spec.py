@@ -89,7 +89,7 @@ _CFG = []
 def _paper_cfg():
     if not _CFG:
         import dataclasses
-        _CFG.append(dataclasses.replace(load_cli_config(CONFIG, "learner", "paper")))
+        _CFG.append(dataclasses.replace(load_cli_config(CONFIG, "learner", "paper"), retired_pairs=()))   # 29.11: kapi testleri evren karari degil
     return _CFG[0]
 
 
