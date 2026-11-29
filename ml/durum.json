@@ -4,10 +4,10 @@
  "mode": "paper",
  "pid": 16629,
  "started_at": "2026-11-29T18:18:37Z",
- "loop_at": "2026-11-29T19:03:55Z",
- "last_minute_ts": "2026-11-29T19:02:00Z",
- "last_decision_bar_close": "2026-11-29T19:00:00Z",
- "last_candle_open": "2026-11-29T18:00:00Z",
+ "loop_at": "2026-11-29T20:03:14Z",
+ "last_minute_ts": "2026-11-29T20:02:00Z",
+ "last_decision_bar_close": "2026-11-29T20:00:00Z",
+ "last_candle_open": "2026-11-29T19:00:00Z",
  "trigger_tf": "1h",
  "param_version_id": 1,
  "ayar_surumu": "c8b6523fad286594bcf76f60e15540ef6557098340ccd4cc6ca4f5ecfc5a217e",
@@ -26,7 +26,7 @@
  "entries_blocked_reasons": [],
  "dry_run": true,
  "wallet": 993.0855257216579,
- "equity": 979.4974114317979,
+ "equity": 981.4999964216578,
  "account_stale": false,
  "day_start_equity": 993.3400983242075,
  "open_positions": [
@@ -38,11 +38,11 @@
    "entry_price": 70.69,
    "stop": 73.9,
    "asset_class": "kripto",
-   "mark": 72.61,
-   "notional_usd": 216.3778,
-   "unrealized_pnl_usd": -5.721600000000005,
-   "unrealized_pct": -2.7160843117838476,
-   "mark_ts": "2026-11-29T19:03:00Z",
+   "mark": 72.33,
+   "notional_usd": 215.5434,
+   "unrealized_pnl_usd": -4.887200000000002,
+   "unrealized_pct": -2.319988682982035,
+   "mark_ts": "2026-11-29T20:03:00Z",
    "fee_paid_entry": 0.1053281,
    "funding_paid": -0.021655929028572014,
    "partial_realized_usd": 0.0,
@@ -56,11 +56,11 @@
    "entry_price": 58686.2,
    "stop": 62206.9,
    "asset_class": "kripto",
-   "mark": 60667.2,
-   "notional_usd": 121.3344,
-   "unrealized_pnl_usd": -3.962,
-   "unrealized_pct": -3.3755806305400595,
-   "mark_ts": "2026-11-29T19:03:00Z",
+   "mark": 60497.8,
+   "notional_usd": 120.99560000000001,
+   "unrealized_pnl_usd": -3.6232000000000117,
+   "unrealized_pct": -3.0869267391652655,
+   "mark_ts": "2026-11-29T20:03:00Z",
    "fee_paid_entry": 0.0586862,
    "funding_paid": -0.008347241384,
    "partial_realized_usd": 0.0,
@@ -74,19 +74,19 @@
    "entry_price": 0.29745,
    "stop": 0.30139975793699264,
    "asset_class": "kripto",
-   "mark": 0.29922,
-   "notional_usd": 662.7723,
-   "unrealized_pnl_usd": -3.920549999999986,
-   "unrealized_pct": -0.5950579929399878,
-   "mark_ts": "2026-11-29T19:03:00Z",
+   "mark": 0.29879,
+   "notional_usd": 661.81985,
+   "unrealized_pnl_usd": -2.9681000000000175,
+   "unrealized_pct": -0.4504958816607859,
+   "mark_ts": "2026-11-29T20:03:00Z",
    "fee_paid_entry": 0.32942587500000003,
    "funding_paid": 0.06760021184500001,
    "partial_realized_usd": 0.0,
    "partial_fee_usd": 0.0
   }
  ],
- "unrealized_pnl_usd": -13.604149999999992,
- "mark_ts": "2026-11-29T19:03:00Z",
+ "unrealized_pnl_usd": -11.47850000000003,
+ "mark_ts": "2026-11-29T20:03:00Z",
  "open_trade_ids": [
   20,
   21,
@@ -100,31 +100,35 @@
   "ledger_errors": 0,
   "outbox_failed": 0,
   "unknown_orders": 0,
-  "mark_fallbacks": 918,
+  "mark_fallbacks": 924,
   "minute_gaps": 585,
   "funding_missing": 0,
   "exit_data_gap": 0,
   "optional_waiting": 0,
-  "reconciles": 181,
+  "reconciles": 418,
   "emekli_cift_kapatma": 2,
   "kaldirilan_kol_kapatildi": 2,
   "trades_closed": 2,
-  "steps": 45,
-  "decisions": 3,
-  "ignore:no_arm_closed": 28,
-  "ignore:position_exists": 3,
-  "stop_tabani_degismedi": 1,
-  "stop_tabani_genisletildi": 1,
-  "stop_tabani_stop_width": 22,
-  "etiket_atladi:etiket_rejim": 1,
-  "skip:etiket_rejim": 1,
-  "skip:arm_conflict": 1,
-  "skip:stop_width": 22,
+  "steps": 105,
+  "decisions": 7,
+  "ignore:no_arm_closed": 70,
+  "ignore:position_exists": 6,
+  "stop_tabani_degismedi": 9,
+  "stop_tabani_genisletildi": 4,
+  "stop_tabani_stop_width": 39,
+  "etiket_atladi:etiket_rejim": 3,
+  "skip:etiket_rejim": 3,
+  "skip:arm_conflict": 4,
+  "skip:stop_width": 39,
   "ignore:no_signal": 1,
-  "ml1_aday_tampon": 12,
-  "ml1_stop_guncel": 1,
-  "ml1_ogrenme": 2,
-  "ml1_gecti": 2,
+  "skip:risk_denied": 2,
+  "stop_tabani_rr_below_min": 2,
+  "skip:rr_below_min": 2,
+  "skip:arm_disabled": 4,
+  "ml1_aday_tampon": 40,
+  "ml1_stop_guncel": 4,
+  "ml1_ogrenme": 13,
+  "ml1_gecti": 13,
   "rejects": 1,
   "duplicates": 0,
   "anomalies": 0
@@ -138,7 +142,7 @@
    "last_step_ms": 0.1
   },
   "mtm": {
-   "rows": 3,
+   "rows": 7,
    "errors": 0
   },
   "exec": {
@@ -173,7 +177,7 @@
  "etiket_kurallari": {
   "kurallar": {
    "etiket_rejim": {
-    "atladi": 1,
+    "atladi": 3,
     "veri_yok": 0
    }
   }
@@ -194,9 +198,9 @@
   "dep_net": 1000.0,
   "base": 1000.0,
   "peak": 1006.4736540862125,
-  "equity": 979.6803546271977,
-  "dd_base_pct": 2.0319645372802255,
-  "dd_peak_pct": 2.6620964543121253,
+  "equity": 981.8184803716579,
+  "dd_base_pct": 1.8181519628342129,
+  "dd_peak_pct": 2.4496591256468903,
   "stop_at": 800.0,
   "floor_at": 600.0,
   "near": false,
@@ -224,56 +228,56 @@
   "uyari": true,
   "ortak": {
    "2": {
-    "usd": 20.01,
-    "kasa_yuzde": 2.0429
+    "usd": 19.97,
+    "kasa_yuzde": 2.0344
    },
    "5": {
-    "usd": 50.02,
-    "kasa_yuzde": 5.1071
+    "usd": 49.92,
+    "kasa_yuzde": 5.0859
    },
    "10": {
-    "usd": 100.05,
-    "kasa_yuzde": 10.2143
+    "usd": 99.84,
+    "kasa_yuzde": 10.1718
    },
    "20": {
-    "usd": 200.1,
-    "kasa_yuzde": 20.4285
+    "usd": 199.67,
+    "kasa_yuzde": 20.3435
    }
   },
   "iliskili": {
    "2": {
-    "usd": 20.01,
-    "kasa_yuzde": 2.0429
+    "usd": 19.97,
+    "kasa_yuzde": 2.0344
    },
    "5": {
-    "usd": 50.02,
-    "kasa_yuzde": 5.1071
+    "usd": 49.92,
+    "kasa_yuzde": 5.0859
    },
    "10": {
-    "usd": 100.05,
-    "kasa_yuzde": 10.2143
+    "usd": 99.84,
+    "kasa_yuzde": 10.1718
    },
    "20": {
-    "usd": 200.1,
-    "kasa_yuzde": 20.4285
+    "usd": 199.67,
+    "kasa_yuzde": 20.3435
    }
   },
   "stop_dolumu": {
    "taban": {
-    "usd": 12.76,
-    "kasa_yuzde": 1.3031
+    "usd": 14.89,
+    "kasa_yuzde": 1.5171
    },
    "stres_2x": {
-    "usd": 13.27,
-    "kasa_yuzde": 1.3548
+    "usd": 15.4,
+    "kasa_yuzde": 1.5686
    },
    "stopsuz": 0
   },
   "gunluk_limit": {
    "oran": 0.08,
    "kasa_yuzde": 8.0,
-   "usd": 78.36
+   "usd": 78.52
   },
-  "ts": "2026-11-29T19:03:55Z"
+  "ts": "2026-11-29T20:03:14Z"
  }
 }
