@@ -2,7 +2,7 @@
   "sema": "ortak.gunluk_ozet.v1",
   "proje": "ML",
   "mod": "kagit",
-  "uretim": "2026-11-29T13:03:38Z",
+  "uretim": "2026-11-29T13:38:46Z",
   "gun": "2026-11-29",
   "kasa": {
     "baslangic": 1000.0,
@@ -365,7 +365,7 @@
     "durdu_mu": false
   },
   "saglik": {
-    "son_nabiz": "2026-11-29T13:02:02Z",
+    "son_nabiz": "2026-11-29T13:38:23Z",
     "hata_sayisi_gun": 0
   },
   "notlar": [
