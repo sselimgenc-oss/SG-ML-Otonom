@@ -1,0 +1,51 @@
+# Devir belgesi (ML Otonom)
+
+Yeni bir Claude oturumu (hangi hesapta olursa olsun) işe buradan başlar. Önce bu dosyayı, sonra `karar-kaydi.md` dosyasının son 100 satırını okur.
+
+## 1. Proje
+- Binance USDT-M vadeli işlemlerde kâğıt (paper) bot. **Paper = canlı gibi** davranılır.
+- Evren: 14 enstrüman (5 kripto + hisse + emtia). Zaman dilimleri 1s / 4s / 1g. 55 kurulum, 162 kol (kurulum × TF). 15 dakika kalıcı kapalı.
+- ML1: giriş filtresi. Temiz sınav dönemi 2026-11-26T20:00Z'de başladı. Sınavı geçmeden risk düz %1'dir.
+- Gölge model (tohum): tarihsel veriyle eğitilmiş, yalnız puan kaydeder, karara etki etmez. Paket `research/ml1/tohum_paket/`.
+
+## 2. Repo, dal, sunucu
+- Repo: `sselimgenc-oss/SG-ML-Otonom`. Bazı araçlarda eski adıyla `SG-Github-AB-proje` görünür; ikisi de çalışır.
+- Çalışma dalı: `claude/charming-hawking-ab5w5q`. Sunucu, bu daldaki **CI'ı yeşil** commitleri (tests.yml) CI bittikten yaklaşık 5 dakika sonra kendisi kurar.
+- Saatlik durum `canli-durum` dalına yazılır (`ml/durum.json`, `ml/pano.html`).
+- Sunucu dizini `/home/trader/SG-Github-AB-proje/trader`. Python `.venv/bin/python`, `PYTHONPATH=src:paket`. Sistem python3'ünde numpy yok.
+- Sunucu komutları sahibe **bash bloğunda SSH satırı** olarak verilir. Sunucuda bir seferde tek değişiklik yapılır.
+
+## 3. Sahip kuralları (değişmez)
+- Anahtar ve sırlar ASLA sohbete yazılmaz; sahipten anahtar yapıştırması istenmez.
+- skip / xfail yok. Sahip istemedikçe PR açılmaz. Commit mesajlarında model adı geçmez.
+- Cevaplar kısa, sade Türkçe; saatler TSİ (UTC+3).
+- Para, limit, canlıya geçiş ve anahtar kararları **sahibindir**. Ajan kendi başına karar vermez, seçenek sunar. Sahip "Fable karar versin" derse Fable karar verir.
+- **Kural dondurma:** yalnız hata düzeltmeleri ve sahibin onayladığı işler. GÖLGE'den sonra karmaşıklık ekleyen özellik eklenmez. Küçük güçlendirme serbesttir. Yeni ölçüm ancak başka bir ölçüm çıkarılırsa ya da birleştirilirse eklenir.
+- Kararlar sabit sayılarla değil, güven aralığına dayalı tetiklerle verilir ("200 kutsal değil").
+- Token tasarrufu: kritik düşünme Fable'a, uygulama ucuz modele (Sonnet/Haiku) verilir; lider doğrular.
+- Sahip "canlıya geçiyoruz" derse şunlar hatırlatılır: panel şifresi, GitHub dal koruması, 2FA, Telegram ikinci doğrulama, denetim-3 bölüm 5 listesi.
+
+## 4. Simülatör kuralı (29.11, kalıcı)
+1. Tek simülatör: `research/sim_v2.py`. Her soru için yeni simülatör yazılmaz.
+2. Her çevrimdışı testten önce `research/sim_v2_recon.py` kapısı geçilir: gerçek kâğıt işlemlerine karşı ortalama |ΔR| ≤ 0.03. Geçmezse test koşmaz.
+3. Botun giriş, çıkış veya stop kuralı değişirse simülatör yeniden doğrulanır.
+
+## 5. Son durum (29.11.2026)
+- Bitenler: pano/Telegram denetimi, P1, P2, P2c, GÖLGE sekmesi, çıkış ölçümü, simülatör doğrulaması, sim_v2 ile 3 testin yeniden koşulması, tohum modelin yeniden eğitimi.
+- Kararlar (ayrıntı `karar-kaydi.md`):
+  - Evren değişmez (A): 200 coin yok, 1s kalır.
+  - 55 kurulum birleştirilmez.
+  - Çıkış kurallarında değişiklik yok.
+- Açık işler:
+  - Testnet dolum ölçümü (P3): sahibin anahtarı ve onayı gerekir. Anahtar sohbete yazılmaz.
+  - "1s kapatılsın mı?": ML1 sınavının TF kırılımı gelince sim_v2 sayılarıyla birlikte (1s −0.077, 4s −0.041, 1g +0.012 R) karar verilir.
+  - Sürekli: GÖLGE ve K/Z sekmelerine haftalık bakılır; eksik dakika sayısı (17) izlenir.
+
+## 6. Raporlar
+`raporlar/` klasöründe çevrimdışı testlerin ve incelemelerin raporları var. 29.11'den önceki simülatörle yapılanların mutlak R değerleri şişiktir; güncel sayılar için `raporlar/sim_v2.md` okunur.
+
+## 7. İki hesapla çalışma (öneri)
+- Lider oturum görevi `docs/devir/gorevler/<tarih>-<ad>.md` dosyasına yazar. Dosyada ne yapılacağı, hangi dosyaların değişeceği, nasıl test edileceği ve bitti sayılma koşulu bulunur.
+- İşçi oturum işi ayrı bir dalda (`isci/<ad>`) yapar, testleri çalıştırır ve gönderir.
+- Lider işi kontrol eder; sunucunun izlediği dala yalnız onaylanan iş girer.
+- Görevi iki oturum arasında sahip taşır.
