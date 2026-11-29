@@ -2,21 +2,21 @@
   "sema": "ortak.gunluk_ozet.v1",
   "proje": "ML",
   "mod": "kagit",
-  "uretim": "2026-11-29T08:01:17Z",
+  "uretim": "2026-11-29T09:00:23Z",
   "gun": "2026-11-29",
   "kasa": {
     "baslangic": 1000.0,
-    "simdi": 1008.17,
-    "gun_pnl": 0.0,
-    "toplam_pnl": 8.17,
+    "simdi": 1009.98,
+    "gun_pnl": 1.81,
+    "toplam_pnl": 9.98,
     "zirveden_dusus_yuzde": 3.35
   },
   "islem": {
     "gun_acilan": 0,
-    "gun_kapanan": 0,
-    "kazanan": 0,
+    "gun_kapanan": 1,
+    "kazanan": 1,
     "kaybeden": 0,
-    "acik_pozisyon": 8,
+    "acik_pozisyon": 7,
     "alinmayan_sinyal": 0
   },
   "hesaplar": [
@@ -37,6 +37,12 @@
       "gun_pnl": 0.0,
       "toplam_pnl": 6.73,
       "islem": 2
+    },
+    {
+      "ad": "GF1-UCLU",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 1.92,
+      "islem": 1
     },
     {
       "ad": "B1",
@@ -118,12 +124,6 @@
     },
     {
       "ad": "GF1-UCGEN",
-      "gun_pnl": 0.0,
-      "toplam_pnl": 0.0,
-      "islem": 0
-    },
-    {
-      "ad": "GF1-UCLU",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
       "islem": 0
@@ -365,7 +365,7 @@
     "durdu_mu": false
   },
   "saglik": {
-    "son_nabiz": "2026-11-29T07:57:49Z",
+    "son_nabiz": "2026-11-29T08:59:37Z",
     "hata_sayisi_gun": 0
   },
   "notlar": [

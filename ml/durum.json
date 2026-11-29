@@ -4,9 +4,9 @@
  "mode": "paper",
  "pid": 440838,
  "started_at": "2026-11-28T17:04:20Z",
- "loop_at": "2026-11-29T08:01:24Z",
- "last_minute_ts": "2026-11-29T08:00:00Z",
- "last_decision_bar_close": "2026-11-29T08:00:00Z",
+ "loop_at": "2026-11-29T09:00:12Z",
+ "last_minute_ts": "2026-11-29T08:58:00Z",
+ "last_decision_bar_close": "2026-11-29T08:45:00Z",
  "last_candle_open": "2026-11-29T07:00:00Z",
  "trigger_tf": "1h",
  "param_version_id": 1,
@@ -25,8 +25,8 @@
  "entries_blocked_reason": null,
  "entries_blocked_reasons": [],
  "dry_run": true,
- "wallet": 1006.9590331464126,
- "equity": 987.3685229712125,
+ "wallet": 1012.8233128864126,
+ "equity": 1001.4142035921126,
  "account_stale": false,
  "day_start_equity": 993.3400983242075,
  "open_positions": [
@@ -38,11 +38,11 @@
    "entry_price": 490.76,
    "stop": 502.78,
    "asset_class": "hisse",
-   "mark": 495.59,
-   "notional_usd": 386.5602,
-   "unrealized_pnl_usd": -3.767399999999988,
-   "unrealized_pct": -0.9841877903659597,
-   "mark_ts": "2026-11-29T08:01:00Z",
+   "mark": 494.35,
+   "notional_usd": 385.593,
+   "unrealized_pnl_usd": -2.800200000000025,
+   "unrealized_pct": -0.7315184611622855,
+   "mark_ts": "2026-11-29T08:59:00Z",
    "fee_paid_entry": 0.1913964,
    "funding_paid": 0.0,
    "partial_realized_usd": 0.0,
@@ -56,11 +56,11 @@
    "entry_price": 146.5,
    "stop": 156.12,
    "asset_class": "hisse",
-   "mark": 150.12,
-   "notional_usd": 153.1224,
-   "unrealized_pnl_usd": -3.6924000000000046,
-   "unrealized_pct": -2.470989761092153,
-   "mark_ts": "2026-11-29T08:01:00Z",
+   "mark": 149.18,
+   "notional_usd": 152.1636,
+   "unrealized_pnl_usd": -2.733600000000007,
+   "unrealized_pct": -1.8293515358361823,
+   "mark_ts": "2026-11-29T08:59:00Z",
    "fee_paid_entry": 0.074715,
    "funding_paid": -0.048634233828,
    "partial_realized_usd": 0.0,
@@ -74,31 +74,13 @@
    "entry_price": 272.17,
    "stop": 282.76,
    "asset_class": "hisse",
-   "mark": 277.17,
-   "notional_usd": 252.2247,
-   "unrealized_pnl_usd": -4.55,
-   "unrealized_pct": -1.8370871146709777,
-   "mark_ts": "2026-11-29T08:01:00Z",
+   "mark": 276.38,
+   "notional_usd": 251.5058,
+   "unrealized_pnl_usd": -3.8310999999999815,
+   "unrealized_pct": -1.5468273505529557,
+   "mark_ts": "2026-11-29T08:59:00Z",
    "fee_paid_entry": 0.12383735000000001,
    "funding_paid": -0.006602339835,
-   "partial_realized_usd": 0.0,
-   "partial_fee_usd": 0.0
-  },
-  {
-   "trade_id": 15,
-   "pair": "BTC/USDT",
-   "side": "short",
-   "qty": 0.003,
-   "entry_price": 59166.1,
-   "stop": 62206.9,
-   "asset_class": "kripto",
-   "mark": 59304.0,
-   "notional_usd": 177.912,
-   "unrealized_pnl_usd": -0.4137000000000044,
-   "unrealized_pct": -0.2330726547803581,
-   "mark_ts": "2026-11-29T08:01:00Z",
-   "fee_paid_entry": 0.08874915,
-   "funding_paid": -0.053423600622452855,
    "partial_realized_usd": 0.0,
    "partial_fee_usd": 0.0
   },
@@ -110,11 +92,11 @@
    "entry_price": 635.72,
    "stop": 612.09,
    "asset_class": "hisse",
-   "mark": 627.68,
-   "notional_usd": 251.072,
-   "unrealized_pnl_usd": -3.2160000000000313,
-   "unrealized_pct": -1.2647077329642102,
-   "mark_ts": "2026-11-29T08:01:00Z",
+   "mark": 626.8,
+   "notional_usd": 250.72,
+   "unrealized_pnl_usd": -3.5680000000000294,
+   "unrealized_pct": -1.4031334549801913,
+   "mark_ts": "2026-11-29T08:59:00Z",
    "fee_paid_entry": 0.127144,
    "funding_paid": 0.0,
    "partial_realized_usd": 0.0,
@@ -128,11 +110,11 @@
    "entry_price": 90.84,
    "stop": 89.70052000000001,
    "asset_class": "emtia",
-   "mark": 90.37,
-   "notional_usd": 696.7527,
-   "unrealized_pnl_usd": -3.623699999999991,
-   "unrealized_pct": -0.517393218846322,
-   "mark_ts": "2026-11-29T08:01:00Z",
+   "mark": 90.11,
+   "notional_usd": 694.7481,
+   "unrealized_pnl_usd": -5.6283000000000305,
+   "unrealized_pct": -0.8036107441655702,
+   "mark_ts": "2026-11-29T08:59:00Z",
    "fee_paid_entry": 0.3501882,
    "funding_paid": 0.0,
    "partial_realized_usd": 0.0,
@@ -142,19 +124,19 @@
    "trade_id": 19,
    "pair": "ETH/USDT",
    "side": "short",
-   "qty": 0.449,
+   "qty": 0.225,
    "entry_price": 1645.52,
-   "stop": 1664.649117957746,
+   "stop": 1643.05,
    "asset_class": "kripto",
-   "mark": 1646.44,
-   "notional_usd": 739.25156,
-   "unrealized_pnl_usd": -0.4130800000000327,
-   "unrealized_pct": -0.05590937819048525,
-   "mark_ts": "2026-11-29T08:01:00Z",
+   "mark": 1625.99,
+   "notional_usd": 365.84775,
+   "unrealized_pnl_usd": 4.394249999999994,
+   "unrealized_pct": 1.1868588652827055,
+   "mark_ts": "2026-11-29T08:59:00Z",
    "fee_paid_entry": 0.36941924,
    "funding_paid": -0.09922353844323117,
-   "partial_realized_usd": 0.0,
-   "partial_fee_usd": 0.0
+   "partial_realized_usd": 4.197760000000002,
+   "partial_fee_usd": 0.18219936
   },
   {
    "trade_id": 20,
@@ -164,24 +146,23 @@
    "entry_price": 70.69,
    "stop": 73.9,
    "asset_class": "kripto",
-   "mark": 70.64,
-   "notional_usd": 210.5072,
-   "unrealized_pnl_usd": 0.14899999999999153,
-   "unrealized_pct": 0.0707313622860336,
-   "mark_ts": "2026-11-29T08:01:00Z",
+   "mark": 69.74,
+   "notional_usd": 207.8252,
+   "unrealized_pnl_usd": 2.8310000000000084,
+   "unrealized_pct": 1.343895883434719,
+   "mark_ts": "2026-11-29T08:59:00Z",
    "fee_paid_entry": 0.1053281,
    "funding_paid": -0.012739198322179658,
    "partial_realized_usd": 0.0,
    "partial_fee_usd": 0.0
   }
  ],
- "unrealized_pnl_usd": -19.52728000000006,
- "mark_ts": "2026-11-29T08:01:00Z",
+ "unrealized_pnl_usd": -11.335950000000071,
+ "mark_ts": "2026-11-29T08:59:00Z",
  "open_trade_ids": [
   11,
   12,
   13,
-  15,
   16,
   17,
   19,
@@ -195,15 +176,20 @@
   "ledger_errors": 0,
   "outbox_failed": 0,
   "unknown_orders": 0,
-  "mark_fallbacks": 762,
-  "minute_gaps": 463,
+  "mark_fallbacks": 774,
+  "minute_gaps": 471,
   "funding_missing": 0,
   "exit_data_gap": 0,
   "optional_waiting": 0,
-  "reconciles": 3567,
-  "steps": 898,
-  "decisions": 60,
-  "ignore:no_arm_closed": 630,
+  "reconciles": 3802,
+  "steps": 956,
+  "decisions": 63,
+  "trades_closed": 1,
+  "target_fills": 1,
+  "be_moves_15m": 1,
+  "partial_submitted": 1,
+  "partial_fills": 1,
+  "ignore:no_arm_closed": 672,
   "stop_tabani_genisletildi": 6,
   "skip:risk_denied": 12,
   "stop_tabani_stop_width": 131,
@@ -231,10 +217,10 @@
    "errors": 0,
    "budget_skips": 0,
    "tf15_holdout_wait": 0,
-   "last_step_ms": 0.3
+   "last_step_ms": 0.2
   },
   "mtm": {
-   "rows": 60,
+   "rows": 63,
    "errors": 0
   },
   "exec": {
@@ -244,12 +230,12 @@
  },
  "cluster_counts": {
   "account": {
-   "open": 8,
+   "open": 7,
    "max": 14
   },
   "clusters": {
    "kripto_buyuk": {
-    "open": 3
+    "open": 2
    },
    "kripto_diger": {
     "open": 0
@@ -290,9 +276,9 @@
   "dep_net": 1000.0,
   "base": 1000.0,
   "peak": 1004.5956006702002,
-  "equity": 986.3799214166264,
-  "dd_base_pct": 1.3620078583373583,
-  "dd_peak_pct": 1.8132350212783568,
+  "equity": 999.9855411252126,
+  "dd_base_pct": 0.0014458874787351306,
+  "dd_peak_pct": 0.45889704692236144,
   "stop_at": 800.0,
   "floor_at": 600.0,
   "near": false,
@@ -308,68 +294,68 @@
   "would": null,
   "follow": null,
   "counters": {
-   "total_trades": 11,
-   "step_trades": 11,
+   "total_trades": 12,
+   "step_trades": 12,
    "step_days": 2,
-   "step_mean_r": 0.04317426255359163,
+   "step_mean_r": 0.055571158110433755,
    "consec_losses": 0,
-   "last30_sum_r": 0.47491688808950794
+   "last30_sum_r": 0.6668538973252051
   }
  },
  "toplu_sok": {
   "uyari": true,
   "ortak": {
    "2": {
-    "usd": 57.35,
-    "kasa_yuzde": 5.8082
+    "usd": 46.17,
+    "kasa_yuzde": 4.6103
    },
    "5": {
-    "usd": 143.37,
-    "kasa_yuzde": 14.5204
+    "usd": 115.42,
+    "kasa_yuzde": 11.5257
    },
    "10": {
-    "usd": 286.74,
-    "kasa_yuzde": 29.0409
+    "usd": 230.84,
+    "kasa_yuzde": 23.0514
    },
    "20": {
-    "usd": 573.48,
-    "kasa_yuzde": 58.0817
+    "usd": 461.68,
+    "kasa_yuzde": 46.1029
    }
   },
   "iliskili": {
    "2": {
-    "usd": 39.95,
-    "kasa_yuzde": 4.0462
+    "usd": 28.82,
+    "kasa_yuzde": 2.878
    },
    "5": {
-    "usd": 99.88,
-    "kasa_yuzde": 10.1155
+    "usd": 72.05,
+    "kasa_yuzde": 7.195
    },
    "10": {
-    "usd": 199.75,
-    "kasa_yuzde": 20.2309
+    "usd": 144.1,
+    "kasa_yuzde": 14.39
    },
    "20": {
-    "usd": 399.51,
-    "kasa_yuzde": 40.4618
+    "usd": 288.21,
+    "kasa_yuzde": 28.7801
    }
   },
   "stop_dolumu": {
    "taban": {
-    "usd": 60.33,
-    "kasa_yuzde": 6.1101
+    "usd": 49.69,
+    "kasa_yuzde": 4.9619
    },
    "stres_2x": {
-    "usd": 64.4,
-    "kasa_yuzde": 6.5221
+    "usd": 53.47,
+    "kasa_yuzde": 5.3399
    },
    "stopsuz": 0
   },
   "gunluk_limit": {
    "oran": 0.08,
    "kasa_yuzde": 8.0,
-   "usd": 78.99
+   "usd": 80.11
   },
-  "ts": "2026-11-29T08:01:24Z"
+  "ts": "2026-11-29T09:00:12Z"
  }
 }
