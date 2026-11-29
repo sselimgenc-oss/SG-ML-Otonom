@@ -285,6 +285,13 @@ def _build_shadow_blocks(v: Any) -> tuple[str, ...]:
     return tuple(v)
 
 
+def _canon_or_none(p: Any) -> str | None:
+    try:
+        return canon_pair(p)
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
 def _pair_subset(name: str, v: Any, pairs: tuple[str, ...]) -> tuple[str, ...]:
     if isinstance(v, (str, bytes)) or not isinstance(v, (list, tuple)):
         raise ConfigError(f"{name} liste olmali: {v!r}")
@@ -652,7 +659,10 @@ def _validate(raw: Mapping[str, Any]) -> EngineConfig:
     # --- DD-12 WP-01 yeni anahtarlar: yalniz paper ---
     pairs_set = pairs
     optional_pairs = _pair_subset("optional_pairs", raw.get("optional_pairs", ()), pairs_set)
-    retired_pairs = _pair_subset("retired_pairs", raw.get("retired_pairs", ()), pairs_set)
+    _ret = raw.get("retired_pairs", ())                                   # 29.11 evren karari: pairs disindaki emekli cift etkisizdir (zaten giris yok); yok sayilir
+    if isinstance(_ret, (list, tuple)):
+        _ret = [p for p in _ret if isinstance(p, str) and _canon_or_none(p) in pairs_set]
+    retired_pairs = _pair_subset("retired_pairs", _ret, pairs_set)
     max_positions = raw.get("max_positions")
     if max_positions is not None:
         max_positions = _int("max_positions", max_positions, 1, 1000)
