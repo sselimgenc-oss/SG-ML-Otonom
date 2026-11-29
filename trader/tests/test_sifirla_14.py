@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from evren_destek import genis_config_dir
+
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "deploy" / "sifirla_14.sh"
 
@@ -29,7 +31,7 @@ class Rig:
         (tmp / "deploy").mkdir()
         shutil.copy(SCRIPT, tmp / "deploy" / "sifirla_14.sh")
         (tmp / "config").mkdir()
-        shutil.copy(ROOT / "config" / "engine.paper.json", tmp / "config" / "engine.paper.json")
+        shutil.copy(genis_config_dir() / "engine.paper.json", tmp / "config" / "engine.paper.json")   # 29.11: betik 26.11 tek seferlik 14 cift sifirlamasi; gercek config artik 6 cift -> sentetik genis config
         for d in ("var/learner", "var/telegram/outbox", "var/durum", "var/rapor"):
             (tmp / d).mkdir(parents=True)
         (tmp / "var/learner/x").write_text("x")

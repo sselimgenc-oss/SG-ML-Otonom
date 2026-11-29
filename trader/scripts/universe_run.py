@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Aylik kagit evreni guncellemesi (DD-12 WP-16; D-T28). Ag cagrisi YOK.
 
-SAHIP KARARI: evren 14 cift SABIT (config/engine.{paper,live}.json); hicbir sey bunu otomatik degistiremez. Bu betik yalniz
+SAHIP KARARI: evren 6 cift SABIT (config/engine.{paper,live}.json); hicbir sey bunu otomatik degistiremez. Bu betik yalniz
 KURU KOSU raporu verir (bilgi amacli); `--apply` REDDEDILIR (cikis 1) ve hicbir dosya yazilmaz.
 Kripto siralamasi: `--marketcap FILE` (JSON: {"items": [{"base"|"pair", "market_cap"}]}) verilirse o; verilmezse yedek:
 market DB'deki `bars` tablosunda son 720 saatlik (1h) kapanis*hacim toplami (Binance quote-volume yaklasimi). Yedekte
@@ -119,10 +119,10 @@ def main(argv=None, *, now: datetime | None = None) -> int:
     ap.add_argument("--config-dir", type=Path, default=ROOT / "config")
     ap.add_argument("--var-dir", type=Path, default=ROOT / "var")
     ap.add_argument("--marketcap", type=Path, default=None, help="piyasa degeri JSON (yoksa hacim yedegi)")
-    ap.add_argument("--apply", action="store_true", help="REDDEDILIR: evren 14 cift sabittir, kaplama yazilmaz")
+    ap.add_argument("--apply", action="store_true", help="REDDEDILIR: evren 6 cift sabittir, kaplama yazilmaz")
     a = ap.parse_args(argv)
     if a.apply:
-        print("HATA: --apply reddedildi. Evren 14 cift SABIT (sahip karari); aylik evren kaplamasi kaldirildi, "
+        print("HATA: --apply reddedildi. Evren 6 cift SABIT (sahip karari); aylik evren kaplamasi kaldirildi, "
               "var/universe/paper_pairs.json yazilmaz. Liste yalniz sahibi tarafindan config/engine.{paper,live}.json'da degistirilir.",
               file=sys.stderr)
         return 1

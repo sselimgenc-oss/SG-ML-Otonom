@@ -23,7 +23,10 @@ from trader_engine.config import ConfigError, apply_overrides, load_cli_config  
 from trader_engine.strategy_runner import SignalFrame  # noqa: E402
 from trader_engine.strategies.arms import _kutuphane  # noqa: E402
 
-from test_asama_b_esikleri import BOS, PAPER, LIVE, _env  # noqa: E402,F401
+from evren_destek import genis_config_dir  # noqa: E402
+from test_asama_b_esikleri import BOS, LIVE, _env  # noqa: E402,F401
+
+PAPER = load_cli_config(genis_config_dir(), "learner", "paper")   # 29.11: hisse seans/maliyet mantigi SENTETIK genis config (gercek evren 6 cift)
 from test_engine_05_impl_smoke import T0, _row  # noqa: E402
 
 UTC = timezone.utc

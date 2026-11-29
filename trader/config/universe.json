@@ -1,10 +1,10 @@
 {
   "schema": "universe/1",
   "n_crypto": 5,
-  "n_stocks": 7,
+  "n_stocks": 0,
   "exclude_bases": ["TON", "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDP", "BUSD", "PYUSD", "USD1", "USDS", "EURI",
                     "WBTC", "WETH", "STETH", "WSTETH", "WBETH", "BETH", "CBBTC", "CBETH", "RETH", "BNSOL", "JITOSOL", "MSOL"],
-  "commodities": ["XAU/USDT", "BZ/USDT"],
-  "stocks_ordered": ["AAPL/USDT", "MSFT/USDT", "NVDA/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "TSLA/USDT"],
-  "_notes": "SABIT 14 cift (5 kripto + 7 hisse + 2 emtia; sahip karari). Otomatik evren guncellemesi YOK; liste yalniz sahibi tarafindan degistirilir."
+  "commodities": ["XAU/USDT"],
+  "stocks_ordered": [],
+  "_notes": "SABIT 6 cift (5 kripto + 1 emtia XAU; sahip karari 29.11: 7 hisse ve BZ evrenden cikarildi). Otomatik evren guncellemesi YOK; liste yalniz sahibi tarafindan degistirilir."
 }

@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "research"))
 import sim_v2 as M  # noqa: E402
 
-CFG = M.SimCfg()
+from evren_destek import genis_config_dir  # noqa: E402
+CFG = M.SimCfg(config_dir=genis_config_dir())      # 29.11: hisse seans etiketleri SENTETIK genis config (gercek evren 6 cift)
 NO_BE_PT = M.V(be=False, pt=False)
 
 

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from trader_core import universe as U
-from trader_engine.config import load_engine_config
+from trader_engine.config import load_cli_config, load_engine_config
 
 ROOT = Path(__file__).resolve().parents[2]
 UTC = timezone.utc
@@ -114,7 +114,7 @@ FROZEN_SHA256 = {
     "config/engine.base.json": "c177f2a9410d0f22a8b7f160122d9e72d40749384495687e98c8f21d94aaafdf",   # 25.11 kullanici karari: denetim kalan maddeler (start_delay_s kalkti); 24.11 kullanici karari: veto ve C1 artiklari silindi;   # 24.11 kullanici karari: ML filtreleri silindi (ml_mode/ml_model_path anahtarlari kalkti)
     "config/engine.learner.json": "30ca2842c40cacafbf6cdd90c9e6f1f54fc62b9a9ec913476d1399ac5352cb12",
     "config/engine.testnet.json": "eff9eb61dcd9018bf86c195a02f7f25f08960473e705cbd114e104c26a956c9c",
-    "config/engine.live.json": "75fc9ebbb3638a17425a01ca929323551fd5d2d3f081a9b727d047a6b7573f28",   # 29.11 sahip karari: retired_pairs (8 emekli cift); 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 25.11: M1 kolu ve kol/aile basina pozisyon tavani kaldirildi (279 kol); HB1 + DL1 kolu kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
+    "config/engine.live.json": "deb973a29d7ac53425de695320ef8859fe214baec2261302cf490d77ca987bf8",   # 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 25.11: M1 kolu ve kol/aile basina pozisyon tavani kaldirildi (279 kol); HB1 + DL1 kolu kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
     #   # 24.11 kullanici karari: DL1 dort zaman dilimi acik; onceki 24.11 ML filtreleri silindi; onceki 23.11 asama B + uzun_yon + HB1 (canli = kagit)
     "src/trader_engine/order_manager.py": "7bd0ff0ca3173c7e8baf0ab05dde04a8b1c472d4510c4922d142220d4ae02538",   # 24.11 kullanici kararlari: hedef emir + risk 0.12/DL1 4 + veto/C1 silme (birlesik pin)
     "research/s2_run.py": "66710418f9be36225b757f9d4a1158b1e9093db5f7df131572c639e3958b21a7",
@@ -164,27 +164,39 @@ def test_config_loader_reads_retired_from_config(tmp_path):
     assert cfg.retired_pairs == ("XAU/USDT",) and "XAU/USDT" in cfg.pairs     # evrende kalir, yeni giris kapali
     plain = load_engine_config(ROOT / "config/engine.base.json", ROOT / "config/engine.learner.json",
                                overlay_path=ROOT / "config/engine.paper.json")
-    assert plain.retired_pairs == RETIRED_8                                   # 29.11: gercek kagit ayari 8 cifti emekli eder
+    assert plain.retired_pairs == ()                                          # 29.11 Asama 2b: 8 cift yapilandirmadan silindi; gercek ayarda emekli cift yok
 
 
 RETIRED_8 = ("AAPL/USDT", "MSFT/USDT", "NVDA/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "TSLA/USDT", "BZ/USDT")
 
 
+SEKIZ_KALDIRILAN = RETIRED_8
+ALTI = ("BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT", "XAU/USDT")
+
+
 @pytest.mark.parametrize("fname", ["engine.paper.json", "engine.live.json"])
-def test_real_config_retires_exactly_eight_pairs(env, fname):
-    """29.11 sahip karari (evren): 7 hisse + BZ emekli, hepsi `pairs` icinde; kripto ve XAU emekli degil."""
+def test_real_config_has_exactly_six_pairs_and_no_retired(env, fname):
+    """29.11 sahip karari (evren, Asama 2b): 7 hisse + BZ yapilandirmadan SILINDI; gercek kagit ve canli ayar tam 6 cift, retired_pairs bos."""
     base = ROOT / "config/engine.base.json"
-    if fname == "engine.live.json":      # canli dosya tek basina yuklenmez (bot katmani yok): ham JSON ve kagitla esitlik
-        raw = json.loads((ROOT / "config" / fname).read_text(encoding="utf-8"))
-        assert set(raw["retired_pairs"]) == set(RETIRED_8) and len(raw["retired_pairs"]) == 8 and set(raw["retired_pairs"]) <= set(raw["pairs"])
+    raw = json.loads((ROOT / "config" / fname).read_text(encoding="utf-8"))
+    assert sorted(raw["pairs"]) == sorted(ALTI) and len(raw["pairs"]) == 6 and raw["retired_pairs"] == []
+    assert not (set(SEKIZ_KALDIRILAN) & (set(raw["pairs"]) | set(raw["optional_pairs"]) | set(raw["cost_overrides"])))
+    if fname == "engine.live.json":      # canli dosya tek basina yuklenmez (bot katmani yok): ham JSON; yuklenmis esitlik test_evren_sabit_26_11'de
         return
     cfg = load_engine_config(base, ROOT / "config" / fname)
-    assert set(cfg.retired_pairs) == set(RETIRED_8) and len(cfg.retired_pairs) == 8
-    assert set(cfg.retired_pairs) <= set(cfg.pairs)
-    for p in ("BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT", "XAU/USDT"):
-        assert p in cfg.pairs and p not in cfg.retired_pairs
+    assert sorted(cfg.pairs) == sorted(ALTI) and len(cfg.pairs) == 6 and cfg.retired_pairs == ()
     real = load_engine_config(base, ROOT / "config/engine.learner.json", overlay_path=ROOT / "config" / fname)
+    assert sorted(real.pairs) == sorted(ALTI) and real.retired_pairs == ()
     env.g.cfg = dataclasses.replace(env.g.cfg, retired_pairs=real.retired_pairs)
+    for p in ALTI:
+        assert _go(env, p).code != "arm_disabled"
+
+
+def test_retired_gate_blocks_pairs_on_synthetic_wide_universe(env):
+    """Emekli-cift kapisi mantigi (WP-18) gercek evrenden bagimsiz: SENTETIK genis config (7 hisse + BZ) + retired_pairs=8 -> yeni giris yok."""
+    from evren_destek import genis_config_dir
+    wide = load_cli_config(genis_config_dir(), "learner", "paper")
+    env.g.cfg = dataclasses.replace(wide, retired_pairs=RETIRED_8)
     for p in ("BZ/USDT", "AAPL/USDT"):
         out = _go(env, p)
         assert out.action == "skip" and out.code == "arm_disabled" and out.event.skip_reason == "arm_disabled"

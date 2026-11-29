@@ -28,7 +28,9 @@ from trader_engine.strategy_runner import MultiArmSignalSource
 ROOT = Path(__file__).resolve().parents[2]
 UTC = timezone.utc
 VARYANT_KODLARI = tuple(sorted(("B1-BOLGE", "H2-MINI", "S1-OLCULU", "T1-GERI3", "T1-SEVIYE")))   # 24.11 kullanici karari: PA varyantlari
-PAPER = load_cli_config(ROOT / "config", "learner", "paper")
+from evren_destek import genis_config_dir  # noqa: E402
+
+PAPER = load_cli_config(genis_config_dir(), "learner", "paper")      # 29.11: sentetik genis evren (gercek evren 6 cift)
 ALL_ARMS = tuple(f"{s_}@{tf}" for s_ in ("T1", "R1", "TF1", "B1", "H2", "S1", "F1") for tf in ("1h", "4h", "1d"))   # WP-12a: TF1/B1; WP-12b: H2/S1/F1; 26.11: 15m giris kolu yok
 PAPER_ARMS = ALL_ARMS + tuple(f"MF1-{k}@{tf}" for k in ("DELICI", "ICSAHTE", "DISBAR", "YUTAN", "HARAMI", "CIMBIZ", "PINBAR", "ICCUBUK") for tf in ("1h", "4h", "1d")) + tuple(f"{s_}@{tf}" for s_ in VARYANT_KODLARI for tf in ("1h", "4h", "1d"))   # 24.11 kullanici karari: PA varyantlari (14 x 4 = 56 kol); formasyon kutuphanesi (MF1 48 kol); 24.11: DL1 dort zaman dilimi; 23.11: HB1 haber kolu; 25.11: M1 kolu kaldirildi
 from trader_engine.strategies import arms as _kutuphane_arms   # 24.11 kullanici karari: formasyon kutuphanesi (GF1 52 + IN1 66 kol; sirali kod, ZD sirasi)

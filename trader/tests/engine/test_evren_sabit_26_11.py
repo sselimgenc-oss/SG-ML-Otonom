@@ -1,4 +1,4 @@
-"""26.11 sahip karari: evren 14 cift SABIT (hicbir sey otomatik degistiremez), giris zaman dilimleri 1h/4h/1d, 16 kurulum kaldirildi.
+"""26.11 sahip karari: evren 6 cift SABIT (29.11: 5 kripto + XAU; hicbir sey otomatik degistiremez), giris zaman dilimleri 1h/4h/1d, 16 kurulum kaldirildi.
 15m KARAR/CIKIS kadansi olarak KALIR (yalniz 15m giris kollari ve tf_15m golge blogu config'ten gitti)."""
 from __future__ import annotations
 
@@ -22,16 +22,17 @@ def _raw(ad: str) -> dict:
 
 
 @pytest.mark.parametrize("ad", ["engine.paper.json", "engine.live.json"])
-def test_tam_14_cift_kume_ve_maliyet(ad):
+def test_tam_6_cift_kume_ve_maliyet(ad):
     raw = _raw(ad)
-    assert sorted(raw["pairs"]) == sorted(EVREN) and len(raw["pairs"]) == len(set(raw["pairs"])) == 14
-    assert set(raw["optional_pairs"]) == {p for p in EVREN if p.split("/")[0] not in ("BTC", "ETH", "SOL", "XRP", "TRX")}
-    assert len(raw["optional_pairs"]) == 9 and set(raw["optional_pairs"]) <= set(raw["pairs"])
+    assert sorted(raw["pairs"]) == sorted(EVREN) and len(raw["pairs"]) == len(set(raw["pairs"])) == 6
+    assert raw["retired_pairs"] == []
+    assert set(raw["optional_pairs"]) == {"XAU/USDT"} and set(raw["optional_pairs"]) <= set(raw["pairs"])
     cl = {k: v["pairs"] for k, v in raw["clusters"].items()}
-    assert cl == {"kripto_buyuk": ["BTC/USDT", "ETH/USDT", "XRP/USDT", "SOL/USDT"], "kripto_diger": ["TRX/USDT"],
-                  "hisse": [p for p in EVREN[:7]], "metal": ["XAU/USDT"], "enerji_sanayi": ["BZ/USDT"]}
+    assert cl == {"kripto_buyuk": ["BTC/USDT", "ETH/USDT", "XRP/USDT", "SOL/USDT"], "kripto_diger": ["TRX/USDT"], "metal": ["XAU/USDT"]}
     assert all(v and set(v) <= set(raw["pairs"]) for v in cl.values())             # bos olmayan alt kume
-    assert set(raw["cost_overrides"]) == set(raw["optional_pairs"])                  # kripto icin override yok; kalanlar budandi
+    assert set(raw["cost_overrides"]) == set(raw["optional_pairs"])                  # kripto icin override yok; kalan XAU
+    assert raw["kume_risk"]["kumeler"] == {"kripto": {"ciftler": ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT"], "ayni_yon": 0.03},
+                                           "emtia": {"ciftler": ["XAU/USDT"], "ayni_yon": 0.02}}
 
 
 @pytest.mark.parametrize("ad", ["engine.paper.json", "engine.live.json"])
@@ -48,7 +49,7 @@ def test_162_kol_15m_yok_16_kurulum_yok_55_kurulum(ad):
 
 def test_yuklenen_yapilandirma_ve_parite_paper_live():
     p, l = load_cli_config(CONFIG, "learner", "paper"), load_cli_config(CONFIG, "learner", "live")
-    assert len(p.pairs) == 14 and set(p.pairs) == set(EVREN) and len(p.arms) == 162 and not any(a.endswith("@15m") for a in p.arms)
+    assert len(p.pairs) == 6 and set(p.pairs) == set(EVREN) and len(p.arms) == 162 and not any(a.endswith("@15m") for a in p.arms)
     assert p.pairs == l.pairs and p.arms == l.arms and p.optional_pairs == l.optional_pairs and p.clusters == l.clusters
     assert p.cost_overrides == l.cost_overrides and p.exit_modes == l.exit_modes and p.shadow_blocks == l.shadow_blocks
 
@@ -64,8 +65,8 @@ def test_golge_blogu_tf_15m_kalkti_ama_anahtar_ve_defter_kisiti_kalir():
 def test_taban_5_kripto_ve_evren_dosyasi_hizali():
     assert _raw("engine.base.json")["pairs"] == ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT"]
     u = _raw("universe.json")
-    assert u["n_crypto"] == 5 and u["n_stocks"] == 7 and u["commodities"] == ["XAU/USDT", "BZ/USDT"]
-    assert u["stocks_ordered"] == list(EVREN[:7])
+    assert u["n_crypto"] == 5 and u["n_stocks"] == 0 and u["commodities"] == ["XAU/USDT"]
+    assert u["stocks_ordered"] == []
 
 
 def test_15m_karar_kadansi_kalir():
@@ -86,7 +87,7 @@ def test_kaplama_dosyasi_pairs_degistiremez(tmp_path):
         ov.write_text(ic, encoding="utf-8")
         for env in ("paper", "live"):
             c = load_cli_config(cfg, "learner", env)
-            assert c.pairs == base.pairs and "DOGE/USDT" not in c.pairs and len(c.pairs) == 14 and c.optional_pairs == base.optional_pairs
+            assert c.pairs == base.pairs and "DOGE/USDT" not in c.pairs and len(c.pairs) == 6 and c.optional_pairs == base.optional_pairs
     assert not hasattr(C, "apply_universe_overlay")
 
 

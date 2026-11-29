@@ -19,11 +19,12 @@ from trader_engine.state import StateStore
 from trader_engine.strategy_runner import SignalFrame
 from trader_engine.types import SymbolRules
 
+from evren_destek import genis_config_dir  # noqa: E402
 from test_engine_05_impl_smoke import H, T0, _params, _row  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 UTC = timezone.utc
-CFG = dataclasses.replace(load_cli_config(ROOT / "config", "learner", "paper"), retired_pairs=())   # 29.11: kapi testleri evren karari degil
+CFG = load_cli_config(genis_config_dir(), "learner", "paper")   # 29.11: gercek evren 6 cift; hisse/BZ kapi mantigi SENTETIK genis config
 
 
 def u(*a):

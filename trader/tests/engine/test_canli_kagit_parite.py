@@ -48,13 +48,13 @@ def test_parite_canliya_ozgu_anahtarlar_canlida_kalir():
     assert live["live"]["expected_wallet_max"] == 2000.0 and live["live"]["account_tag"] == "canli-alt1"
 
 
-def test_canli_ml_stratejisi_ve_14_cift_yuklenir():
+def test_canli_ml_stratejisi_ve_6_cift_yuklenir():
     live, paper = load_cli_config(CONFIG, "learner", "live"), load_cli_config(CONFIG, "learner", "paper")
     assert live.mode == "live" and live.strategy == "price_action_lab_ml"
-    assert len(live.pairs) == 14 and "TON/USDT" not in live.pairs and list(live.pairs) == list(paper.pairs)
-    assert len(live.optional_pairs) == 9 and set(live.optional_pairs) <= set(live.pairs)   # eski hisse verisi acilisi bloklamaz
+    assert len(live.pairs) == 6 and "TON/USDT" not in live.pairs and list(live.pairs) == list(paper.pairs)
+    assert live.optional_pairs == ("XAU/USDT",) and set(live.optional_pairs) <= set(live.pairs)   # eski hisse verisi acilisi bloklamaz
     assert live.contract_types == ("PERPETUAL", "TRADIFI_PERPETUAL")
-    assert live.max_positions == 14 and live.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36 -> 14 (kagit = canli)
+    assert live.max_positions == 6 and live.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36 -> 14 (kagit = canli)
     assert live.arms == paper.arms
     assert live.clusters == paper.clusters and live.cost_overrides == paper.cost_overrides
     assert live.etiket_kurallari == paper.etiket_kurallari
@@ -376,11 +376,11 @@ def test_kagit_ve_canli_capital_floor_tutusu_ayni_dizide_ayni(tmp_path):
 
 # ----------------------------------------------------------------------------------------------- 26.11 sahip kararlari #4 ve #14
 @pytest.mark.parametrize("mode", ["paper", "live"])
-def test_max_positions_14_cift_sayisina_esit_ve_hesap_tavani(mode):
+def test_max_positions_cift_sayisina_esit_ve_hesap_tavani(mode):
     from trader_engine import arm_guard as AG
     cfg = load_cli_config(CONFIG, "learner", mode)
-    assert cfg.max_positions == len(cfg.pairs) == 14
-    assert AG.account_full(14, 14) is True and AG.account_full(13, 14) is False
+    assert cfg.max_positions == len(cfg.pairs) == 6      # 29.11: evren 6 cift
+    assert AG.account_full(6, 6) is True and AG.account_full(5, 6) is False
 
 
 @pytest.mark.parametrize("mode", ["paper", "live"])

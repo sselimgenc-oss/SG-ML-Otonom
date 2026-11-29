@@ -60,10 +60,10 @@ def test_pair_classes_from_config(tmp_path):
         S.pair_classes(p)
 
 
-def test_real_config_has_14_pairs_in_three_classes():   # 26.11 sahip karari: evren 14 cift sabit
+def test_real_config_has_6_pairs_in_two_classes():   # 29.11 sahip karari: evren 6 cift sabit (hisse ve BZ yok)
     pc = S.pair_classes()
-    assert len(pc) == 14 and {v for v in pc.values()} == set(S.CLASSES)
-    assert sum(v == "kripto" for v in pc.values()) == 5 and sum(v == "emtia" for v in pc.values()) == 2
+    assert len(pc) == 6 and {v for v in pc.values()} == {"kripto", "emtia"} and "hisse" in S.CLASSES
+    assert sum(v == "kripto" for v in pc.values()) == 5 and sum(v == "emtia" for v in pc.values()) == 1
 
 
 def test_section_replaced_idempotently(tmp_path):
