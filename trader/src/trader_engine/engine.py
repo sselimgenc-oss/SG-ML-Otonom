@@ -1026,8 +1026,11 @@ class Engine:
         tanimli = set(getattr(getattr(self, "cfg", None), "arms", ()) or ())      # 25.11: bos = kol listesi bilinmez (stratejinin varsayilani)
         paper = bool(getattr(getattr(self, "broker", None), "is_simulated", False))
         sent = 0
+        emekli = set(getattr(getattr(self, "cfg", None), "retired_pairs", ()) or ())    # 29.11 sahip karari (evren Asama 2): YALNIZ kagitta emekli ciftin acik pozisyonu da kapanir
         for p in self.state.open_positions():
-            if p.setup not in KALDIRILAN_KOLLAR:
+            if paper and p.pair in emekli:
+                self._c["emekli_cift_kapatma"] += 1
+            elif p.setup not in KALDIRILAN_KOLLAR:
                 if not tanimli or AG.arm_id_of(p.setup, p.trigger_tf) in tanimli:
                     continue
                 if not paper:                                     # canli/testnet: yapilandirmada olmayan kol icin yalniz CRIT, otomatik kapatma YOK
