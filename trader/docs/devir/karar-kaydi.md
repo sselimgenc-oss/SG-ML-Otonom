@@ -230,3 +230,12 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 
 ## 30.11 gece — Ofis/YouTube fikri İPTAL
 - Kullanıcı kararı: izometrik ofis + YouTube canlı yayını fikri tamamen iptal, projeden çıkarıldı. ETRE arşivi incelendi (Sonnet), "ML ofis" yan oturumu açılmıştı; kapatıldı. Depoda fikir notları "İPTAL" olarak işaretlendi.
+
+## 30.11 gece — Evren 43'e dönüyor + risk paketi 2 (SAHİP KARARI)
+- Gerekçe (sahip): 6 enstrümanla işlem açılmıyor, ML1 sınavı için gereken işlem sayısına ulaşmak aylar sürer.
+- Evren: 6 → 43 (19 kripto, 20 hisse, XAU XAG BZ COPPER) — 8294e96 listesi. Kâğıt + canlı.
+- İşlem başı risk %2 → %1. Kaldıraç 5 → 3. Büyüklük tavanı 2x kalır.
+- Açık pozisyon tavanı 6 → 20; toplam açık risk tavanı %12 → %20.
+- Küme aynı-yön tavanları: kripto %6, hisse %6 (yeni), emtia %4.
+- Not: 29.11'de hisse+petrol 5/5 kayıp nedeniyle çıkarılmıştı; az örnek, sahip geri döndürdü.
+- Hesap geneli aynı-yön tavanı %6 → %20 (sahip kararı). Fiilen küme tavanları (kripto 6 + hisse 6 + emtia 4 = %16) bağlar.

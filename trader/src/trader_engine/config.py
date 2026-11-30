@@ -785,7 +785,7 @@ def load_engine_config(base_path: Any, bot_path: Any = None, *,
     """base (+ bot) (+ overlay) JSON birlestirir ve dogrular. LIVE_CONFIRM (11 §3.1) burada YALNIZ `env=` acikca
     verildiyse denetlenir; kosu yolu (cli run / build_engine) check_live_confirm'i kendisi cagirir
     (kill/pause/init-ledger/reconcile/backtest live yapilandirmada LIVE_CONFIRM istemez).
-    Evren (pairs/optional_pairs) YALNIZ bu JSON dosyalarindan gelir: otomatik evren kaplamasi YOKTUR (sahip karari: 6 cift sabit)."""
+    Evren (pairs/optional_pairs) YALNIZ bu JSON dosyalarindan gelir: otomatik evren kaplamasi YOKTUR (sahip karari: 43 cift sabit)."""
     merged = _read(base_path)
     if bot_path is not None:
         merged = deep_merge(merged, _read(bot_path))

@@ -420,7 +420,7 @@ def test_mask_helpers():
 
 def test_no_leverage_in_config_json():
     for p in (ROOT / "config").glob("*.json"):
-        if p.name in ("engine.paper.json", "engine.live.json"):      # 30.11 sahip karari: kagit = canli, kaldirac 5 (yalniz bu iki dosya, tam 5)
-            assert json.loads(p.read_text())["leverage"] == 5, p.name
+        if p.name in ("engine.paper.json", "engine.live.json"):      # 30.11 sahip karari: kagit = canli, kaldirac 3 (yalniz bu iki dosya, tam 3)
+            assert json.loads(p.read_text())["leverage"] == 3, p.name
             continue
         assert "leverage" not in p.read_text(), p.name

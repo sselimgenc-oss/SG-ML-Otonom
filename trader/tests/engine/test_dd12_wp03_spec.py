@@ -146,7 +146,7 @@ def _store(tmp_path):
 # ----------------------------------------------------------------------------- D-T4: feed
 def test_dt4_env_paper_loads_44_pairs_and_tradifi_rules(tmp_path):
     d, base, paper = _cfg(tmp_path)
-    assert len(paper["pairs"]) == 6 and paper["optional_pairs"]   # 23.11 kullanici karari: TON cikarildi (SETTLING)
+    assert len(paper["pairs"]) == 43 and paper["optional_pairs"]   # 23.11 kullanici karari: TON cikarildi (SETTLING)
     sess = _Session(0, _symbols(base, paper))
     rc, _ = _run(d, sess, "--env", "paper")
     assert rc == 0

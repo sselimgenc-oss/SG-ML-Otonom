@@ -106,7 +106,7 @@ def test_gate_paper_rows(env):
     env.held[:] = ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "AMZN/USDT", "META/USDT"]
     assert _go(env, "GOOGL/USDT").action == "enter"                           # kume tavani yok (25.11 sadelestirme 3/4)
     assert _go(env, "JPM/USDT").action == "enter"
-    env.held[:] = [f"X{i}" for i in range(14)]   # 24.11 kullanici karari: max_positions 24 -> 36 (kagit = canli)
+    env.held[:] = [f"X{i}" for i in range(20)]   # 24.11 kullanici karari: max_positions 24 -> 36 (kagit = canli)
     o = _go(env, "XRP/USDT")
     assert o.code == "max_positions" and o.event.skip_reason == "max_positions"
     env.led.record_decision(o.event)                                          # defter CHECK'i kabul eder

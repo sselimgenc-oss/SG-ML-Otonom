@@ -197,7 +197,7 @@ def test_ml1_metni_kalibrasyon_satiri_7_satira_cikar(cfg, tmp_path):
     (d / "durum.json").write_text(json.dumps({"asama": "suzme", "kapali_islem": 250, "min_islem": 200, "gunluk_hiz": 4.5, "tahmini_varis": "2026-12-14T00:00:00+00:00",
                                               "kalibrasyon": {"n": 37, "min_islem": 100, "ece": None, "ece_maks": 0.1, "gecti": False}}))
     ml = T.ml1_metni(T.TelegramConfig("1:t", 5, str(tmp_path / "var" / "tg"), "", str(tmp_path / "status.json"), ledger_path=cfg.ledger_path, config_dir=cfg.config_dir), NOW)
-    assert ml.splitlines()[-1] == "Risk bantları kapalı (düz %2): kalibrasyon için 37/100 ML1 işlemi" and len(ml.splitlines()) == 7
+    assert ml.splitlines()[-1] == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi" and len(ml.splitlines()) == 7
     assert TS.kontrol(ml, TS.MAX_SATIR + 1) == []
 
 
@@ -206,8 +206,8 @@ def test_kalibrasyon_satiri_dort_durum_tam_metin():
         return {"ogr": MG.ogr_durumu({"asama": "suzme", "kalibrasyon": k} if k else {"asama": "suzme"}, 0, {}, True)}
     assert MG.kalibrasyon_satiri(oz()) is None
     assert MG.kalibrasyon_satiri({"ogr": MG.ogr_durumu({"asama": "ogrenme", "kalibrasyon": {"n": 5, "min_islem": 100}}, 0, {}, False)}) is None
-    assert MG.kalibrasyon_satiri(oz(n=37, min_islem=100, ece=None, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %2): kalibrasyon için 37/100 ML1 işlemi"
-    assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.14, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %2): kalibrasyon tutmadı (sapma %14, sınır %10)"
+    assert MG.kalibrasyon_satiri(oz(n=37, min_islem=100, ece=None, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi"
+    assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.14, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %1): kalibrasyon tutmadı (sapma %14, sınır %10)"
     assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.06, ece_maks=0.1, gecti=True)) == "Risk bantları açık: kalibrasyon tuttu (100+ işlem, sapma %6)"
 
 

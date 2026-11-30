@@ -33,21 +33,21 @@ HARD_LIMITS = {
 # DD-12 §4.1: YALNIZ kağıt katmanı (mode="paper") için ayrı üst sınırlar. Testnet/canlı/geri test `HARD_LIMITS` kullanır;
 # `RiskConfig` alanları ve HARD_LIMITS değişmez; kağıt sınırları yalnız `PaperRiskConfig` alt sınıfındadır.
 PAPER_LIMITS = {**HARD_LIMITS,
-                "target_trade_risk": 0.02,    # 30 Kasim 2026 sahip karari: islem basi risk %2 (kilitli HARD 0.014 kalir)
+                "target_trade_risk": 0.01,    # 30 Kasim 2026 sahip karari: islem basi risk %1 (kilitli HARD 0.014 kalir)
                 "max_notional_ratio": 2.0,    # 30 Kasim: pozisyon notional <= 2 x kasa
                 "daily_max_loss": 0.08,
                 "max_open_risk": 0.24,   # 20 Kasim 2026: kullanici onayli kagit gevsetmesi (0.12 -> 0.24)
-                "max_same_dir_risk": 0.16}
+                "max_same_dir_risk": 0.20}   # 30.11 sahip karari: hesap geneli ayni yon tavani %20 (HARD 0.04 kalir)
 
 
 # 23 Kasim 2026 kullanici karari: CANLI = KAGIT. Canli motor kagitla ayni risk sinirlarini kullanir (yalniz mode="live").
 # HARD_LIMITS ve PAPER_LIMITS degismez; testnet/geri test `HARD_LIMITS` ile kalir.
 LIVE_LIMITS = {**HARD_LIMITS,
-               "target_trade_risk": 0.02,    # 30 Kasim 2026 sahip karari (kagit = canli): risk %2, kaldirac 5, notional 2x
+               "target_trade_risk": 0.01,    # 30 Kasim 2026 sahip karari (kagit = canli): risk %1, kaldirac 3, notional 2x
                "max_notional_ratio": 2.0,
                "daily_max_loss": 0.08,
                "max_open_risk": 0.24,
-               "max_same_dir_risk": 0.16}
+               "max_same_dir_risk": 0.20}   # 30.11 sahip karari: hesap geneli ayni yon tavani %20 (HARD 0.04 kalir)
 
 
 def _num(x, name: str = "değer") -> float:
@@ -167,6 +167,7 @@ def paper_config(**kw: float) -> RiskConfig:
         raise ValueError(f"paper_config bilinmeyen anahtar: {sorted(unknown)}")
     d = {f.name: getattr(LOCKED_CFG, f.name) for f in fields(LOCKED_CFG)}
     d["max_notional_ratio"] = PAPER_LIMITS["max_notional_ratio"]   # 30.11: kagit notional tavani 2x (ayar degil, kilit)
+    d["target_trade_risk"] = min(d["target_trade_risk"], PAPER_LIMITS["target_trade_risk"])   # 30.11: verilmeyen hedef kagit tavanina iner (acik verilen asarsa asagida ValueError)
     kume = kw.pop("kume_risk", ())
     d.update(kw)
     cfg = PaperRiskConfig(**d)
@@ -450,6 +451,7 @@ def live_config(**kw: float) -> RiskConfig:
         raise ValueError(f"live_config bilinmeyen anahtar: {sorted(unknown)}")
     d = {f.name: getattr(LOCKED_CFG, f.name) for f in fields(LOCKED_CFG)}
     d["max_notional_ratio"] = LIVE_LIMITS["max_notional_ratio"]    # 30.11: canli notional tavani 2x
+    d["target_trade_risk"] = min(d["target_trade_risk"], LIVE_LIMITS["target_trade_risk"])   # 30.11: verilmeyen hedef canli tavanina iner
     kume = kw.pop("kume_risk", ())
     d.update(kw)
     cfg = LiveRiskConfig(**d)

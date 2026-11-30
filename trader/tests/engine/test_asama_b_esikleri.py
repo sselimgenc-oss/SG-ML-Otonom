@@ -45,14 +45,14 @@ KALDIRILAN = ("korelasyon", "kayip_freni", "toplam_buyukluk_kat", "uzun_yon")
 def test_yapilandirma_kalan_esikler_paper_ve_live():
     for name, cfg in (("engine.paper.json", PAPER), ("engine.live.json", LIVE)):
         raw = _j(name)
-        assert raw["risk"]["max_same_dir_risk"] == 0.06 and raw["leverage"] == 5   # 30.11: kaldirac 5
-        assert raw["risk"]["max_open_risk"] == 0.12 and raw["risk"]["daily_max_loss"] == 0.08 and raw["max_positions"] == 6
-        assert cfg.risk_config.max_same_dir_risk == 0.06
+        assert raw["risk"]["max_same_dir_risk"] == 0.20 and raw["leverage"] == 3   # 30.11: ayni yon %20, kaldirac 3
+        assert raw["risk"]["max_open_risk"] == 0.20 and raw["risk"]["daily_max_loss"] == 0.08 and raw["max_positions"] == 20
+        assert cfg.risk_config.max_same_dir_risk == 0.20
         assert not set(KALDIRILAN) & set(raw)
         assert all(set(c) == {"pairs"} for c in raw["clusters"].values())
         assert not any(hasattr(cfg, k) for k in KALDIRILAN)
     # tavanlar yeni degerden gevsek (daha dusuk deger izinli)
-    assert K.PAPER_LIMITS["max_same_dir_risk"] >= 0.06 and K.LIVE_LIMITS["max_same_dir_risk"] >= 0.06
+    assert K.PAPER_LIMITS["max_same_dir_risk"] >= 0.20 and K.LIVE_LIMITS["max_same_dir_risk"] >= 0.20
 
 
 def test_kaldirilan_anahtarlar_sunucu_kaplamasinda_atilir_ve_bot_acilir(tmp_path, caplog):
@@ -125,23 +125,26 @@ def _ac(e, out, pair, side="long"):
                                   entry_price=100.0, leverage=out.leverage))
 
 
-# ------------------------------------------------------------------------------------------------ 1) ayni yon 0.06
+# ------------------------------------------------------------------------------------------------ 1) ayni yon 0.20
 @pytest.mark.parametrize("cfg", [PAPER, LIVE], ids=["paper", "live"])
-def test_ayni_yon_risk_siniri_006_gercek_risk_matematigi(mk, cfg):
-    e = mk(cfg, **BOS)
+def test_ayni_yon_risk_siniri_020_gercek_risk_matematigi(mk, cfg):
+    # 30.11 sahip karari: hesap geneli ayni yon %20, islem basi %1 -> ayni yonde en cok 20 pozisyon.
+    # Toplam acik risk de %20 oldugundan, ayni-yon kuralini ayri sinamak icin toplam tavan 0.24'e cikarilir (LIMITS tavani).
+    e = mk(cfg, **{**BOS, "risk": {**cfg.risk, "max_open_risk": 0.24}})
+    pairs = list(cfg.pairs)[:22]
     sonuc = []
-    for i, p in enumerate(PAIRS[:7]):
+    for p in pairs:
         o = _go(e, p)
         sonuc.append(o)
         if o.action == "enter":
             _ac(e, o, p)
-    assert all(o.action == "enter" for o in sonuc[:3]) and sonuc[3].action != "enter"   # 30.11: 3. izinli (3 x %2 = %6 <= %6), 4. ret
+    assert all(o.action == "enter" for o in sonuc[:20]) and sonuc[20].action != "enter"   # 20. izinli (20 x %1 = %20 <= %20), 21. ret
     toplam = sum(p.risk_amount for p in e.held)
-    assert toplam <= 0.06 * 1000.0 + 1e-9                                        # sinir asla asilmaz
-    assert sonuc[6].action == "skip" and sonuc[6].event.skip_reason == "risk_denied"   # 7. engellenir
-    assert sonuc[6].event.risk_reason.startswith("aynı yön (long) risk sınırı")
+    assert toplam <= 0.20 * 1000.0 + 1e-9                                        # sinir asla asilmaz
+    assert sonuc[21].action == "skip" and sonuc[21].event.skip_reason == "risk_denied"   # 22. engellenir
+    assert sonuc[21].event.risk_reason.startswith("aynı yön (long) risk sınırı")
     # ters yon ayri sayilir
-    assert _go(e, "ADA/USDT", "short").action == "enter"
+    assert _go(e, pairs[20], "short").action == "enter"
 
 
 

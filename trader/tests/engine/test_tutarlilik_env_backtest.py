@@ -190,7 +190,7 @@ def test_env_flag_uses_paper_signal_class_and_paper_overlay():
     cfg = BT.BacktestRunner(BT.BacktestSpec(id="x", start=START, end=END, env="paper",
                                             config_dir=str(ROOT / "config"))).build_config(Path("/nonexistent-out"))
     assert cfg.mode == "paper" and cfg.strategy == "price_action_lab_ml" and "R1@1h" in cfg.arms and cfg.cost_overrides
-    assert cfg.var_dir == "/nonexistent-out" and cfg.target_trade_risk == 0.02 and cfg.mtm_marks is False
+    assert cfg.var_dir == "/nonexistent-out" and cfg.target_trade_risk == 0.01 and cfg.mtm_marks is False
 
 
 def test_env_flag_holdout_and_bad_args_rejected(tmp_path, kilitli_motor):      # 23.11.2026: kilit acik; mekanizma kapali bayrakla sinanir
@@ -220,11 +220,11 @@ def test_cli_parser_env_flag_varsayilan_paper_eski_acikca():
     assert sp.env == "paper" and sp.wallet_start == 950.0
 
 
-def test_varsayilan_build_config_kagit_ortami_6_cift(tmp_path):
+def test_varsayilan_build_config_kagit_ortami_43_cift(tmp_path):
     """P6-03 (Paket 2 / E): `--env`siz CLI = kagit botla ayni yapilandirma."""
     a = BT.build_parser().parse_args(["--id", "v", "--period", "IS"])
     cfg = BT.BacktestRunner(BT.spec_from_args(a, [])).build_config(tmp_path / "o")
-    assert len(cfg.pairs) == 6 and cfg.strategy == "price_action_lab_ml" and cfg.target_mode == "resting" and cfg.target_trade_risk == 0.02
+    assert len(cfg.pairs) == 43 and cfg.strategy == "price_action_lab_ml" and cfg.target_mode == "resting" and cfg.target_trade_risk == 0.01
 
 
 def test_eski_env_meta_kagit_paritesi_false_ve_stderr_uyarisi(tmp_path, capsys):
