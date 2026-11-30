@@ -223,12 +223,12 @@ def test_boyut_kuculur_risk_ayni_ve_notional_tavani_baglamaz(mk):
     (c,) = _uyg(acik, [r])
     o_yeni = acik.g.decide(c, T0, acik.g.pre(T0, "1h", True, "1h"), 1)
     assert o_eski.action == "enter" and o_yeni.action == "enter"
-    assert o_eski.size.notional == pytest.approx(RC.max_notional_ratio * eq, rel=1e-3)      # eski: notional tavani BAGLI
-    assert o_yeni.size.notional < 0.9 * RC.max_notional_ratio * eq                          # yeni: tavan baglamaz
+    assert o_eski.size.notional < RC.max_notional_ratio * eq                                # 30.11: risk %1 -> bu stop mesafesinde tavan zaten baglamaz
+    assert o_yeni.size.notional < 0.9 * o_eski.size.notional                                # yeni: stop genisledi, notional belirgin kuculur
     assert o_yeni.size.qty < o_eski.size.qty
     hedef = PAPER.target_trade_risk * eq
     assert o_yeni.size.risk_amount == pytest.approx(hedef, rel=1e-3)                        # risk tutari hedefte
-    assert o_eski.size.risk_amount < 0.95 * hedef                                           # eski: tavan yuzunden riskin altinda
+    assert o_eski.size.risk_amount == pytest.approx(hedef, rel=1e-3)                        # eski: tavan baglamadigindan risk yine hedefte
     ev = o_yeni.event
     assert ev.planned_stop == pytest.approx(0.30704) and ev.features["stop_genisletildi"] is True
     assert ev.features["stop_dogal"] == pytest.approx(0.3062) and ev.features["stop_dist_atr"] == pytest.approx(0.00304 / 0.0016)

@@ -80,19 +80,18 @@ def test_gercek_boyut_riski_kullanilir():
 def test_ayar_yuklenir_ve_risk_config_kume_tasir():
     cfg = load_cli_config(CONFIG, "learner", "paper")
     rc = cfg.risk_config
-    assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.06, "emtia": 0.04}      # 29.11: hisse kumesi silindi
-    assert {n: set(p) for n, p, _c in rc.kume_risk} == {"kripto": {"BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT"}, "emtia": {"XAU/USDT"}}
+    assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.06, "hisse": 0.06, "emtia": 0.04}      # 30.11 sahip karari
+    from evren_destek import EMTIA, HISSE_20, KRIPTO
+    assert {n: set(p) for n, p, _c in rc.kume_risk} == {"kripto": set(KRIPTO), "hisse": set(HISSE_20), "emtia": set(EMTIA)}
     assert load_cli_config(CONFIG, "learner", "live").risk_config.kume_risk == rc.kume_risk
-    wide = load_cli_config(genis_config_dir(), "learner", "paper").risk_config     # SENTETIK genis evren: hisse kumesi da yuklenir
-    assert {n: c for n, _p, c in wide.kume_risk} == {"kripto": 0.06, "hisse": 0.03, "emtia": 0.04}
 
 
 @pytest.mark.parametrize("mod", [
-    lambda k: k["kumeler"]["kripto"].update(ayni_yon=0.07),                  # > max_same_dir_risk
+    lambda k: k["kumeler"]["kripto"].update(ayni_yon=0.21),                  # > max_same_dir_risk (0.20)
     lambda k: k["kumeler"]["kripto"].update(ayni_yon=0),
-    lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT"]),            # BZ kumede degil
-    lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT", "BZ/USDT", "BTC/USDT"]),   # cift iki kumede
-    lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT", "BZ/USDT", "YOK/USDT"]),   # config disi cift
+    lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT"]),            # XAG/BZ/COPPER kumede degil
+    lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "BTC/USDT"]),   # cift iki kumede
+    lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "YOK/USDT"]),   # config disi cift
 ])
 def test_ayar_dogrulama(mod):
     from trader_engine import config as C

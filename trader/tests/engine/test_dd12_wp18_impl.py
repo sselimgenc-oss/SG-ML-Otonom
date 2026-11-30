@@ -114,7 +114,7 @@ FROZEN_SHA256 = {
     "config/engine.base.json": "c177f2a9410d0f22a8b7f160122d9e72d40749384495687e98c8f21d94aaafdf",   # 25.11 kullanici karari: denetim kalan maddeler (start_delay_s kalkti); 24.11 kullanici karari: veto ve C1 artiklari silindi;   # 24.11 kullanici karari: ML filtreleri silindi (ml_mode/ml_model_path anahtarlari kalkti)
     "config/engine.learner.json": "30ca2842c40cacafbf6cdd90c9e6f1f54fc62b9a9ec913476d1399ac5352cb12",
     "config/engine.testnet.json": "eff9eb61dcd9018bf86c195a02f7f25f08960473e705cbd114e104c26a956c9c",
-    "config/engine.live.json": "543585020c21276c717df5df459a7016bf8fe1408586bc35ae5e38ed381cf6cf",   # 30.11 sahip karari: kume ayni_yon kripto 0.06, emtia 0.04 (%2 riskte eski kapasite); 30.11 sahip karari: risk %2, kaldirac 5; 30.11 sahip karari: cakisma+not ile 4 kurulum kaldirildi (38 kurulum); Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum); 8 birlestirme, 47 kurulum; 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 25.11: M1 kolu ve kol/aile basina pozisyon tavani kaldirildi (279 kol); HB1 + DL1 kolu kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
+    "config/engine.live.json": "83a6a6dceca3bef9f71292bcb0728a6788d4387e2f300d50059c515acdf55375",   # 30.11 sahip karari: evren 43 cift, risk %1, kaldirac 3, max_positions 20, acik risk 0.20, ayni yon 0.20; 30.11 sahip karari: kume ayni_yon kripto 0.06, emtia 0.04 (%2 riskte eski kapasite); 30.11 sahip karari: risk %2, kaldirac 5; 30.11 sahip karari: cakisma+not ile 4 kurulum kaldirildi (38 kurulum); Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum); 8 birlestirme, 47 kurulum; 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 25.11: M1 kolu ve kol/aile basina pozisyon tavani kaldirildi (279 kol); HB1 + DL1 kolu kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
     #   # 24.11 kullanici karari: DL1 dort zaman dilimi acik; onceki 24.11 ML filtreleri silindi; onceki 23.11 asama B + uzun_yon + HB1 (canli = kagit)
     "src/trader_engine/order_manager.py": "7bd0ff0ca3173c7e8baf0ab05dde04a8b1c472d4510c4922d142220d4ae02538",   # 24.11 kullanici kararlari: hedef emir + risk 0.12/DL1 4 + veto/C1 silme (birlesik pin)
     "research/s2_run.py": "66710418f9be36225b757f9d4a1158b1e9093db5f7df131572c639e3958b21a7",
@@ -171,20 +171,21 @@ RETIRED_8 = ("AAPL/USDT", "MSFT/USDT", "NVDA/USDT", "GOOGL/USDT", "AMZN/USDT", "
 
 
 SEKIZ_KALDIRILAN = RETIRED_8
-ALTI = ("BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT", "XAU/USDT")
+from evren_destek import EVREN as EVREN43   # noqa: E402
+ALTI = EVREN43      # 30.11 sahip karari: evren 43 cift (ad tarihce; 29.11'deki 6 cift geri alindi)
 
 
 @pytest.mark.parametrize("fname", ["engine.paper.json", "engine.live.json"])
-def test_real_config_has_exactly_six_pairs_and_no_retired(env, fname):
-    """29.11 sahip karari (evren, Asama 2b): 7 hisse + BZ yapilandirmadan SILINDI; gercek kagit ve canli ayar tam 6 cift, retired_pairs bos."""
+def test_real_config_has_exactly_43_pairs_and_no_retired(env, fname):
+    """30.11 sahip karari: evren 43 cift (19 kripto + 20 hisse + 4 emtia); gercek kagit ve canli ayar tam 43 cift, retired_pairs bos."""
     base = ROOT / "config/engine.base.json"
     raw = json.loads((ROOT / "config" / fname).read_text(encoding="utf-8"))
-    assert sorted(raw["pairs"]) == sorted(ALTI) and len(raw["pairs"]) == 6 and raw["retired_pairs"] == []
-    assert not (set(SEKIZ_KALDIRILAN) & (set(raw["pairs"]) | set(raw["optional_pairs"]) | set(raw["cost_overrides"])))
+    assert sorted(raw["pairs"]) == sorted(ALTI) and len(raw["pairs"]) == 43 and raw["retired_pairs"] == []
+    assert set(SEKIZ_KALDIRILAN) <= set(raw["pairs"])      # eski emekli 8 cift evrende geri
     if fname == "engine.live.json":      # canli dosya tek basina yuklenmez (bot katmani yok): ham JSON; yuklenmis esitlik test_evren_sabit_26_11'de
         return
     cfg = load_engine_config(base, ROOT / "config" / fname)
-    assert sorted(cfg.pairs) == sorted(ALTI) and len(cfg.pairs) == 6 and cfg.retired_pairs == ()
+    assert sorted(cfg.pairs) == sorted(ALTI) and len(cfg.pairs) == 43 and cfg.retired_pairs == ()
     real = load_engine_config(base, ROOT / "config/engine.learner.json", overlay_path=ROOT / "config" / fname)
     assert sorted(real.pairs) == sorted(ALTI) and real.retired_pairs == ()
     env.g.cfg = dataclasses.replace(env.g.cfg, retired_pairs=real.retired_pairs)

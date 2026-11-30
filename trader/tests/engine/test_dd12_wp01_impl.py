@@ -33,18 +33,18 @@ def _load(tmp_path, raw):
 
 def test_paper_config_shape():
     c = load_cli_config(CFG, "learner", "paper")
-    assert c.mode == "paper" and c.bot == "learner" and len(c.pairs) == 6   # 29.11 sahip karari: evren 6 cift
+    assert c.mode == "paper" and c.bot == "learner" and len(c.pairs) == 43   # 30.11 sahip karari: evren 43 cift
     assert set(json.loads((CFG / "engine.base.json").read_text())["pairs"]) <= set(c.pairs)
-    assert c.optional_pairs == ("XAU/USDT",) and set(c.optional_pairs) <= set(c.pairs)
-    assert c.max_positions == 6 and c.shadow_blocks == ("regime", "r1_disabled", "same_bar_reentry")   # 24.11 kullanici karari: max_positions 14 (26.11 sahip karari #4)
+    assert len(c.optional_pairs) == 24 and set(c.optional_pairs) <= set(c.pairs)
+    assert c.max_positions == 20 and c.shadow_blocks == ("regime", "r1_disabled", "same_bar_reentry")   # 24.11 kullanici karari: max_positions 14 (26.11 sahip karari #4)
     raw_paper = json.loads((CFG / "engine.paper.json").read_text())
     assert not {"ml_mode", "ml_pairs", "ml_features", "ml_model_path", "ml_experimental"} & set(raw_paper)   # 24.11: ML filtreleri silindi
-    assert list(c.clusters) == ["kripto_buyuk", "kripto_diger", "metal"]   # kume tavani yok (25.11 sadelestirme 3/4)
-    assert [len(s.pairs) for s in c.clusters.values()] == [4, 1, 1]   # 29.11 sahip karari: evren 6 cift sabit
+    assert list(c.clusters) == ["kripto_buyuk", "kripto_diger", "hisse", "metal", "enerji_sanayi"]   # kume tavani yok (25.11 sadelestirme 3/4)
+    assert [len(s.pairs) for s in c.clusters.values()] == [5, 14, 20, 2, 2]   # 30.11 sahip karari: evren 43 cift sabit
     assert c.flat_bar_guard is True and "TRADIFI_PERPETUAL" in c.contract_types
     assert set(c.cost_overrides) == set(c.optional_pairs)   # 23.11 kullanici karari: TON cikarildi (SETTLING)
     r = c.risk_config
-    assert (r.target_trade_risk, r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss) == (0.02, 0.12, 0.06, 0.08)   # 30.11: hedef %2;   # 23.11 kullanici karari: asama B esikleri
+    assert (r.target_trade_risk, r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss) == (0.01, 0.20, 0.20, 0.08)   # 30.11: hedef %1, acik risk 0.20, ayni yon 0.20;   # 23.11 kullanici karari: asama B esikleri
 
 
 def test_removed_layers():
@@ -73,10 +73,10 @@ def test_locked_defaults_bit_identical():
     with pytest.raises(ValueError):
         K.paper_config(max_open_risk=0.25)             # kagit ust siniri (0.24) asilmaz
     with pytest.raises(ValueError):
-        K.paper_config(max_same_dir_risk=0.17)
+        K.paper_config(max_same_dir_risk=0.21)
     with pytest.raises(ValueError):
         K.paper_config(daily_max_loss=0.09)
-    assert K.paper_config(max_open_risk=0.24, max_same_dir_risk=0.16).max_open_risk == 0.24
+    assert K.paper_config(max_open_risk=0.24, max_same_dir_risk=0.20).max_open_risk == 0.24
     with pytest.raises(ValueError):
         K.paper_config(max_trade_risk=0.03)            # yalniz PAPER_KEYS
 
@@ -99,7 +99,7 @@ def test_new_keys_rejected_outside_paper(tmp_path, mode, key, val):
     ("clusters", {"x": {"pairs": ["NVDA/USDT"], "max_positions": 1}}),
     ("cost_overrides", {"NVDA/USDT": {"open": {"slip_entry_bps": 1.0}}}),
     ("max_positions", 0), ("max_positions", True),
-    ("risk", {"max_open_risk": 0.25}), ("risk", {"max_same_dir_risk": 0.17}), ("risk", {"daily_max_loss": 0.09}),
+    ("risk", {"max_open_risk": 0.25}), ("risk", {"max_same_dir_risk": 0.21}), ("risk", {"daily_max_loss": 0.09}),
     ("risk", {"bogus": 1}), ("risk", {"target_trade_risk": 0.02}), ("target_trade_risk", 0.02),
     ("contract_types", ["SPOT"]), ("flat_bar_guard", "yes"),
 ])
