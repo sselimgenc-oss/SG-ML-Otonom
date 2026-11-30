@@ -226,3 +226,7 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 - 30.11 TSİ: Gönderildi 1f0ef32+6bffdd9 (risk %2, kaldıraç 5, notional 2x, küme kripto 0.06/emtia 0.04, dolum toleransı %5). Tam test temiz (2 bilinen).
 - 30.11 TSİ: Stop genişliği kuralı (Fable: kalsın). 4/4 atlama incelendi: IN1-BOLL/MF1-YUTAN 1h, stop %0,16–0,68 < %0,7 eşik; hata yok. Sahip: eşik 0,7→0,5 ölçümü şimdilik yok, canlı akış izlenecek.
 - 30.11 TSİ: CI yeşil 6bffdd9 (risk paketi). Sunucu otomatik kurar.
+- 30.11 TSİ: Ölçüm (sim, 8193 işlem, 2 yıl): 4s/1g iz stopu 1s güncelleme farkı +0,0008R [−0,0009;+0,0027] anlamsız; kısmi kâr 0,75R 4s'te zararlı (−0,024R, GA sıfırı dışlıyor). Kısmi kâr eşiği kodda 1,5R (BE 1,0R). Kapı: |ΔR| 0,0054 ama n=5 (<10) formal geçmedi. Öneri: değişiklik yok.
+
+## 30.11 gece — Ofis/YouTube fikri İPTAL
+- Kullanıcı kararı: izometrik ofis + YouTube canlı yayını fikri tamamen iptal, projeden çıkarıldı. ETRE arşivi incelendi (Sonnet), "ML ofis" yan oturumu açılmıştı; kapatıldı. Depoda fikir notları "İPTAL" olarak işaretlendi.
