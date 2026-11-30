@@ -73,7 +73,7 @@ def test_kural_cikisi_zamanlari_canli_kuralla_ayni(bars4h):
     # IN1 EXIT_RULE: tum seri uzerinden hesaplanan kapanis zamanlari == prefix ile canli kural (iki yon, dogru ve yanlis ornekler)
     delta = pd.Timedelta("4h")
     rng = np.random.default_rng(4)
-    for setup in ("IN1-RSI", "IN1-MACD", "IN1-BOLL", "IN1-TK", "IN1-VWAP"):
+    for setup in ("IN1-RSI", "IN1-MACD", "IN1-BOLL", "IN1-KUMO", "IN1-VWAP"):
         for side in ("long", "short"):
             ms = set(SC.rule_exit_close_ms(bars4h, TF, setup, side).tolist())
             for i in rng.choice(np.arange(300, len(bars4h)), 8, replace=False):

@@ -439,7 +439,7 @@ def _etkin_kurulumlar():
 
 def test_her_etkin_kurulumun_long_ve_short_etiketi_var():
     kur = _etkin_kurulumlar()
-    assert len(kur) == 42
+    assert len(kur) == 38
     for s in kur:
         assert s in TS.KURULUM_AD and s in TS.KURULUM_AD_SHORT, s
         assert TS.etiket(s, "long") == TS.KURULUM_AD[s] != s

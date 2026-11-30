@@ -21,7 +21,7 @@ from test_engine_05_impl_smoke import T0, _params, _row  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TUTULAN = ["DOGE/USDT", "ADA/USDT", "TRX/USDT", "LINK/USDT", "BCH/USDT", "XLM/USDT"]   # kripto_diger (tavan 9): kume dolmaz
-SETUPLAR = ["MF1-YUTAN", "MF1-PINBAR", "MF1-DISBAR", "MF1-ICSAHTE", "MF1-YILDIZ", "MF1-ICBAR"]   # her kurulum x tf tavani (3) asilmaz
+SETUPLAR = ["MF1-YUTAN", "MF1-PINBAR", "MF1-ICCUBUK", "MF1-ICSAHTE", "MF1-YILDIZ", "MF1-ICBAR"]   # her kurulum x tf tavani (3) asilmaz
 
 
 def _kur(tmp_path, env, n_mf1):
