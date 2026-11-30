@@ -1,4 +1,4 @@
-"""ML1: kurulum (setup) -> fikir grubu eslemesi (47 kurulum, 18 grup; sahip karari ile 16 kurulum kaldirildi, 30.11'de 8 ikiz kurulum birlesti (55 -> 47; eski ad -> kalan kimlik: arms.BIRLESEN_KURULUM), uyeleri kalmayan CANDLE_STAR3 ve EXHAUSTION gruplari da) ve kural kolu listesi.
+"""ML1: kurulum (setup) -> fikir grubu eslemesi (42 kurulum, 18 grup; sahip karari ile 16 kurulum kaldirildi, 30.11'de 8 ikiz kurulum birlesti (55 -> 47; eski ad -> kalan kimlik: arms.BIRLESEN_KURULUM), 30.11'de Fable notu 60 alti 5 kurulum kaldirildi (47 -> 42), uyeleri kalmayan CANDLE_STAR3 ve EXHAUSTION gruplari da) ve kural kolu listesi.
 
 `family` ve `tf` ayri sutunlar olarak tutulur; grup yalniz fikir (ornek: PULLBACK_1LEG) sinifidir.
 M1 (ML kolu), DL1 ve HB1 kaldirildi (25.11); kural kolu degildir: aday tablosuna girmez."""
@@ -19,12 +19,12 @@ _GRUP_KURULUM: dict[str, tuple[str, ...]] = {
     "CHART_CONT": ("GF1-UCGEN", "GF1-BAYRAK"),
     "CHART_REVERSAL": ("GF1-IKILI", "GF1-OBO", "GF1-KAMA"),
     "CHANNEL_TLINE": ("GF1-KANAL", "PA2-TCIZGI"),
-    "CANDLE_PIN": ("MF1-PINBAR", "MF1-CIMBIZ"),
-    "CANDLE_ENGULF": ("MF1-YUTAN", "MF1-DELICI", "MF1-DISBAR"),
-    "CANDLE_INSIDE": ("MF1-HARAMI", "MF1-ICCUBUK"),
+    "CANDLE_PIN": ("MF1-PINBAR",),
+    "CANDLE_ENGULF": ("MF1-YUTAN", "MF1-DISBAR"),
+    "CANDLE_INSIDE": ("MF1-ICCUBUK",),
     "OSC_REVERSAL": ("IN1-RSI", "IN1-RSI2", "IN1-STOK", "IN1-UYUMSUZ"),
-    "MA_CROSS": ("IN1-MAKESISIM", "IN1-HIZLIMA", "IN1-TK", "IN1-MACD"),
-    "MA_TREND_FLIP": ("IN1-FIYATMA", "IN1-KUMO"),
+    "MA_CROSS": ("IN1-MAKESISIM", "IN1-TK", "IN1-MACD"),
+    "MA_TREND_FLIP": ("IN1-KUMO",),
     "BAND_VWAP": ("IN1-BOLL", "IN1-BOLLKIR", "IN1-VWAP"),
     "SD_ZONE": ("PA2-BOLGE", "PA2-EMIRBLOK", "PA2-FVG", "PA2-ONCEKI"),
 }

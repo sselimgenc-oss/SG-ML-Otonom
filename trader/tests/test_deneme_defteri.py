@@ -23,7 +23,7 @@ def test_belge_ve_sabitler_esit():
 
 
 def test_sayi_depodan_dogrulanir():
-    kurulum = len(G.GRUPLAR) + 16 + 8                                         # 47 aktif + 16 kaldirilan + 8 birlesen (30.11; groups.py doc-string'i)
+    kurulum = len(G.GRUPLAR) + 16 + 8 + 5                                         # 42 aktif + 16 kaldirilan + 8 birlesen + 5 kaldirilan (30.11; groups.py doc-string'i)
     assert "16 kurulum kaldirildi" in (ROOT / "src" / "trader_ml" / "ml1" / "groups.py").read_text(encoding="utf-8")
     csv_n = len(list(csv.DictReader(open(ROOT / "research" / "trial_registry.csv", encoding="utf-8"))))
     ek_n = len(json.loads((ROOT / "research" / "extra_registry.json").read_text(encoding="utf-8")))
