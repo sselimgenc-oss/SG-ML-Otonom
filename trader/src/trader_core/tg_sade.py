@@ -115,6 +115,8 @@ def _bagla(satirlar: list[str], max_satir: int = MAX_SATIR) -> str:
 _TF_TR = {"1h": "1 saat", "4h": "4 saat", "1d": "1 gün", "5m": "5 dakika", "1m": "1 dakika",
           "30m": "30 dakika", "1w": "1 hafta"}
 # kurulum kodu -> Turkce ad (kaynak: src/trader_engine/strategies/arms/*.py belge dizgileri)
+# 30.11: H2-MINI, B1-BOLGE, S1-OLCULU, GF1-KUPA/UCLU/FLAMA/TREND, IN1-RSIDONUS kalan kimlige katildi (arms.BIRLESEN_KURULUM); bu adlar YALNIZ eski defter/
+# acik pozisyon satirlarinin gosterimi icin kalir (yeni sinyal kalan kimlikle, alt tur `alt:<KOD>` etiketiyle gelir).
 KURULUM_AD = {"T1": "Trend geri çekilmesi", "R1": "Yatay piyasa kenarı", "TF1": "Trend kırılımı", "B1": "Kırılım yeniden testi",
               "H2": "İki bacaklı geri çekilme", "S1": "Sıkışma kırılımı", "F1": "Sahte kırılım dönüşü",
               # 24.11 kullanici karari: formasyon kutuphanesi (MF1 mum formasyonlari)

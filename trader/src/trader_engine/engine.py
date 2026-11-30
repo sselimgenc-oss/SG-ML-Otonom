@@ -1023,6 +1023,7 @@ class Engine:
         kagit broker); testnet/canli: yalniz normal reduce-only cikis yolu (`_submit_exit`: ban penceresi + poll). Cikis gonderilemezse
         CRIT gunluk + sayac; sessiz birakilmaz (sonraki baslangicta yeniden denenir). Doner: gonderilen cikis sayisi."""
         from . import arm_guard as AG  # noqa: PLC0415
+        from .strategies.arms import arm_id_cozum as _arms_cozum  # noqa: PLC0415   # 30.11: birlesen eski ad -> kalan kimlik (acik pozisyon kapanmaz)
         tanimli = set(getattr(getattr(self, "cfg", None), "arms", ()) or ())      # 25.11: bos = kol listesi bilinmez (stratejinin varsayilani)
         paper = bool(getattr(getattr(self, "broker", None), "is_simulated", False))
         sent = 0
@@ -1031,7 +1032,7 @@ class Engine:
             if paper and p.pair in emekli:
                 self._c["emekli_cift_kapatma"] += 1
             elif p.setup not in KALDIRILAN_KOLLAR:
-                if not tanimli or AG.arm_id_of(p.setup, p.trigger_tf) in tanimli:
+                if not tanimli or AG.arm_id_of(p.setup, p.trigger_tf) in tanimli or _arms_cozum(AG.arm_id_of(p.setup, p.trigger_tf)) in tanimli:
                     continue
                 if not paper:                                     # canli/testnet: yapilandirmada olmayan kol icin yalniz CRIT, otomatik kapatma YOK
                     self._c["kolu_olmayan_pozisyon_canli"] += 1
