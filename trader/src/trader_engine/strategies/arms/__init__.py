@@ -41,6 +41,35 @@ MAX_FEATURES = 6
 _ARM_ID_RE = re.compile(r"([A-Z][A-Z0-9]{1,7}(?:-[A-Z0-9]{2,10})?)@(15m|1h|4h|1d)")  # 15m: eski defter kimlikleri ayrisir; giris kolu olarak lab/config reddeder (bars.GIRIS_TFS)
 _OFF_PREFIX = "lab:arm_off|"
 
+# 30.11 sahip karari: 8 ikiz kurulum birlesti (55 -> 47). Eski ad -> KALAN kimlik. Yeni sinyal yalniz KALAN kimlikle uretilir (alt tur
+# `reasons`ta `alt:<KOD>`); eski adla ACIK pozisyon/defter satiri kapanmaz ve cikis kurali eski adin kuralindan cozulur (`cozum_adi`).
+BIRLESEN_KURULUM = {"H2-MINI": "T1-GERI3", "B1-BOLGE": "B1", "S1-OLCULU": "S1", "GF1-KUPA": "GF1-YATAY", "GF1-UCLU": "GF1-IKILI",
+                    "GF1-FLAMA": "GF1-BAYRAK", "GF1-TREND": "GF1-KAMA", "IN1-RSIDONUS": "IN1-RSI"}
+# eski adin cikisi KALAN kimlikten FARKLI olanlar (acik pozisyon davranisi degismesin): S1-OLCULU hedefli cikis (hedef + 48 mum zaman stopu).
+# Digerlerinde (kip, zaman stopu, kural cikisi) kalan kimlikle birebir ayni oldugundan kalan kimligin kurali kullanilir.
+ESKI_CIKIS = {"S1-OLCULU": {"EXIT_MODE": "target", "TIME_STOP": 48}}
+
+
+def cozum_adi(setup):
+    """Eski (birlesen) kurulum adini KALAN kimlige cevirir; baska ad aynen doner."""
+    return BIRLESEN_KURULUM.get(setup, setup) if isinstance(setup, str) else setup
+
+
+def arm_id_cozum(arm_id):
+    """`H2-MINI@1h` -> `T1-GERI3@1h`; birlesen olmayan kimlik aynen doner."""
+    if isinstance(arm_id, str) and "@" in arm_id:
+        ad, tf = arm_id.split("@", 1)
+        return f"{cozum_adi(ad)}@{tf}"
+    return arm_id
+
+
+def _mod(setup):
+    """Kurulum modulu; birlesen eski ad kalan kimligin modulu (cikis kurallari icin; ESKI_CIKIS alanlari ustune yazar)."""
+    if not isinstance(setup, str):
+        return None
+    d = discover()
+    return d.get(setup) or d.get(BIRLESEN_KURULUM.get(setup, ""))
+
 
 class ArmError(ValueError):
     """Bilinmeyen kurulum / gecersiz kimlik / desteklenmeyen zaman dilimi."""
@@ -142,32 +171,38 @@ def validate_arm(mod: ModuleType, name: str = "?") -> None:
 
 def exit_mode(setup: str) -> str | None:
     """Kurulumun cikis kipi; bilinmeyen kurulum None (position_manager: force_exit)."""
-    mod = discover().get(setup) if isinstance(setup, str) else None
+    if setup in ESKI_CIKIS:
+        return ESKI_CIKIS[setup]["EXIT_MODE"]
+    mod = _mod(setup)
     return None if mod is None else mod.EXIT_MODE
 
 
 def features_of(setup: str) -> dict[str, str]:
     """Kurulumun defter ozellik eslemesi {defter_anahtari: tasiyici}; bilinmeyen kurulum: {}."""
-    mod = discover().get(setup) if isinstance(setup, str) else None
+    mod = _mod(setup)
     return {} if mod is None else dict(mod.FEATURES)
 
 
 def priority_of(setup: str | None) -> int:
     """Siralama onceligi (kucuk once); bilinmeyen/None kurulum en sona."""
-    mod = discover().get(setup) if isinstance(setup, str) else None
+    mod = _mod(setup)
     return 1000 if mod is None else int(mod.PRIORITY)
 
 
 def time_stop_of(setup: str | None, tf: str | None = None) -> int:
     """Kurulumun zaman stopu (mum); `TIME_STOP` yoksa 48 (mevcut kollarin degeri). `tf` kullanilmaz (cagri uyumu icin kalir)."""
-    mod = discover().get(setup) if isinstance(setup, str) else None
+    if setup in ESKI_CIKIS and "TIME_STOP" in ESKI_CIKIS[setup]:
+        return int(ESKI_CIKIS[setup]["TIME_STOP"])
+    mod = _mod(setup)
     v = getattr(mod, "TIME_STOP", None)
     return 48 if v is None else int(v)
 
 
 def exit_rule_of(setup: str | None):
     """Kurulumun kural cikisi (`EXIT_RULE(inp) -> bool | None`); yoksa None."""
-    mod = discover().get(setup) if isinstance(setup, str) else None
+    if setup in ESKI_CIKIS:
+        return None                                       # S1-OLCULU: kural cikisi yoktu
+    mod = _mod(setup)
     return getattr(mod, "EXIT_RULE", None)
 
 

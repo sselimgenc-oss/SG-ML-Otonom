@@ -13,7 +13,7 @@ from trader_core import indicators as I
 
 from . import ArmInput
 from . import _kutuphane as K
-from ._kutuphane import Formasyon, hesapla, ortak
+from ._kutuphane import Formasyon, birlestir, hesapla, ortak
 
 SETUP = "IN1"
 TIMEFRAMES = ("1h", "4h", "1d")
@@ -334,8 +334,7 @@ FORMASYONLAR = {
     "TK": Formasyon("TK", "Gosterge: tenkan/kijun kesisimi", 4, _TF, 48, tk, _kural(_c_tk)),
     "FIBO": Formasyon("FIBO", "Gosterge: fibonacci geri cekilme", 5, _TF, 48, fibo),
     "HACIM": Formasyon("HACIM", "Gosterge: hacimli kirilim", 6, _TF, 48, hacim),
-    "RSI": Formasyon("RSI", "Gosterge: RSI 30 donusu", 7, _TF, 48, rsi, _kural(_c_rsi)),
-    "RSIDONUS": Formasyon("RSIDONUS", "Gosterge: RSI 30 ustune donus", 8, _TF, 48, rsidonus, _kural(_c_rsi)),
+    "RSI": Formasyon("RSI", "Gosterge: RSI 30 donusu (alt tur RSIDONUS: 30 ustune donus)", 7, _TF, 48, birlestir("RSI", rsi, ("RSIDONUS", rsidonus)), _kural(_c_rsi)),
     "RSI2": Formasyon("RSI2", "Gosterge: RSI(2) dip", 9, _TF, 48, rsi2, _kural(_c_rsi2)),
     "STOK": Formasyon("STOK", "Gosterge: stokastik kesisimi", 10, _TF, 48, stok, _kural(_c_stok)),
     "MACD": Formasyon("MACD", "Gosterge: MACD kesisimi", 11, _TF, 48, macd, _kural(_c_macd)),

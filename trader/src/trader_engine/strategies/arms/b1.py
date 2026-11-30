@@ -3,7 +3,12 @@
 Kirilim bari i0 (long): L = max h[i0-N .. i0-1]; c[i0] > L + 0,2 ATR, onceki bar kirilim degil, govde >= 0,5, seviyenin
 yasi >= 3 bar (L'yi veren en son azami i0-3'ten eski), [i0-N, i0-1] icinde >= 2 ayrik dokunma kosusu.
 Retest (t, i0 < t <= i0+10): (i0, t]'de dokunma, hepsi c >= L, t'de yukari kapanis (c > o, c > L); kirilim basina tek sinyal.
-Stop = min(l(i0, t]) - stop_buffer_atr ATR; hedef = c + 2R (rr = 2,0); cikis: hedef + zaman durdurma (EXIT_MODE target)."""
+Stop = min(l(i0, t]) - stop_buffer_atr ATR; hedef = c + 2R (rr = 2,0); cikis: hedef + zaman durdurma (EXIT_MODE target).
+
+30.11 sahip karari: B1-BOLGE, B1 icine katildi (alt tur "BOLGE"; mantik `_bolge_t`, tetik/stop/hedef/cikis AYNEN). BOLGE: seviye yerine bolge
+[L - 1 ATR[i0], L]; retest (i0 < t <= i0+10): (i0, t]'de kapanis bolge dibinin altinda degil, ters kirilim yok, l <= L + 0,25 ATR dokunma var,
+t'de c > o ve c > bolge dibi; kirilim basina ILK gecerli retest tek sinyal. Stop = min(l(i0, t]) (tampon yok); hedef 2R; cikis ayni (hedef + 48 mum).
+Ayni mumda B1'in kendi sinyali varsa o kazanir (alt:B1); yoksa BOLGE sinyali B1 kimligiyle cikar (alt:BOLGE)."""
 from __future__ import annotations
 
 import numpy as np
@@ -117,6 +122,38 @@ def _scan(p: P.Prep, side: str, tf: str, brk: np.ndarray, lvl: np.ndarray, brk_o
     return mask, info
 
 
+BOLGE_ATR = 1.0
+
+
+def _bolge_t(p: P.Prep, side: str, brk: np.ndarray, lvl: np.ndarray, brk_o: np.ndarray, t: int, tf: str):
+    """Alt tur BOLGE: `t` mumunda (yon aynali koordinat) ilk gecerli bolge retesti varsa dict(stop, L, yas), yoksa None. Yalniz <= t okunur."""
+    if t + 1 < LOOKBACK[tf]:
+        return None
+    lo = max(0, t - RETEST_W)
+    idx = np.flatnonzero(brk[lo:t])
+    if idx.size == 0:
+        return None
+    o, h, l, c = P.mirror(p, side)
+    atr = p.atr
+    i0 = lo + int(idx[-1])
+    L = float(lvl[i0])
+    zd = L - BOLGE_ATR * float(atr[i0])
+    for tt in range(i0 + 1, t + 1):
+        seg = slice(i0 + 1, tt + 1)
+        if np.any(c[seg] < zd) or np.any(brk_o[seg]):
+            return None
+        if not (p.ok[tt] and p.regime[tt] in ALLOWED[side]):
+            continue
+        if not np.any(l[seg] <= L + RETEST_ATR * atr[seg]):
+            continue
+        if not (c[tt] > o[tt] and c[tt] > zd):
+            continue
+        if tt != t:
+            return None                      # ilk gecerli retest daha once; kirilim basina tek sinyal
+        return dict(stop=float(l[seg].min()), L=L, yas=t - i0)
+    return None
+
+
 def compute(inp: ArmInput):
     tf = inp.tf
     p = P.prepare(inp)
@@ -137,7 +174,32 @@ def compute(inp: ArmInput):
         side, info = ("long", info_l) if mask_l[t] else ("short", info_s)
         d = info[t]
         s = P.SIGN[side]
-        tab.put(t, setup=SETUP, side=side, skip=d["skip"], labels=[d["regime"], "retest", "close_up"],
+        tab.put(t, setup=SETUP, side=side, skip=d["skip"], labels=[d["regime"], "retest", "close_up", "alt:B1"],
                 entry=s * d["close"], stop=s * d["stop"], target=s * d["target"], rr=d["rr"], sda=d["sda"],
                 ema=s * d["level"], body=d["body"], wick=d["retest"], edge=d["brk_dist"], pb=d["bars"])
+    # ---- alt tur BOLGE (B1'in kendi adayi olmayan mumlarda)
+    for t in range(len(p.c)):
+        if tab.setup[t] is not None or tab.reasons[t] or not p.ok[t]:
+            continue
+        bul = {}
+        for side, brk, lvl, brk_o in (("long", brk_l, lvl_l, brk_s), ("short", brk_s, lvl_s, brk_l)):
+            r = _bolge_t(p, side, brk, lvl, brk_o, t, tf)
+            if r is not None:
+                bul[side] = r
+        if not bul:
+            continue
+        if len(bul) == 2:
+            tab.both(t, SETUP)
+            continue
+        side, r = next(iter(bul.items()))
+        o, h, l, c = P.mirror(p, side)
+        s = P.SIGN[side]
+        entry, stop = float(c[t]), r["stop"]
+        risk = entry - stop
+        skip = None if risk > 0 else "stop_width"
+        rng = float(h[t] - l[t])
+        tab.put(t, setup=SETUP, side=side, skip=skip, labels=["bolge", "alt:BOLGE"], entry=s * entry, stop=s * stop,
+                target=s * (entry + TARGET_R * risk), rr=TARGET_R if risk > 0 else np.nan, sda=risk / float(p.atr[t]),
+                ema=s * r["L"], body=abs(float(c[t] - o[t])) / rng, wick=float(min(o[t], c[t]) - l[t]) / rng,
+                edge=risk / float(p.atr[t]), pb=r["yas"])
     return tab.frame()

@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 
 from . import ArmInput
-from ._kutuphane import Formasyon, hesapla
+from ._kutuphane import Formasyon, birlestir, hesapla
 
 SETUP = "GF1"
 TIMEFRAMES = ("1h", "4h", "1d")
@@ -321,18 +321,14 @@ def kupa(g):
 _TF = TIMEFRAMES
 FORMASYONLAR = {
     "OBO": Formasyon("OBO", "Grafik: ters omuz bas omuz", 1, _TF, 48, obo),
-    "UCLU": Formasyon("UCLU", "Grafik: uclu dip", 2, _TF, 48, uclu),
-    "KUPA": Formasyon("KUPA", "Grafik: kupa kulp", 3, _TF, 48, kupa),
-    "IKILI": Formasyon("IKILI", "Grafik: ikili dip", 4, _TF, 48, ikili),
-    "KAMA": Formasyon("KAMA", "Grafik: dusen kama", 5, _TF, 48, kama),
+    "IKILI": Formasyon("IKILI", "Grafik: ikili dip (alt tur UCLU: uclu dip)", 4, _TF, 48, birlestir("IKILI", ikili, ("UCLU", uclu))),
+    "KAMA": Formasyon("KAMA", "Grafik: dusen kama (alt tur TREND: dusen kanal)", 5, _TF, 48, birlestir("KAMA", kama, ("TREND", trend))),
     "UCGEN": Formasyon("UCGEN", "Grafik: ucgen", 6, _TF, 48, ucgen),
-    "BAYRAK": Formasyon("BAYRAK", "Grafik: bayrak", 7, _TF, 48, bayrak),
-    "FLAMA": Formasyon("FLAMA", "Grafik: flama", 8, _TF, 48, flama),
+    "BAYRAK": Formasyon("BAYRAK", "Grafik: bayrak (alt tur FLAMA: flama)", 7, _TF, 48, birlestir("BAYRAK", bayrak, ("FLAMA", flama))),
     "RETEST": Formasyon("RETEST", "Grafik: kirilim retesti", 9, _TF, 48, retest),
     "SAHTE": Formasyon("SAHTE", "Grafik: sahte kirilim", 10, _TF, 48, sahte),
-    "TREND": Formasyon("TREND", "Grafik: dusen kanal", 11, _TF, 48, trend),
     "KANAL": Formasyon("KANAL", "Grafik: kanal dibi", 12, _TF, 48, kanal),
-    "YATAY": Formasyon("YATAY", "Grafik: yatay direnc kirilimi", 13, _TF, 48, yatay),
+    "YATAY": Formasyon("YATAY", "Grafik: yatay direnc kirilimi (alt tur KUPA: kupa kulp)", 13, _TF, 48, birlestir("YATAY", yatay, ("KUPA", kupa))),
 }
 
 

@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from ._kutuphane import Formasyon, hesapla
-from ._varyant import TUM_ZD, sonuc
+from . import h2 as H2
+from ._kutuphane import Formasyon, birlestir, hesapla
+from ._varyant import TUM_ZD, ema, sonuc
 
 SETUP = "T1"
 TIMEFRAMES = TUM_ZD
@@ -19,6 +20,7 @@ CORE = False
 EXIT_MODE = "trail"
 PRIORITY = 10                        # ana kolun hemen arkasi: ana 10, varyantlar 11, 12 ...
 PIVOT_SOL, PIVOT_SAG, PIVOT_MAX, YAKIN_ATR = 10, 2, 100, 0.3
+DERINLIK_MIN = 1.0
 
 
 def geri3(g):
@@ -29,6 +31,25 @@ def geri3(g):
         stop = float(g.l[t - 3:t + 1].min())
         return sonuc(stop, "geri3", seviye=g.h[t - 1], olcu=g.c[t] - stop, yas=3)
     return None
+
+
+# 30.11 sahip karari: H2-MINI, T1-GERI3 icine katildi (alt tur "MINI"; tetik/stop/cikis AYNEN, kimlik T1-GERI3).
+# MINI: 3 dusen tepeden gecen mini cizginin kirilimi (c[t] > h[t-1] + (h[t-1]-h[t-3])/2, c > o, c > EMA20, EMA20 yukari, derinlik >= 1 ATR);
+# stop = min l[t-3 .. t]; cikis iz suren stop (GERI3 ile ayni).
+def mini(g):
+    t = g.t
+    if not g.trend_ok():
+        return None
+    if not (g.h[t - 1] < g.h[t - 2] < g.h[t - 3]):
+        return None
+    cizgi = g.h[t - 1] + (g.h[t - 1] - g.h[t - 3]) / 2.0
+    e = ema(g, H2.EMA_TREND)
+    if not (g.c[t] > cizgi and g.c[t] > g.o[t] and g.c[t] > e[t] and e[t] > e[t - H2.EMA_SLOPE_LAG]):
+        return None
+    dip = float(g.l[t - 3:t + 1].min())
+    if not ((float(g.h[t - H2.PB_WIN:t - 2].max()) - dip) / float(g.atr[t]) >= DERINLIK_MIN):
+        return None
+    return sonuc(dip, "mini", seviye=cizgi, olcu=g.c[t] - dip, yas=3)
 
 
 def seviye(g):
@@ -56,7 +77,8 @@ def seviye(g):
 
 
 FORMASYONLAR = {
-    "GERI3": Formasyon("GERI3", "T1 varyant: 3 dusen tepe geri cekilmesi", 1, TUM_ZD, None, geri3, kip="trail"),
+    "GERI3": Formasyon("GERI3", "T1 varyant: 3 dusen tepe geri cekilmesi (alt tur MINI: mini cizgi kirilimi)", 1, TUM_ZD, None,
+                       birlestir("GERI3", geri3, ("MINI", mini)), kip="trail"),
     "SEVIYE": Formasyon("SEVIYE", "T1 varyant: eski direnc seviyesine geri cekilme", 2, TUM_ZD, None, seviye, kip="trail"),
 }
 

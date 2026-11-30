@@ -46,6 +46,22 @@ class Formasyon:
     kip: str = "target"            # cikis kipi: "target" (hedef + zaman stopu) | "trail" (iz suren stop; hedef yok; ana kol trail ise)
 
 
+def birlestir(ana_kod: str, ana_bul: Callable, *altlar: tuple[str, Callable]) -> Callable:
+    """30.11 sahip karari (8 birlestirme, 47 kurulum): `ana_bul` (kalan kimlik) once denenir; sinyal yoksa katilan alt turlerin dedektoru
+    sirayla denenir. Sonuc KALAN kimlikle uretilir; tetiklenen alt tur `alt` anahtariyla doner (aday `reasons`inda `alt:<KOD>`).
+    Ayni mumda iki alt tur tetiklenirse tek sinyal: kalan kurulumun kendi alt turu onceliklidir."""
+    def bul(g):
+        r = ana_bul(g)
+        if r is not None:
+            return {**r, "alt": ana_kod}
+        for kod, fn in altlar:
+            r = fn(g)
+            if r is not None:
+                return {**r, "alt": kod}
+        return None
+    return bul
+
+
 class Gorunum:
     """Long uzayinda (short icin aynalanmis) `t` anindaki goruntu. Dizilerin tamami verilir ama dedektor YALNIZ `<= t` okur."""
     __slots__ = ("o", "h", "l", "c", "atr", "t", "v", "yon", "ham", "gun", "sec", "onb")
@@ -212,7 +228,8 @@ def hesapla(aile: str, formasyonlar: dict, kod: str, inp: ArmInput):
     wick = (float(min(g.o[t], g.c[t]) - g.l[t])) / rng
     atr = float(ham.atr[t])
     rr = np.nan if trail else ((hedef - entry) / risk if risk > 0 else np.nan)
-    tab.put(t, setup=setup, side=side, skip=skip, labels=[str(r.get("etiket", kod.lower()))], entry=s * entry, stop=s * stop,
+    etk = [str(r.get("etiket", kod.lower()))] + ([f"alt:{r['alt']}"] if r.get("alt") else [])      # 30.11: birlesen kurulum alt tur etiketi
+    tab.put(t, setup=setup, side=side, skip=skip, labels=etk, entry=s * entry, stop=s * stop,
             target=None if trail else s * hedef, rr=rr, sda=risk / atr, ema=s * float(r.get("seviye", stop)), body=body, wick=wick,
             edge=float(r.get("olcu", abs(risk))) / atr, pb=int(r.get("yas", 0)))
     return tab.frame()

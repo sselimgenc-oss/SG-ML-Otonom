@@ -19,6 +19,8 @@ from trader_engine.strategies.arms import gf1
 
 ROOT = Path(__file__).resolve().parents[2]
 KODLAR = ("OBO", "UCLU", "KUPA", "IKILI", "KAMA", "UCGEN", "BAYRAK", "FLAMA", "RETEST", "SAHTE", "TREND", "KANAL", "YATAY")
+ALT_KALAN = {"UCLU": "IKILI", "KUPA": "YATAY", "FLAMA": "BAYRAK", "TREND": "KAMA"}        # 30.11: alt tur -> kalan kimlik (GF1-UCLU -> GF1-IKILI ...)
+KAYITLI = tuple(k for k in KODLAR if k not in ALT_KALAN)
 TFS = ("1h", "4h", "1d")
 
 # ------------------------------------------------------------------------------------------------ sentetik seriler
@@ -92,7 +94,8 @@ def _ornek(ad):
 def _bul(kod, df, side):
     ham = K._Ham(df)
     assert ham.ok
-    return gf1.FORMASYONLAR[kod].bul(ham.gorunum(side))
+    f = gf1.FORMASYONLAR[kod].bul if kod in gf1.FORMASYONLAR else getattr(gf1, kod.lower())      # alt tur: saf dedektor
+    return f(ham.gorunum(side))
 
 
 @pytest.mark.parametrize("ad", list(O))
@@ -122,12 +125,18 @@ def test_motor_yolu_tablo_satiri(ad):
     kod = ad.split("_")[0]
     b, wp = _ornek(ad)
     stop, hedef = _beklenen(ad, b, wp)
-    mod = arms.find_arm(f"GF1-{kod}")
+    kal = ALT_KALAN.get(kod, kod)                                   # 30.11: alt tur kalan kimlikle cikar
+    mod = arms.find_arm(f"GF1-{kal}")
     for short in (False, True):
         df = df_of(b, short=short)
         t = mod.compute(core_inp(df, pair=f"G{ad}{short}/USDT"))
         row = t.iloc[-1]
-        assert row["setup"] == f"GF1-{kod}" and row["side"] == ("short" if short else "long")
+        if kod in ALT_KALAN:
+            if f"alt:{kal}" in row["reasons"]:          # ayni mumda kalan kurulumun kendi alt turu da tetikler: o oncelikli (tek sinyal)
+                assert _bul(kal, df, "short" if short else "long") is not None and bool(row["signal"])
+                continue
+            assert f"alt:{kod}" in row["reasons"], row["reasons"]
+        assert row["setup"] == f"GF1-{kal}" and row["side"] == ("short" if short else "long")
         assert bool(row["signal"]) and row["skip_reason"] is None, (ad, row["skip_reason"])
         s = -1.0 if short else 1.0
         c = float(df["close"].iloc[-1])
@@ -177,7 +186,7 @@ def _esdeger(v3, kod, v3kod, o, h, l, c):
     for t, d, sp, sa, ha, et in v3.gercek_sinyaller(v3kod, Fd):
         if 40 <= t <= n - 2:
             ref[(t, d)] = (sp["stop"], sp["hedef"])
-    lib = tara(gf1, kod, o, h, l, c, a, 40, n - 2)
+    lib = tara(gf1, "!" + kod, o, h, l, c, a, 40, n - 2)      # birlestirmeden bagimsiz saf dedektor
     lib_n = {}
     for (t, yon), r in lib.items():
         cc = c[t] if yon == 1 else -c[t]
@@ -218,7 +227,7 @@ def test_simetrik_ucgen_kama_trend_ayni_mumda_birlikte_tetiklemez():
         o, h, l, c = rw(n, seed, vol)
         a = atr_of(o, h, l, c)
         uc = {k for k, r in tara(gf1, "UCGEN", o, h, l, c, a, 40, n - 1).items() if r["etiket"] == "simetrik_ucgen"}
-        ka = set(tara(gf1, "KAMA", o, h, l, c, a, 40, n - 1))
+        ka = set(tara(gf1, "!KAMA", o, h, l, c, a, 40, n - 1))
         tr = set(tara(gf1, "TREND", o, h, l, c, a, 40, n - 1))
         assert not (uc & ka) and not (uc & tr) and not (ka & tr)
         gor["sim"] += len(uc)
@@ -264,15 +273,15 @@ def test_hic_bir_dedektor_ders_parametresi_okumaz():
 def test_kesif_13_formasyon_sanal_kurulum():
     ls = arms.list_arms()
     assert "GF1" not in ls
-    assert sorted(s for s in ls if s.startswith("GF1-")) == sorted(f"GF1-{k}" for k in KODLAR)
-    for k in KODLAR:
+    assert sorted(s for s in ls if s.startswith("GF1-")) == sorted(f"GF1-{k}" for k in KAYITLI)
+    for k in KAYITLI:
         m = arms.find_arm(f"GF1-{k}")
         assert m.TIMEFRAMES == TFS and m.CORE is False and m.EXIT_MODE == "target"
         assert arms.priority_of(f"GF1-{k}") == 200 + gf1.FORMASYONLAR[k].sira
         assert arms.time_stop_of(f"GF1-{k}") == 48 and arms.exit_rule_of(f"GF1-{k}") is None
-    assert sorted(gf1.FORMASYONLAR[k].sira for k in KODLAR) == list(range(1, 14))
-    assert [k for k in sorted(KODLAR, key=lambda k: gf1.FORMASYONLAR[k].sira)] == [
-        "OBO", "UCLU", "KUPA", "IKILI", "KAMA", "UCGEN", "BAYRAK", "FLAMA", "RETEST", "SAHTE", "TREND", "KANAL", "YATAY"]
+    assert sorted(gf1.FORMASYONLAR[k].sira for k in KAYITLI) == [1, 4, 5, 6, 7, 9, 10, 12, 13]
+    assert [k for k in sorted(KAYITLI, key=lambda k: gf1.FORMASYONLAR[k].sira)] == [
+        "OBO", "IKILI", "KAMA", "UCGEN", "BAYRAK", "RETEST", "SAHTE", "KANAL", "YATAY"]
     for s in ("T1", "R1", "TF1", "B1", "H2", "S1", "F1"):
         assert arms.priority_of(s) < 200
 
@@ -281,13 +290,13 @@ def test_hiz_5000_mum_13_formasyon():
     o, h, l, c = rw(5000, 5)
     df = pd.DataFrame({"open": o, "high": h, "low": l, "close": c, "volume": 1.0},
                       index=pd.date_range("2026-01-01", periods=5000, freq="1h", tz="UTC"))
-    for kod in KODLAR:
+    for kod in KAYITLI:
         arms.find_arm(f"GF1-{kod}").compute(core_inp(df, pair="GHIZ/USDT"))
     en_iyi = 1e9
     for r in range(3):
         inp = core_inp(df.copy(), pair=f"GHIZ{r}/USDT")
         t0 = time.perf_counter()
-        for kod in KODLAR:
+        for kod in KAYITLI:
             arms.find_arm(f"GF1-{kod}").compute(inp)
         en_iyi = min(en_iyi, time.perf_counter() - t0)
     assert en_iyi < 0.1, en_iyi
@@ -305,7 +314,7 @@ def test_kagit_canli_ayni_ve_gf1_52_kimlik():
     lib = [a for a in p["arms"] if a.startswith("GF1-")]
     from evren_destek import config_kollari
     beklenen = config_kollari(f"{s}@{tf}" for s in sorted(a for a in arms.list_arms() if a.startswith("GF1-")) for tf in TFS)
-    assert sorted(lib) == sorted(beklenen) and len(lib) == 39 and len(set(p["arms"])) == len(p["arms"])
+    assert sorted(lib) == sorted(beklenen) and len(lib) == 27 and len(set(p["arms"])) == len(p["arms"])
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = C.load_cli_config(ROOT / "config", "learner", ad.split(".")[1])
         assert all(a in cfg.arms for a in beklenen)

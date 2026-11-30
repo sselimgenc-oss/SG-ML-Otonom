@@ -27,7 +27,7 @@ from trader_engine.strategy_runner import MultiArmSignalSource
 
 ROOT = Path(__file__).resolve().parents[2]
 UTC = timezone.utc
-VARYANT_KODLARI = tuple(sorted(("B1-BOLGE", "H2-MINI", "S1-OLCULU", "T1-GERI3", "T1-SEVIYE")))   # 24.11 kullanici karari: PA varyantlari
+VARYANT_KODLARI = tuple(sorted(("T1-GERI3", "T1-SEVIYE")))   # 24.11 kullanici karari: PA varyantlari; 30.11: B1-BOLGE, H2-MINI, S1-OLCULU kalan kimlige katildi
 from evren_destek import genis_config_dir  # noqa: E402
 
 PAPER = load_cli_config(genis_config_dir(), "learner", "paper")      # 29.11: sentetik genis evren (gercek evren 6 cift)
@@ -38,8 +38,8 @@ PAPER_ARMS = PAPER_ARMS + tuple(f"{s}@{tf}" for fam in ("GF1-", "IN1-") for s in
                                 for tf in _kutuphane_arms.find_arm(s).TIMEFRAMES)
 PAPER_ARMS = PAPER_ARMS + tuple(f"PA2-{k}@{tf}" for k, tfs in (("EMIRBLOK", None), ("BOLGE", None), ("FVG", None), ("ONCEKI", ("1h", "4h")), ("TCIZGI", None)) for tf in (tfs or ("1h", "4h", "1d")))   # 24.11 kullanici karari: formasyon kutuphanesi (PA2 29 kol)
 
-# 26.11 sahip karari + Paket 3: 15m GIRIS kollari ve 16 kurulum config'ten VE koddan kaldirildi: 162 kol, 55 kurulum
-assert len(PAPER_ARMS) == 162
+# 26.11 sahip karari + Paket 3: 15m GIRIS kollari ve 16 kurulum config'ten VE koddan kaldirildi: 162 kol, 55 kurulum; 30.11 sahip karari: 8 birlestirme -> 138 kol, 47 kurulum
+assert len(PAPER_ARMS) == 138
 
 
 # --------------------------------------------------------------------------- arms paketi

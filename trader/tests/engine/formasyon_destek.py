@@ -87,7 +87,8 @@ def tara(mod, kod, o, h, l, c, atr, bas=40, son=None, v=None, gun=None):
     son = len(c) - 1 if son is None else son
     gl = K.Gorunum(o, h, l, c, atr, 0, v, gun=gun)
     gs = K.Gorunum(-o, -l, -h, -c, atr, 0, v, "short", gun=gun)
-    f = mod.FORMASYONLAR[kod].bul
+    # 30.11: `!KOD` = birlestirmeden bagimsiz saf dedektor (ornek `!RSI`); kayitta olmayan birlesen alt tur (RSIDONUS) de dedektor adiyla bulunur
+    f = getattr(mod, kod[1:].lower()) if kod.startswith("!") else (mod.FORMASYONLAR[kod].bul if kod in mod.FORMASYONLAR else getattr(mod, kod.lower()))
     out = {}
     for t in range(bas, son + 1):
         for yon, g in ((1, gl), (-1, gs)):

@@ -561,7 +561,11 @@ def test_b1_near_miss_does_not_fire(tf, name):
     trig = _b1_bars(tf, **B1_NEAR[name])
     out = _checked(mod, trig, "range", tf, "B1")
     t = len(trig) - 1
-    assert not bool(_row_ok(out, t, "B1").signal), name
+    row = _row_ok(out, t, "B1")
+    if name == "close_below_level":       # 30.11: B1-BOLGE, B1'e katildi: bolge (L - 1 ATR) icindeki kapanis alt tur BOLGE sinyalidir; B1'in kendi retesti DEGIL
+        assert (not bool(row.signal)) or ("alt:BOLGE" in row.reasons and "alt:B1" not in row.reasons)
+        return
+    assert not bool(row.signal), name
 
 
 @pytest.mark.parametrize("tf", ALL_TFS)

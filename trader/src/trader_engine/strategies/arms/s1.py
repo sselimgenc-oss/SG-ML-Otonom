@@ -3,6 +3,9 @@
 Kutu (t-1 itibarıyla): barlar t-8 .. t-1, BH = max(h), BL = min(l); A0 = ATR[t-9]; (BH - BL) <= 3,0 A0; son 3 barin
 (t-3 .. t-1) en az biri ic bar ya da NR7. Giris (long): c[t] > BH + 0,1 ATR, c > o, govde >= 0,5, rejim trend_up/range/
 unclear; t-3 .. t-1'de ham aday yoksa (soguma). Stop = BL - 0,2 ATR; hedef yok; cikis: iz suren stop (EXIT_MODE trail).
+30.11 sahip karari: S1-OLCULU, S1 icine katildi. OLCULU hep S1 ile AYNI mumda ve ayni girisle tetiklenirdi (yalniz cikis farkli: hedef =
+kutu dibi + direk boyu, c[t-9] - c[t-19]); "ayni mumda kalan kurulumun kendi alt turu oncelikli" kurali geregi sinyal S1 (iz suren stop)
+olarak cikar (alt:S1). OLCULU hedefi silinmedi: gecerliyse (direk > 0 ve hedef giris ustunde) `olculu_hedef=<fiyat>` etiketi olarak kayda yazilir.
 Bayrak olcusu pole_atr = (c[t-9] - c[t-19]) / A0 (islem yonune gore isaretli) bir ozelliktir, kosul degildir."""
 from __future__ import annotations
 
@@ -69,7 +72,9 @@ def _scan(p: P.Prep, side: str, tf: str):
         stop = float(bl[t]) - STOP_ATR * float(atr[t])
         sda = (c[t] - stop) / float(atr[t])
         skip = None if SDA_MIN <= sda <= SDA_MAX else "stop_width"
-        info[t] = dict(stop=stop, sda=sda, skip=skip, close=c[t], body=float(body[t]), edge_bh=float(bh[t]),
+        k = t - BOX_M - 1
+        hd = float(bl[t]) + float(c[k] - c[k - POLE_P]) if k - POLE_P >= 0 else float("nan")      # alt tur OLCULU hedefi (g-uzayi)
+        info[t] = dict(stop=stop, sda=sda, skip=skip, close=c[t], olc=hd if hd > c[t] else float("nan"), body=float(body[t]), edge_bh=float(bh[t]),
                        box_w=float(box_w[t]), pole=float(pole[t]), nr=int(nrc[t]), regime=p.regime[t])
     return mask, info
 
@@ -90,7 +95,8 @@ def compute(inp: ArmInput):
         side, info = ("long", info_l) if mask_l[t] else ("short", info_s)
         d = info[t]
         s = P.SIGN[side]
-        tab.put(t, setup=SETUP, side=side, skip=d["skip"], labels=[d["regime"], "box_ok", "nr_ok", "brk_close", "body_ok"],
+        tab.put(t, setup=SETUP, side=side, skip=d["skip"], labels=[d["regime"], "box_ok", "nr_ok", "brk_close", "body_ok", "alt:S1"]
+                + ([f"olculu_hedef={s * d['olc']:.8g}"] if np.isfinite(d["olc"]) else []),
                 entry=s * d["close"], stop=s * d["stop"], target=None, rr=np.nan, sda=d["sda"],
                 ema=s * d["edge_bh"], body=d["body"], wick=d["pole"], edge=d["box_w"], pb=d["nr"])
     return tab.frame()
