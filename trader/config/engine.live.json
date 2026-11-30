@@ -13,7 +13,7 @@
   "leverage": 5,
   "target_trade_risk": 0.02,
   "risk": {"target_trade_risk": 0.02, "max_open_risk": 0.12, "max_same_dir_risk": 0.06, "daily_max_loss": 0.08},
-  "kume_risk": {"aktif": true, "kumeler": {"kripto": {"ciftler": ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT"], "ayni_yon": 0.03}, "emtia": {"ciftler": ["XAU/USDT"], "ayni_yon": 0.02}}},
+  "kume_risk": {"aktif": true, "kumeler": {"kripto": {"ciftler": ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT"], "ayni_yon": 0.06}, "emtia": {"ciftler": ["XAU/USDT"], "ayni_yon": 0.04}}},
   "clusters": {
     "kripto_buyuk": {
       "pairs": [
