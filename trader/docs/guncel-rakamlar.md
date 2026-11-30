@@ -1,5 +1,7 @@
 # Güncel rakamlar (tek doğru cümle; sayılar koddan doğrulanır: `tests/test_guncel_rakamlar.py`)
 
+**Risk (30.11 sahip kararı, kâğıt = canlı): işlem başı %2, kaldıraç 5, notional ≤ 2 × kasa; aynı yön tavanı 0,06, açık risk 0,12, günlük kayıp 0,08, en çok 6 pozisyon.**
+
 **6 enstrüman (BTC, ETH, SOL, XRP, TRX, XAU), 3 giriş zaman dilimi (1s/4s/1g), 38 kurulum, 18 fikir grubu, 111 kol (kol = kurulum × zaman dilimi: 1s 38 + 4s 37 + 1g 36; enstrüman çarpan değil), etiket = kazandı/kaybetti (net R > 0), model girdisi 63.**
 
 15 dk yalnız karar/çıkış kadansıdır; 15 dk GİRİŞ kolu yoktur. Eski belgelerdeki "44 enstrüman", "4 zaman dilimi / 15dk giriş", "4 aile" ifadeleri tarihçedir.

@@ -33,7 +33,8 @@ HARD_LIMITS = {
 # DD-12 §4.1: YALNIZ kağıt katmanı (mode="paper") için ayrı üst sınırlar. Testnet/canlı/geri test `HARD_LIMITS` kullanır;
 # `RiskConfig` alanları ve HARD_LIMITS değişmez; kağıt sınırları yalnız `PaperRiskConfig` alt sınıfındadır.
 PAPER_LIMITS = {**HARD_LIMITS,
-                "target_trade_risk": 0.014,   # işlem başı risk kağıtta %1 (<= kilitli hedef); gevşemez
+                "target_trade_risk": 0.02,    # 30 Kasim 2026 sahip karari: islem basi risk %2 (kilitli HARD 0.014 kalir)
+                "max_notional_ratio": 2.0,    # 30 Kasim: pozisyon notional <= 2 x kasa
                 "daily_max_loss": 0.08,
                 "max_open_risk": 0.24,   # 20 Kasim 2026: kullanici onayli kagit gevsetmesi (0.12 -> 0.24)
                 "max_same_dir_risk": 0.16}
@@ -42,7 +43,8 @@ PAPER_LIMITS = {**HARD_LIMITS,
 # 23 Kasim 2026 kullanici karari: CANLI = KAGIT. Canli motor kagitla ayni risk sinirlarini kullanir (yalniz mode="live").
 # HARD_LIMITS ve PAPER_LIMITS degismez; testnet/geri test `HARD_LIMITS` ile kalir.
 LIVE_LIMITS = {**HARD_LIMITS,
-               "target_trade_risk": 0.014,
+               "target_trade_risk": 0.02,    # 30 Kasim 2026 sahip karari (kagit = canli): risk %2, kaldirac 5, notional 2x
+               "max_notional_ratio": 2.0,
                "daily_max_loss": 0.08,
                "max_open_risk": 0.24,
                "max_same_dir_risk": 0.16}
@@ -164,6 +166,7 @@ def paper_config(**kw: float) -> RiskConfig:
     if unknown:
         raise ValueError(f"paper_config bilinmeyen anahtar: {sorted(unknown)}")
     d = {f.name: getattr(LOCKED_CFG, f.name) for f in fields(LOCKED_CFG)}
+    d["max_notional_ratio"] = PAPER_LIMITS["max_notional_ratio"]   # 30.11: kagit notional tavani 2x (ayar degil, kilit)
     kume = kw.pop("kume_risk", ())
     d.update(kw)
     cfg = PaperRiskConfig(**d)
@@ -446,6 +449,7 @@ def live_config(**kw: float) -> RiskConfig:
     if unknown:
         raise ValueError(f"live_config bilinmeyen anahtar: {sorted(unknown)}")
     d = {f.name: getattr(LOCKED_CFG, f.name) for f in fields(LOCKED_CFG)}
+    d["max_notional_ratio"] = LIVE_LIMITS["max_notional_ratio"]    # 30.11: canli notional tavani 2x
     kume = kw.pop("kume_risk", ())
     d.update(kw)
     cfg = LiveRiskConfig(**d)

@@ -147,7 +147,7 @@ def _pos(tid, pair, D, side="long"):
     return Position(trade_id=tid, bot="learner", pair=pair, side=side, setup="T1", status="open", decision_id=tid,
                     signal_bar_close_ts=D - H, entry_ts=D - H, entry_bar_open=D - H, entry_price=100.0, qty=0.001,
                     leverage=3, initial_stop=98.0, current_stop=98.0, stop_seq=0, stop_client_id=None, planned_target=None,
-                    trail_atr=1.0, param_version_id=1, trigger_tf="1h", risk_amount=0.01, margin=0.01, rh=None, rl=None,
+                    trail_atr=1.0, param_version_id=1, trigger_tf="1h", risk_amount=1e-6, margin=0.01, rh=None, rl=None,
                     fee_entry=0.0, funding_paid=0.0, mfe_price=None, mae_price=None, exit_reason=None, exit_client_id=None,
                     closed_ts=None)
 
@@ -385,6 +385,7 @@ def test_crypto_other_9_dolu_giris_serbest(mk):
 def test_metal_and_energy_clusters_independent(mk):
     e = mk()
     e.fill(METAL)
+
     assert e.decide("BZ").action == "enter"        # metal dolu (2) enerji'yi etkilemez
     e2 = mk()
     e2.fill(ENERJI)

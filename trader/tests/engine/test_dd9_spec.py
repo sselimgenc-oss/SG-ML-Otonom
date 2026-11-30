@@ -197,7 +197,7 @@ def test_k_01_live_layer_loads_with_fixed_contract_values():
     assert cfg.live.account_tag == "canli-alt1"
     assert cfg.live.expected_wallet_max == 2000.0   # 23.11 kullanici karari (d): 1500 -> 2000
     assert cfg.live.max_attempts == 1
-    assert cfg.leverage == LOCKED_CFG.min_leverage
+    assert cfg.leverage == 5   # 30.11 sahip karari: kagit = canli, kaldirac 5
     assert cfg.cost.trigger_source == "mark"
 
 
@@ -206,7 +206,7 @@ def test_k_02_live_json_exact_key_sets():
     testnet = json.loads(read(CONFIG / "engine.testnet.json"))
     # 23.11 kullanici karari: canli = kagit (kagit sistem anahtarlari eklendi; ayrinti: test_canli_kagit_parite.py)
     assert set(live) == {"mode", "var_dir", "kill_file", "pause_file", "live", "pairs", "optional_pairs", "strategy", "arms",
-                         "shadow_blocks", "exit_modes", "max_positions", "target_trade_risk", "risk",
+                         "shadow_blocks", "exit_modes", "max_positions", "target_trade_risk", "risk", "leverage",
                          "clusters", "kume_risk", "etiket_kurallari", "retired_pairs", "flat_bar_guard", "stop_tabani", "contract_types", "cost_overrides",
                          "target_mode"}   # 24.11 kullanici karari: hedef bekleyen emir (kagitla ayni "resting")
     assert set(live["live"]) == set(testnet["live"])

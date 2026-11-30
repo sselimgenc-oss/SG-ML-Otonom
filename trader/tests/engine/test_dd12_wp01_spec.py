@@ -57,11 +57,11 @@ PINNED_SHA = {
     "engine.base.json": "c177f2a9410d0f22a8b7f160122d9e72d40749384495687e98c8f21d94aaafdf",   # 25.11 kullanici karari: denetim kalan maddeler (start_delay_s kalkti); 24.11 kullanici karari: veto ve C1 artiklari silindi (veto_mode/veto_config kalkti);   # WP-06a: yalniz veto_config yolu; 24.11 kullanici karari: ML filtreleri silindi (ml_mode/ml_model_path kalkti)
     "engine.learner.json": "30ca2842c40cacafbf6cdd90c9e6f1f54fc62b9a9ec913476d1399ac5352cb12",
     "engine.testnet.json": "eff9eb61dcd9018bf86c195a02f7f25f08960473e705cbd114e104c26a956c9c",   # 24.11 kullanici karari: veto ve C1 artiklari silindi
-    "engine.live.json": "e5c6bb88673406563503461d52eafb85568e0c6a9402654441ac06a4a86d137e",   # 30.11 sahip karari: cakisma+not ile 4 kurulum kaldirildi (38 kurulum); Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum); 8 birlestirme, 47 kurulum; 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
+    "engine.live.json": "67bfe7c40f939417bd7da29de067722bc01030396e640307717622f419c2cac2",   # 30.11 sahip karari: risk %2, kaldirac 5; 30.11 sahip karari: cakisma+not ile 4 kurulum kaldirildi (38 kurulum); Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum); 8 birlestirme, 47 kurulum; 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
     #   # 24.11 kullanici karari: veto ve C1 artiklari silindi (veto_mode, arm_max_positions L1 kalkti);   # 24.11 kullanici karari: DL1 dort zaman dilimi acik; onceki 24.11 ML filtreleri silindi
 }
 # 23.11 kullanici karari: canli = kagit. engine.live.json'a eklenen kagit sistem anahtarlari (+ pairs yerine kagit evreni).
-LIVE_PAPER_SYSTEM_KEYS = {"kume_risk", "pairs", "optional_pairs", "retired_pairs", "strategy", "arms", "shadow_blocks",
+LIVE_PAPER_SYSTEM_KEYS = {"leverage", "kume_risk", "pairs", "optional_pairs", "retired_pairs", "strategy", "arms", "shadow_blocks",
                           "exit_modes", "max_positions", "target_trade_risk", "risk", "clusters", "etiket_kurallari",
                           "flat_bar_guard", "stop_tabani", "contract_types", "cost_overrides",
                           "target_mode"}   # 24.11 kullanici karari: hedef bekleyen emir (kagitla ayni "resting"; taban dosya "bar_close" kalir)
@@ -177,10 +177,13 @@ def test_dt1_katmansiz_yukleme_onceki_engineconfig_ile_esit(baseline, envname):
         if k == "live" and envname == "live":               # 23.11 kullanici karari (d): canli kasa tavani 1500 -> 2000; baska fark yok
             assert v["expected_wallet_max"] == 1500.0 and cur["cfg"][k] == {**v, "expected_wallet_max": 2000.0}
             continue
+        if k == "leverage" and envname == "live":             # 30.11 sahip karari: kagit = canli, kaldirac 3 -> 5
+            assert cur["cfg"][k] == 5
+            continue
         assert cur["cfg"][k] == v, f"{envname}: alan {k} degisti"
     if envname == "live":      # 23.11 kullanici karari: canli = kagit (LIVE_LIMITS 0.24/0.16/0.08, hedef %1)
         assert (cur["risk"]["max_open_risk"], cur["risk"]["max_same_dir_risk"], cur["risk"]["daily_max_loss"],
-                cur["risk"]["target_trade_risk"]) == (0.12, 0.06, 0.08, 0.01)   # 23.11 kullanici karari: asama B esikleri
+                cur["risk"]["target_trade_risk"]) == (0.12, 0.06, 0.08, 0.02)   # 23.11 kullanici karari: asama B esikleri
         return
     if envname == "paper":     # 23.11 kullanici karari: asama B esikleri (max_same_dir_risk 0.16 -> 0.06)
         assert cur["risk"] == {**old["risk"], "max_same_dir_risk": 0.06}
@@ -272,7 +275,7 @@ def test_dt2_paper_golgeli_24_pozisyon():
     ob = cfg.exit_modes["default"]["breakeven"]["offset_bps"]
     assert cfg.exit_modes == {"default": {"breakeven": {"trigger_r": 1.0, "offset_bps": ob}, "partial": {"trigger_r": 1.5, "frac": 0.5}}}   # 26.11: H2-YARI kaldirildi; 19.11: cikis kipleri kagitta ACIK (spec varsayilanlari)
     assert cfg.max_positions == 6   # 29.11: max_positions = cift sayisi (26.11 #4); 24.11 kullanici karari: max_positions 24 -> 36 (kagit = canli)
-    assert cfg.target_trade_risk == 0.01                           # islem basi %1
+    assert cfg.target_trade_risk == 0.02                           # 30.11 sahip karari: islem basi %2
 
 
 def test_dt2_ml_anahtarlari_silindi(tmp_path):
@@ -443,7 +446,7 @@ def test_dt30_risk_anahtarlari_tek_tek_testnet_canli_geri_testte_configerror(tmp
 def test_dt30_paper_risk_yuzdeleri():
     cfg = _paper()
     rc = cfg.risk_config
-    assert rc.target_trade_risk == pytest.approx(0.01)
+    assert rc.target_trade_risk == pytest.approx(0.02)   # 30.11 sahip karari: %2
     assert rc.max_open_risk == pytest.approx(0.12)
     assert rc.max_same_dir_risk == pytest.approx(0.06)   # 23.11 kullanici karari: asama B esikleri
     assert rc.daily_max_loss == pytest.approx(0.08)
@@ -466,11 +469,11 @@ def test_dt30_paper_davranis_toplam_ve_ayni_yon_ve_gunluk():
     st = _state(opens=[pos("AAPL/USDT:USDT", "long", 30.0), pos("SOL/USDT:USDT", "short", 30.0)])
     assert check_entry(st, _cand(), rc).allowed
     assert not check_entry(st, _cand(), LOCKED_CFG).allowed
-    # ayni yon (Karar A, 21.11): gunluk butce artik acik riski saymaz; long 45 + ~10 izinli, long 55 + ~10 > %6 (60) -> ret
+    # ayni yon (Karar A, 21.11): gunluk butce artik acik riski saymaz; long 35 + ~20 izinli, long 45 + ~20 > %6 (60) -> ret (30.11: yeni islem ~%2)
     # 23.11 kullanici karari: asama B esikleri (max_same_dir_risk 0.16 -> 0.06)
-    st2 = _state(opens=[pos("AAPL/USDT:USDT", "long", 45.0)])
+    st2 = _state(opens=[pos("AAPL/USDT:USDT", "long", 35.0)])
     assert check_entry(st2, _cand(), rc).allowed
-    assert not check_entry(_state(opens=[pos("AAPL/USDT:USDT", "long", 55.0)]), _cand(), rc).allowed
+    assert not check_entry(_state(opens=[pos("AAPL/USDT:USDT", "long", 45.0)]), _cand(), rc).allowed
     # gunluk zarar %6: paper'da kural 4 tetiklenmez (limit %8); 60+10... yalniz gunluk butce: 60 + 0 + 10 <= 80 izinli
     st3 = _state(equity=940.0, day_start=1000.0)
     assert check_entry(st3, _cand(), rc).allowed

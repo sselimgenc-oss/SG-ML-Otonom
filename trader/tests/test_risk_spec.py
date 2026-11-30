@@ -1467,3 +1467,16 @@ def test_property_allowed_decisions_respect_caps():
     # make sure the loop is not vacuous
     assert allowed_n >= 50, allowed_n
     assert denied_n >= 50, denied_n
+
+
+def test_30_11_kagit_canli_kilitleri_risk2_notional2x_hard_degismez():
+    """30.11 sahip karari: kagit = canli; islem riski %2, notional <= 2 x kasa. HARD_LIMITS (testnet/geri test) degismez."""
+    from trader_core import risk as K
+    for lim in (K.PAPER_LIMITS, K.LIVE_LIMITS):
+        assert lim["target_trade_risk"] == 0.02 and lim["max_notional_ratio"] == 2.0 and lim["max_leverage"] == 5
+    assert K.HARD_LIMITS["target_trade_risk"] == 0.014 and K.HARD_LIMITS["max_notional_ratio"] == 1.0
+    for cfg in (K.paper_config(target_trade_risk=0.02), K.live_config(target_trade_risk=0.02)):
+        assert cfg.target_trade_risk == 0.02 and cfg.max_notional_ratio == 2.0
+        s = K.size_position(1000.0, 100.0, 99.99, "long", 5, cfg)     # cok dar stop: risk degil notional tavani baglar
+        assert abs(s.notional - 2000.0) < 1e-6 and s.margin == s.notional / 5
+    assert K.LOCKED_CFG.max_notional_ratio == 1.0
