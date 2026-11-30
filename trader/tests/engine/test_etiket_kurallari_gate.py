@@ -123,7 +123,7 @@ def test_etiket_atlardi_notu_yok_sabit_kural(mk):
 
 def test_testnet_etiket_kurali_calismaz(mk):
     e = mk()
-    e.g.cfg = dataclasses.replace(CFG, mode="testnet")
+    e.g.cfg = dataclasses.replace(CFG, mode="testnet", target_trade_risk=0.014, risk={})   # 30.11: testnet kilitli HARD (%1,4); paper %2 testnete tasinmaz
     e.g._etiket_karari = lambda *a, **k: (_ for _ in ()).throw(AssertionError("testnetde etiket kurali cagrilmamali"))
     o = _go(e, regime="trend_down")
     assert o.code != "etiket_rejim"

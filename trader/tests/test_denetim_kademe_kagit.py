@@ -73,7 +73,7 @@ def test_build_ladders_riski_kipin_ayar_dosyasindan_okur(tmp_path):
     assert lad["learner"].risk == 0.005
     # gercek ayar dosyalari: ikisi de %1
     real = TR.build_ladders({"LADDER_BOTS": "learner"}, lambda: T0, Path(TR.__file__).resolve().parents[1])
-    assert real["learner"].risk == 0.01
+    assert real["learner"].risk == 0.02   # 30.11 sahip karari: %2
 
 
 # ------------------------------------------------------------------------------------------ saglik

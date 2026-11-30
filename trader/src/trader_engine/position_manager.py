@@ -164,6 +164,9 @@ def apply_entry_fill(pos: Position, fill: Fill, bar: MinuteBar | None, now: date
     return p
 
 
+FILL_RISK_TOL = 1.05
+
+
 def fill_risk_violation(pos: Position, equity_at_decision: float, tick: float | None = None) -> str | None:
     """Dolum sonrasi dogrulama (§5.2). Ihlal kodu ya da None."""
     fill = pos.entry_price
@@ -175,7 +178,8 @@ def fill_risk_violation(pos: Position, equity_at_decision: float, tick: float | 
     if pos.side == "short" and not stop > fill:
         return "stop_wrong_side"
     loss = risk.loss_at_stop(pos.qty, fill, stop, risk.LOCKED_CFG)
-    if loss > risk.LOCKED_CFG.max_trade_risk * equity_at_decision:
+    # 30.11: hedef risk = tavan (%2); dolum kaymasi/ucret farki hedefi tavanin biraz ustune tasir -> %5 dolum toleransi
+    if loss > risk.LOCKED_CFG.max_trade_risk * FILL_RISK_TOL * equity_at_decision:
         return "risk_exceeded"
     return None
 

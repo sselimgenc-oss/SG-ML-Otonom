@@ -38,7 +38,7 @@ def test_parite_canli_sistem_anahtarlari_kagitla_esit():
     paper, live = _j("engine.paper.json"), _j("engine.live.json")
     farkli = {k for k in set(paper) | set(live) if k not in PARITE_ISTISNA and paper.get(k) != live.get(k)}
     assert farkli == set(), f"canli != kagit: {sorted(farkli)}"
-    assert "leverage" not in live
+    assert live["leverage"] == 5 and paper["leverage"] == 5   # 30.11 sahip karari: kagit = canli, kaldirac 5
 
 
 def test_parite_canliya_ozgu_anahtarlar_canlida_kalir():
@@ -65,7 +65,7 @@ def test_canli_risk_sinirlari_012_006_008_hedef_001():
     r = load_cli_config(CONFIG, "learner", "live").risk_config
     assert isinstance(r, K.LiveRiskConfig)
     # 23.11 kullanici karari: asama B esikleri (yapilandirma 0.16 -> 0.06; LIVE_LIMITS tavani 0.16 kalir)
-    assert (r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss, r.target_trade_risk) == (0.12, 0.06, 0.08, 0.01)
+    assert (r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss, r.target_trade_risk) == (0.12, 0.06, 0.08, 0.02)   # 30.11: hedef %2
     assert K.LIVE_LIMITS["max_open_risk"] == 0.24 and K.LIVE_LIMITS["max_same_dir_risk"] == 0.16
     assert K.LIVE_LIMITS["daily_max_loss"] == 0.08
     # canli ust sinirlari asilamaz
@@ -313,8 +313,8 @@ def test_kagit_ve_canli_ladder_zorlar_ayni_dizide_ayni_sonuc(tmp_path):
         assert "drawdown_review" in holds and "capital_latch" in holds
         # etkin risk her kipte kendi yapilandirmasindaki deger (dusurme yok); gercek dosyalarda ikisi de %1
         assert sonuc[0][2] == peng.cfg.risk_config.target_trade_risk and sonuc[1][2] == leng.cfg.risk_config.target_trade_risk
-        assert load_cli_config(CONFIG, "learner", "paper").risk_config.target_trade_risk == 0.01
-        assert load_cli_config(CONFIG, "learner", "live").risk_config.target_trade_risk == 0.01
+        assert load_cli_config(CONFIG, "learner", "paper").risk_config.target_trade_risk == 0.02   # 30.11 sahip karari: %2
+        assert load_cli_config(CONFIG, "learner", "live").risk_config.target_trade_risk == 0.02
     finally:
         _kapat(peng)
         _kapat(leng)

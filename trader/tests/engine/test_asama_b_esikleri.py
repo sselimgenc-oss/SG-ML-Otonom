@@ -45,7 +45,7 @@ KALDIRILAN = ("korelasyon", "kayip_freni", "toplam_buyukluk_kat", "uzun_yon")
 def test_yapilandirma_kalan_esikler_paper_ve_live():
     for name, cfg in (("engine.paper.json", PAPER), ("engine.live.json", LIVE)):
         raw = _j(name)
-        assert raw["risk"]["max_same_dir_risk"] == 0.06 and "leverage" not in raw
+        assert raw["risk"]["max_same_dir_risk"] == 0.06 and raw["leverage"] == 5   # 30.11: kaldirac 5
         assert raw["risk"]["max_open_risk"] == 0.12 and raw["risk"]["daily_max_loss"] == 0.08 and raw["max_positions"] == 6
         assert cfg.risk_config.max_same_dir_risk == 0.06
         assert not set(KALDIRILAN) & set(raw)
@@ -135,7 +135,7 @@ def test_ayni_yon_risk_siniri_006_gercek_risk_matematigi(mk, cfg):
         sonuc.append(o)
         if o.action == "enter":
             _ac(e, o, p)
-    assert all(o.action == "enter" for o in sonuc[:5])                           # 5. izinli (5 x %1 = %5 <= %6)
+    assert all(o.action == "enter" for o in sonuc[:3]) and sonuc[3].action != "enter"   # 30.11: 3. izinli (3 x %2 = %6 <= %6), 4. ret
     toplam = sum(p.risk_amount for p in e.held)
     assert toplam <= 0.06 * 1000.0 + 1e-9                                        # sinir asla asilmaz
     assert sonuc[6].action == "skip" and sonuc[6].event.skip_reason == "risk_denied"   # 7. engellenir

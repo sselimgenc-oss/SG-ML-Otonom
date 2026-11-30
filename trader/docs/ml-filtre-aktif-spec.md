@@ -53,5 +53,5 @@ Bedel bilinçli: gerçek ama zayıf bir model 200'de çoğunlukla geçemez; orta
 ## Model arşivi ve kalibrasyon
 
 - Her yayınlanan paket `var/learner/ml1_ogren/arsiv/` altına bayt bayt kopyalanır (`ml1_package-<sürüm>-<zaman>-<sha12>.json` + PSI referansı `.egitim.json` + `dizin.jsonl`); en yeni `arsiv_sakla` (50) paket tutulur. Arşiv hatası yayını geri almaz.
-- Risk bantları (`ml1.risk_bantlari`) yalnız `kalibrasyon` karnesi tutuyorsa açıktır: ≥ `min_islem` (100) ML1 işlemi, ECE ≤ `ece_maks` (0,10), Brier ≤ taban, bantlar monoton. Tutmuyorsa düz %1. Ölçümler: `docs/inceleme-200.md`.
+- Risk bantları (`ml1.risk_bantlari`) yalnız `kalibrasyon` karnesi tutuyorsa açıktır: ≥ `min_islem` (100) ML1 işlemi, ECE ≤ `ece_maks` (0,10), Brier ≤ taban, bantlar monoton. Tutmuyorsa düz %2. Ölçümler: `docs/inceleme-200.md`.
 
