@@ -159,8 +159,11 @@ def test_uydur_agirliklar_cikarimdan_once_ile_bit_bit_ayni():
     d["sanal"] = (np.arange(len(d)) % 3 == 0)
     r = OG.uydur(d, X, NOW, sanal_agirlik=0.5)
     # sabitler: `agirliklar` cikarilmadan ONCE (HEAD f471dd0) ayni girdiyle uretildi
-    assert r["coef"][:6].tolist() == [-0.03051660273328311, -0.04224130806229123, -0.022026997981315213, 0.0743841684003909, 0.09889595545323746, 0.11330681815574417]
-    assert float(r["b"]) == -0.18377925780712503 and float(r["n_etkin"]) == 81.9775465241326 and float(r["coef"].sum()) == 1.6498861519782775 and r["n_sonuc"] == 380
+    # 30.11: makineler arasi kayan nokta (BLAS/CPU) son 1-2 bitte farkli olabilir (CI'da 2 ulp fark goruldu); sabitler 1e-12 goreli toleransla
+    tol = dict(rel=1e-12, abs=1e-15)
+    assert r["coef"][:6].tolist() == pytest.approx([-0.03051660273328311, -0.04224130806229123, -0.022026997981315213, 0.0743841684003909, 0.09889595545323746, 0.11330681815574417], **tol)
+    assert float(r["b"]) == pytest.approx(-0.18377925780712503, **tol) and float(r["n_etkin"]) == pytest.approx(81.9775465241326, **tol)
+    assert float(r["coef"].sum()) == pytest.approx(1.6498861519782775, **tol) and r["n_sonuc"] == 380
     w = OG.agirliklar(d.iloc[r["keep"]].reset_index(drop=True), NOW, sanal_agirlik=0.5)
     assert float(w.sum()) == float(r["n_etkin"])
 
