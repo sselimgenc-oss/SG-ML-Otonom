@@ -212,3 +212,17 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 - 29.11 17:22 TSİ: Sahip: bu hafta canlıya geçme planı (100 USD). Küçük hesap kontrolü: motor adıma AŞAĞI yuvarlar, min_notional altında işlemi ATLAR (risk aşılmaz; risk.py:314-320). Risk: BTC gibi büyük adımlı çiftlerde 100 USD'de hiç işlem açılmayabilir. Canlı filtre değerleri sunucudan okunacak. Sıra önerisi: kontrol → güvenlik listesi → 1-2 gün testnet → canlı.
 - 29.11 17:23 TSİ: SAHİP: canlıya geçince testnet olmayacak, doğrudan canlı. Canlı geçiş tarihi ve tutarı HENÜZ KARARLAŞMADI (100–700 USD konuşuldu; BTC min işlem ~60 USD → 500 USD ~%98, 700 USD ~%99.7 BTC işlemi açılır).
 - 29.11 18:31 TSİ: İtildi: fikir grubu karnesi (64f749b), sim_v2 (96e6aaa), evren Aşama 1 (5e93ef8), testler (1480cd0). Tam set: 8355 geçti, yalnız 2 ortam kaynaklı hata.
+- 29.11 20:56 TSİ: SAHİP: Aşama 2 hemen. Aşama 2a itildi: kâğıtta emekli çiftlerin açık pozisyonları (META, BZ) motor yeniden başlarken force_exit ile kapanır. Aşama 2b (config'ten silme) bunlar kapanınca.
+- 30.11 TSİ ~14:40: Aşama 2b gönderildi (8f2655c + 8d66ffc). Evren 6. max_positions 6 (= çift sayısı kuralı; sahip "a" dedi). Readiness test saati 2054'e alındı (bugün 09:00Z sonrası clock_skew saatli bombası).
+- 30.11 TSİ: Sahip 5 kurulum kaldırmayı geri çekti; yerine 8 birleştirme (55→47), sonra Fable notlama sistemi ile 47 kurulum notlanacak, karar notları görünce.
+- 30.11 TSİ: Sahip onayı — Fable notu (5 ölçüt) 60 altı 5 kurulum kaldırılacak: IN1-HIZLIMA 43, IN1-FIYATMA 54, MF1-HARAMI 54, MF1-DELICI 55, MF1-CIMBIZ 57. Hedef 55→47 (8 birleştirme)→42. Gerekçe: işlem sayısı azalması sahibin umurunda değil.
+- 30.11 TSİ: S1 birleşik çıkış: iz süren stop (A) — sahip 'sen karar ver' dedi; gerekçe: sim_v2'de çıkış türü fark yaratmadı (2R'ye karşı −0.001 R), değişiklik ölçüm gerektirmez, ölçülü hedef kayda yazılır.
+- 30.11 TSİ: Gönderildi 7da3cfc (8 birleştirme, 47) + 0ca76ed (5 kaldırma, 42 kurulum / 123 kol). Yerel tam test: 2 bilinen readonly hatası dışında temiz.
+- 30.11 TSİ: CI yeşil c78156b (42 kurulum + test toleransı). Sunucu otomatik kurar.
+- 30.11 TSİ: Sahip onayı (Fable hükmü) — çakışma+not ile 4 kurulum kaldırılıyor: T1-GERI3, IN1-RSI2, MF1-DISBAR, IN1-TK (42→38). Birleşik T1-GERI3 içindeki H2-MINI alt türü de gider.
+- 30.11 TSİ: Sahip kararı — işlem başı risk %2 (kilit 0.014→0.02 açılacak), kaldıraç 5, büyüklük tavanı (max_notional_ratio) 2x kasa, aynı yön tavanı %6 kalır, açık risk %12 kalır, günlük kayıp %8 kalır. Kağıt = canlı. Canlı kasa ≤2000 $, iyi giderse zamanla 4000 $.
+- 30.11 TSİ: Gönderildi e8589b4 (4 kaldırma, 38 kurulum / 111 kol).
+- 30.11 TSİ: CI yeşil e8589b4 (38 kurulum). Sunucu otomatik kurar; ETH (T1-GERI3) açık işlem kapanır.
+- 30.11 TSİ: Gönderildi 1f0ef32+6bffdd9 (risk %2, kaldıraç 5, notional 2x, küme kripto 0.06/emtia 0.04, dolum toleransı %5). Tam test temiz (2 bilinen).
+- 30.11 TSİ: Stop genişliği kuralı (Fable: kalsın). 4/4 atlama incelendi: IN1-BOLL/MF1-YUTAN 1h, stop %0,16–0,68 < %0,7 eşik; hata yok. Sahip: eşik 0,7→0,5 ölçümü şimdilik yok, canlı akış izlenecek.
+- 30.11 TSİ: CI yeşil 6bffdd9 (risk paketi). Sunucu otomatik kurar.
