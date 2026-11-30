@@ -31,8 +31,8 @@ def test_tam_6_cift_kume_ve_maliyet(ad):
     assert cl == {"kripto_buyuk": ["BTC/USDT", "ETH/USDT", "XRP/USDT", "SOL/USDT"], "kripto_diger": ["TRX/USDT"], "metal": ["XAU/USDT"]}
     assert all(v and set(v) <= set(raw["pairs"]) for v in cl.values())             # bos olmayan alt kume
     assert set(raw["cost_overrides"]) == set(raw["optional_pairs"])                  # kripto icin override yok; kalan XAU
-    assert raw["kume_risk"]["kumeler"] == {"kripto": {"ciftler": ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT"], "ayni_yon": 0.03},
-                                           "emtia": {"ciftler": ["XAU/USDT"], "ayni_yon": 0.02}}
+    assert raw["kume_risk"]["kumeler"] == {"kripto": {"ciftler": ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT"], "ayni_yon": 0.06},
+                                           "emtia": {"ciftler": ["XAU/USDT"], "ayni_yon": 0.04}}   # 30.11: %2 riskte kume tavanlari 2x
 
 
 @pytest.mark.parametrize("ad", ["engine.paper.json", "engine.live.json"])
