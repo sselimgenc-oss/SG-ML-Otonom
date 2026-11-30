@@ -32,14 +32,14 @@ from evren_destek import genis_config_dir  # noqa: E402
 
 PAPER = load_cli_config(genis_config_dir(), "learner", "paper")      # 29.11: sentetik genis evren (gercek evren 6 cift)
 ALL_ARMS = tuple(f"{s_}@{tf}" for s_ in ("T1", "R1", "TF1", "B1", "H2", "S1", "F1") for tf in ("1h", "4h", "1d"))   # WP-12a: TF1/B1; WP-12b: H2/S1/F1; 26.11: 15m giris kolu yok
-PAPER_ARMS = ALL_ARMS + tuple(f"MF1-{k}@{tf}" for k in ("DELICI", "ICSAHTE", "DISBAR", "YUTAN", "HARAMI", "CIMBIZ", "PINBAR", "ICCUBUK") for tf in ("1h", "4h", "1d")) + tuple(f"{s_}@{tf}" for s_ in VARYANT_KODLARI for tf in ("1h", "4h", "1d"))   # 24.11 kullanici karari: PA varyantlari (14 x 4 = 56 kol); formasyon kutuphanesi (MF1 48 kol); 24.11: DL1 dort zaman dilimi; 23.11: HB1 haber kolu; 25.11: M1 kolu kaldirildi
+PAPER_ARMS = ALL_ARMS + tuple(f"MF1-{k}@{tf}" for k in ("ICSAHTE", "DISBAR", "YUTAN", "PINBAR", "ICCUBUK") for tf in ("1h", "4h", "1d")) + tuple(f"{s_}@{tf}" for s_ in VARYANT_KODLARI for tf in ("1h", "4h", "1d"))   # 24.11 kullanici karari: PA varyantlari (14 x 4 = 56 kol); formasyon kutuphanesi (MF1 48 kol); 24.11: DL1 dort zaman dilimi; 23.11: HB1 haber kolu; 25.11: M1 kolu kaldirildi
 from trader_engine.strategies import arms as _kutuphane_arms   # 24.11 kullanici karari: formasyon kutuphanesi (GF1 52 + IN1 66 kol; sirali kod, ZD sirasi)
 PAPER_ARMS = PAPER_ARMS + tuple(f"{s}@{tf}" for fam in ("GF1-", "IN1-") for s in sorted(a for a in _kutuphane_arms.list_arms() if a.startswith(fam))
                                 for tf in _kutuphane_arms.find_arm(s).TIMEFRAMES)
 PAPER_ARMS = PAPER_ARMS + tuple(f"PA2-{k}@{tf}" for k, tfs in (("EMIRBLOK", None), ("BOLGE", None), ("FVG", None), ("ONCEKI", ("1h", "4h")), ("TCIZGI", None)) for tf in (tfs or ("1h", "4h", "1d")))   # 24.11 kullanici karari: formasyon kutuphanesi (PA2 29 kol)
 
 # 26.11 sahip karari + Paket 3: 15m GIRIS kollari ve 16 kurulum config'ten VE koddan kaldirildi: 162 kol, 55 kurulum; 30.11 sahip karari: 8 birlestirme -> 138 kol, 47 kurulum
-assert len(PAPER_ARMS) == 138
+assert len(PAPER_ARMS) == 123
 
 
 # --------------------------------------------------------------------------- arms paketi

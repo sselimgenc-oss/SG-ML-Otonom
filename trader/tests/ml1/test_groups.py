@@ -1,4 +1,4 @@
-"""Fikir gruplari: config'teki TUM kural kollari kapsanir (138), 18 grup, 47 kurulum, M1/DL1/HB1 haric."""
+"""Fikir gruplari: config'teki TUM kural kollari kapsanir (123), 18 grup, 42 kurulum, M1/DL1/HB1 haric."""
 from __future__ import annotations
 
 import json
@@ -11,7 +11,7 @@ from trader_ml.ml1 import groups as G
 
 def test_tum_kural_kollari_kapsanir():
     ids = G.rule_arm_ids()
-    assert len(ids) == len(set(ids)) == 138
+    assert len(ids) == len(set(ids)) == 123
     assert all(G.family(a) not in ("M1", "DL1", "HB1") for a in ids)
     eksik = sorted({G.split_arm_id(a)[0] for a in ids} - set(G.GRUPLAR))
     assert not eksik, eksik
@@ -29,7 +29,7 @@ def test_config_disi_kural_kolu_yok_ve_discover_ile_ayni_kume():
 def test_onsekiz_grup_55_kurulum():
     assert len(G.GRUP_ADLARI) == GRUP_SAYISI == 18 and len(set(G.GRUP_ADLARI)) == 18
     assert "CANDLE_STAR3" not in G.GRUP_ADLARI and "EXHAUSTION" not in G.GRUP_ADLARI   # tum uyeleri kaldirildi: grup da yok
-    assert len(G.GRUPLAR) == KURULUM_SAYISI == 47
+    assert len(G.GRUPLAR) == KURULUM_SAYISI == 42
     assert all(n > 0 for n in Counter(G.GRUPLAR.values()).values())
     assert set(G.GRUPLAR.values()) == set(G.GRUP_ADLARI)
 

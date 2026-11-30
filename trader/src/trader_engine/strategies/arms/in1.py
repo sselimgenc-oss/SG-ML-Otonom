@@ -1,6 +1,6 @@
 """IN1: gosterge setuplari kutuphanesi (24.11 kullanici karari; tasarim: fikirler/gorev/2026-11-24-45474500845/gorev_sonuc.md).
 
-17 formasyon, her biri ayri kurulum (`IN1-RSI` ...) ve 3 zaman diliminde (1h/4h/1d) ayri kol (VWAP yalniz 1h). Dedektorler long uzayinda
+14 formasyon, her biri ayri kurulum (`IN1-RSI` ...) ve 3 zaman diliminde (1h/4h/1d) ayri kol (VWAP yalniz 1h). Dedektorler long uzayinda
 (short = fiyat aynasi; gostergeler aynalanmis seriden hesaplanir) YALNIZ `t` ve oncesini okur. Kural cikislari (`EXIT_RULE`) her
 kapanan mumda son kapanmis mumu okur; sagliyorsa piyasa emriyle cikilir. Stopsuz setuplara 2 ATR stop konur (kullanici karari).
 Ichimoku bulutu `t`de cizilen deger: t-26 ve oncesinin verisinden. Hacim ortalamasi ve "onceki N mum" pencereleri `t`yi icermez.
@@ -114,14 +114,6 @@ def boll(g):
     return None
 
 
-def fiyatma(g):
-    t = g.t
-    s = _sma(g, 50)
-    if g.c[t] > s[t] and g.c[t - 1] <= s[t - 1]:
-        return _sonuc(_stop2atr(g), "fiyatma", seviye=s[t], olcu=2.0 * g.atr[t])
-    return None
-
-
 def macd(g):
     t = g.t
     m, s, _ = _macd(g)
@@ -166,13 +158,6 @@ def uyumsuz(g):
         return None
     hedef = h[d1:d2 + 1].max()
     return _sonuc(l[d2], "uyumsuz", hedef=hedef if hedef > c[t] else None, seviye=hedef, olcu=c[t] - l[d2], yas=d2 - d1)
-
-
-def hizlima(g):
-    t = g.t
-    if _kes_yukari(_ema(g, 4), _ema(g, 9), t):
-        return _sonuc(_stop2atr(g), "hizlima", olcu=2.0 * g.atr[t])
-    return None
 
 
 def bollkir(g):
@@ -286,10 +271,6 @@ def _c_boll(g, t):
     return g.h[t] >= _boll(g)[0][t - 1]
 
 
-def _c_fma(g, t):
-    return g.c[t] < _sma(g, 50)[t]
-
-
 def _c_macd(g, t):
     m, s, _ = _macd(g)
     return m[t] < s[t]
@@ -301,10 +282,6 @@ def _c_stok(g, t):
 
 def _c_rsi2(g, t):
     return _rsi(g, 2)[t] > 85
-
-
-def _c_hizli(g, t):
-    return _ema(g, 4)[t] < _ema(g, 9)[t]
 
 
 def _c_bkir(g, t):
@@ -341,8 +318,6 @@ FORMASYONLAR = {
     "MAGERI": Formasyon("MAGERI", "Gosterge: EMA20 geri cekilmesi", 12, _TF, 48, mageri),
     "BOLLKIR": Formasyon("BOLLKIR", "Gosterge: Bollinger ust bant kirilimi", 13, _TF, 48, bollkir, _kural(_c_bkir)),
     "VWAP": Formasyon("VWAP", "Gosterge: VWAP ustune gecis", 14, _TF_KISA, 48, vwap, _kural(_c_vwap)),
-    "FIYATMA": Formasyon("FIYATMA", "Gosterge: fiyat SMA50 ustune gecis", 15, _TF, 48, fiyatma, _kural(_c_fma)),
-    "HIZLIMA": Formasyon("HIZLIMA", "Gosterge: EMA4/EMA9 kesisimi", 16, _TF, 48, hizlima, _kural(_c_hizli)),
     "BOLL": Formasyon("BOLL", "Gosterge: Bollinger alt bant donusu", 17, _TF, 48, boll, _kural(_c_boll)),
 }
 

@@ -1,6 +1,6 @@
 # Güncel rakamlar (tek doğru cümle; sayılar koddan doğrulanır: `tests/test_guncel_rakamlar.py`)
 
-**6 enstrüman (BTC, ETH, SOL, XRP, TRX, XAU), 3 giriş zaman dilimi (1s/4s/1g), 47 kurulum, 18 fikir grubu, 138 kol (kol = kurulum × zaman dilimi: 1s 47 + 4s 46 + 1g 45; enstrüman çarpan değil), etiket = kazandı/kaybetti (net R > 0), model girdisi 63.**
+**6 enstrüman (BTC, ETH, SOL, XRP, TRX, XAU), 3 giriş zaman dilimi (1s/4s/1g), 42 kurulum, 18 fikir grubu, 123 kol (kol = kurulum × zaman dilimi: 1s 42 + 4s 41 + 1g 40; enstrüman çarpan değil), etiket = kazandı/kaybetti (net R > 0), model girdisi 63.**
 
 15 dk yalnız karar/çıkış kadansıdır; 15 dk GİRİŞ kolu yoktur. Eski belgelerdeki "44 enstrüman", "4 zaman dilimi / 15dk giriş", "4 aile" ifadeleri tarihçedir.
 

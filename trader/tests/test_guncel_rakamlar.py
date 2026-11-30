@@ -15,12 +15,12 @@ NOT = "> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamla
 
 def test_cumledeki_sayilar_koddan_dogrulanir():
     cfg = json.loads((ROOT / "config" / "engine.paper.json").read_text(encoding="utf-8"))
-    assert len(cfg["pairs"]) == 6 and len(G.GRUPLAR) == 47 and len(G.GRUP_ADLARI) == 18 and len(G.rule_arm_ids()) == 138
+    assert len(cfg["pairs"]) == 6 and len(G.GRUPLAR) == 42 and len(G.GRUP_ADLARI) == 18 and len(G.rule_arm_ids()) == 123
     assert len(M.feature_names()) == 63 and M.TFS == ("1h", "4h", "1d")
     arms = G.rule_arm_ids()
-    assert [sum(1 for a in arms if a.endswith("@" + tf)) for tf in ("1h", "4h", "1d")] == [47, 46, 45]
+    assert [sum(1 for a in arms if a.endswith("@" + tf)) for tf in ("1h", "4h", "1d")] == [42, 41, 40]
     cumle = re.search(r"\*\*(6 enstrüman.*?)\*\*", DOC).group(1)
-    for parca in ("6 enstrüman", "3 giriş zaman dilimi", "47 kurulum", "18 fikir grubu", "138 kol", "1s 47 + 4s 46 + 1g 45", "model girdisi 63"):
+    for parca in ("6 enstrüman", "3 giriş zaman dilimi", "42 kurulum", "18 fikir grubu", "123 kol", "1s 42 + 4s 41 + 1g 40", "model girdisi 63"):
         assert parca in cumle
 
 

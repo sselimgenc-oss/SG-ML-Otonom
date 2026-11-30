@@ -25,7 +25,7 @@ import bos_cekirdek as M1MOD
 from trader_engine.strategies.arms import mf1
 
 ROOT = Path(__file__).resolve().parents[2]
-KODLAR = ("DELICI", "ICSAHTE", "DISBAR", "YUTAN", "HARAMI", "CIMBIZ", "PINBAR", "ICCUBUK")
+KODLAR = ("ICSAHTE", "DISBAR", "YUTAN", "PINBAR", "ICCUBUK")
 TFS = ("1h", "4h", "1d")
 KAL = 320.0                      # short aynasi: gercek fiyat = KAL - long fiyati (pozitif kalsin)
 
@@ -34,9 +34,6 @@ KAL = 320.0                      # short aynasi: gercek fiyat = KAL - long fiyat
 ORNEK = {
     "PINBAR": ([(160.5, 160.9, 157.0, 160.8)], 157.0, None),
     "YUTAN": ([(161.0, 161.2, 159.3, 159.5), (159.4, 161.7, 159.2, 161.5)], 159.2, None),
-    "DELICI": ([(161.0, 161.2, 158.3, 158.5), (158.3, 160.4, 158.0, 160.3)], 158.0, None),
-    "HARAMI": ([(162.0, 162.2, 158.3, 158.5), (159.0, 160.2, 158.9, 160.0)], 158.3, None),
-    "CIMBIZ": ([(161.0, 161.2, 158.0, 159.6), (159.0, 160.7, 158.05, 160.5)], 158.0, None),
     "ICSAHTE": ([(161.5, 163.0, 160.0, 162.0), (161.5, 162.5, 160.5, 161.8), (160.2, 161.9, 159.5, 161.7)], 159.5, None),
     "DISBAR": ([(161.0, 161.3, 160.2, 160.5), (160.4, 162.5, 159.8, 162.0)], 159.8, None),
     "ICCUBUK": ([(160.0, 163.0, 159.0, 161.0), (160.5, 162.0, 160.0, 161.0), (161.0, 163.7, 160.8, 163.5)], 159.0, None),
@@ -292,7 +289,7 @@ def test_kesif_8_formasyon_sanal_kurulum():
         assert arms.exit_rule_of(f"MF1-{k}") is None
     assert arms.family_of("MF1-YUTAN") == "MF1" and arms.family_of("T1") == "T1"
     assert arms.parse_arm_id("MF1-YUTAN@1h") == ("MF1-YUTAN", "1h")
-    assert sorted(mf1.FORMASYONLAR[k].sira for k in KODLAR) == [3, 4, 5, 6, 7, 9, 10, 11]   # Paket 3: sira degerleri DEGISMEZ (oncelik ayni; bosluklu)
+    assert sorted(mf1.FORMASYONLAR[k].sira for k in KODLAR) == [4, 5, 6, 10, 11]   # Paket 3: sira degerleri DEGISMEZ (oncelik ayni; bosluklu)
     # mevcut kollar kutuphaneden once (en buyuk mevcut 95 < 300)
     assert max(arms.priority_of(s) for s in ls if "-" not in s) < 200
 
@@ -397,7 +394,7 @@ def test_kagit_canli_ayni_ve_mf1_48_kimlik():
     lib = [a for a in p["arms"] if a.startswith("MF1-")]
     from evren_destek import config_kollari
     beklenen = config_kollari(f"{s}@{tf}" for s in sorted(a for a in arms.list_arms() if a.startswith("MF1-")) for tf in TFS)
-    assert sorted(lib) == sorted(beklenen) and len(lib) == 24 and len(set(p["arms"])) == len(p["arms"])   # 26.11: 8 formasyon x (1h,4h,1d)
+    assert sorted(lib) == sorted(beklenen) and len(lib) == 15 and len(set(p["arms"])) == len(p["arms"])   # 26.11: 5 formasyon x (1h,4h,1d)
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = C.load_cli_config(ROOT / "config", "learner", ad.split(".")[1])
         assert all(a in cfg.arms for a in beklenen)

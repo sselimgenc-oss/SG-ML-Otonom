@@ -1,5 +1,5 @@
 """26.11 sahip karari testleri icin ortak sabitler: evren 6 cift (29.11), giris zaman dilimleri 1h/4h/1d, 16 kurulum kaldirildi.
-Kaldirilan kurulumlar koddan da silindi (Paket 3: discover() 55 kurulum; 30.11: 8 birlestirme -> 47); sabit 'kayitta da yok' negatif testleri icindir."""
+Kaldirilan kurulumlar koddan da silindi (Paket 3: discover() 55 kurulum; 30.11: 8 birlestirme -> 47; 5 kaldirma -> 42); sabit 'kayitta da yok' negatif testleri icindir."""
 from __future__ import annotations
 
 EVREN = tuple(f"{b}/USDT" for b in ("BTC", "ETH", "SOL", "XRP", "TRX", "XAU"))      # 29.11 sahip karari: evren 6 cift
@@ -8,9 +8,10 @@ BZ = "BZ/USDT"                                                                  
 EVREN_ESKI_14 = HISSELER + EVREN[:5] + ("XAU/USDT", BZ)
 GIRIS_TFS = ("1h", "4h", "1d")
 KALDIRILAN_KURULUM = frozenset({"S1-HACIM", "R1-ALT", "R1-ERKEN", "R1-HA", "TF1-FITIL", "TF1-HACIM", "H2-YARI", "B1-MUM", "F1-IKINCI",
-                                "PA2-UCVURUS", "PA2-SEVIYE", "PA2-TUKENIS", "MF1-MARUBOZU", "MF1-TERSCEKIC", "MF1-UCASKER", "MF1-YILDIZ"})
+                                "PA2-UCVURUS", "PA2-SEVIYE", "PA2-TUKENIS", "MF1-MARUBOZU", "MF1-TERSCEKIC", "MF1-UCASKER", "MF1-YILDIZ",
+                                "IN1-HIZLIMA", "IN1-FIYATMA", "MF1-HARAMI", "MF1-DELICI", "MF1-CIMBIZ"})   # 30.11: Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum)
 BIRLESEN_ESKI = frozenset({"H2-MINI", "B1-BOLGE", "S1-OLCULU", "GF1-KUPA", "GF1-UCLU", "GF1-FLAMA", "GF1-TREND", "IN1-RSIDONUS"})   # 30.11: kalan kimlige katildi
-KOL_SAYISI, KURULUM_SAYISI, GRUP_SAYISI = 138, 47, 18      # 18 grup: CANDLE_STAR3 ve EXHAUSTION uyesiz kaldi
+KOL_SAYISI, KURULUM_SAYISI, GRUP_SAYISI = 123, 42, 18      # 18 grup: CANDLE_STAR3 ve EXHAUSTION uyesiz kaldi
 
 
 def config_kollari(arm_ids):

@@ -1,6 +1,6 @@
 """MF1: mum formasyonlari kutuphanesi (24.11 kullanici karari; tasarim: fikirler/gorev/2026-11-24-45474500845/gorev_sonuc.md).
 
-8 formasyon, her biri ayri kurulum (`MF1-YUTAN` ...) ve 4 zaman diliminde ayri kol (`MF1-YUTAN@1h`). Dedektorler long
+5 formasyon, her biri ayri kurulum (`MF1-YUTAN` ...) ve 4 zaman diliminde ayri kol (`MF1-YUTAN@1h`). Dedektorler long
 uzayinda yazilir (short = fiyat aynasi), YALNIZ `t` ve oncesini okur; giris = kapanis `c[t]`, stop/hedef formasyona gore
 (hedef yazmiyorsa 2R = giris + 2 x (giris - stop)); zaman stopu yazmiyorsa 48 mum. Kitap kurallari sabit: ders parametresi okunmaz.
 `[k]` = k mum once; `dipN` = `t` dahil son N mumun en dusugu. Mum aralik/govde bolmeleri aralik > 0 ister (ortak `ok`)."""
@@ -63,34 +63,6 @@ def yutan(g):
     return None
 
 
-def delici(g):
-    o, h, l, c, gov, ar = _gv(g)
-    o1, h1, l1, c1, gov1, ar1 = _gv(g, 1)
-    if c1 < o1 and gov1 >= 0.5 * ar1 and o <= c1 and (o1 + c1) / 2 < c < o1 and min(l, l1) <= g.dip(10):
-        st = min(l, l1)
-        return _sonuc(st, "delici", olcu=c - st)
-    return None
-
-
-def harami(g):
-    o, h, l, c, *_ = _gv(g)
-    o1, h1, l1, c1, gov1, ar1 = _gv(g, 1)
-    if c1 < o1 and gov1 >= 0.6 * ar1 and c > o and o > c1 and c < o1 and l1 <= g.dip(5, 1):
-        st = min(l, l1)
-        return _sonuc(st, "harami", olcu=c - st)
-    return None
-
-
-def cimbiz(g):
-    o, h, l, c, *_ = _gv(g)
-    o1, h1, l1, c1, *_ = _gv(g, 1)
-    if (c1 < o1 and c > o and abs(l - l1) <= 0.1 * g.atr[g.t] and min(l, l1) <= g.dip(10)
-            and not _yutan_kosulu(g)):
-        st = min(l, l1)
-        return _sonuc(st, "cimbiz", olcu=c - st)
-    return None
-
-
 def icsahte(g):
     o, h, l, c, *_ = _gv(g)
     h1, l1 = g.h[g.t - 1], g.l[g.t - 1]
@@ -110,12 +82,9 @@ def disbar(g):
 
 _TF = TIMEFRAMES
 FORMASYONLAR = {
-    "DELICI": Formasyon("DELICI", "Mum: delici cizgi", 3, _TF, 48, delici),
     "ICSAHTE": Formasyon("ICSAHTE", "Mum: ic cubuk sahte kopus", 4, _TF, 48, icsahte),
     "DISBAR": Formasyon("DISBAR", "Mum: dis bar", 5, _TF, 48, disbar),
     "YUTAN": Formasyon("YUTAN", "Mum: yutan", 6, _TF, 48, yutan),
-    "HARAMI": Formasyon("HARAMI", "Mum: harami", 7, _TF, 48, harami),
-    "CIMBIZ": Formasyon("CIMBIZ", "Mum: cimbiz dip", 9, _TF, 48, cimbiz),
     "PINBAR": Formasyon("PINBAR", "Mum: pin bar", 10, _TF, 48, pinbar),
     "ICCUBUK": Formasyon("ICCUBUK", "Mum: ic cubuk", 11, _TF, 48, iccubuk),
 }
