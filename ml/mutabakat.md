@@ -1,6 +1,6 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-11-30 19:06 (TSİ). İşlem: 23 (kapanan 21, açık 2). Uyuşmazlık: 0.
+Son kontrol: 2026-11-30 20:21 (TSİ). İşlem: 23 (kapanan 21, açık 2). Uyuşmazlık: 0.
 
 ## Kontroller
 
@@ -17,7 +17,7 @@ Son kontrol: 2026-11-30 19:06 (TSİ). İşlem: 23 (kapanan 21, açık 2). Uyuşm
 
 ## Bilgi
 
-- Açık işlemlerin anlık kâr/zararı: kasada +3,77 $, panelde +3,81 $ · fark 0,03 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Açık işlemlerin anlık kâr/zararı: kasada +2,42 $, panelde +2,49 $ · fark 0,06 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
 
 ## Telegram kaynağı
 
@@ -53,4 +53,4 @@ Yok.
 | 21 | Grafik: yükselen kanal · 1 saat | BTC | short | açık | 2026-11-29 12:00 | — | 58.686,200000 | — | — | 0,0587 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 22 | Sıkışma aşağı kırılımı · 4 saat | TRX | short | açık | 2026-11-29 15:00 | — | 0,297450 | — | — | 0,3294 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 23 | Grafik: sahte yukarı kırılım · 4 saat | XAU | short | kapalı | 2026-11-30 07:00 | 2026-11-30 18:01 | 3.669,270000 | 3.667,430000 | 0,3183 | 0,6346 | -0,0242 | -0,2921 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
-| 24 | Düşüş trendi: 3 yükselen dibin kırılımıyla satış · 4 saat | ETH | short | kapalı | 2026-11-30 15:00 | 2026-11-30 19:05 | 1.655,390000 | 1.635,870000 | 4,9386 | 0,4163 | -0,0178 | 4,5400 | aynı | gönderildi (kayıt) | beklemede |
+| 24 | Düşüş trendi: 3 yükselen dibin kırılımıyla satış · 4 saat | ETH | short | kapalı | 2026-11-30 15:00 | 2026-11-30 19:05 | 1.655,390000 | 1.635,870000 | 4,9386 | 0,4163 | -0,0178 | 4,5400 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |

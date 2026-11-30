@@ -1,7 +1,7 @@
 {
  "sema": "ml.mutabakat.v1",
- "uretim": "2026-11-30T16:06:16Z",
- "uretim_tsi": "2026-11-30 19:06",
+ "uretim": "2026-11-30T17:21:15Z",
+ "uretim_tsi": "2026-11-30 20:21",
  "islem_sayisi": 23,
  "kapanan": 21,
  "acik": 2,
@@ -14,8 +14,7 @@
   "fazla": 0,
   "oncesi": 0,
   "dagilim": {
-   "beklemede": 1,
-   "gönderildi (kayıt)": 43,
+   "gönderildi (kayıt)": 44,
    "—": 2
   },
   "kaynak": "Telegram geçmişine erişim yok; motorun gönderdi kaydı (imleç) kullanıldı. Sıra: (1) gönderim kaydı islem_gonderildi.jsonl (ts, işlem no, tür, yön, K/Z; kayıt başlangıcından itibaren), (2) outbox 'sent' işaretleri (teslim edilmiş mesajın anahtarı; mesaj metni yok), (3) islem_imleci.json (duyurulmuş işlem numaraları). Gönderim kaydından önceki işlemlerde imleç yalnız 'duyuruldu' sayıldığını gösterir, mesaj metnini kanıtlamaz; mesaj sisteminden önceki işlemler 'Telegram öncesi' sayılır, uyuşmazlık değildir."
@@ -24,7 +23,7 @@
  "fiyat_bekleniyor_durum": null,
  "panel_notu": "Panel 'tümü' listesi son 200 kapanan işlemi gösterir; toplamlar tüm işlemleri kapsar.",
  "bilgi": [
-  "Açık işlemlerin anlık kâr/zararı: kasada +3,77 $, panelde +3,81 $ · fark 0,03 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)"
+  "Açık işlemlerin anlık kâr/zararı: kasada +2,42 $, panelde +2,49 $ · fark 0,06 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)"
  ],
  "kontroller": [
   {
@@ -506,7 +505,7 @@
    "uyusmazlik": [],
    "panel": "aynı",
    "telegram_acildi": "gönderildi (kayıt)",
-   "telegram_kapandi": "beklemede"
+   "telegram_kapandi": "gönderildi (kayıt)"
   }
  ]
 }
