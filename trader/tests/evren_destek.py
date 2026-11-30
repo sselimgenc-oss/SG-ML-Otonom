@@ -38,6 +38,7 @@ def genis_config_dir():
         tpl = raw["cost_overrides"]["XAU/USDT"]
         raw["pairs"] = list(HISSELER) + list(raw["pairs"]) + [BZ]
         raw["optional_pairs"] = list(HISSELER) + list(raw["optional_pairs"]) + [BZ]
+        raw["max_positions"] = len(raw["pairs"])          # kural: hesap tavani = cift sayisi (genis evrende 14)
         raw["clusters"]["hisse"] = {"pairs": list(HISSELER)}
         raw["clusters"]["enerji_sanayi"] = {"pairs": [BZ]}
         raw["kume_risk"]["kumeler"]["hisse"] = {"ciftler": list(HISSELER), "ayni_yon": 0.03}

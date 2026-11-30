@@ -48,7 +48,7 @@ def _go(g, row):
 
 @pytest.mark.parametrize("env", ["paper", "live"])
 def test_ayni_ailede_alti_acik_pozisyon_varken_giris_reddedilmez(tmp_path, env):
-    cfg, g, led, state = _kur(tmp_path, env, 6)
+    cfg, g, led, state = _kur(tmp_path, env, 5)   # 30.11: hesap tavani 6 (= cift sayisi); 5 ayni aile acikken 6. giris serbest
     try:
         assert not hasattr(cfg, "arm_family_max_positions") and not hasattr(cfg, "arm_max_positions")
         ok = _go(g, _row(pair="AVAX/USDT", setup="MF1-ZZZ", arm_id="MF1-ZZZ@1h", tf="1h"))
