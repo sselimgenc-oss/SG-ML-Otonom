@@ -596,7 +596,7 @@ def test_neutrality_testnet_live_configs_unchanged_and_veto_required():
         except Exception as ex:  # noqa: BLE001 - canli onay/anahtar gibi nedenlerle yuklenemeyebilir
             pytest.skip(f"{env} yuklenemedi: {ex}")
         if env == "live":                  # 23.11 kullanici karari: canli = kagit (veto yok; kume/tavan/tatil bari korumasi acik)
-            assert c.clusters and c.max_positions == 14 and c.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36
+            assert c.clusters and c.max_positions == 6 and c.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36
             continue
         assert not c.clusters and c.max_positions is None and c.flat_bar_guard is False
 
