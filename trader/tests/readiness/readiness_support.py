@@ -104,7 +104,7 @@ import shutil  # noqa: E402
 from datetime import datetime, timezone  # noqa: E402
 
 EXCHANGE_FIXTURE = ROOT / "tests" / "engine" / "fixtures" / "binance" / "exchange_info_sample.json"
-NOW0 = datetime(2026, 11, 30, 9, 0, 20, tzinfo=timezone.utc)            # paper baslangic gunu
+NOW0 = datetime(2054, 11, 30, 9, 0, 20, tzinfo=timezone.utc)            # Pazartesi; gercek saatin hep gerisinde kalmasin diye ileri tarih (aksi halde clock_skew)
 _TF_MS = {"1m": 60_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000}
 
 
