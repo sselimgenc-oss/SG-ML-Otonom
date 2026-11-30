@@ -67,7 +67,7 @@ Arşiv taraması planı (2 ve 3, Fable onaylı): PDF'ler kullanıcının bilgisa
 - Canlı/testnet enstrüman listesi 10 → 19/20 kripto, kilit testleri yeniden sabitlendi (608a36f, d42c207, CI yeşil).
 - CT kapanış kontrolü: CT'den yalnız 2 fikir alındı (zirveden düşüş kilidi + sunucu konumu); diğerleri iptal.
 - Gözlem: hafta sonu hisse fiyatı seyrek gelince panoda "açık pozisyonun fiyatı gelmiyor" uyarısı çıkıyor; pazartesi açılışla düzelmesi beklenir.
-- YouTube oyunlaştırma: ÇOK SONRA, ayrı proje (kullanıcı kararı).
+- YouTube oyunlaştırma / ofis: İPTAL (30.11, kullanıcı kararı).
 
 ## KİTAP/PDF ARŞİVİ NASIL OKUNACAK — ADIM ADIM (gündem 2 ve 3)
 PDF'ler kullanıcının Windows bilgisayarında: `Masaüstü\pdfler` (OneDrive, "selim - Kişisel"), alt klasörler: Day Trade, Diğer, İlginç ve İlgi Çekici, Momentum, Özel - Algoritmik Trading 1, Özel - Makine Öğrenmesi 1, Price Action, Scalp Trade, Strateji, Swing Trade, Teknik, Trend (~3200 PDF; Gizlyk/Jansen/Giller kitapları da burada). PDF'ler buluta TAŞINMAZ; okuma bilgisayarda olur, buluta yalnız küçük metin/JSONL gelir.
