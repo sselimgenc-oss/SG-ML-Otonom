@@ -1,23 +1,23 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-11-30 17:41 (TSİ). İşlem: 23 (kapanan 19, açık 4). Uyuşmazlık: 0.
+Son kontrol: 2026-11-30 19:06 (TSİ). İşlem: 23 (kapanan 21, açık 2). Uyuşmazlık: 0.
 
 ## Kontroller
 
 | Kontrol | Sonuç | Ayrıntı |
 |---|---|---|
-| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 989,24 $ tutuyor |
-| Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (-9,65 $) |
+| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 993,84 $ tutuyor |
+| Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (-5,40 $) |
 | Long toplamı (motor = panel) | geçti | Long işlemler panelle aynı (3 işlem) |
-| Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (16 işlem) |
-| Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (19 işlem) |
-| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 4 açık işlem, hepsi aynı |
+| Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (18 işlem) |
+| Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (21 işlem) |
+| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 2 açık işlem, hepsi aynı |
 | Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı |
 | Günlük zarar limiti oranı (panel = kâğıt ayarı) | geçti | Günlük zarar limiti %8,00 (panelle aynı) |
 
 ## Bilgi
 
-- Açık işlemlerin anlık kâr/zararı: kasada +12,50 $, panelde +12,03 $ · fark 0,47 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Açık işlemlerin anlık kâr/zararı: kasada +3,77 $, panelde +3,81 $ · fark 0,03 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
 
 ## Telegram kaynağı
 
@@ -52,5 +52,5 @@ Yok.
 | 20 | Grafik: üçlü tepe · 1 saat | SOL | short | kapalı | 2026-11-28 14:00 | 2026-11-30 14:00 | 70,690000 | 71,730000 | -3,0992 | 0,2122 | -0,0463 | -3,2651 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 21 | Grafik: yükselen kanal · 1 saat | BTC | short | açık | 2026-11-29 12:00 | — | 58.686,200000 | — | — | 0,0587 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 22 | Sıkışma aşağı kırılımı · 4 saat | TRX | short | açık | 2026-11-29 15:00 | — | 0,297450 | — | — | 0,3294 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
-| 23 | Grafik: sahte yukarı kırılım · 4 saat | XAU | short | açık | 2026-11-30 07:00 | — | 3.669,270000 | — | — | 0,3174 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
-| 24 | Düşüş trendi: 3 yükselen dibin kırılımıyla satış · 4 saat | ETH | short | açık | 2026-11-30 15:00 | — | 1.655,390000 | — | — | 0,2094 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 23 | Grafik: sahte yukarı kırılım · 4 saat | XAU | short | kapalı | 2026-11-30 07:00 | 2026-11-30 18:01 | 3.669,270000 | 3.667,430000 | 0,3183 | 0,6346 | -0,0242 | -0,2921 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
+| 24 | Düşüş trendi: 3 yükselen dibin kırılımıyla satış · 4 saat | ETH | short | kapalı | 2026-11-30 15:00 | 2026-11-30 19:05 | 1.655,390000 | 1.635,870000 | 4,9386 | 0,4163 | -0,0178 | 4,5400 | aynı | gönderildi (kayıt) | beklemede |
