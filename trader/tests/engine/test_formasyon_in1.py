@@ -19,9 +19,9 @@ from trader_engine.strategies.arms import _kutuphane as K
 from trader_engine.strategies.arms import gf1, in1, mf1
 
 ROOT = Path(__file__).resolve().parents[2]
-KODLAR = ("UYUMSUZ", "MAKESISIM", "KUMO", "TK", "FIBO", "HACIM", "RSI", "RSIDONUS", "RSI2", "STOK", "MACD", "MAGERI", "BOLLKIR", "VWAP",
+KODLAR = ("UYUMSUZ", "MAKESISIM", "KUMO", "FIBO", "HACIM", "RSI", "RSIDONUS", "STOK", "MACD", "MAGERI", "BOLLKIR", "VWAP",
           "BOLL")
-KURALLI = ("MAKESISIM", "KUMO", "TK", "RSI", "RSIDONUS", "RSI2", "STOK", "MACD", "BOLLKIR", "VWAP", "BOLL")
+KURALLI = ("MAKESISIM", "KUMO", "RSI", "RSIDONUS", "STOK", "MACD", "BOLLKIR", "VWAP", "BOLL")
 KAYITLI = tuple(k for k in KODLAR if k != "RSIDONUS")        # 30.11: RSIDONUS, IN1-RSI icine katildi (alt tur); dedektoru ayri test edilir, kurulum olarak kayitli degil
 TFS = ("1h", "4h", "1d")
 KAL = 250.0
@@ -100,9 +100,7 @@ def _seriler():
     S["MACD"] = zig(100, [(80, 40), (70, 20), (85, 12)])[0][:61]
     S["STOK"] = zig(100, [(200, 100), (190, 5), (190.8, 1), (191.6, 1), (193, 2)])[0][:108]
     S["RSIDONUS"] = zig(100, [(200, 260), (140, 6), (165, 3)])[0][:268]
-    S["RSI2"] = zig(100, [(200, 260), (196, 2)])[0][:262]
     S["UYUMSUZ"] = zig(200, [(200.5, 30), (150, 12), (170, 8), (149, 20), (155, 3)])[0][:72]
-    S["TK"] = zig(100, [(200, 120), (185, 10), (205, 15)])[0][:141]
     S["KUMO"] = zig(100, [(100.5, 40), (90, 20), (80, 30), (115, 50)])[0][:107]
     b, _ = zig(110, [(110.2, 30), (100, 12), (130, 12), (118, 5)])
     c = b[-1][3]
@@ -138,7 +136,7 @@ def _bozuk(kod):
         c = b[-2][3]
         b[-1] = (c, c, c - 4.0, c - 3.0)
         return b
-    if kod in ("MAKESISIM", "TK", "STOK", "MACD"):                # kesisim kapanisa duyarli: coken mum
+    if kod in ("MAKESISIM", "STOK", "MACD"):                # kesisim kapanisa duyarli: coken mum
         b = list(SER[kod])
         c = b[-2][3]
         b[-1] = (c, c, c * 0.5, c * 0.5)
@@ -170,7 +168,7 @@ def _beklenen(kod):
     H, L, C = pd.Series(h), pd.Series(l), pd.Series(c)
     if kod in ("RSI", "STOK", "RSIDONUS"):
         return dip10, None
-    if kod in ("MAKESISIM", "MACD", "RSI2", "VWAP"):
+    if kod in ("MAKESISIM", "MACD", "VWAP"):
         return c[t] - 2 * atr, None
     if kod == "BOLL":
         return l[t], v3.sma(c, 20)[t]
@@ -182,8 +180,6 @@ def _beklenen(kod):
         return l[t], None
     tk = (H.rolling(9).max() + L.rolling(9).min()) / 2
     kj = ((H.rolling(26).max() + L.rolling(26).min()) / 2)
-    if kod == "TK":
-        return kj.iloc[t], None
     if kod == "KUMO":
         sb = ((H.rolling(52).max() + L.rolling(52).min()) / 2).shift(26)
         sa = ((tk + kj) / 2).shift(26)
@@ -252,8 +248,8 @@ def test_motor_yolu_tablo_satiri(kod):
 
 
 def test_isinma_dolmadan_aday_yok_hata_yok():
-    """SMA200 / bulut isinmasi dolmadan RSI, MAKESISIM, TK, KUMO aday uretmez (hata da vermez)."""
-    for kod in ("RSI", "MAKESISIM", "TK", "KUMO", "RSI2"):
+    """SMA200 / bulut isinmasi dolmadan RSI, MAKESISIM, KUMO aday uretmez (hata da vermez)."""
+    for kod in ("RSI", "MAKESISIM", "KUMO", "STOK"):
         df = _df("RSI").iloc[:60]
         t = arms.find_arm(f"IN1-{kod}").compute(core_inp(df, pair=f"W{kod}/USDT"))
         assert not t["signal"].any()
@@ -291,8 +287,8 @@ def _kural_serileri():
 
 # (kural kodu) -> (dogru donen seri adi, yanlis donen seri adi)
 KURAL_BEKLENEN = {
-    "RSI": ("yukari", "asagi"), "RSIDONUS": ("yukari", "asagi"), "RSI2": ("yukari", "asagi"), "STOK": ("yukari", "asagi"),
-    "MAKESISIM": ("asagi", "yukari"), "KUMO": ("asagi", "yukari"), "TK": ("asagi", "yukari"),
+    "RSI": ("yukari", "asagi"), "RSIDONUS": ("yukari", "asagi"), "STOK": ("yukari", "asagi"),
+    "MAKESISIM": ("asagi", "yukari"), "KUMO": ("asagi", "yukari"),
     "BOLLKIR": ("asagi", "yukari"), "MACD": ("dus", "hizlanan"), "BOLL": ("yukari", "asagi"),
     "VWAP": ("gun_ici", "yukari"),
 }
@@ -447,21 +443,21 @@ def test_kesif_17_formasyon_sanal_kurulum():
         assert m.CORE is False and m.EXIT_MODE == "target"
         assert arms.priority_of(f"IN1-{k}") == 400 + in1.FORMASYONLAR[k].sira and arms.time_stop_of(f"IN1-{k}") == 48
         assert (arms.exit_rule_of(f"IN1-{k}") is not None) == (k in KURALLI)
-    assert sorted(in1.FORMASYONLAR[k].sira for k in KAYITLI) == [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 17]
+    assert sorted(in1.FORMASYONLAR[k].sira for k in KAYITLI) == [1, 2, 3, 5, 6, 7, 10, 11, 12, 13, 14, 17]
     assert sorted(KAYITLI, key=lambda k: in1.FORMASYONLAR[k].sira) == [
-        "UYUMSUZ", "MAKESISIM", "KUMO", "TK", "FIBO", "HACIM", "RSI", "RSI2", "STOK", "MACD", "MAGERI", "BOLLKIR", "VWAP",
+        "UYUMSUZ", "MAKESISIM", "KUMO", "FIBO", "HACIM", "RSI", "STOK", "MACD", "MAGERI", "BOLLKIR", "VWAP",
         "BOLL"]
-    assert len(arms.list_arms()) == 42      # 30.11: 8 birlestirme (55 -> 47), 5 kaldirma (47 -> 42)
+    assert len(arms.list_arms()) == 38      # 30.11: 8 birlestirme (55 -> 47), 5 kaldirma (47 -> 42), 4 kaldirma (42 -> 38)
 
 
 def test_hiz_5000_mum_38_formasyon():
-    """MF1 + GF1 + IN1 (38 -> 28 formasyon) 5000 mumluk bir cift x ZD icin toplam < 50 ms (ortak onbellek, gosterge tek hesap)."""
+    """MF1 + GF1 + IN1 (38 -> 25 formasyon) 5000 mumluk bir cift x ZD icin toplam < 50 ms (ortak onbellek, gosterge tek hesap)."""
     K.IND_PENCERE = 1200
     o, h, l, c, v = rw(5000, 5, 0.012, hacim=True)
     df = pd.DataFrame({"open": o, "high": h, "low": l, "close": c, "volume": v},
                       index=pd.date_range("2026-01-01", periods=5000, freq="1h", tz="UTC"))
     ad = [f"MF1-{k}" for k in mf1.FORMASYONLAR] + [f"GF1-{k}" for k in gf1.FORMASYONLAR] + [f"IN1-{k}" for k in in1.FORMASYONLAR]
-    assert len(ad) == 28      # 30.11: 38 - 5 birlesen alt tur (GF1 4 + IN1 1) - 5 kaldirilan (IN1 2 + MF1 3)
+    assert len(ad) == 25      # 30.11: 38 - 5 birlesen alt tur (GF1 4 + IN1 1) - 5 kaldirilan (IN1 2 + MF1 3) - 3 kaldirilan (IN1 2 + MF1 1)
     import bos_cekirdek as M1MOD
     core = M1MOD.empty_output(df.index)                    # motorda ortak tablo lab'da bir kez hesaplanir (burada da tek kopya)
     mk = lambda d, p: arms.ArmInput(pair=p, tf="1h", D=d.index[-1].to_pydatetime(), trig=d, h4=None, params=None, core_fn=lambda: core)  # noqa: E731
@@ -492,7 +488,7 @@ def test_kagit_canli_ayni_ve_in1_66_kimlik_toplam_203():
     lib = [a for a in p["arms"] if a.startswith("IN1-")]
     from evren_destek import config_kollari
     beklenen = config_kollari(f"{s}@{tf}" for s in sorted(a for a in arms.list_arms() if a.startswith("IN1-")) for tf in arms.find_arm(s).TIMEFRAMES)
-    assert sorted(lib) == sorted(beklenen) and len(lib) == 40 and len(set(p["arms"])) == len(p["arms"]) == 123   # 26.11: 15m giris kolu yok; IN1 66 -> 49 kol
+    assert sorted(lib) == sorted(beklenen) and len(lib) == 34 and len(set(p["arms"])) == len(p["arms"]) == 111   # 26.11: 15m giris kolu yok; IN1 66 -> 49 kol
     assert "IN1-VWAP@4h" not in lib and "IN1-VWAP@15m" not in lib and "IN1-VWAP@1h" in lib
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = C.load_cli_config(ROOT / "config", "learner", ad.split(".")[1])

@@ -9,7 +9,7 @@ from pathlib import Path
 
 # grup -> kurulumlar (kurulum = SETUP; formasyon kollari `AILE-KOD`)
 _GRUP_KURULUM: dict[str, tuple[str, ...]] = {
-    "PULLBACK_1LEG": ("T1", "T1-GERI3", "T1-SEVIYE", "IN1-MAGERI", "IN1-FIBO"),
+    "PULLBACK_1LEG": ("T1", "T1-SEVIYE", "IN1-MAGERI", "IN1-FIBO"),
     "PULLBACK_2LEG": ("H2",),
     "TREND_BREAKOUT": ("TF1", "IN1-HACIM"),
     "RANGE_EDGE": ("R1", "GF1-YATAY"),
@@ -20,10 +20,10 @@ _GRUP_KURULUM: dict[str, tuple[str, ...]] = {
     "CHART_REVERSAL": ("GF1-IKILI", "GF1-OBO", "GF1-KAMA"),
     "CHANNEL_TLINE": ("GF1-KANAL", "PA2-TCIZGI"),
     "CANDLE_PIN": ("MF1-PINBAR",),
-    "CANDLE_ENGULF": ("MF1-YUTAN", "MF1-DISBAR"),
+    "CANDLE_ENGULF": ("MF1-YUTAN",),
     "CANDLE_INSIDE": ("MF1-ICCUBUK",),
-    "OSC_REVERSAL": ("IN1-RSI", "IN1-RSI2", "IN1-STOK", "IN1-UYUMSUZ"),
-    "MA_CROSS": ("IN1-MAKESISIM", "IN1-TK", "IN1-MACD"),
+    "OSC_REVERSAL": ("IN1-RSI", "IN1-STOK", "IN1-UYUMSUZ"),
+    "MA_CROSS": ("IN1-MAKESISIM", "IN1-MACD"),
     "MA_TREND_FLIP": ("IN1-KUMO",),
     "BAND_VWAP": ("IN1-BOLL", "IN1-BOLLKIR", "IN1-VWAP"),
     "SD_ZONE": ("PA2-BOLGE", "PA2-EMIRBLOK", "PA2-FVG", "PA2-ONCEKI"),

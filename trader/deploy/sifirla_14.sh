@@ -17,10 +17,10 @@ KALAN=(AAPL MSFT NVDA GOOGL AMZN META TSLA BTC ETH SOL XRP TRX XAU BZ)
 
 [ "$(id -u)" -eq 0 ] || { echo "root ile calistirin (sudo)"; exit 1; }
 [ -f "$T/config/engine.paper.json" ] || { echo "TRADER_DIR bulunamadi: $T"; exit 1; }
-python3 - "$T/config/engine.paper.json" <<'PY' || { echo "Yeni ayar kurulu degil (14 cift / 123 kol bekleniyor). Once kurulumu bekleyin."; exit 1; }
+python3 - "$T/config/engine.paper.json" <<'PY' || { echo "Yeni ayar kurulu degil (14 cift / 111 kol bekleniyor). Once kurulumu bekleyin."; exit 1; }
 import json, sys
 c = json.load(open(sys.argv[1]))
-assert len(c["pairs"]) == 14 and len(c["arms"]) == 123 and not any(a.endswith("@15m") for a in c["arms"])
+assert len(c["pairs"]) == 14 and len(c["arms"]) == 111 and not any(a.endswith("@15m") for a in c["arms"])
 PY
 
 # P7-01: canli/testnet motoru aktifse reddet (ortak var/market.sqlite silinecek)

@@ -1,6 +1,6 @@
 """MF1: mum formasyonlari kutuphanesi (24.11 kullanici karari; tasarim: fikirler/gorev/2026-11-24-45474500845/gorev_sonuc.md).
 
-5 formasyon, her biri ayri kurulum (`MF1-YUTAN` ...) ve 4 zaman diliminde ayri kol (`MF1-YUTAN@1h`). Dedektorler long
+4 formasyon, her biri ayri kurulum (`MF1-YUTAN` ...) ve 4 zaman diliminde ayri kol (`MF1-YUTAN@1h`). Dedektorler long
 uzayinda yazilir (short = fiyat aynasi), YALNIZ `t` ve oncesini okur; giris = kapanis `c[t]`, stop/hedef formasyona gore
 (hedef yazmiyorsa 2R = giris + 2 x (giris - stop)); zaman stopu yazmiyorsa 48 mum. Kitap kurallari sabit: ders parametresi okunmaz.
 `[k]` = k mum once; `dipN` = `t` dahil son N mumun en dusugu. Mum aralik/govde bolmeleri aralik > 0 ister (ortak `ok`)."""
@@ -72,18 +72,9 @@ def icsahte(g):
     return None
 
 
-def disbar(g):
-    o, h, l, c, *_ = _gv(g)
-    h1, l1 = g.h[g.t - 1], g.l[g.t - 1]
-    if h > h1 and l < l1 and c > h1 and l <= g.dip(5):
-        return _sonuc(l, "dis_bar", olcu=c - l)
-    return None
-
-
 _TF = TIMEFRAMES
 FORMASYONLAR = {
     "ICSAHTE": Formasyon("ICSAHTE", "Mum: ic cubuk sahte kopus", 4, _TF, 48, icsahte),
-    "DISBAR": Formasyon("DISBAR", "Mum: dis bar", 5, _TF, 48, disbar),
     "YUTAN": Formasyon("YUTAN", "Mum: yutan", 6, _TF, 48, yutan),
     "PINBAR": Formasyon("PINBAR", "Mum: pin bar", 10, _TF, 48, pinbar),
     "ICCUBUK": Formasyon("ICCUBUK", "Mum: ic cubuk", 11, _TF, 48, iccubuk),

@@ -1,6 +1,6 @@
 """IN1: gosterge setuplari kutuphanesi (24.11 kullanici karari; tasarim: fikirler/gorev/2026-11-24-45474500845/gorev_sonuc.md).
 
-14 formasyon, her biri ayri kurulum (`IN1-RSI` ...) ve 3 zaman diliminde (1h/4h/1d) ayri kol (VWAP yalniz 1h). Dedektorler long uzayinda
+12 formasyon, her biri ayri kurulum (`IN1-RSI` ...) ve 3 zaman diliminde (1h/4h/1d) ayri kol (VWAP yalniz 1h). Dedektorler long uzayinda
 (short = fiyat aynasi; gostergeler aynalanmis seriden hesaplanir) YALNIZ `t` ve oncesini okur. Kural cikislari (`EXIT_RULE`) her
 kapanan mumda son kapanmis mumu okur; sagliyorsa piyasa emriyle cikilir. Stopsuz setuplara 2 ATR stop konur (kullanici karari).
 Ichimoku bulutu `t`de cizilen deger: t-26 ve oncesinin verisinden. Hacim ortalamasi ve "onceki N mum" pencereleri `t`yi icermez.
@@ -138,14 +138,6 @@ def rsidonus(g):
     return None
 
 
-def rsi2(g):
-    t = g.t
-    r = _rsi(g, 2)
-    if r[t] < 15 and g.c[t] > _sma(g, 200)[t]:
-        return _sonuc(_stop2atr(g), "rsi2", olcu=2.0 * g.atr[t])
-    return None
-
-
 def uyumsuz(g):
     """Boga uyumsuzlugu: D1,D2 pivot dip (5-50 mum arayla), fiyat dusuk dip / RSI yuksek dip; t = D2+2 ve c > h[D2]."""
     t, h, l, c = g.t, g.h, g.l, g.c
@@ -172,14 +164,6 @@ def bollkir(g):
 def _bulut_ust(g):
     _tk, _kj, sa, sb = _ichi(g)
     return np.maximum(sa, sb)
-
-
-def tk(g):
-    t = g.t
-    tn, kj, _sa, _sb = _ichi(g)
-    if _kes_yukari(tn, kj, t) and g.c[t] > _bulut_ust(g)[t]:
-        return _sonuc(kj[t], "tk", olcu=g.c[t] - kj[t])
-    return None
 
 
 def kumo(g):
@@ -280,17 +264,8 @@ def _c_stok(g, t):
     return _stok(g)[0][t] > 80
 
 
-def _c_rsi2(g, t):
-    return _rsi(g, 2)[t] > 85
-
-
 def _c_bkir(g, t):
     return g.c[t] < _boll(g)[0][t]
-
-
-def _c_tk(g, t):
-    tn, kj, _a, _b = _ichi(g)
-    return tn[t] < kj[t] or g.c[t] < kj[t]
 
 
 def _c_kumo(g, t):
@@ -308,11 +283,9 @@ FORMASYONLAR = {
     "UYUMSUZ": Formasyon("UYUMSUZ", "Gosterge: RSI uyumsuzlugu", 1, _TF, 48, uyumsuz),
     "MAKESISIM": Formasyon("MAKESISIM", "Gosterge: SMA50/200 kesisimi", 2, _TF, 48, makesisim, _kural(_c_mak)),
     "KUMO": Formasyon("KUMO", "Gosterge: bulut ustu kirilimi", 3, _TF, 48, kumo, _kural(_c_kumo)),
-    "TK": Formasyon("TK", "Gosterge: tenkan/kijun kesisimi", 4, _TF, 48, tk, _kural(_c_tk)),
     "FIBO": Formasyon("FIBO", "Gosterge: fibonacci geri cekilme", 5, _TF, 48, fibo),
     "HACIM": Formasyon("HACIM", "Gosterge: hacimli kirilim", 6, _TF, 48, hacim),
     "RSI": Formasyon("RSI", "Gosterge: RSI 30 donusu (alt tur RSIDONUS: 30 ustune donus)", 7, _TF, 48, birlestir("RSI", rsi, ("RSIDONUS", rsidonus)), _kural(_c_rsi)),
-    "RSI2": Formasyon("RSI2", "Gosterge: RSI(2) dip", 9, _TF, 48, rsi2, _kural(_c_rsi2)),
     "STOK": Formasyon("STOK", "Gosterge: stokastik kesisimi", 10, _TF, 48, stok, _kural(_c_stok)),
     "MACD": Formasyon("MACD", "Gosterge: MACD kesisimi", 11, _TF, 48, macd, _kural(_c_macd)),
     "MAGERI": Formasyon("MAGERI", "Gosterge: EMA20 geri cekilmesi", 12, _TF, 48, mageri),

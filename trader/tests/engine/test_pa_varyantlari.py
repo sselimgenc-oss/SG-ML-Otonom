@@ -1,5 +1,5 @@
 """24.11 kullanici karari: PA varyantlari (26.11 Paket 3 sonrasi 5 varyant x 3 ZD = 15 kol; 30.11 sahip karari: H2-MINI, B1-BOLGE, S1-OLCULU kalan kimlige
-katildi -> kayitli varyant 2 x 3 ZD = 6 kol; alt turler `alt:<KOD>` etiketiyle; ana kol davranisi degismez).
+katildi; T1-GERI3 kaldirildi (4 kurulum, 38) -> kayitli varyant 1 x 3 ZD = 3 kol; alt turler `alt:<KOD>` etiketiyle; ana kol davranisi degismez).
 Her varyant: sentetik long + short aynasi + bozulan kosul; ileriye bakis / pencere bagimsizligi; kimlik, kapasite, kagit = canli."""
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from trader_engine.strategies.arms import tf1 as TF1M
 ROOT = Path(__file__).resolve().parents[2]
 TFS = ("1h", "4h", "1d")
 KAL = 320.0
-ANA = {"T1": ("GERI3", "SEVIYE")}          # 30.11: B1-BOLGE, H2-MINI, S1-OLCULU kalan kimlige katildi (arms.BIRLESEN_KURULUM)
+ANA = {"T1": ("SEVIYE",)}          # 30.11: B1-BOLGE, H2-MINI, S1-OLCULU kalan kimlige katildi (arms.BIRLESEN_KURULUM)
 VARYANTLAR = [f"{a}-{k}" for a, ks in ANA.items() for k in ks]
 ANA_PRI = {"T1": 10, "R1": 20, "TF1": 30, "B1": 40, "H2": 50, "S1": 60, "F1": 70}
 ANA_EXIT = {"T1": "trail", "R1": "target", "TF1": "trail", "B1": "target", "H2": "trail", "S1": "trail", "F1": "target"}
@@ -101,13 +101,13 @@ def test_kesif_2_varyant_ana_kollar_degismez():
         assert len(m.FEATURES) <= arms.MAX_FEATURES
     assert arms.exit_mode("S1-OLCULU") == "target" and arms.exit_mode("S1") == "trail"
     assert arms.time_stop_of("S1-OLCULU") == 48 and arms.time_stop_of("B1-BOLGE") == 48
-    assert len(VARYANTLAR) == 2 and len({a for a in ls if a.split("-")[0] in ANA and "-" in a}) == 2
-    assert not {"H2-MINI", "B1-BOLGE", "S1-OLCULU"} & set(ls)                        # birlesen adlar kayitta yok (eski ad -> kalan kimlik eslemesi var)
+    assert len(VARYANTLAR) == 1 and len({a for a in ls if a.split("-")[0] in ANA and "-" in a}) == 1
+    assert not {"H2-MINI", "T1-GERI3", "B1-BOLGE", "S1-OLCULU"} & set(ls)                        # birlesen adlar kayitta yok (eski ad -> kalan kimlik eslemesi var)
     for aile in ("T1", "R1", "TF1", "B1", "H2", "S1", "F1"):          # ana kollar: kimlik, kip, oncelik AYNI
         m = arms.find_arm(aile)
         assert m.EXIT_MODE == ANA_EXIT[aile] and m.PRIORITY == ANA_PRI[aile]
     assert arms.find_arm("T1").CORE is True and arms.find_arm("R1").CORE is True
-    assert arms.find_arm("TF1").FEATURES == TF1M.FEATURES and "rr" not in arms.find_arm("T1-GERI3").FEATURES
+    assert arms.find_arm("TF1").FEATURES == TF1M.FEATURES and "rr" not in arms.find_arm("T1-SEVIYE").FEATURES
 
 
 def test_varyant_dosyalari_ders_parametresi_okumaz():
@@ -118,12 +118,9 @@ def test_varyant_dosyalari_ders_parametresi_okumaz():
 
 
 # ------------------------------------------------------------------------------------------------ T1 / H2 (kendi dedektoru)
-GERI3 = [(130.0, 131.0, 129.0, 129.5), (129.5, 130.6, 128.6, 129.0), (129.0, 130.2, 128.0, 128.8), (128.8, 131.0, 128.7, 130.8)]
 SEVIYE_BARS = ([(100.0, 100.5, 99.5, 100.0)] * 50 + [(100.0, 105.0, 99.5, 100.2)] + [(100.2, 100.8, 99.6, 100.4)] * 2
                + [(100.4, 106.2, 100.3, 106.0), (106.2, 108.0, 106.0, 107.8), (107.8, 109.5, 107.5, 109.0),
                   (106.5, 108.0, 105.2, 107.5)])
-MINI = [(130.0, 131.0, 128.5, 129.0), (129.0, 130.5, 127.8, 128.2), (128.2, 130.0, 127.0, 127.5), (127.5, 130.9, 127.4, 130.6)]
-BOZAN = (128.8, 129.5, 128.7, 129.0)
 
 
 def _uc(ad, bars, stop, pair, *, regime_long="trend_up"):
@@ -140,17 +137,6 @@ def _uc(ad, bars, stop, pair, *, regime_long="trend_up"):
         assert not bool(r2["signal"]) and r2["setup"] is None
 
 
-def test_t1_geri3():
-    taban = uptrend(60)
-    _uc("T1-GERI3", taban + GERI3, 128.0, "G3")
-    r = calistir("T1-GERI3", mk_df(taban + GERI3[:3] + [BOZAN]), "G3B/USDT")
-    assert not bool(r["signal"]) and r["setup"] is None
-    # 3. tepe dusmuyor -> yok
-    kot = list(GERI3)
-    kot[2] = (129.0, 130.8, 128.0, 128.8)
-    assert not bool(calistir("T1-GERI3", mk_df(taban + kot), "G3C/USDT")["signal"])
-
-
 def test_t1_seviye():
     r = calistir("T1-SEVIYE", mk_df(SEVIYE_BARS), "SV1/USDT")
     assert bool(r["signal"]) and r["side"] == "long" and r["setup"] == "T1-SEVIYE"
@@ -165,27 +151,6 @@ def test_t1_seviye():
     bz2[-2] = (107.8, 109.5, 104.0, 104.5)                                 # arada seviye altinda kapanis
     assert not bool(calistir("T1-SEVIYE", mk_df(bz2), "SV3/USDT")["signal"])
     assert not bool(calistir("T1-SEVIYE", mk_df(SEVIYE_BARS), "SV4/USDT", regime="range")["signal"])
-
-
-def test_h2_mini_alt_tur_t1_geri3_kimligiyle():
-    """30.11: H2-MINI, T1-GERI3'e katildi: tetik/stop AYNEN, sinyal T1-GERI3 kimligiyle, alt tur etiketi `alt:MINI`."""
-    taban = uptrend(60)
-    _uc("T1-GERI3", taban + MINI, 127.0, "MN")
-    r = calistir("T1-GERI3", mk_df(taban + MINI), "MNE/USDT")
-    assert "alt:GERI3" in r["reasons"] and r["reasons"].startswith("T1-GERI3_long:")      # bu mumda ikisi de tetikler: kalanin kendi alt turu once
-    # mini cizgiyi kiran ama h[t-1]'i gecmeyen mum: yalniz MINI dedektoru tetikler -> T1-GERI3 kimligiyle alt:MINI
-    ara = list(MINI)
-    ara[-1] = (127.5, 130.0, 127.4, 129.8)
-    df = mk_df(taban + ara)
-    r2 = calistir("T1-GERI3", df, "MN2/USDT")
-    assert bool(r2["signal"]) and "alt:MINI" in r2["reasons"] and r2["setup"] == "T1-GERI3"
-    assert r2["planned_stop"] == pytest.approx(127.0, abs=1e-9)
-    bz = list(MINI)
-    bz[-1] = (127.5, 130.0, 127.4, 129.0)                                  # c <= cizgi (129.5)
-    assert not bool(calistir("T1-GERI3", mk_df(taban + bz), "MN4/USDT")["signal"])
-    # ayni mumda iki alt tur: kalan kurulumun kendi alt turu (GERI3) onceliklidir
-    r3 = calistir("T1-GERI3", mk_df(taban + GERI3), "MN5/USDT")
-    assert bool(r3["signal"]) and "alt:GERI3" in r3["reasons"] and "alt:MINI" not in r3["reasons"]
 
 
 # ------------------------------------------------------------------------------------------------ ana kol satiri enjekte edilen varyantlar
@@ -283,7 +248,7 @@ def _rw(n, seed, vol=0.012):
     return o, h, l, c, 1.0 + rng.random(n) * 2.0
 
 
-@pytest.mark.parametrize("fn", [t1v.geri3, t1v.seviye, t1v.mini])
+@pytest.mark.parametrize("fn", [t1v.seviye])
 def test_dedektor_gelecegi_okumaz(fn):
     n = 3000
     o, h, l, c, v = _rw(n, 21, 0.012)
@@ -335,7 +300,7 @@ def test_tum_varyantlar_pencere_bagimsiz_ve_aday_uretir():
                 adaylar[ad] = adaylar.get(ad, 0) + 1
                 assert a["planned_stop"] == pytest.approx(b["planned_stop"], rel=1e-6)
                 assert a["planned_entry"] == pytest.approx(float(c[t]) if a["side"] == "long" else float(c[t]))
-    assert adaylar.get("T1-GERI3", 0) > 0 and sum(adaylar.values()) >= 3, adaylar
+    assert sum(adaylar.values()) >= 1, adaylar
 
 
 # ------------------------------------------------------------------------------------------------ kapasite / yapilandirma
@@ -343,13 +308,13 @@ def _cfg(ad):
     return json.loads((ROOT / "config" / ad).read_text(encoding="utf-8"))
 
 
-def test_kagit_canli_ayni_ve_6_kol():
+def test_kagit_canli_ayni_ve_3_kol():
     p, l = _cfg("engine.paper.json"), _cfg("engine.live.json")
     for k in ("arms", "exit_modes"):
         assert p[k] == l[k], k
     from evren_destek import config_kollari
-    beklenen = config_kollari(f"{s}@{tf}" for s in VARYANTLAR for tf in TFS)       # 26.11: 9 varyant kaldirildi, 15m yok; 30.11: 3 varyant birlesti -> 2 x 3
-    assert all(a in p["arms"] for a in beklenen) and len(beklenen) == 6 and len(set(p["arms"])) == len(p["arms"])
+    beklenen = config_kollari(f"{s}@{tf}" for s in VARYANTLAR for tf in TFS)       # 26.11: 9 varyant kaldirildi, 15m yok; 30.11: 3 varyant birlesti -> 2 x 3; GERI3 kaldirildi -> 1 x 3
+    assert all(a in p["arms"] for a in beklenen) and len(beklenen) == 3 and len(set(p["arms"])) == len(p["arms"])
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = C.load_cli_config(ROOT / "config", "learner", ad.split(".")[1])
         assert all(a in cfg.arms for a in beklenen)

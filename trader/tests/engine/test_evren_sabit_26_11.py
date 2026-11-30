@@ -38,18 +38,18 @@ def test_tam_6_cift_kume_ve_maliyet(ad):
 @pytest.mark.parametrize("ad", ["engine.paper.json", "engine.live.json"])
 def test_162_kol_15m_yok_16_kurulum_yok_55_kurulum(ad):
     arms = _raw(ad)["arms"]
-    assert len(arms) == len(set(arms)) == KOL_SAYISI == 123
+    assert len(arms) == len(set(arms)) == KOL_SAYISI == 111
     setups, tfs = {a.partition("@")[0] for a in arms}, {a.partition("@")[2] for a in arms}
     assert tfs == set(GIRIS_TFS) and not any(a.endswith("@15m") for a in arms)
-    assert len(setups) == KURULUM_SAYISI == 42 and not (setups & KALDIRILAN_KURULUM)
+    assert len(setups) == KURULUM_SAYISI == 38 and not (setups & KALDIRILAN_KURULUM)
     assert not (set(ARMS.discover()) & KALDIRILAN_KURULUM)                        # Paket 3: config'te degil, kayitta da yok
-    assert set(ARMS.list_arms()) == {a.split('@')[0] for a in arms} and len(ARMS.discover()) == 42   # kayit == config (kagit ve canli)
+    assert set(ARMS.list_arms()) == {a.split('@')[0] for a in arms} and len(ARMS.discover()) == 38   # kayit == config (kagit ve canli)
     assert "H2-YARI" not in _raw(ad)["exit_modes"] and set(_raw(ad)["exit_modes"]) == {"default"}
 
 
 def test_yuklenen_yapilandirma_ve_parite_paper_live():
     p, l = load_cli_config(CONFIG, "learner", "paper"), load_cli_config(CONFIG, "learner", "live")
-    assert len(p.pairs) == 6 and set(p.pairs) == set(EVREN) and len(p.arms) == 123 and not any(a.endswith("@15m") for a in p.arms)
+    assert len(p.pairs) == 6 and set(p.pairs) == set(EVREN) and len(p.arms) == 111 and not any(a.endswith("@15m") for a in p.arms)
     assert p.pairs == l.pairs and p.arms == l.arms and p.optional_pairs == l.optional_pairs and p.clusters == l.clusters
     assert p.cost_overrides == l.cost_overrides and p.exit_modes == l.exit_modes and p.shadow_blocks == l.shadow_blocks
 
@@ -103,7 +103,7 @@ def test_gruplar_ml1_gorunum_kopyasi_ayni():
     from trader_core import ml1_gorunum as MG
     from trader_ml.ml1 import groups as G
     assert MG.GRUP_KURULUM == G._GRUP_KURULUM and len(G.GRUP_ADLARI) == GRUP_SAYISI == 18
-    assert len(G.GRUPLAR) == KURULUM_SAYISI == 42 and not (set(G.GRUPLAR) & KALDIRILAN_KURULUM)
+    assert len(G.GRUPLAR) == KURULUM_SAYISI == 38 and not (set(G.GRUPLAR) & KALDIRILAN_KURULUM)
 
 
 def test_15m_giris_kolu_reddedilir_karar_kadansi_kalir():

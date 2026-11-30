@@ -330,7 +330,7 @@ def test_kesif_5_formasyon_14_kol():
     assert sorted(pa2.FORMASYONLAR[k].sira for k in KODLAR) == [1, 2, 3, 4, 5]
     assert not ({"PA2-SEVIYE", "PA2-UCVURUS", "PA2-TUKENIS"} & set(ls))
     assert arms.family_of("PA2-BOLGE") == "PA2" and arms.parse_arm_id("PA2-EMIRBLOK@1h") == ("PA2-EMIRBLOK", "1h")
-    assert 200 < arms.priority_of("PA2-EMIRBLOK") < 300 < arms.priority_of("MF1-DISBAR")
+    assert 200 < arms.priority_of("PA2-EMIRBLOK") < 300 < arms.priority_of("MF1-ICCUBUK")
     assert max(arms.priority_of(s) for s in ls if "-" not in s) < 250   # birlesik: yalniz ana kollar (kutuphane ve varyant kimlikleri haric)
 
 

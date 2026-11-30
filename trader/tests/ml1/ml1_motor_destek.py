@@ -27,7 +27,7 @@ PAPER = load_cli_config(ROOT / "config", "learner", "paper")
 PAIRS = ["BTC/USDT", "ETH/USDT", "SOL/USDT"]
 H_START, H_END = datetime(2026, 4, 5, tzinfo=UTC), datetime(2026, 11, 11, tzinfo=UTC)
 START, END = datetime(2026, 11, 5, tzinfo=UTC), datetime(2026, 11, 9, 6, tzinfo=UTC)
-ARMS = tuple(f"{s}@{tf}" for s in ("T1", "R1", "TF1", "B1", "H2", "S1", "F1", "T1-GERI3", "GF1-IKILI", "MF1-YUTAN", "MF1-PINBAR", "MF1-ICCUBUK",
+ARMS = tuple(f"{s}@{tf}" for s in ("T1", "R1", "TF1", "B1", "H2", "S1", "F1", "T1-SEVIYE", "GF1-IKILI", "MF1-YUTAN", "MF1-PINBAR", "MF1-ICCUBUK",
                                    "GF1-KANAL", "IN1-RSI", "IN1-MACD", "IN1-FIBO", "PA2-FVG", "PA2-BOLGE") for tf in ("1h", "4h"))
 
 

@@ -43,7 +43,7 @@ _OFF_PREFIX = "lab:arm_off|"
 
 # 30.11 sahip karari: 8 ikiz kurulum birlesti (55 -> 47). Eski ad -> KALAN kimlik. Yeni sinyal yalniz KALAN kimlikle uretilir (alt tur
 # `reasons`ta `alt:<KOD>`); eski adla ACIK pozisyon/defter satiri kapanmaz ve cikis kurali eski adin kuralindan cozulur (`cozum_adi`).
-BIRLESEN_KURULUM = {"H2-MINI": "T1-GERI3", "B1-BOLGE": "B1", "S1-OLCULU": "S1", "GF1-KUPA": "GF1-YATAY", "GF1-UCLU": "GF1-IKILI",
+BIRLESEN_KURULUM = {"B1-BOLGE": "B1", "S1-OLCULU": "S1", "GF1-KUPA": "GF1-YATAY", "GF1-UCLU": "GF1-IKILI",
                     "GF1-FLAMA": "GF1-BAYRAK", "GF1-TREND": "GF1-KAMA", "IN1-RSIDONUS": "IN1-RSI"}
 # eski adin cikisi KALAN kimlikten FARKLI olanlar (acik pozisyon davranisi degismesin): S1-OLCULU hedefli cikis (hedef + 48 mum zaman stopu).
 # Digerlerinde (kip, zaman stopu, kural cikisi) kalan kimlikle birebir ayni oldugundan kalan kimligin kurali kullanilir.
@@ -56,7 +56,7 @@ def cozum_adi(setup):
 
 
 def arm_id_cozum(arm_id):
-    """`H2-MINI@1h` -> `T1-GERI3@1h`; birlesen olmayan kimlik aynen doner."""
+    """`B1-BOLGE@1h` -> `B1@1h`; birlesen olmayan kimlik aynen doner."""
     if isinstance(arm_id, str) and "@" in arm_id:
         ad, tf = arm_id.split("@", 1)
         return f"{cozum_adi(ad)}@{tf}"

@@ -12,7 +12,7 @@ TEMIZ_SINAV_BASI = 2026-11-26T20:00:00+00:00
 
 | kalem | sayı | kaynak |
 |---|---|---|
-| Kurulum (setup) denemesi: bugün aktif 42 + 30.11 sahip kararıyla kaldırılan 5 + birleşen 8 + sahip kararıyla kaldırılan 16 | 71 | `src/trader_ml/ml1/groups.py` doc-string'i ("55 kurulum ... 16 kurulum kaldırıldı"); commit `037309b` |
+| Kurulum (setup) denemesi: bugün aktif 38 + 30.11 sahip kararıyla kaldırılan 4 + 5 + birleşen 8 + sahip kararıyla kaldırılan 16 | 71 | `src/trader_ml/ml1/groups.py` doc-string'i ("55 kurulum ... 16 kurulum kaldırıldı"); commit `037309b` |
 | Araştırma deneme kaydı (geri test / kapı raporları: r02, r03, s2, 19c ...) | 47 | `research/trial_registry.csv` (47 veri satırı) |
 | Ek araştırma kaydı | 12 | `research/extra_registry.json` (12 kayıt) |
 | Tarihsel tohumlu gölge ML1 (yalnız puan) — 28.11 sonrası deneme | 1 | `research/ml1/tohum_egit.py`; `olcumler.tohum_golge` (karara karışmaz, kuralı önceden yazılı) |
