@@ -356,7 +356,7 @@ def test_kagit_canli_ayni_ve_pa2_14_kimlik():
     lib = [a for a in p["arms"] if a.startswith("PA2-")]
     from evren_destek import config_kollari
     beklenen_ids = config_kollari(f"PA2-{k}@{tf}" for k in KODLAR for tf in TFS[k])
-    assert sorted(lib) == sorted(beklenen_ids) and len(lib) == 14 and len(set(p["arms"])) == len(p["arms"])
+    assert sorted(lib) == sorted(beklenen_ids) and len(lib) == 9 and len(set(p["arms"])) == len(p["arms"])
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = C.load_cli_config(ROOT / "config", "learner", ad.split(".")[1])
         assert all(a in cfg.arms for a in beklenen_ids)

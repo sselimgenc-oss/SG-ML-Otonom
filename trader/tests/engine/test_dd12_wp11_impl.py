@@ -40,6 +40,8 @@ PAPER_ARMS = PAPER_ARMS + tuple(f"PA2-{k}@{tf}" for k, tfs in (("EMIRBLOK", None
 
 # 26.11 sahip karari + Paket 3: 15m GIRIS kollari ve 16 kurulum config'ten VE koddan kaldirildi: 162 kol, 55 kurulum; 30.11 sahip karari: 8 birlestirme -> 138 kol, 47 kurulum
 assert len(PAPER_ARMS) == 111
+CONFIG_ARMS = tuple(a for a in PAPER_ARMS if not a.endswith("@1h"))      # 01.12 gece sahip karari: config'te 1s kollari yok (kod kutuphanesi 1s'yi hala destekler): 73 kol
+assert len(CONFIG_ARMS) == 73
 
 
 # --------------------------------------------------------------------------- arms paketi
@@ -134,7 +136,7 @@ def test_arm_tf_helpers_and_old_contract_untouched():
 
 # --------------------------------------------------------------------------- yapilandirma
 def test_config_arms():
-    assert PAPER.strategy == NAME and PAPER.arms == PAPER_ARMS
+    assert PAPER.strategy == NAME and PAPER.arms == CONFIG_ARMS
     assert not hasattr(PAPER, "arm_max_positions") and not hasattr(PAPER, "arm_family_max_positions")   # 25.11: kol/aile tavani kalkti
     c = apply_overrides(PAPER, arms={"T1": ["1h", "4h"]})
     assert c.arms == ("T1@1h", "T1@4h")
@@ -319,7 +321,7 @@ def _rows(eng, sql):
 
 def test_end_to_end_multi_arm_paper(tmp_path, hist):
     eng, cfg = _run(tmp_path, hist)
-    assert eng.step_tf == "15m" and eng.tf == "1h" and eng.strategy.arm_ids == PAPER_ARMS
+    assert eng.step_tf == "15m" and eng.tf == "1h" and eng.strategy.arm_ids == CONFIG_ARMS
     eng.run_range(START, END)
     c = eng.counters()
     assert c["decisions"] > 300 and c.get("callback_errors", 0) == 0

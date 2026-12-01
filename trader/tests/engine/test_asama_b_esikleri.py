@@ -43,9 +43,9 @@ KALDIRILAN = ("korelasyon", "kayip_freni", "toplam_buyukluk_kat", "uzun_yon")
 
 
 def test_yapilandirma_kalan_esikler_paper_ve_live():
-    for name, cfg, lev, gunluk in (("engine.paper.json", PAPER, 5, 0.20), ("engine.live.json", LIVE, 3, 0.08)):   # 01.12 aksam: canli ayri temkinli set
+    for name, cfg, lev, gunluk in (("engine.paper.json", PAPER, 3, 0.20), ("engine.live.json", LIVE, 3, 0.08)):   # 01.12 aksam: canli ayri temkinli set
         raw = _j(name)
-        assert raw["risk"]["max_same_dir_risk"] == 0.20 and raw["leverage"] == lev   # ayni yon %20; kaldirac kagit 5 / canli 3
+        assert raw["risk"]["max_same_dir_risk"] == 0.20 and raw["leverage"] == lev   # ayni yon %20; kaldirac kagit 3 / canli 3 (01.12 gece: esit)
         assert raw["risk"]["max_open_risk"] == 0.20 and raw["risk"]["daily_max_loss"] == gunluk and raw["max_positions"] == 50
         assert cfg.risk_config.max_same_dir_risk == 0.20
         assert not set(KALDIRILAN) & set(raw)

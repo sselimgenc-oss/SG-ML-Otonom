@@ -13,14 +13,14 @@ TG_GROUP="trader-tg"
 KAYIT="${SIFIRLA_KAYIT:-/root/sifirla_14_birimler.txt}"
 SAGLIK="${SIFIRLA_SAGLIK:-/var/lib/trader-health/state.json}"
 YEDEK="${SIFIRLA_YEDEK:-/var/backups/trader}"
-KALAN=(BTC ETH BNB SOL XRP DOGE ADA TRX LINK AVAX HYPE BCH XLM SUI HBAR LTC 1000SHIB DOT XMR ZEC NEAR UNI TON TAO QNT AAVE 1000PEPE ENA ONDO ASTER PUMP MNT SKY ICP MORPHO WLD ETC JUP ARB POL KAS RENDER ALGO ATOM INJ CAKE STX DASH ZRO FIL NVDA MSFT AAPL GOOGL AMZN META AVGO TSLA BRKB JPM LLY WMT V ORCL XOM NFLX PLTR COST AMD HD SPCX ANT MU JNJ MA ABBV CVX KO PG CSCO MRK GE BAC PANW UNH INTC PM MS RTX AMAT CAT TXN TMO AMGN LRCX WFC LIN CRWD GS IBM XAU XAG BZ COPPER XPT XPD NATGAS)   # 01.12: evren 107 cift
+KALAN=(BTC ETH BNB SOL XRP DOGE ADA TRX LINK AVAX HYPE BCH XLM SUI HBAR LTC 1000SHIB DOT XMR ZEC NEAR UNI TON TAO QNT AAVE 1000PEPE ENA ONDO ASTER PUMP SKY ICP MORPHO WLD ETC JUP ARB POL KAS RENDER ALGO ATOM CC M JST VVV PIEVERSE NIGHT LIT NVDA MSFT AAPL GOOGL AMZN META AVGO TSLA BRKB JPM LLY WMT V ORCL XOM NFLX PLTR COST AMD HD SPCX ANT MU JNJ ABBV KO CSCO MRK BAC PANW UNH INTC AMAT CAT TXN AMGN LRCX CRWD GS IBM ANET BABA DIS DELL GEV MCD C KLAC ARM QCOM XAU XAG BZ COPPER XPT XPD NATGAS)   # 01.12: evren 107 cift
 
 [ "$(id -u)" -eq 0 ] || { echo "root ile calistirin (sudo)"; exit 1; }
 [ -f "$T/config/engine.paper.json" ] || { echo "TRADER_DIR bulunamadi: $T"; exit 1; }
-python3 - "$T/config/engine.paper.json" <<'PY' || { echo "Yeni ayar kurulu degil (107 cift / 111 kol bekleniyor). Once kurulumu bekleyin."; exit 1; }
+python3 - "$T/config/engine.paper.json" <<'PY' || { echo "Yeni ayar kurulu degil (107 cift / 73 kol bekleniyor). Once kurulumu bekleyin."; exit 1; }
 import json, sys
 c = json.load(open(sys.argv[1]))
-assert len(c["pairs"]) == 107 and len(c["arms"]) == 111 and not any(a.endswith("@15m") for a in c["arms"])
+assert len(c["pairs"]) == 107 and len(c["arms"]) == 73 and not any(a.endswith("@15m") for a in c["arms"])
 PY
 
 # P7-01: canli/testnet motoru aktifse reddet (ortak var/market.sqlite silinecek)

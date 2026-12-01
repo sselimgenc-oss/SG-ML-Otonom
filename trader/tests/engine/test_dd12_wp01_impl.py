@@ -31,7 +31,7 @@ def _load(tmp_path, raw):
     return load_engine_config(p)
 
 
-KRIPTO_YENI = {"ZEC", "NEAR", "UNI", "TON", "TAO", "QNT", "AAVE", "1000PEPE", "ENA", "ONDO", "ASTER", "PUMP", "MNT", "SKY", "ICP", "MORPHO", "WLD", "ETC", "JUP", "ARB", "POL", "KAS", "RENDER", "ALGO", "ATOM", "INJ", "CAKE", "STX", "DASH", "ZRO", "FIL"}
+KRIPTO_YENI = {"ZEC", "NEAR", "UNI", "TON", "TAO", "QNT", "AAVE", "1000PEPE", "ENA", "ONDO", "ASTER", "PUMP", "SKY", "ICP", "MORPHO", "WLD", "ETC", "JUP", "ARB", "POL", "KAS", "RENDER", "ALGO", "ATOM", "CC", "M", "JST", "VVV", "PIEVERSE", "NIGHT", "LIT"}
 
 
 def test_paper_config_shape():

@@ -110,7 +110,6 @@
   "MA",
   "ABBV",
   "COST",
-  "CVX",
   "KO",
   "PLTR",
   "PG",
@@ -166,8 +165,7 @@
   "PFE",
   "SCHW",
   "DHR",
-  "CRM",
-  "T"
+  "CRM"
  ],
  "emtia": [
   "XAU",

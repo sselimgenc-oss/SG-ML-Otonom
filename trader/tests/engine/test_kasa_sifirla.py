@@ -214,7 +214,7 @@ def test_paper_broker_kasa_ayarla():
 
 def test_config_paper_isareti_var_canli_desteklemez():
     paper = load_cli_config(CONFIG, "learner", "paper")
-    assert dict(paper.kasa_sifirla) == {}      # 01.12: isaret besleme duzeltmesine kadar geri cekildi (fiyatsiz pozisyon sifirlamayi kilitler)
+    assert dict(paper.kasa_sifirla) == {"id": "2026-12-01-ogrenme", "bakiye": 1000.0}
     live = load_cli_config(CONFIG, "learner", "live")
     assert dict(live.kasa_sifirla) == {} and "kasa_sifirla" not in _json("engine.live.json")
     from trader_engine.config import _build_kasa_sifirla as B

@@ -24,9 +24,9 @@ def test_kayit_ayar_grup_sayilari():
     assert len(ls) == 38 and not (set(KALDIRILAN) & ls)
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = json.loads((ROOT / "config" / ad).read_text(encoding="utf-8"))["arms"]
-        assert len(cfg) == 111 and not any(a.partition("@")[0] in KALDIRILAN for a in cfg)
-        assert {a.partition("@")[0] for a in cfg} == ls
-        assert [sum(1 for a in cfg if a.endswith("@" + tf)) for tf in ("1h", "4h", "1d")] == [38, 37, 36]
+        assert len(cfg) == 73 and not any(a.partition("@")[0] in KALDIRILAN for a in cfg)
+        assert {a.partition("@")[0] for a in cfg} == ls - {"IN1-VWAP"}      # 01.12 gece: VWAP yalniz 1s kolu
+        assert [sum(1 for a in cfg if a.endswith("@" + tf)) for tf in ("1h", "4h", "1d")] == [0, 37, 36]
     assert not (set(G.GRUPLAR) & set(KALDIRILAN)) and len(G.GRUP_ADLARI) == 18 and all(G.GRUPLAR.values())
     assert set(G.GRUPLAR.values()) == set(G.GRUP_ADLARI)                        # hicbir fikir grubu bosalmadi
 
