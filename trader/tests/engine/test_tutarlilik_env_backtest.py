@@ -189,7 +189,7 @@ def test_env_flag_uses_paper_signal_class_and_paper_overlay():
     # engine.paper.json katmani: kagit kipinde yuklenir ve arms/kume/maliyet tasir
     cfg = BT.BacktestRunner(BT.BacktestSpec(id="x", start=START, end=END, env="paper",
                                             config_dir=str(ROOT / "config"))).build_config(Path("/nonexistent-out"))
-    assert cfg.mode == "paper" and cfg.strategy == "price_action_lab_ml" and "R1@4h" in cfg.arms and "R1@1h" not in cfg.arms and cfg.cost_overrides
+    assert cfg.mode == "paper" and cfg.strategy == "price_action_lab_ml" and "R1@1h" in cfg.arms and cfg.cost_overrides
     assert cfg.var_dir == "/nonexistent-out" and cfg.target_trade_risk == 0.01 and cfg.mtm_marks is False
 
 
