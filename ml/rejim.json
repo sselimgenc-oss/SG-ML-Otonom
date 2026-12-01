@@ -1,7 +1,7 @@
 {
   "surum": 1,
   "kaynak": "ML",
-  "uretim_ts": "2026-12-01T16:03:38Z",
+  "uretim_ts": "2026-12-01T17:01:48Z",
   "gecerlilik_dk": 90,
   "rejimler": [
     "trend_up",
@@ -383,18 +383,6 @@
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },
-    "MNT/USDT": {
-      "baz": "MNT",
-      "varlik_sinifi": "kripto",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
-      }
-    },
     "SKY/USDT": {
       "baz": "SKY",
       "varlik_sinifi": "kripto",
@@ -539,8 +527,8 @@
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },
-    "INJ/USDT": {
-      "baz": "INJ",
+    "CC/USDT": {
+      "baz": "CC",
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
@@ -551,11 +539,11 @@
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },
-    "CAKE/USDT": {
-      "baz": "CAKE",
+    "M/USDT": {
+      "baz": "M",
       "varlik_sinifi": "kripto",
       "4h": {
-        "rejim": "range",
+        "rejim": "trend_down",
         "bar_ts": "2026-12-01T12:00:00Z"
       },
       "1d": {
@@ -563,47 +551,59 @@
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },
-    "STX/USDT": {
-      "baz": "STX",
+    "JST/USDT": {
+      "baz": "JST",
+      "varlik_sinifi": "kripto",
+      "4h": {
+        "rejim": "volatile",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "trend_up",
+        "bar_ts": "2026-11-30T00:00:00Z"
+      }
+    },
+    "VVV/USDT": {
+      "baz": "VVV",
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_up",
         "bar_ts": "2026-12-01T12:00:00Z"
       },
       "1d": {
-        "rejim": "trend_down",
+        "rejim": "trend_up",
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },
-    "DASH/USDT": {
-      "baz": "DASH",
+    "PIEVERSE/USDT": {
+      "baz": "PIEVERSE",
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
         "bar_ts": "2026-12-01T12:00:00Z"
       },
       "1d": {
-        "rejim": "trend_down",
+        "rejim": "volatile",
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },
-    "ZRO/USDT": {
-      "baz": "ZRO",
+    "NIGHT/USDT": {
+      "baz": "NIGHT",
       "varlik_sinifi": "kripto",
       "4h": {
-        "rejim": "trend_down",
+        "rejim": "trend_up",
         "bar_ts": "2026-12-01T12:00:00Z"
       },
       "1d": {
-        "rejim": "trend_down",
+        "rejim": "trend_up",
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },
-    "FIL/USDT": {
-      "baz": "FIL",
+    "LIT/USDT": {
+      "baz": "LIT",
       "varlik_sinifi": "kripto",
       "4h": {
-        "rejim": "trend_down",
+        "rejim": "trend_up",
         "bar_ts": "2026-12-01T12:00:00Z"
       },
       "1d": {
@@ -899,18 +899,6 @@
         "bar_ts": null
       }
     },
-    "MA/USDT": {
-      "baz": "MA",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
-      }
-    },
     "ABBV/USDT": {
       "baz": "ABBV",
       "varlik_sinifi": "hisse",
@@ -923,18 +911,6 @@
         "bar_ts": null
       }
     },
-    "CVX/USDT": {
-      "baz": "CVX",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "trend_down",
-        "bar_ts": "2026-12-01T12:00:00Z"
-      },
-      "1d": {
-        "rejim": "trend_down",
-        "bar_ts": "2026-11-30T00:00:00Z"
-      }
-    },
     "KO/USDT": {
       "baz": "KO",
       "varlik_sinifi": "hisse",
@@ -945,18 +921,6 @@
       "1d": {
         "rejim": "trend_up",
         "bar_ts": "2026-11-30T00:00:00Z"
-      }
-    },
-    "PG/USDT": {
-      "baz": "PG",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
       }
     },
     "CSCO/USDT": {
@@ -977,18 +941,6 @@
       "4h": {
         "rejim": "trend_up",
         "bar_ts": "2026-12-01T12:00:00Z"
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
-      }
-    },
-    "GE/USDT": {
-      "baz": "GE",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
       },
       "1d": {
         "rejim": "unclear",
@@ -1043,42 +995,6 @@
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },
-    "PM/USDT": {
-      "baz": "PM",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
-      }
-    },
-    "MS/USDT": {
-      "baz": "MS",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
-      }
-    },
-    "RTX/USDT": {
-      "baz": "RTX",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
-      }
-    },
     "AMAT/USDT": {
       "baz": "AMAT",
       "varlik_sinifi": "hisse",
@@ -1115,18 +1031,6 @@
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },
-    "TMO/USDT": {
-      "baz": "TMO",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
-      }
-    },
     "AMGN/USDT": {
       "baz": "AMGN",
       "varlik_sinifi": "hisse",
@@ -1149,30 +1053,6 @@
       "1d": {
         "rejim": "trend_down",
         "bar_ts": "2026-11-30T00:00:00Z"
-      }
-    },
-    "WFC/USDT": {
-      "baz": "WFC",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
-      }
-    },
-    "LIN/USDT": {
-      "baz": "LIN",
-      "varlik_sinifi": "hisse",
-      "4h": {
-        "rejim": "unclear",
-        "bar_ts": null
-      },
-      "1d": {
-        "rejim": "unclear",
-        "bar_ts": null
       }
     },
     "CRWD/USDT": {
@@ -1208,6 +1088,126 @@
       },
       "1d": {
         "rejim": "trend_up",
+        "bar_ts": "2026-11-30T00:00:00Z"
+      }
+    },
+    "ANET/USDT": {
+      "baz": "ANET",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "unclear",
+        "bar_ts": null
+      }
+    },
+    "BABA/USDT": {
+      "baz": "BABA",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "unclear",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "trend_down",
+        "bar_ts": "2026-11-30T00:00:00Z"
+      }
+    },
+    "DIS/USDT": {
+      "baz": "DIS",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "trend_up",
+        "bar_ts": "2026-11-30T00:00:00Z"
+      }
+    },
+    "DELL/USDT": {
+      "baz": "DELL",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "trend_down",
+        "bar_ts": "2026-11-30T00:00:00Z"
+      }
+    },
+    "GEV/USDT": {
+      "baz": "GEV",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "trend_down",
+        "bar_ts": "2026-11-30T00:00:00Z"
+      }
+    },
+    "MCD/USDT": {
+      "baz": "MCD",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "trend_down",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "unclear",
+        "bar_ts": null
+      }
+    },
+    "C/USDT": {
+      "baz": "C",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "trend_down",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "trend_down",
+        "bar_ts": "2026-11-30T00:00:00Z"
+      }
+    },
+    "KLAC/USDT": {
+      "baz": "KLAC",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "trend_down",
+        "bar_ts": "2026-11-30T00:00:00Z"
+      }
+    },
+    "ARM/USDT": {
+      "baz": "ARM",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "trend_down",
+        "bar_ts": "2026-11-30T00:00:00Z"
+      }
+    },
+    "QCOM/USDT": {
+      "baz": "QCOM",
+      "varlik_sinifi": "hisse",
+      "4h": {
+        "rejim": "unclear",
+        "bar_ts": "2026-12-01T12:00:00Z"
+      },
+      "1d": {
+        "rejim": "trend_down",
         "bar_ts": "2026-11-30T00:00:00Z"
       }
     },

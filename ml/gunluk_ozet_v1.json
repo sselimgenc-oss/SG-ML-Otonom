@@ -2,7 +2,7 @@
   "sema": "ortak.gunluk_ozet.v1",
   "proje": "ML",
   "mod": "kagit",
-  "uretim": "2026-12-01T16:03:57Z",
+  "uretim": "2026-12-01T17:02:11Z",
   "gun": "2026-12-01",
   "kasa": {
     "baslangic": 1000.0,
@@ -12,11 +12,11 @@
     "zirveden_dusus_yuzde": 7.92
   },
   "islem": {
-    "gun_acilan": 12,
+    "gun_acilan": 14,
     "gun_kapanan": 5,
     "kazanan": 0,
     "kaybeden": 5,
-    "acik_pozisyon": 10,
+    "acik_pozisyon": 12,
     "alinmayan_sinyal": 0
   },
   "hesaplar": [
@@ -362,11 +362,11 @@
   "limitler": {
     "gunluk_kayip_yuzde": 20.0,
     "kaldirac_tavan": 5.0,
-    "durdu_mu": null
+    "durdu_mu": true
   },
   "saglik": {
-    "son_nabiz": "2026-12-01T16:00:26Z",
-    "hata_sayisi_gun": 1
+    "son_nabiz": "2026-12-01T17:00:39Z",
+    "hata_sayisi_gun": 3
   },
   "notlar": [
     "en iyi kurulum: IN1-RSIDONUS"
