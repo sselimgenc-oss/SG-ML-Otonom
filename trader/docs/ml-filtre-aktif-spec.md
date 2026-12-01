@@ -54,4 +54,14 @@ Bedel bilinçli: gerçek ama zayıf bir model 200'de çoğunlukla geçemez; orta
 
 - Her yayınlanan paket `var/learner/ml1_ogren/arsiv/` altına bayt bayt kopyalanır (`ml1_package-<sürüm>-<zaman>-<sha12>.json` + PSI referansı `.egitim.json` + `dizin.jsonl`); en yeni `arsiv_sakla` (50) paket tutulur. Arşiv hatası yayını geri almaz.
 - Risk bantları (`ml1.risk_bantlari`) yalnız `kalibrasyon` karnesi tutuyorsa açıktır: ≥ `min_islem` (100) ML1 işlemi, ECE ≤ `ece_maks` (0,10), Brier ≤ taban, bantlar monoton. Tutmuyorsa düz %2. Ölçümler: `docs/inceleme-200.md`.
+- Risk bant tablosu (01.12 sahip kararı: taban işlem riski %2 oldu; ML1 riski asla %2'nin üstüne çıkaramaz, `tavan` = 0,020; `config/engine.paper.json`):
+
+  | Puan eşiği | Eski (taban %1) | Yeni (taban %2) |
+  |---|---|---|
+  | ≥ 0,50 | %0,5 | %1,0 |
+  | ≥ 0,60 | %1,0 | %2,0 |
+  | ≥ 0,70 | %1,5 | %2,0 (tavan) |
+  | tavan | %1,5 | %2,0 |
+
+  Eski bantlar tabana göre 0,5x / 1x / 1,5x idi; yeni bantlar aynı oranların 2 ile çarpımıdır, %2 üstü kırpılır. Keşif riski (`kesif_risk`) %0,5 kalır.
 

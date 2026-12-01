@@ -188,6 +188,8 @@ class Engine:
         if getattr(signals, "last_exit_fn", False) is None:
             signals.last_exit_fn = self._last_exit            # type: ignore[attr-defined]
         self._c: Counter = Counter()
+        self._ledger_son: dict | None = None            # 01.12: son defter hatasi {yer, hata, ts} (bellekte; status ml/durum.json `ledger_hata`)
+        self._ledger_yer: Counter = Counter()
         self.tf: str = strategy.info.allowed_trigger_tfs[0]
         # DD-12 WP-11: bilesik strateji (price_action_lab_ml) karar adimini kendisi belirler (15 dk); `self.tf` parametre/ledger
         # zaman dilimi olarak kalir (1s). Tekli stratejilerde step_tf == tf: davranis bit bit ayni.
@@ -226,7 +228,7 @@ class Engine:
                                                                           "sinama_z_artis", "sinama_z_tavan") if k in og},
                                          sinama_gercek_se_maks=float(og.get("sinama_gercek_se_maks", 0.10)), kesif_tohum=int(og.get("kesif_tohum", 20261128)))
                 self.ml1.ogren = self.ogren
-                self.ogren.ek_durum_fn = lambda: _aday_binance(view)       # 01.12: aday listesi Binance durumu (feed yazar; yalniz bilgi)
+                self.ogren.ek_durum_fn = lambda: {**_aday_binance(view), **self._ledger_hata_durum()}       # 01.12: aday listesi Binance durumu (feed yazar; yalniz bilgi)
                 if cfg.mode == "paper":                         # 28.11 D1: keşif yalniz kagit (kod korumasi; canli ayarda ml1 blogu zaten ConfigError)
                     self.ml1.kesif_oran = float(og.get("kesif_oran", 0.0))
                     self.ml1.kesif_maks_acik = int(og.get("kesif_maks_acik", 2))
@@ -966,7 +968,7 @@ class Engine:
                 self._ml1_ariza = "ogrenici_baslat"
         if self.olcum is not None:
             self.olcum.baslat(now)                                # olcumler: ozet/satirlar dosyalardan bellek (firlatmaz)
-        self._risk_bant_izni_guncelle()                           # son ozet.json degeri (dosya yoksa/olcum yoksa False = duz %1)
+        self._risk_bant_izni_guncelle()                           # son ozet.json degeri (dosya yoksa/olcum yoksa False = duz %2)
         if cfg.mode == "paper":
             g = self.state.kv_get("gap15")
             self._gap15 = {str(k): dict(v) for k, v in g.items() if isinstance(v, Mapping)} if isinstance(g, dict) else {}
@@ -1222,6 +1224,21 @@ class Engine:
         if self._guard("minute", lambda: self._process_step(step)):
             self._post_commit()
 
+    def _ledger_hata_kaydet(self, yer: str, exc: BaseException) -> None:
+        """01.12: `ledger_errors` artisinda son nedeni bellekte tut (yalniz tani; asla firlatmaz)."""
+        try:
+            self._ledger_son = {"yer": yer, "hata": (type(exc).__name__ + ": " + str(exc))[:200],
+                                "ts": self.clock.now().isoformat()}
+            self._ledger_yer[yer] += 1
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _ledger_hata_durum(self) -> dict:
+        """ml/durum.json `ledger_hata`; hic hata yoksa {} (alan yazilmaz)."""
+        if self._ledger_son is None:
+            return {}
+        return {"ledger_hata": {"son": dict(self._ledger_son), "yer_sayilari": dict(self._ledger_yer)}}
+
     def _post_commit(self) -> None:
         try:
             res = self.state.drain_outbox(self.ledger)
@@ -1230,6 +1247,7 @@ class Engine:
             raise
         except Exception as e:  # noqa: BLE001
             self._c["ledger_errors"] += 1
+            self._ledger_hata_kaydet("outbox", e)
             log.error("outbox bosaltilamadi: %r", e)
 
     def _outbox_health(self, res) -> None:
@@ -1630,6 +1648,7 @@ class Engine:
                                                     supersedes_id=pos.decision_id))
             except Exception as err:  # noqa: BLE001 - best-effort
                 self._c["ledger_errors"] += 1
+                self._ledger_hata_kaydet("order_failed_duzeltme", err)
                 log.error("order_failed duzeltmesi yazilamadi: %r", err)
 
     def _reconcile_orphan_decisions(self) -> int:
@@ -2489,6 +2508,7 @@ class Engine:
             self.ledger.record_decision(out.event)
         except Exception as e:  # noqa: BLE001 - skip kayitlari best-effort
             self._c["ledger_errors"] += 1
+            self._ledger_hata_kaydet("skip_karari", e)
             log.error("skip karari yazilamadi (%s %s): %r", pair, out.code, e)
         if mark and out.mark_decided:
             with self.state.tx():
@@ -2500,6 +2520,7 @@ class Engine:
             did = self.ledger.record_decision(out.event)
         except Exception as e:  # noqa: BLE001 - zorunlu kayit: yoksa giris yok
             self._c["ledger_errors"] += 1
+            self._ledger_hata_kaydet("entered_karari", e)
             log.critical("entered karari yazilamadi (%s): %r; giris yok", pair, e)
             return
         size = out.size
