@@ -1,23 +1,23 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-12-01 20:49 (TSİ). İşlem: 0 (kapanan 0, açık 0). Uyuşmazlık: 39.
+Son kontrol: 2026-12-02 00:41 (TSİ). İşlem: 12 (kapanan 0, açık 12). Uyuşmazlık: 39.
 
 ## Kontroller
 
 | Kontrol | Sonuç | Ayrıntı |
 |---|---|---|
-| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 1.000,00 $ tutuyor |
+| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 998,52 $ tutuyor |
 | Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (+0,00 $) |
 | Long toplamı (motor = panel) | geçti | Long işlemler panelle aynı (0 işlem) |
 | Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (0 işlem) |
 | Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (0 işlem) |
-| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 0 açık işlem, hepsi aynı |
-| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlem yok |
+| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 12 açık işlem, hepsi aynı |
+| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı |
 | Günlük zarar limiti oranı (panel = kâğıt ayarı) | geçti | Günlük zarar limiti %20,00 (panelle aynı) |
 
 ## Bilgi
 
-- Açık işlemlerin anlık kâr/zararı: kasada +0,00 $, panelde +0,00 $ · fark 0,00 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Açık işlemlerin anlık kâr/zararı: kasada -6,23 $, panelde -6,25 $ · fark 0,02 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
 
 ## Telegram kaynağı
 
@@ -69,3 +69,15 @@ Telegram geçmişine erişim yok; motorun gönderdi kaydı (imleç) kullanıldı
 
 | İşlem no | Kol | Coin | Yön | Durum | Açılış (TSİ) | Kapanış (TSİ) | Giriş | Çıkış | Brüt $ | Komisyon $ | Fonlama $ | Net K/Z $ | Panel | Telegram açıldı | Telegram kapandı |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 41 | Grafik: bayrak · 4 saat | CAT | long | açık | 2026-12-01 23:00 | — | 592,730000 | — | — | 0,1423 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 42 | Gösterge: Bollinger üst bant kırılımı · 4 saat | LRCX | long | açık | 2026-12-01 23:00 | — | 207,770000 | — | — | 0,1028 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 43 | Grafik: bayrak · 4 saat | GS | long | açık | 2026-12-01 23:00 | — | 850,210000 | — | — | 0,2508 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 44 | Grafik: bayrak · 4 saat | ANET | long | açık | 2026-12-01 23:00 | — | 197,750000 | — | — | 0,0593 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 45 | Grafik: bayrak · 4 saat | DIS | long | açık | 2026-12-01 23:00 | — | 131,390000 | — | — | 0,1813 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 46 | Trend geri çekilmesi: eski direnç · 4 saat | DELL | long | açık | 2026-12-01 23:00 | — | 352,950000 | — | — | 0,0918 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 47 | Grafik: bayrak · 4 saat | GEV | long | açık | 2026-12-01 23:00 | — | 802,770000 | — | — | 0,1365 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 48 | Grafik: ayı bayrağı · 4 saat | MCD | short | açık | 2026-12-01 23:00 | — | 270,970000 | — | — | 0,1843 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 49 | Gösterge: Bollinger üst bant kırılımı · 4 saat | KLAC | long | açık | 2026-12-01 23:00 | — | 153,480000 | — | — | 0,0844 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 50 | Trend kırılımı · 4 saat | ARM | long | açık | 2026-12-01 23:00 | — | 181,680000 | — | — | 0,1108 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 51 | Gösterge: MACD aşağı kesişimi · 4 saat | LINK | short | açık | 2026-12-01 23:00 | — | 9,127000 | — | — | 0,1112 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 52 | Grafik: ayı bayrağı · 4 saat | PIEVERSE | short | açık | 2026-12-01 23:00 | — | 2,947500 | — | — | 0,0280 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
