@@ -1,23 +1,23 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-12-01 07:40 (TSİ). İşlem: 35 (kapanan 24, açık 11). Uyuşmazlık: 0.
+Son kontrol: 2026-12-01 16:34 (TSİ). İşlem: 36 (kapanan 26, açık 10). Uyuşmazlık: 0.
 
 ## Kontroller
 
 | Kontrol | Sonuç | Ayrıntı |
 |---|---|---|
-| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 952,62 $ tutuyor |
-| Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (-45,93 $) |
+| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 937,79 $ tutuyor |
+| Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (-61,05 $) |
 | Long toplamı (motor = panel) | geçti | Long işlemler panelle aynı (3 işlem) |
-| Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (21 işlem) |
-| Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (24 işlem) |
-| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 11 açık işlem, hepsi aynı |
-| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı |
-| Günlük zarar limiti oranı (panel = kâğıt ayarı) | geçti | Günlük zarar limiti %8,00 (panelle aynı) |
+| Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (23 işlem) |
+| Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (26 işlem) |
+| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 10 açık işlem, hepsi aynı |
+| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı; fiyat bekleniyor (piyasa kapalı/veri yok): #27, #28, #29, #30, #31, #33, #34, #35, #36, #37 |
+| Günlük zarar limiti oranı (panel = kâğıt ayarı) | geçti | Günlük zarar limiti %20,00 (panelle aynı) |
 
 ## Bilgi
 
-- Açık işlemlerin anlık kâr/zararı: kasada -9,33 $, panelde -9,36 $ · fark 0,03 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Fiyatı gelmeyen açık işlemler: #27, #28, #29, #30, #31, #33, #34, #35, #36, #37 · fiyat bekleniyor (piyasa kapalı/veri yok); uyuşmazlık sayılmaz
 
 ## Telegram kaynağı
 
@@ -50,7 +50,7 @@ Yok.
 | 18 | Mum: ayı yutan · 1 saat | SOL | short | kapalı | 2026-11-28 06:00 | 2026-11-28 13:50 | 71,650000 | 70,530000 | 12,7456 | 0,8090 | -0,0361 | 11,9727 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 19 | Trend aşağı kırılımı · 1 saat | ETH | short | kapalı | 2026-11-28 14:00 | 2026-11-29 14:38 | 1.645,520000 | 1.632,412517 | 5,8853 | 0,7359 | -0,0992 | 5,2486 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 20 | Grafik: üçlü tepe · 1 saat | SOL | short | kapalı | 2026-11-28 14:00 | 2026-11-30 14:00 | 70,690000 | 71,730000 | -3,0992 | 0,2122 | -0,0463 | -3,2651 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
-| 21 | Grafik: yükselen kanal · 1 saat | BTC | short | açık | 2026-11-29 12:00 | — | 58.686,200000 | — | — | 0,0587 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 21 | Grafik: yükselen kanal · 1 saat | BTC | short | kapalı | 2026-11-29 12:00 | 2026-12-01 12:00 | 58.686,200000 | 60.888,500000 | -4,4046 | 0,1196 | -0,0537 | -4,4705 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 22 | Sıkışma aşağı kırılımı · 4 saat | TRX | short | kapalı | 2026-11-29 15:00 | 2026-11-30 15:18 | 0,297450 | 0,297450 | 0,0000 | 0,6589 | 0,6164 | -1,2753 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 23 | Grafik: sahte yukarı kırılım · 4 saat | XAU | short | kapalı | 2026-11-30 07:00 | 2026-11-30 18:01 | 3.669,270000 | 3.667,430000 | 0,3183 | 0,6346 | -0,0242 | -0,2921 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 24 | Düşüş trendi: 3 yükselen dibin kırılımıyla satış · 4 saat | ETH | short | kapalı | 2026-11-30 15:00 | 2026-11-30 19:05 | 1.655,390000 | 1.635,870000 | 4,9386 | 0,4163 | -0,0178 | 4,5400 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
@@ -61,8 +61,9 @@ Yok.
 | 29 | Mum: iç çubuk aşağı kırılımı · 1 gün | AAPL | short | açık | 2026-12-01 03:00 | — | 354,460000 | — | — | 0,2588 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 30 | Grafik: ikili dip · 1 gün | TSLA | long | açık | 2026-12-01 03:00 | — | 413,510000 | — | — | 0,0248 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 31 | Gösterge: EMA20'ye tepkiden satış · 1 gün | JPM | short | açık | 2026-12-01 03:00 | — | 323,170000 | — | — | 0,2698 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
-| 32 | Gösterge: EMA20'ye tepkiden satış · 1 gün | XOM | short | açık | 2026-12-01 03:00 | — | 161,430000 | — | — | 0,2712 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 32 | Gösterge: EMA20'ye tepkiden satış · 1 gün | XOM | short | kapalı | 2026-12-01 03:00 | 2026-12-01 16:29 | 161,430000 | 164,350000 | -9,8112 | 0,5473 | 0,2913 | -10,6499 | aynı | gönderildi (kayıt) | gönderildi (kayıt) |
 | 33 | Grafik: düşen kama · 1 gün | NFLX | long | açık | 2026-12-01 03:00 | — | 61,690000 | — | — | 0,0574 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 34 | Grafik: ikili tepe · 1 gün | COST | short | açık | 2026-12-01 03:00 | — | 1.080,410000 | — | — | 0,0918 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 35 | Grafik: düşen kama · 1 gün | BCH | long | açık | 2026-12-01 03:00 | — | 212,820000 | — | — | 0,0302 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 36 | Mum: iç çubuk aşağı kırılımı · 1 gün | XMR | short | açık | 2026-12-01 03:00 | — | 393,870000 | — | — | 0,0225 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 37 | Grafik: ikili dip · 4 saat | NVDA | long | açık | 2026-12-01 15:00 | — | 159,110000 | — | — | 0,0541 | 0,0000 | — | aynı | gönderildi (kayıt) | — |

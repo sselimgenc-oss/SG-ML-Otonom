@@ -2,21 +2,21 @@
   "sema": "ortak.gunluk_ozet.v1",
   "proje": "ML",
   "mod": "kagit",
-  "uretim": "2026-12-01T13:00:41Z",
+  "uretim": "2026-12-01T14:01:55Z",
   "gun": "2026-12-01",
   "kasa": {
     "baslangic": 1000.0,
-    "simdi": 949.6,
-    "gun_pnl": -43.72,
-    "toplam_pnl": -50.4,
-    "zirveden_dusus_yuzde": 6.46
+    "simdi": 938.95,
+    "gun_pnl": -54.37,
+    "toplam_pnl": -61.05,
+    "zirveden_dusus_yuzde": 7.51
   },
   "islem": {
     "gun_acilan": 11,
-    "gun_kapanan": 3,
+    "gun_kapanan": 4,
     "kazanan": 0,
-    "kaybeden": 3,
-    "acik_pozisyon": 11,
+    "kaybeden": 4,
+    "acik_pozisyon": 10,
     "alinmayan_sinyal": 0
   },
   "hesaplar": [
@@ -189,12 +189,6 @@
       "islem": 0
     },
     {
-      "ad": "IN1-MAGERI",
-      "gun_pnl": 0.0,
-      "toplam_pnl": 0.0,
-      "islem": 0
-    },
-    {
       "ad": "IN1-MAKESISIM",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
@@ -339,6 +333,12 @@
       "islem": 1
     },
     {
+      "ad": "IN1-MAGERI",
+      "gun_pnl": -11.2,
+      "toplam_pnl": -11.2,
+      "islem": 1
+    },
+    {
       "ad": "GF1-UCLU",
       "gun_pnl": 0.0,
       "toplam_pnl": -13.62,
@@ -360,13 +360,13 @@
   "rejim": "trend_down",
   "drift_uyari": false,
   "limitler": {
-    "gunluk_kayip_yuzde": 8.0,
+    "gunluk_kayip_yuzde": 20.0,
     "kaldirac_tavan": 5.0,
     "durdu_mu": false
   },
   "saglik": {
-    "son_nabiz": "2026-12-01T12:56:44Z",
-    "hata_sayisi_gun": 0
+    "son_nabiz": "2026-12-01T13:58:24Z",
+    "hata_sayisi_gun": 1
   },
   "notlar": [
     "en iyi kurulum: IN1-RSIDONUS"
