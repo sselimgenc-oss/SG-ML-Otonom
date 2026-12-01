@@ -203,14 +203,38 @@ def test_engine_gate_closed_is_crit(tmp_path, code):
     assert not rep.healthy
 
 
-def test_ledger_errors_counter_warns(tmp_path):
+def _le(tmp_path, cur, prev):
     d = status_doc()
-    d["counters"]["ledger_errors"] = 3
+    d["counters"]["ledger_errors"] = cur
     put(tmp_path, "learner", d)
     put(tmp_path, "twin", status_doc("twin"))
-    rep = evaluate(api_from(tmp_path))
-    r = by(rep, "ledger_gate:learner")
-    assert r.status is Status.WARN and r.code == "ledger_errors" and rep.healthy
+    kw = {} if prev is None else {"prev_ledger_errors": {"learner": prev}}
+    return by(evaluate(api_from(tmp_path), **kw), "ledger_gate:learner")
+
+
+def test_ledger_errors_increase_warns(tmp_path):
+    r = _le(tmp_path, 3, 1)
+    assert r.status is Status.WARN and r.code == "ledger_errors"
+
+
+def test_ledger_errors_no_increase_ok(tmp_path):
+    for prev in (3, None):          # artis yok / onceki olcum yok
+        r = _le(tmp_path, 3, prev)
+        assert r.status is Status.OK and r.code == "ok"
+
+
+def test_ledger_errors_counter_reset_not_warn(tmp_path):
+    assert _le(tmp_path, 2, 9).status is Status.OK
+
+
+def test_ledger_errors_telegram_text_not_gate_closed(tmp_path):
+    from trader_core.tg_sade import saglik_mesaji
+    r = _le(tmp_path, 3, 1)
+    a = H.Alert(Status.WARN, r.code, "t", "d", f"{r.name}|{r.code}", NOW)
+    tur, metin, _ = saglik_mesaji(a)
+    assert tur == "alarm" and "giriş kapısı" not in metin and "Yeni işlem açılmıyor" not in metin
+    ok = H.Alert(Status.OK, r.code, "t", "d", f"{r.name}|{r.code}", NOW)
+    assert saglik_mesaji(ok)[0] == "duzeldi"
 
 
 def test_unledgered_open_trade_from_status_ids(tmp_path):

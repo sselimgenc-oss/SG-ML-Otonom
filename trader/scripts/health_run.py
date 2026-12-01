@@ -557,8 +557,10 @@ def collect(env: dict, state: dict, now: datetime, *, deadline: float = 0.0) -> 
     for b, v in (state.get("account_mode") if isinstance(state.get("account_mode"), dict) else {}).items():
         if isinstance(v, (list, tuple)) and len(v) == 2 and all(_int_or_none(x) is not None for x in v):
             prev_am[b] = (v[0], v[1])
+    prev_le = {b: v for b, v in (state.get("ledger_errors") if isinstance(state.get("ledger_errors"), dict) else {}).items()
+               if isinstance(v, int) and not isinstance(v, bool)}
     return H.HealthSnapshot(
-        prev_account_mode=prev_am, live_path_issues=live_path_issues,
+        prev_ledger_errors=prev_le, prev_account_mode=prev_am, live_path_issues=live_path_issues,
         market=market, bans=collect_bans(env, var_dir),
         now=now, timeframe_s=tf_s, api=api, ledger=ledger, disk_free_bytes=free, containers=containers,
         prev_restart_counts=dict(state.get("restart_counts", {})),
@@ -628,6 +630,13 @@ def run_once(env: dict, *, now: datetime | None = None, state_path=None, notifie
             am_state[b] = [ap.acct_drift, ap.acct_unverified]
     if am_state:
         new_state["account_mode"] = am_state
+
+    le_state = dict(state.get("ledger_errors") if isinstance(state.get("ledger_errors"), dict) else {})
+    for b, ap in snap.api.items():               # motor ledger_errors sayaci: artis tespiti icin onceki tur degeri
+        if isinstance(ap.ledger_errors, int) and not isinstance(ap.ledger_errors, bool):
+            le_state[b] = ap.ledger_errors
+    if le_state:
+        new_state["ledger_errors"] = le_state
 
     failed = []
     for a in alerts:

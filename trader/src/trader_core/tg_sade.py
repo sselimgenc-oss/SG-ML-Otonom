@@ -581,6 +581,8 @@ _SADE: dict[str, tuple[str, str, str | None, str]] = {
                          "kayıt defterine yeniden yazılıyor"),
     "ledger_gate": ("İşlem kayıt sistemi giriş kapısı kapalı.", "Yeni işlem açılmıyor; açık pozisyonlar izleniyor.", None,
                     "kayıt sistemi yeniden açık"),
+    "ledger_errors": ("Kayıt defterinde yazma hatası sayıldı.", "Girişler açık; işlemler izleniyor.", None,
+                      "kayıt defteri hatası yok"),
     "spool_corrupt": ("Deftere yazılamayan bozuk kayıt var.", "Kayıtlar incelenmeli; açık pozisyonlar izleniyor.", "Bana haber ver.",
                       "bozuk kayıt kalmadı"),
     "risk_ladder": ("Risk koruması devrede.", "Sermaye koruma kuralları yeni işlemleri kısıtlayabilir.", None,
