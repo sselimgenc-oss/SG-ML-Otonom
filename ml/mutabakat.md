@@ -1,23 +1,23 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-12-01 05:48 (TSİ). İşlem: 35 (kapanan 24, açık 11). Uyuşmazlık: 0.
+Son kontrol: 2026-12-01 07:40 (TSİ). İşlem: 35 (kapanan 24, açık 11). Uyuşmazlık: 0.
 
 ## Kontroller
 
 | Kontrol | Sonuç | Ayrıntı |
 |---|---|---|
-| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 952,58 $ tutuyor |
+| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 952,62 $ tutuyor |
 | Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (-45,93 $) |
 | Long toplamı (motor = panel) | geçti | Long işlemler panelle aynı (3 işlem) |
 | Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (21 işlem) |
 | Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (24 işlem) |
 | Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 11 açık işlem, hepsi aynı |
-| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı; fiyat bekleniyor (piyasa kapalı/veri yok): #21, #27, #28, #29, #30, #31, #32, #33, #34, #35, #36 |
+| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı |
 | Günlük zarar limiti oranı (panel = kâğıt ayarı) | geçti | Günlük zarar limiti %8,00 (panelle aynı) |
 
 ## Bilgi
 
-- Fiyatı gelmeyen açık işlemler: #21, #27, #28, #29, #30, #31, #32, #33, #34, #35, #36 · fiyat bekleniyor (piyasa kapalı/veri yok); uyuşmazlık sayılmaz
+- Açık işlemlerin anlık kâr/zararı: kasada -9,33 $, panelde -9,36 $ · fark 0,03 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
 
 ## Telegram kaynağı
 
