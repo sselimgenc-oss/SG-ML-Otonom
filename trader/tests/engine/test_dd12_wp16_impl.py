@@ -117,7 +117,7 @@ def test_commodities_kept_even_when_not_trading(env, tmp_path):
     doc, rep = UR.build(cfg, var, _marketcap(tmp_path, []), NOW)
     assert "XAU/USDT" in doc["pairs"] and "BZ/USDT" in doc["pairs"]
     assert "XAU/USDT" in doc["optional_pairs"]
-    assert len(doc["pairs"]) == 43   # 23.11 kullanici karari: TON cikarildi (SETTLING)
+    assert len(doc["pairs"]) == 44   # 01.12: TON dislama listesinden cikarildi (sahip karari: 107 cift) -> 20 kripto + 20 hisse + 4 emtia
     assert any("XAU/USDT" in n for n in doc["notes"])
 
 
@@ -133,8 +133,8 @@ def test_open_position_pair_retained_as_optional(env, tmp_path):
     doc, rep = UR.build(cfg, var, mc, NOW)
     assert dropped in doc["pairs"] and dropped in doc["optional_pairs"]
     assert "NEWC/USDT" in doc["pairs"]
-    assert rep["removed"] == []  # DOT korunur; eski listede de vardi
-    assert len(doc["pairs"]) == 44  # 43 + korunan acik pozisyon   # 23.11 kullanici karari: TON cikarildi (SETTLING)
+    assert "DOT/USDT" not in rep["removed"]  # DOT korunur; eski listede de vardi (01.12: eski liste 107 cift, bu kuru kosu 44 cift uretir -> digerleri removed)
+    assert len(doc["pairs"]) == 45  # 44 + korunan acik pozisyon (TON artik dislanmaz)
 
 
 def test_closed_position_not_retained(env, tmp_path):

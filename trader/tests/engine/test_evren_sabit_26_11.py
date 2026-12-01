@@ -1,4 +1,4 @@
-"""26.11 sahip karari: evren 43 cift SABIT (30.11: 19 kripto + 20 hisse + 4 emtia; hicbir sey otomatik degistiremez), giris zaman dilimleri 1h/4h/1d, 16 kurulum kaldirildi.
+"""26.11 sahip karari: evren 107 cift SABIT (01.12: 50 kripto + 50 hisse + 7 emtia; hicbir sey otomatik degistiremez), giris zaman dilimleri 1h/4h/1d, 16 kurulum kaldirildi.
 15m KARAR/CIKIS kadansi olarak KALIR (yalniz 15m giris kollari ve tf_15m golge blogu config'ten gitti)."""
 from __future__ import annotations
 
@@ -22,21 +22,21 @@ def _raw(ad: str) -> dict:
 
 
 @pytest.mark.parametrize("ad", ["engine.paper.json", "engine.live.json"])
-def test_tam_43_cift_kume_ve_maliyet(ad):
+def test_tam_107_cift_kume_ve_maliyet(ad):
     raw = _raw(ad)
-    from evren_destek import EMTIA, HISSE_20, KRIPTO
-    assert sorted(raw["pairs"]) == sorted(EVREN) and len(raw["pairs"]) == len(set(raw["pairs"])) == 43
+    from evren_destek import EMTIA, HISSE_50, KRIPTO
+    assert sorted(raw["pairs"]) == sorted(EVREN) and len(raw["pairs"]) == len(set(raw["pairs"])) == 107
     assert raw["retired_pairs"] == []
-    assert set(raw["optional_pairs"]) == set(HISSE_20) | set(EMTIA) and set(raw["optional_pairs"]) <= set(raw["pairs"])
+    assert set(raw["optional_pairs"]) == set(KRIPTO[19:]) | set(HISSE_50) | set(EMTIA) and len(raw["optional_pairs"]) == 88 and set(raw["optional_pairs"]) <= set(raw["pairs"])
     cl = {k: v["pairs"] for k, v in raw["clusters"].items()}
     assert set(cl) == {"kripto_buyuk", "kripto_diger", "hisse", "metal", "enerji_sanayi"}
-    assert cl["kripto_buyuk"] == ["BTC/USDT", "ETH/USDT", "XRP/USDT", "BNB/USDT", "SOL/USDT"] and len(cl["kripto_diger"]) == 14
-    assert cl["hisse"] == list(HISSE_20) and cl["metal"] == ["XAU/USDT", "XAG/USDT"] and cl["enerji_sanayi"] == ["BZ/USDT", "COPPER/USDT"]
+    assert cl["kripto_buyuk"] == ["BTC/USDT", "ETH/USDT", "XRP/USDT", "BNB/USDT", "SOL/USDT"] and len(cl["kripto_diger"]) == 45
+    assert cl["hisse"] == list(HISSE_50) and cl["metal"] == ["XAU/USDT", "XAG/USDT", "XPT/USDT", "XPD/USDT"] and cl["enerji_sanayi"] == ["BZ/USDT", "COPPER/USDT", "NATGAS/USDT"]
     assert all(v and set(v) <= set(raw["pairs"]) for v in cl.values())             # bos olmayan alt kume
-    assert set(raw["cost_overrides"]) == set(raw["optional_pairs"])                  # kripto icin override yok; hisse + emtia var
-    assert raw["kume_risk"]["kumeler"] == {"kripto": {"ciftler": list(KRIPTO), "ayni_yon": 0.06},
-                                           "hisse": {"ciftler": list(HISSE_20), "ayni_yon": 0.06},
-                                           "emtia": {"ciftler": list(EMTIA), "ayni_yon": 0.04}}   # 30.11 sahip karari
+    assert set(raw["cost_overrides"]) == set(HISSE_50) | set(EMTIA)                  # kripto icin override yok (yeni 31 istege bagli kripto dahil); hisse + emtia var
+    assert raw["kume_risk"]["kumeler"] == {"kripto": {"ciftler": list(KRIPTO), "ayni_yon": 0.20},
+                                           "hisse": {"ciftler": list(HISSE_50), "ayni_yon": 0.20},
+                                           "emtia": {"ciftler": list(EMTIA), "ayni_yon": 0.10}}   # 01.12 sahip karari
 
 
 @pytest.mark.parametrize("ad", ["engine.paper.json", "engine.live.json"])
@@ -53,7 +53,7 @@ def test_162_kol_15m_yok_16_kurulum_yok_55_kurulum(ad):
 
 def test_yuklenen_yapilandirma_ve_parite_paper_live():
     p, l = load_cli_config(CONFIG, "learner", "paper"), load_cli_config(CONFIG, "learner", "live")
-    assert len(p.pairs) == 43 and set(p.pairs) == set(EVREN) and len(p.arms) == 111 and not any(a.endswith("@15m") for a in p.arms)
+    assert len(p.pairs) == 107 and set(p.pairs) == set(EVREN) and len(p.arms) == 111 and not any(a.endswith("@15m") for a in p.arms)
     assert p.pairs == l.pairs and p.arms == l.arms and p.optional_pairs == l.optional_pairs and p.clusters == l.clusters
     assert p.cost_overrides == l.cost_overrides and p.exit_modes == l.exit_modes and p.shadow_blocks == l.shadow_blocks
 
@@ -69,8 +69,9 @@ def test_golge_blogu_tf_15m_kalkti_ama_anahtar_ve_defter_kisiti_kalir():
 def test_taban_5_kripto_ve_evren_dosyasi_hizali():
     assert _raw("engine.base.json")["pairs"] == ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "TRX/USDT"]
     u = _raw("universe.json")
-    assert u["n_crypto"] == 19 and u["n_stocks"] == 20 and u["commodities"] == ["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT"]
-    assert u["stocks_ordered"] == [p for p in EVREN if p.split("/")[0] in {"NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRKB", "JPM", "LLY", "WMT", "V", "ORCL", "XOM", "NFLX", "PLTR", "COST", "AMD", "HD"}]
+    assert u["n_crypto"] == 50 and u["n_stocks"] == 50 and u["commodities"] == ["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "XPT/USDT", "XPD/USDT", "NATGAS/USDT"]
+    from evren_destek import HISSE_50
+    assert u["stocks_ordered"] == list(HISSE_50)
 
 
 def test_15m_karar_kadansi_kalir():
@@ -86,12 +87,12 @@ def test_kaplama_dosyasi_pairs_degistiremez(tmp_path):
     base = load_cli_config(cfg, "learner", "paper")
     (tmp_path / "var" / "universe").mkdir(parents=True)
     ov = tmp_path / "var" / "universe" / "paper_pairs.json"
-    ov.write_text(json.dumps({"schema": "universe/1", "pairs": ["BTC/USDT", "TON/USDT"], "optional_pairs": ["TON/USDT"]}), encoding="utf-8")
+    ov.write_text(json.dumps({"schema": "universe/1", "pairs": ["BTC/USDT", "CRO/USDT"], "optional_pairs": ["CRO/USDT"]}), encoding="utf-8")
     for ic in (ov.read_text(), "{bozuk"):
         ov.write_text(ic, encoding="utf-8")
         for env in ("paper", "live"):
             c = load_cli_config(cfg, "learner", env)
-            assert c.pairs == base.pairs and "TON/USDT" not in c.pairs and len(c.pairs) == 43 and c.optional_pairs == base.optional_pairs
+            assert c.pairs == base.pairs and "CRO/USDT" not in c.pairs and len(c.pairs) == 107 and c.optional_pairs == base.optional_pairs
     assert not hasattr(C, "apply_universe_overlay")
 
 

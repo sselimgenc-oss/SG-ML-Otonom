@@ -197,7 +197,7 @@ def test_k_01_live_layer_loads_with_fixed_contract_values():
     assert cfg.live.account_tag == "canli-alt1"
     assert cfg.live.expected_wallet_max == 2000.0   # 23.11 kullanici karari (d): 1500 -> 2000
     assert cfg.live.max_attempts == 1
-    assert cfg.leverage == 3   # 30.11 sahip karari: kagit = canli, kaldirac 3
+    assert cfg.leverage == 5   # 01.12 sahip karari: kagit = canli, kaldirac 5
     assert cfg.cost.trigger_source == "mark"
 
 

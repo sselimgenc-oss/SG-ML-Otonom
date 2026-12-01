@@ -227,8 +227,8 @@ def test_dt29_shipped_paper_table_is_2_3_4_times_base():
     cfg = load_cli_config(CONFIG, "learner", "paper")
     base = (cfg.cost.slip_entry_bps, cfg.cost.slip_exit_bps, cfg.cost.slip_stop_bps)
     assert base == BASE_SLIP
-    opt = [p for p in cfg.pairs if p in cfg.optional_pairs]
-    assert len(opt) == 24 and set(cfg.cost_overrides) == set(opt), "kripto icin override yok (tabanda aynen)"  # 30.11: evren 43 cift, 24 istege bagli (20 hisse + 4 emtia)
+    opt = [p for p in cfg.pairs if p in cfg.cost_overrides]
+    assert len(opt) == 57 and set(cfg.cost_overrides) == set(opt) and set(opt) <= set(cfg.optional_pairs), "kripto icin override yok (tabanda aynen)"  # 01.12: evren 107 cift, 57 override (50 hisse + 7 emtia); 31 yeni kripto istege bagli ama override yok
     for p in opt:
         if p == "TON/USDT":
             continue

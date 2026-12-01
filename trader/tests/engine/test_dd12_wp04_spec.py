@@ -400,10 +400,10 @@ def test_metal_one_open_other_member_enters(mk):
 
 def test_account_cap_24(mk):
     import dataclasses as _dc
-    assert _paper_cfg().max_positions == 20          # 30.11 sahip karari: en fazla 20 acik pozisyon
+    assert _paper_cfg().max_positions == 50          # 01.12 sahip karari: en fazla 50 acik pozisyon
     e = mk()
-    e.fill(BUYUK[:5] + DIGER[:9] + NONTEK[:6])           # 20 dolu = tavan
-    assert len(e.state.open_positions()) == 20
+    e.fill([f"X{i}" for i in range(50)])                # 50 dolu = tavan
+    assert len(e.state.open_positions()) == 50
     out = e.decide("BZ")
     assert out.action == "skip" and out.event.skip_reason == "max_positions"
     assert out.event.veto_status == "not_evaluated"
@@ -411,14 +411,14 @@ def test_account_cap_24(mk):
 
 def test_account_cap_23_allows_24th(mk):
     e = mk()
-    e.fill(BUYUK[:5] + DIGER[:9] + NONTEK[:5])                       # 30.11: tavan 20 -> 19 dolu, 20. girer
-    assert len(e.state.open_positions()) == 19
+    e.fill([f"X{i}" for i in range(49)])                           # 01.12: tavan 50 -> 49 dolu, 50. girer
+    assert len(e.state.open_positions()) == 49
     assert e.decide("BZ").action == "enter"
 
 
 def test_kume_dolu_olsa_da_yalniz_hesap_tavani_engeller(mk):
     e = mk()
-    e.fill(BUYUK[:5] + DIGER[:9] + NONTEK[:5])                       # hesap 19 dolu (tavan 20), diger kume 9 dolu
+    e.fill(BUYUK[:5] + DIGER[:9] + NONTEK[:5])                       # hesap 19 dolu (tavan 50), diger kume 9 dolu
     assert e.decide("XMR").action == "enter"
 
 
@@ -565,7 +565,7 @@ def test_no_veto_step_in_paper_entry_and_rows_not_evaluated(mk):
 
 def test_all_rejection_rows_veto_not_evaluated(mk):
     e = mk()
-    e.fill([f"X{i}" for i in range(20)])
+    e.fill([f"X{i}" for i in range(50)])
     rows = [e.decide("AMD"), e.decide("BTC", volume=0.0)]
     assert all(r.event.veto_status == "not_evaluated" for r in rows)
     assert {r.event.skip_reason for r in rows} == {"max_positions", "flat_bar"}
@@ -574,7 +574,7 @@ def test_all_rejection_rows_veto_not_evaluated(mk):
 def test_rejection_skip_reasons_valid_in_ledger_v5(mk):
     """Red satirlari defterde gercekten yazilabilir (ledger v5 skip_reason sozlugu)."""
     e = mk()
-    e.fill([f"X{i}" for i in range(20)])
+    e.fill([f"X{i}" for i in range(50)])
     out = e.decide("AMD")
     e.led.record_decision(out.event)
     for r in ("cluster_cap", "flat_bar", "session_closed", "max_positions"):
@@ -596,7 +596,7 @@ def test_neutrality_testnet_live_configs_unchanged_and_veto_required():
         except Exception as ex:  # noqa: BLE001 - canli onay/anahtar gibi nedenlerle yuklenemeyebilir
             pytest.skip(f"{env} yuklenemedi: {ex}")
         if env == "live":                  # 23.11 kullanici karari: canli = kagit (veto yok; kume/tavan/tatil bari korumasi acik)
-            assert c.clusters and c.max_positions == 20 and c.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36
+            assert c.clusters and c.max_positions == 50 and c.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36
             continue
         assert not c.clusters and c.max_positions is None and c.flat_bar_guard is False
 

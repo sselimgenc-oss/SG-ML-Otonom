@@ -80,9 +80,9 @@ def test_gercek_boyut_riski_kullanilir():
 def test_ayar_yuklenir_ve_risk_config_kume_tasir():
     cfg = load_cli_config(CONFIG, "learner", "paper")
     rc = cfg.risk_config
-    assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.06, "hisse": 0.06, "emtia": 0.04}      # 30.11 sahip karari
-    from evren_destek import EMTIA, HISSE_20, KRIPTO
-    assert {n: set(p) for n, p, _c in rc.kume_risk} == {"kripto": set(KRIPTO), "hisse": set(HISSE_20), "emtia": set(EMTIA)}
+    assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.20, "hisse": 0.20, "emtia": 0.10}      # 01.12 sahip karari
+    from evren_destek import EMTIA, HISSE_50, KRIPTO
+    assert {n: set(p) for n, p, _c in rc.kume_risk} == {"kripto": set(KRIPTO), "hisse": set(HISSE_50), "emtia": set(EMTIA)}
     assert load_cli_config(CONFIG, "learner", "live").risk_config.kume_risk == rc.kume_risk
 
 

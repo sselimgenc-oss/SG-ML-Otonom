@@ -1469,14 +1469,14 @@ def test_property_allowed_decisions_respect_caps():
     assert denied_n >= 50, denied_n
 
 
-def test_30_11_kagit_canli_kilitleri_risk1_notional2x_hard_degismez():
-    """30.11 sahip karari: kagit = canli; islem riski %1, notional <= 2 x kasa. HARD_LIMITS (testnet/geri test) degismez."""
+def test_01_12_kagit_canli_kilitleri_risk2_notional2x_hard_degismez():
+    """01.12 sahip karari: kagit = canli; islem riski %2, notional <= 2 x kasa, gunluk zarar %20. HARD_LIMITS (testnet/geri test) degismez."""
     from trader_core import risk as K
     for lim in (K.PAPER_LIMITS, K.LIVE_LIMITS):
-        assert lim["target_trade_risk"] == 0.01 and lim["max_same_dir_risk"] == 0.20 and lim["max_notional_ratio"] == 2.0 and lim["max_leverage"] == 5
-    assert K.HARD_LIMITS["max_same_dir_risk"] == 0.04 and K.HARD_LIMITS["target_trade_risk"] == 0.014 and K.HARD_LIMITS["max_notional_ratio"] == 1.0
-    for cfg in (K.paper_config(target_trade_risk=0.01), K.live_config(target_trade_risk=0.01)):
-        assert cfg.target_trade_risk == 0.01 and cfg.max_notional_ratio == 2.0
+        assert lim["target_trade_risk"] == 0.02 and lim["max_same_dir_risk"] == 0.20 and lim["daily_max_loss"] == 0.20 and lim["max_notional_ratio"] == 2.0 and lim["max_leverage"] == 5
+    assert K.HARD_LIMITS["daily_max_loss"] == 0.05 and K.HARD_LIMITS["max_same_dir_risk"] == 0.04 and K.HARD_LIMITS["target_trade_risk"] == 0.014 and K.HARD_LIMITS["max_notional_ratio"] == 1.0
+    for cfg in (K.paper_config(target_trade_risk=0.02), K.live_config(target_trade_risk=0.02)):
+        assert cfg.target_trade_risk == 0.02 and cfg.max_notional_ratio == 2.0
         s = K.size_position(1000.0, 100.0, 99.99, "long", 5, cfg)     # cok dar stop: risk degil notional tavani baglar
         assert abs(s.notional - 2000.0) < 1e-6 and s.margin == s.notional / 5
     assert K.LOCKED_CFG.max_notional_ratio == 1.0

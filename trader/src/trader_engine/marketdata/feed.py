@@ -72,6 +72,7 @@ class FeedConfig:
     status_path: str
     optional_pairs: tuple[str, ...] = ()    # DD-12 §2: kurali/verisi gelmeyen isteğe bagli cift sureci dusurmez
     contract_types: tuple[str, ...] = ("PERPETUAL",)
+    aday_pairs: tuple[str, ...] = ()        # 01.12: bilgi amacli aday listesi (config/aday_listesi.json); islem mantigina GIRMEZ
     grace_s: float = 3.0
     minute_fetch_limit: int = 5
     backfill_bars: Mapping[str, int] = field(default_factory=_default_backfill)
@@ -143,10 +144,27 @@ class RulesSnapshot(dict):
         return 1 if self.errors else 0
 
 
+def aday_yaz(store: MarketStore, info: dict, aday_pairs: Sequence[str], contract_types: Sequence[str], now_ms: int) -> None:
+    """01.12: aday listesindeki her sembol Binance USDT-M'de TRADING mi? Sonuc `feed_meta.aday_binance` (JSON); motor ml/durum.json'a okur.
+    Ek ag cagrisi YOK (zaten cekilen exchangeInfo). Hicbir kosulda firlatmaz: bilgi amaclidir, islem mantigina dokunmaz."""
+    try:
+        acc = set(contract_types)
+        trading = {x.get("symbol") for x in info.get("symbols", []) if x.get("status") == "TRADING" and x.get("contractType") in acc}
+        var, yok = [], []
+        for p in aday_pairs:
+            (var if p.replace("/", "") in trading else yok).append(p)
+        store.meta_set("aday_binance", json.dumps({"var": var, "yok": yok, "ts_ms": int(now_ms)}))
+    except Exception as e:  # noqa: BLE001
+        log.warning("aday_binance yazilamadi: %s", e)
+
+
 def snapshot_rules(rest: PublicRestClient, pairs: Sequence[str], clock: Clock, *, store: MarketStore | None = None,
-                   out_json_path: str | None = None, contract_types: Sequence[str] = ("PERPETUAL",)) -> dict[str, str]:
+                   out_json_path: str | None = None, contract_types: Sequence[str] = ("PERPETUAL",),
+                   aday_pairs: Sequence[str] = ()) -> dict[str, str]:
     """exchangeInfo -> extract_all_rules -> {pair: spec_json}. RulesError veren cift atlanir (sonuc.errors, exit_code=1)."""
     info = rest.exchange_info()
+    if store is not None and aday_pairs:
+        aday_yaz(store, info, aday_pairs, contract_types, to_ms(clock.now()))
     cpairs = [canon_pair(p) for p in pairs]
     res = extract_all_rules(info, [pair_symbol(p) for p in cpairs], contract_types)
     out = RulesSnapshot()
@@ -748,7 +766,8 @@ class Feed:
         now_ms = to_ms(self._now_server())
         self.store.meta_set("rules_attempt_at", str(now_ms))
         try:
-            res = snapshot_rules(self.rest, self.pairs, self.clock, store=self.store, contract_types=self.cfg.contract_types)
+            res = snapshot_rules(self.rest, self.pairs, self.clock, store=self.store, contract_types=self.cfg.contract_types,
+                                 aday_pairs=self.cfg.aday_pairs)
             self._c["requests"] += 1
             if strict:
                 for p, m in sorted(res.errors.items()):
@@ -863,10 +882,17 @@ def feed_config_from_base(config_dir: str, env: str | None = None) -> FeedConfig
             if not isinstance(ct, list) or not ct or not all(isinstance(x, str) for x in ct):
                 raise FailClosed(f"engine.{env}.json: contract_types bos olmayan liste olmali")
             ctypes = tuple(ct)
+    aday: tuple[str, ...] = ()
+    try:   # 01.12: aday listesi bilgi amaclidir; dosya yok/bozuksa feed etkilenmez
+        with open(os.path.join(config_dir, "aday_listesi.json"), encoding="utf-8") as fh:
+            aj = json.load(fh)
+        aday = tuple(f"{b}/USDT" for k in ("kripto", "hisse", "emtia") for b in aj.get(k, []) if isinstance(b, str) and b)
+    except (OSError, ValueError, AttributeError):
+        aday = ()
     var = raw["var_dir"].rstrip("/")
     return FeedConfig(pairs=tuple(canon_pair(p) for p in raw["pairs"]), db_path=raw["market_db"],
                       lock_path=f"{var}/feed.lock", status_path=f"{var}/feed-status.json",
-                      optional_pairs=optional, contract_types=ctypes)
+                      optional_pairs=optional, contract_types=ctypes, aday_pairs=aday)
 
 
 def _make_rest(clock: Clock) -> PublicRestClient:

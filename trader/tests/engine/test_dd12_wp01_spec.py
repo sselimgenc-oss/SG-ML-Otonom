@@ -46,18 +46,18 @@ BUYUK = {"BTC", "ETH", "XRP", "BNB", "SOL"}          # 30.11 sahip karari: evren
 BASE5 = ["BTC", "ETH", "SOL", "XRP", "TRX"]            # engine.base.json pairs (5 kripto)
 HISSE7 = {"AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"}
 TEKNOLOJI = {"NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "ORCL", "NFLX", "PLTR", "AMD"}
-METAL = {"XAU", "XAG"}
-ENERJI = {"BZ", "COPPER"}
+METAL = {"XAU", "XAG", "XPT", "XPD"}
+ENERJI = {"BZ", "COPPER", "NATGAS"}
 STOCKS20 = {"NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRKB", "JPM", "LLY", "WMT", "V", "ORCL",
-            "XOM", "NFLX", "PLTR", "COST", "AMD", "HD"}
-COMMODITY4 = METAL | ENERJI
+            "XOM", "NFLX", "PLTR", "COST", "AMD", "HD", "SPCX", "ANT", "MU", "JNJ", "MA", "ABBV", "CVX", "KO", "PG", "CSCO", "MRK", "GE", "BAC", "PANW", "UNH", "INTC", "PM", "MS", "RTX", "AMAT", "CAT", "TXN", "TMO", "AMGN", "LRCX", "WFC", "LIN", "CRWD", "GS", "IBM"}   # 01.12: 50 hisse
+COMMODITY4 = METAL | ENERJI   # 01.12: 7 emtia (ad tarihce)
 CAPS = {"kripto_buyuk": 6, "kripto_diger": 9, "hisse": 8, "metal": 3, "enerji_sanayi": 3}   # 20 Kasim: kagit tavanlari gevsetildi
 
 PINNED_SHA = {
     "engine.base.json": "c177f2a9410d0f22a8b7f160122d9e72d40749384495687e98c8f21d94aaafdf",   # 25.11 kullanici karari: denetim kalan maddeler (start_delay_s kalkti); 24.11 kullanici karari: veto ve C1 artiklari silindi (veto_mode/veto_config kalkti);   # WP-06a: yalniz veto_config yolu; 24.11 kullanici karari: ML filtreleri silindi (ml_mode/ml_model_path kalkti)
     "engine.learner.json": "30ca2842c40cacafbf6cdd90c9e6f1f54fc62b9a9ec913476d1399ac5352cb12",
     "engine.testnet.json": "eff9eb61dcd9018bf86c195a02f7f25f08960473e705cbd114e104c26a956c9c",   # 24.11 kullanici karari: veto ve C1 artiklari silindi
-    "engine.live.json": "83a6a6dceca3bef9f71292bcb0728a6788d4387e2f300d50059c515acdf55375",   # 30.11 sahip karari: evren 43 cift, risk %1, kaldirac 3, max_positions 20, acik risk 0.20, ayni yon 0.20, hisse kumesi 0.06; 30.11 sahip karari: kume ayni_yon kripto 0.06, emtia 0.04 (%2 riskte eski kapasite); 30.11 sahip karari: risk %2, kaldirac 5; 30.11 sahip karari: cakisma+not ile 4 kurulum kaldirildi (38 kurulum); Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum); 8 birlestirme, 47 kurulum; 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
+    "engine.live.json": "8db112a2540265cbd5261b90917bbf15e9fa87ec7a3f3d70155a44045ec13a83",   # 01.12 sahip karari: evren 107 cift, risk %2, kaldirac 5, gunluk 0.20, max_positions 50, kume 0.20/0.20/0.10; ONCEKI: 30.11 sahip karari: evren 43 cift, risk %1, kaldirac 3, max_positions 20, acik risk 0.20, ayni yon 0.20, hisse kumesi 0.06; 30.11 sahip karari: kume ayni_yon kripto 0.06, emtia 0.04 (%2 riskte eski kapasite); 30.11 sahip karari: risk %2, kaldirac 5; 30.11 sahip karari: cakisma+not ile 4 kurulum kaldirildi (38 kurulum); Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum); 8 birlestirme, 47 kurulum; 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
     #   # 24.11 kullanici karari: veto ve C1 artiklari silindi (veto_mode, arm_max_positions L1 kalkti);   # 24.11 kullanici karari: DL1 dort zaman dilimi acik; onceki 24.11 ML filtreleri silindi
 }
 # 23.11 kullanici karari: canli = kagit. engine.live.json'a eklenen kagit sistem anahtarlari (+ pairs yerine kagit evreni).
@@ -177,13 +177,13 @@ def test_dt1_katmansiz_yukleme_onceki_engineconfig_ile_esit(baseline, envname):
         if k == "live" and envname == "live":               # 23.11 kullanici karari (d): canli kasa tavani 1500 -> 2000; baska fark yok
             assert v["expected_wallet_max"] == 1500.0 and cur["cfg"][k] == {**v, "expected_wallet_max": 2000.0}
             continue
-        if k == "leverage" and envname == "live":             # 30.11 sahip karari: kagit = canli, kaldirac 3 (esnek varsayilan min_leverage = 3)
-            assert cur["cfg"][k] == 3
+        if k == "leverage" and envname == "live":             # 01.12 sahip karari: kagit = canli, kaldirac 5 (esnek varsayilan min_leverage = 3)
+            assert cur["cfg"][k] == 5
             continue
         assert cur["cfg"][k] == v, f"{envname}: alan {k} degisti"
     if envname == "live":      # 23.11 kullanici karari: canli = kagit (LIVE_LIMITS 0.24/0.16/0.08, hedef %1)
         assert (cur["risk"]["max_open_risk"], cur["risk"]["max_same_dir_risk"], cur["risk"]["daily_max_loss"],
-                cur["risk"]["target_trade_risk"]) == (0.20, 0.20, 0.08, 0.01)   # 30.11 sahip karari: acik risk 0.20, ayni yon 0.20, hedef %1
+                cur["risk"]["target_trade_risk"]) == (0.20, 0.20, 0.20, 0.02)   # 01.12 sahip karari: acik risk 0.20, ayni yon 0.20, gunluk 0.20, hedef %2
         return
     if envname == "paper":     # 23.11 kullanici karari: asama B esikleri (max_same_dir_risk 0.16 -> 0.06)
         assert cur["risk"] == {**old["risk"], "max_same_dir_risk": 0.20}
@@ -260,13 +260,13 @@ def test_dt1_eski_katman_dosyalari_silindi():
 def test_dt2_paper_44_cift_taban_10_ust_kumesi():
     cfg = _paper()
     assert cfg.mode == "paper" and cfg.bot == "learner"
-    assert len(cfg.pairs) == 43 and len(set(cfg.pairs)) == 43   # 30.11 sahip karari: evren 43 cift SABIT (19 kripto + 20 hisse + 4 emtia)
+    assert len(cfg.pairs) == 107 and len(set(cfg.pairs)) == 107   # 01.12 sahip karari: evren 107 cift SABIT (50 kripto + 50 hisse + 7 emtia)
     bases = [_base(p) for p in cfg.pairs]
     base5 = load_cli_config(CONFIG, "learner", None).pairs
     assert set(base5) <= set(cfg.pairs)
     assert set(BASE5) <= set(bases)
     assert STOCKS20 <= set(bases) and COMMODITY4 <= set(bases)
-    assert len(set(bases) - STOCKS20 - COMMODITY4) == 19          # 19 kripto
+    assert len(set(bases) - STOCKS20 - COMMODITY4) == 50          # 50 kripto
 
 
 def test_dt2_paper_golgeli_24_pozisyon():
@@ -274,8 +274,8 @@ def test_dt2_paper_golgeli_24_pozisyon():
     assert cfg.shadow_blocks == ("regime", "r1_disabled", "same_bar_reentry")      # 26.11: tf_15m kaldirildi; 19.11 (kagitta her sey acik): golge karar satirlari acik (karar yolunu etkilemez)
     ob = cfg.exit_modes["default"]["breakeven"]["offset_bps"]
     assert cfg.exit_modes == {"default": {"breakeven": {"trigger_r": 1.0, "offset_bps": ob}, "partial": {"trigger_r": 1.5, "frac": 0.5}}}   # 26.11: H2-YARI kaldirildi; 19.11: cikis kipleri kagitta ACIK (spec varsayilanlari)
-    assert cfg.max_positions == 20   # 30.11 sahip karari: en fazla 20 acik pozisyon (cift sayisi 43'ten bagimsiz)
-    assert cfg.target_trade_risk == 0.01                           # 30.11 sahip karari: islem basi %1
+    assert cfg.max_positions == 50   # 01.12 sahip karari: en fazla 50 acik pozisyon (cift sayisi 107'den bagimsiz)
+    assert cfg.target_trade_risk == 0.02                           # 01.12 sahip karari: islem basi %2
 
 
 def test_dt2_ml_anahtarlari_silindi(tmp_path):
@@ -291,8 +291,8 @@ def test_dt2_ml_anahtarlari_silindi(tmp_path):
 def test_dt2_paper_optional_pairs_hisse_emtia_24():
     cfg = _paper()
     # 19 Kasim: TON vadelisi Binance'te not_trading; zorunlu olunca besleme acilmiyordu => istege bagli
-    assert len(cfg.optional_pairs) == 24   # 30.11: 20 hisse + 4 emtia
-    assert {_base(p) for p in cfg.optional_pairs} == STOCKS20 | COMMODITY4
+    assert len(cfg.optional_pairs) == 88   # 01.12: 50 hisse + 7 emtia + 31 yeni kripto (ilk 19 kripto zorunlu)
+    assert {_base(p) for p in cfg.optional_pairs} == STOCKS20 | COMMODITY4 | {"ZEC", "NEAR", "UNI", "TON", "TAO", "QNT", "AAVE", "1000PEPE", "ENA", "ONDO", "ASTER", "PUMP", "MNT", "SKY", "ICP", "MORPHO", "WLD", "ETC", "JUP", "ARB", "POL", "KAS", "RENDER", "ALGO", "ATOM", "INJ", "CAKE", "STX", "DASH", "ZRO", "FIL"}
     assert set(cfg.optional_pairs) <= set(cfg.pairs)
 
 
@@ -304,8 +304,8 @@ def test_dt2_paper_kumeler_tavansiz_siniflama():
         assert cl[name][1] is None, name                       # 25.11 sadelestirme 3/4: kume basina tavan kaldirildi
     assert cl["kripto_buyuk"][0] == BUYUK
     assert cl["metal"][0] == METAL and cl["enerji_sanayi"][0] == ENERJI
-    assert cl["hisse"][0] == STOCKS20 and len(cl["hisse"][0]) == 20
-    assert len(cl["kripto_diger"][0]) == 14 and not (cl["kripto_diger"][0] & BUYUK)
+    assert cl["hisse"][0] == STOCKS20 and len(cl["hisse"][0]) == 50
+    assert len(cl["kripto_diger"][0]) == 45 and not (cl["kripto_diger"][0] & BUYUK)
     assert not (cl["kripto_diger"][0] & (STOCKS20 | COMMODITY4))
     assert "hisse_teknoloji" not in cl                              # 26.11 sahip karari: hisse_teknoloji kumesi yok
     pair_bases = {_base(p) for p in cfg.pairs}
@@ -333,20 +333,20 @@ def test_dt2_paper_yeni_anahtar_ham_json_listesi():
               "flat_bar_guard", "contract_types", "cost_overrides"):
         assert k in raw, k
     assert not ML_KEYS_REMOVED & set(raw)
-    assert raw["shadow_blocks"] == ["regime", "r1_disabled", "same_bar_reentry"] and raw["max_positions"] == 20   # 30.11 sahip karari
+    assert raw["shadow_blocks"] == ["regime", "r1_disabled", "same_bar_reentry"] and raw["max_positions"] == 50   # 01.12 sahip karari
 
 
 # --------------------------------------------------------------------------- D-T2 (yalniz --env paper)
 def test_dt2_paper_katmani_yalniz_env_paper_ile_uygulanir():
     plain = load_cli_config(CONFIG, "learner", None)
     paper = load_cli_config(CONFIG, "learner", "paper")
-    assert len(plain.pairs) == 5 and len(paper.pairs) == 43   # 30.11 sahip karari: evren 43 cift sabit; taban 5 kripto
+    assert len(plain.pairs) == 5 and len(paper.pairs) == 107   # 01.12 sahip karari: evren 107 cift sabit; taban 5 kripto
     assert plain.shadow_blocks != () and paper.shadow_blocks == plain.shadow_blocks      # 19.11: kagitta golge satirlar acik
     assert plain.exit_modes == {} and paper.exit_modes != {}
     for env in ("testnet", "live"):
         c = load_cli_config(CONFIG, "learner", env)
-        if env == "live":       # 23.11 kullanici karari: canli = kagit (paper'in 43 cifti, ML aktif, kumeler/tavanlar)
-            assert c.mode == "live" and list(c.pairs) == list(paper.pairs) and len(c.pairs) == 43
+        if env == "live":       # 23.11 kullanici karari: canli = kagit (paper'in 107 cifti, ML aktif, kumeler/tavanlar)
+            assert c.mode == "live" and list(c.pairs) == list(paper.pairs) and len(c.pairs) == 107
             assert c.max_positions == paper.max_positions
             continue
         assert c.mode == env and list(c.pairs) == ENV_PAIRS[env]
@@ -358,7 +358,7 @@ def test_dt2_cli_env_paper_kabul_ve_yukler():
     a = ap.parse_args(["run", "--bot", "learner", "--env", "paper", "--config-dir", str(CONFIG)])
     assert a.env == "paper"
     cfg = cli._load_cfg(a)
-    assert cfg.mode == "paper" and len(cfg.pairs) == 43   # 30.11 sahip karari
+    assert cfg.mode == "paper" and len(cfg.pairs) == 107   # 01.12 sahip karari
     b = ap.parse_args(["run", "--bot", "learner", "--config-dir", str(CONFIG)])
     assert b.env is None and len(cli._load_cfg(b).pairs) == 5
 
@@ -396,7 +396,7 @@ def _inject_cluster_pair(raw: dict, pair: str):
 
 def test_dt2_paper_kopyasi_kontrol_yuklenir(tmp_path):
     cfg = _load_overlay(_write(tmp_path, "ok.json", _paper_raw()))
-    assert len(cfg.pairs) == 43   # 30.11 sahip karari
+    assert len(cfg.pairs) == 107   # 01.12 sahip karari
 
 
 @pytest.mark.parametrize("which", ["cluster", "optional_pairs"])
@@ -447,10 +447,10 @@ def test_dt30_risk_anahtarlari_tek_tek_testnet_canli_geri_testte_configerror(tmp
 def test_dt30_paper_risk_yuzdeleri():
     cfg = _paper()
     rc = cfg.risk_config
-    assert rc.target_trade_risk == pytest.approx(0.01)   # 30.11 sahip karari: %1
+    assert rc.target_trade_risk == pytest.approx(0.02)   # 01.12 sahip karari: %2
     assert rc.max_open_risk == pytest.approx(0.20)   # 30.11: acik risk 0.20
     assert rc.max_same_dir_risk == pytest.approx(0.20)   # 30.11 sahip karari: ayni yon %20; 23.11 kullanici karari: asama B esikleri
-    assert rc.daily_max_loss == pytest.approx(0.08)
+    assert rc.daily_max_loss == pytest.approx(0.20)   # 01.12 sahip karari
     assert rc.max_trade_risk >= rc.target_trade_risk
 
 
@@ -470,17 +470,17 @@ def test_dt30_paper_davranis_toplam_ve_ayni_yon_ve_gunluk():
     st = _state(opens=[pos("BTC/USDT:USDT", "long", 30.0), pos("SOL/USDT:USDT", "short", 30.0)])
     assert check_entry(st, _cand(), rc).allowed
     assert not check_entry(st, _cand(), LOCKED_CFG).allowed
-    # ayni yon (Karar A, 21.11): gunluk butce artik acik riski saymaz; long 45 + ~10 izinli, long 55 + ~10 > %6 (60) -> ret (30.11: yeni islem %1)
-    # 23.11 kullanici karari: asama B esikleri (max_same_dir_risk 0.16 -> 0.06)
-    st2 = _state(opens=[pos("BTC/USDT:USDT", "long", 45.0)])
+    # ayni yon (Karar A, 21.11): gunluk butce artik acik riski saymaz; long 175 + ~20 izinli, long 185 + ~20 > %20 (200) -> ret (01.12: yeni islem %2)
+    # 23.11 kullanici karari: asama B esikleri (max_same_dir_risk 0.16 -> 0.06; 01.12: 0.20)
+    st2 = _state(opens=[pos("BTC/USDT:USDT", "long", 175.0)])
     assert check_entry(st2, _cand(), rc).allowed
-    assert not check_entry(_state(opens=[pos("BTC/USDT:USDT", "long", 55.0)]), _cand(), rc).allowed
-    # gunluk zarar %6: paper'da kural 4 tetiklenmez (limit %8); 60+10... yalniz gunluk butce: 60 + 0 + 10 <= 80 izinli
+    assert not check_entry(_state(opens=[pos("BTC/USDT:USDT", "long", 185.0)]), _cand(), rc).allowed
+    # gunluk zarar %6: paper'da kural 4 tetiklenmez (limit %20); LOCKED %5'te reddeder
     st3 = _state(equity=940.0, day_start=1000.0)
     assert check_entry(st3, _cand(), rc).allowed
     assert not check_entry(st3, _cand(), LOCKED_CFG).allowed
-    # gunluk zarar %8.1 -> paper'da da reddedilir
-    assert not check_entry(_state(equity=919.0, day_start=1000.0), _cand(), rc).allowed
+    # gunluk zarar %21 -> paper'da da reddedilir (limit %20)
+    assert not check_entry(_state(equity=790.0, day_start=1000.0), _cand(), rc).allowed
 
 
 def test_dt13_risk_varsayilan_sabitleri_bit_bit_ayni(baseline):

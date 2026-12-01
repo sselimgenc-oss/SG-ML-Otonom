@@ -1,11 +1,13 @@
-"""26.11 sahip karari testleri icin ortak sabitler: evren 43 cift (30.11), giris zaman dilimleri 1h/4h/1d, 16 kurulum kaldirildi.
+"""26.11 sahip karari testleri icin ortak sabitler: evren 107 cift (01.12), giris zaman dilimleri 1h/4h/1d, 16 kurulum kaldirildi.
 Kaldirilan kurulumlar koddan da silindi (Paket 3: discover() 55 kurulum; 30.11: 8 birlestirme -> 47; 5 kaldirma -> 42; 4 kaldirma -> 38); sabit 'kayitta da yok' negatif testleri icindir."""
 from __future__ import annotations
 
-KRIPTO = tuple(f"{b}/USDT" for b in ("BTC", "ETH", "BNB", "SOL", "XRP", "DOGE", "ADA", "TRX", "LINK", "AVAX", "HYPE", "BCH", "XLM", "SUI", "HBAR", "LTC", "1000SHIB", "DOT", "XMR"))
-HISSE_20 = tuple(f"{b}/USDT" for b in ("NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRKB", "JPM", "LLY", "WMT", "V", "ORCL", "XOM", "NFLX", "PLTR", "COST", "AMD", "HD"))
-EMTIA = tuple(f"{b}/USDT" for b in ("XAU", "XAG", "BZ", "COPPER"))
-EVREN = KRIPTO + HISSE_20 + EMTIA      # 30.11 sahip karari: evren 43 cift (29.11'deki 6 cift geri alindi)
+KRIPTO = tuple(f"{b}/USDT" for b in ("BTC", "ETH", "BNB", "SOL", "XRP", "DOGE", "ADA", "TRX", "LINK", "AVAX", "HYPE", "BCH", "XLM", "SUI", "HBAR", "LTC", "1000SHIB", "DOT", "XMR",
+                                       "ZEC", "NEAR", "UNI", "TON", "TAO", "QNT", "AAVE", "1000PEPE", "ENA", "ONDO", "ASTER", "PUMP", "MNT", "SKY", "ICP", "MORPHO", "WLD", "ETC", "JUP", "ARB", "POL", "KAS", "RENDER", "ALGO", "ATOM", "INJ", "CAKE", "STX", "DASH", "ZRO", "FIL"))
+HISSE_50 = tuple(f"{b}/USDT" for b in ("NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRKB", "JPM", "LLY", "WMT", "V", "ORCL", "XOM", "NFLX", "PLTR", "COST", "AMD", "HD",
+                                          "SPCX", "ANT", "MU", "JNJ", "MA", "ABBV", "CVX", "KO", "PG", "CSCO", "MRK", "GE", "BAC", "PANW", "UNH", "INTC", "PM", "MS", "RTX", "AMAT", "CAT", "TXN", "TMO", "AMGN", "LRCX", "WFC", "LIN", "CRWD", "GS", "IBM"))
+EMTIA = tuple(f"{b}/USDT" for b in ("XAU", "XAG", "BZ", "COPPER", "XPT", "XPD", "NATGAS"))
+EVREN = KRIPTO + HISSE_50 + EMTIA      # 01.12 sahip karari: evren 107 cift (50 kripto + 50 hisse + 7 emtia; 43 cift uzerine 64 yeni, hepsi istege bagli)
 HISSELER = tuple(f"{b}/USDT" for b in ("AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"))   # 29.11'de evrenden cikti; seans mantigi testleri icin sentetik
 BZ = "BZ/USDT"                                                                       # 29.11'de evrenden cikti; seans mantigi testleri icin sentetik
 EVREN_ESKI_14 = HISSELER + EVREN[:5] + ("XAU/USDT", BZ)
@@ -24,6 +26,6 @@ def config_kollari(arm_ids):
 
 
 def genis_config_dir():
-    """30.11: gercek evren yeniden 43 cift (19 kripto + 20 hisse + 4 emtia) oldugundan sentetik genis kopya gerekmez; gercek config dizini."""
+    """01.12: gercek evren 107 cift (50 kripto + 50 hisse + 7 emtia) oldugundan sentetik genis kopya gerekmez; gercek config dizini."""
     from pathlib import Path
     return Path(__file__).resolve().parents[1] / "config"

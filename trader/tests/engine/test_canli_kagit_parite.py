@@ -38,7 +38,7 @@ def test_parite_canli_sistem_anahtarlari_kagitla_esit():
     paper, live = _j("engine.paper.json"), _j("engine.live.json")
     farkli = {k for k in set(paper) | set(live) if k not in PARITE_ISTISNA and paper.get(k) != live.get(k)}
     assert farkli == set(), f"canli != kagit: {sorted(farkli)}"
-    assert live["leverage"] == 3 and paper["leverage"] == 3   # 30.11 sahip karari: kagit = canli, kaldirac 3
+    assert live["leverage"] == 5 and paper["leverage"] == 5   # 01.12 sahip karari: kagit = canli, kaldirac 5
 
 
 def test_parite_canliya_ozgu_anahtarlar_canlida_kalir():
@@ -48,28 +48,28 @@ def test_parite_canliya_ozgu_anahtarlar_canlida_kalir():
     assert live["live"]["expected_wallet_max"] == 2000.0 and live["live"]["account_tag"] == "canli-alt1"
 
 
-def test_canli_ml_stratejisi_ve_43_cift_yuklenir():
+def test_canli_ml_stratejisi_ve_107_cift_yuklenir():
     live, paper = load_cli_config(CONFIG, "learner", "live"), load_cli_config(CONFIG, "learner", "paper")
     assert live.mode == "live" and live.strategy == "price_action_lab_ml"
-    assert len(live.pairs) == 43 and "TON/USDT" not in live.pairs and list(live.pairs) == list(paper.pairs)
-    assert len(live.optional_pairs) == 24 and set(live.optional_pairs) <= set(live.pairs)   # eski hisse verisi acilisi bloklamaz
+    assert len(live.pairs) == 107 and "TON/USDT" in live.pairs and list(live.pairs) == list(paper.pairs)
+    assert len(live.optional_pairs) == 88 and set(live.optional_pairs) <= set(live.pairs)   # eski hisse verisi acilisi bloklamaz
     assert live.contract_types == ("PERPETUAL", "TRADIFI_PERPETUAL")
-    assert live.max_positions == 20 and live.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36 -> 14 (kagit = canli)
+    assert live.max_positions == 50 and live.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36 -> 14 (kagit = canli)
     assert live.arms == paper.arms
     assert live.clusters == paper.clusters and live.cost_overrides == paper.cost_overrides
     assert live.etiket_kurallari == paper.etiket_kurallari
     assert live.exit_modes == paper.exit_modes          # canli kagitla ayni cikis kiplerini kullanir (istisna yok)
 
 
-def test_canli_risk_sinirlari_020_020_008_hedef_001():
+def test_canli_risk_sinirlari_020_020_020_hedef_002():
     r = load_cli_config(CONFIG, "learner", "live").risk_config
     assert isinstance(r, K.LiveRiskConfig)
     # 23.11 kullanici karari: asama B esikleri (yapilandirma 0.16 -> 0.06; LIVE_LIMITS tavani 30.11: 0.20)
-    assert (r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss, r.target_trade_risk) == (0.20, 0.20, 0.08, 0.01)   # 30.11: hedef %1, acik risk 0.20, ayni yon 0.20
+    assert (r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss, r.target_trade_risk) == (0.20, 0.20, 0.20, 0.02)   # 01.12: hedef %2, acik risk 0.20, ayni yon 0.20, gunluk 0.20
     assert K.LIVE_LIMITS["max_open_risk"] == 0.24 and K.LIVE_LIMITS["max_same_dir_risk"] == 0.20
-    assert K.LIVE_LIMITS["daily_max_loss"] == 0.08
+    assert K.LIVE_LIMITS["daily_max_loss"] == 0.20
     # canli ust sinirlari asilamaz
-    for kw in ({"max_open_risk": 0.25}, {"max_same_dir_risk": 0.21}, {"daily_max_loss": 0.09}):
+    for kw in ({"max_open_risk": 0.25}, {"max_same_dir_risk": 0.21}, {"daily_max_loss": 0.21}):
         with pytest.raises(ValueError):
             K.live_config(**kw)
 
@@ -91,14 +91,14 @@ def test_canli_gunluk_zarar_kagit_kurali_acik_risk_dahil_degil():
     assert live._DAILY_INCLUDES_OPEN_RISK is False and paper._DAILY_INCLUDES_OPEN_RISK is False
     assert locked._DAILY_INCLUDES_OPEN_RISK is True
     cand = K.Candidate("BTC/USDT", "long", 100.0, 99.0, 3.0)
-    # gun basi 1000, bugun zarar 0, acik risk 100 (short) + yeni 10 = 110 > 0.08*1000: acik risk sayilsaydi reddedilirdi
+    # gun basi 1000, bugun zarar 0, acik risk 170 (short) + yeni ~20 = 190 (01.12: gunluk ve acik risk tavani esit %20; locked 0.05 ile reddeder)
     acct = K.AccountState(equity=1000.0, day_start_equity=1000.0,
-                          open_positions=[K.OpenPosition("ETH/USDT", "short", 100.0, 100.0)])
+                          open_positions=[K.OpenPosition("ETH/USDT", "short", 170.0, 100.0)])
     d_live, d_paper = K.check_entry(acct, cand, live), K.check_entry(acct, cand, paper)
     assert d_live.allowed and d_paper.allowed, (d_live.reason, d_paper.reason)
     assert not K.check_entry(acct, cand, locked).allowed
-    # bugunku zarar %8'e ulasinca (gerceklesen + gerceklesmemis) yeni giris yok
-    acct2 = K.AccountState(equity=920.0, day_start_equity=1000.0, open_positions=[])
+    # bugunku zarar %20'ye ulasinca (gerceklesen + gerceklesmemis) yeni giris yok
+    acct2 = K.AccountState(equity=790.0, day_start_equity=1000.0, open_positions=[])
     assert not K.check_entry(acct2, cand, live).allowed
     # kademe kopyasi (tightened/replace) canli sinifini ve kuralini korur
     assert isinstance(RL.step_config(live, 1), K.LiveRiskConfig) and RL.step_config(live, 1)._DAILY_INCLUDES_OPEN_RISK is False
@@ -311,10 +311,10 @@ def test_kagit_ve_canli_ladder_zorlar_ayni_dizide_ayni_sonuc(tmp_path):
         assert sonuc[0][:2] == sonuc[1][:2]                                # ayni kapi kodu, ayni tutuslar
         gate, holds, _ = sonuc[0]
         assert "drawdown_review" in holds and "capital_latch" in holds
-        # etkin risk her kipte kendi yapilandirmasindaki deger (dusurme yok); gercek dosyalarda ikisi de %1
+        # etkin risk her kipte kendi yapilandirmasindaki deger (dusurme yok); gercek dosyalarda ikisi de %2
         assert sonuc[0][2] == peng.cfg.risk_config.target_trade_risk and sonuc[1][2] == leng.cfg.risk_config.target_trade_risk
-        assert load_cli_config(CONFIG, "learner", "paper").risk_config.target_trade_risk == 0.01   # 30.11 sahip karari: %1
-        assert load_cli_config(CONFIG, "learner", "live").risk_config.target_trade_risk == 0.01
+        assert load_cli_config(CONFIG, "learner", "paper").risk_config.target_trade_risk == 0.02   # 01.12 sahip karari: %2
+        assert load_cli_config(CONFIG, "learner", "live").risk_config.target_trade_risk == 0.02
     finally:
         _kapat(peng)
         _kapat(leng)
@@ -376,11 +376,11 @@ def test_kagit_ve_canli_capital_floor_tutusu_ayni_dizide_ayni(tmp_path):
 
 # ----------------------------------------------------------------------------------------------- 26.11 sahip kararlari #4 ve #14
 @pytest.mark.parametrize("mode", ["paper", "live"])
-def test_max_positions_20_sahip_karari_ve_hesap_tavani(mode):
+def test_max_positions_50_sahip_karari_ve_hesap_tavani(mode):
     from trader_engine import arm_guard as AG
     cfg = load_cli_config(CONFIG, "learner", mode)
-    assert cfg.max_positions == 20 and len(cfg.pairs) == 43      # 30.11 sahip karari: en cok 20 acik pozisyon (cift sayisindan bagimsiz)
-    assert AG.account_full(20, 20) is True and AG.account_full(19, 20) is False
+    assert cfg.max_positions == 50 and len(cfg.pairs) == 107      # 01.12 sahip karari: en cok 50 acik pozisyon (cift sayisindan bagimsiz)
+    assert AG.account_full(50, 50) is True and AG.account_full(49, 50) is False
 
 
 @pytest.mark.parametrize("mode", ["paper", "live"])

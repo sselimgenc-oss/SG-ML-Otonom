@@ -97,7 +97,7 @@ def test_status_blogu_ve_json_dosyasi(tmp_path):
     sp = tmp_path / "var" / "learner" / "status.json"
     sw = StatusWriter(str(sp), SimpleNamespace(now=lambda: NOW), cfg)
     pos = [{"trade_id": 1, **POS[0]}]
-    blok = sw._toplu_sok(None, pos, 1000.0)
+    blok = sw._toplu_sok(None, pos, 400.0)       # 01.12: gunluk limit %20 -> 80 USD (kasa 400); 10 sok = 100 USD > limit
     assert blok["uyari"] is True and blok["ortak"]["10"]["usd"] == 100.0
     js = json.loads((tmp_path / "var" / "durum" / "toplu_sok_paper_v1.json").read_text())
     assert js["sema"] == TS.SEMA and js["mod"] == "paper" and js["gunluk_limit"]["oran"] == cfg.risk_config.daily_max_loss

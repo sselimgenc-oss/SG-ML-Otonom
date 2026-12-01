@@ -1,10 +1,10 @@
 {
   "schema": "universe/1",
-  "n_crypto": 19,
-  "n_stocks": 20,
-  "exclude_bases": ["TON", "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDP", "BUSD", "PYUSD", "USD1", "USDS", "EURI",
+  "n_crypto": 50,
+  "n_stocks": 50,
+  "exclude_bases": ["USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDP", "BUSD", "PYUSD", "USD1", "USDS", "EURI",
                     "WBTC", "WETH", "STETH", "WSTETH", "WBETH", "BETH", "CBBTC", "CBETH", "RETH", "BNSOL", "JITOSOL", "MSOL"],
-  "commodities": ["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT"],
-  "stocks_ordered": ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT"],
-  "_notes": "SABIT 43 cift (19 kripto + 20 hisse + 4 emtia; sahip karari 30.11: evren 6 -> 43 geri alindi). Otomatik evren guncellemesi YOK; liste yalniz sahibi tarafindan degistirilir."
+  "commodities": ["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "XPT/USDT", "XPD/USDT", "NATGAS/USDT"],
+  "stocks_ordered": ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT", "SPCX/USDT", "ANT/USDT", "MU/USDT", "JNJ/USDT", "MA/USDT", "ABBV/USDT", "CVX/USDT", "KO/USDT", "PG/USDT", "CSCO/USDT", "MRK/USDT", "GE/USDT", "BAC/USDT", "PANW/USDT", "UNH/USDT", "INTC/USDT", "PM/USDT", "MS/USDT", "RTX/USDT", "AMAT/USDT", "CAT/USDT", "TXN/USDT", "TMO/USDT", "AMGN/USDT", "LRCX/USDT", "WFC/USDT", "LIN/USDT", "CRWD/USDT", "GS/USDT", "IBM/USDT"],
+  "_notes": "SABIT 107 cift (50 kripto + 50 hisse + 7 emtia; sahip karari 01.12: evren 43 -> 107; yeni 64 cift isteğe bagli, Binance'te listeli degilse yalniz o cift bekler; TON dislamadan cikarildi). Otomatik evren guncellemesi YOK; liste yalniz sahibi tarafindan degistirilir."
 }

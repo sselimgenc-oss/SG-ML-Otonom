@@ -116,6 +116,19 @@ def _ml1_aktif(cfg: EngineConfig) -> bool:
     return cfg.mode == "paper" and bool((getattr(cfg, "ml1", None) or {}).get("aktif"))
 
 
+def _aday_binance(view) -> dict:
+    import json
+    """feed_meta.aday_binance (feed saatlik exchangeInfo'dan yazar) -> {"aday_binance": {var, yok, guncellendi}}; yoksa/okunamazsa {}."""
+    try:
+        raw = view._store.meta_get("aday_binance")
+        if not raw:
+            return {}
+        o = json.loads(raw)
+        return {"aday_binance": {"var": list(o.get("var", [])), "yok": list(o.get("yok", [])), "ts_ms": o.get("ts_ms")}}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 class Engine:
     def __init__(self, cfg: EngineConfig, *, clock: Clock, view: MarketView, broker: Broker, ledger: L.Ledger,
                  state: StateStore, signals: SignalSource, strategy: Strategy, veto: VetoSource, kill: Killswitch,
@@ -213,6 +226,7 @@ class Engine:
                                                                           "sinama_z_artis", "sinama_z_tavan") if k in og},
                                          sinama_gercek_se_maks=float(og.get("sinama_gercek_se_maks", 0.10)), kesif_tohum=int(og.get("kesif_tohum", 20261128)))
                 self.ml1.ogren = self.ogren
+                self.ogren.ek_durum_fn = lambda: _aday_binance(view)       # 01.12: aday listesi Binance durumu (feed yazar; yalniz bilgi)
                 if cfg.mode == "paper":                         # 28.11 D1: keşif yalniz kagit (kod korumasi; canli ayarda ml1 blogu zaten ConfigError)
                     self.ml1.kesif_oran = float(og.get("kesif_oran", 0.0))
                     self.ml1.kesif_maks_acik = int(og.get("kesif_maks_acik", 2))
