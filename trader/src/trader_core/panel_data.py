@@ -128,7 +128,9 @@ def open_ledger_ro(path: str, bot: str) -> L.Ledger:
     if not path or not Path(path).exists():
         raise SectionError("defter_yok")
     try:
-        return L.open_ledger(path, bot, create=False, read_only=True, migrate=False)
+        led = L.open_ledger(path, bot, create=False, read_only=True, migrate=False)
+        led.pano_filtresi_ac()                                    # 01.12: kasa sifirlama sonrasi pano/rapor yalniz yeni donemi gosterir
+        return led
     except Exception as e:  # noqa: BLE001
         if "readonly" in str(e).lower() and not Path(path + "-wal").exists():
             # WAL kipi + -wal/-shm yok (bot durmus) + dizin salt okunur: mode=ro acilamaz (spec §10 notu)

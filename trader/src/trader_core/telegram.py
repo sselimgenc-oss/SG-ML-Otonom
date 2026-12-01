@@ -1560,6 +1560,7 @@ def _ml1_veri(cfg: TelegramConfig, now: datetime) -> tuple[dict | None, Any]:
         return None, aktif
     try:
         led = L.open_ledger(cfg.ledger_path, "learner", create=False, read_only=True, migrate=False)
+        led.pano_filtresi_ac()
         try:
             dec = led.list_decisions()
             closed = led.list_closed_trades(None, None, L.Ledger.LIST_CLOSED_MAX)
@@ -1824,6 +1825,7 @@ def haftalik_metni(cfg: TelegramConfig, now: datetime) -> str:
     bas = gun - timedelta(days=6)
     a, _ = _istanbul_day_bounds_utc(bas.isoformat())
     led = L.open_ledger(cfg.ledger_path, "learner", create=False, read_only=True, migrate=False)
+    led.pano_filtresi_ac()
     try:
         closed = led.list_closed_trades(since=parse_ts_z(a), until=now + timedelta(minutes=1), limit=5000)
     finally:
@@ -1955,6 +1957,7 @@ def islem_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime 
     ilk = im is None
     im = im or {"acilan": [], "kapanan": []}
     led = L.open_ledger(cfg.ledger_path, "learner", create=False, read_only=True, migrate=False)
+    led.pano_filtresi_ac()
     try:
         acik = led.list_open_trades()
         kap = led.list_closed_trades(since=now - timedelta(days=2), until=now + timedelta(minutes=1), limit=500)

@@ -81,8 +81,10 @@ def sql_toplam(ledger_path: Path) -> tuple[float | None, float | None]:
     try:
         c = sqlite3.connect(f"file:{ledger_path}?mode=ro", uri=True, timeout=5)
         try:
+            bas = L.pano_baslangic_oku(ledger_path)           # 01.12 kasa sifirlama: yalniz yeni donem (bakiye 1000'den yeniden baslar)
+            ek, arg = ("", (BOT,)) if bas is None else (" AND exit_ts>=?", (BOT, L._ts(bas, "pano_baslangic")))
             r = c.execute("SELECT SUM(realized_pnl), SUM(gross_pnl - fee_entry - COALESCE(fee_exit, 0) - COALESCE(funding_paid, 0)) "
-                          "FROM v_closed_trades WHERE bot=?", (BOT,)).fetchone()
+                          "FROM v_closed_trades WHERE bot=?" + ek, arg).fetchone()
         finally:
             c.close()
         return float(r[0] or 0.0), float(r[1] or 0.0)

@@ -210,6 +210,6 @@ def test_pano_kalibrasyon_satiri_durum_dosyasindan_ve_js_satiri(ml1_env, tmp_pat
     d = tmp_path / "var/learner/ml1_ogren"
     d.mkdir(parents=True)
     (d / "durum.json").write_text(json.dumps({"asama": "suzme", "kapali_islem": 250, "min_islem": 200, "kalibrasyon": {"n": 37, "min_islem": 100, "ece": None, "ece_maks": 0.1, "gecti": False}}))
-    assert _pano(ml1_env)["ml1"]["kalibrasyon_satiri"] == "Risk bantları kapalı (düz %2): kalibrasyon için 37/100 ML1 işlemi"
+    assert _pano(ml1_env)["ml1"]["kalibrasyon_satiri"] == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi"
     js = (STATIC / "panel.js").read_text(encoding="utf-8")
     assert js.index("m.kalibrasyon_satiri") < js.index("m.sanal_notu")

@@ -296,9 +296,9 @@ def kalibrasyon_satiri(oz: Mapping) -> str | None:
     ece, mx = _f(k.get("ece")), _f(k.get("ece_maks"))
     yuzde = lambda v: int(round(v * 100))  # noqa: E731
     if n < mn:
-        return f"Risk bantları kapalı (düz %2): kalibrasyon için {n}/{mn} ML1 işlemi"
+        return f"Risk bantları kapalı (düz %1): kalibrasyon için {n}/{mn} ML1 işlemi"
     if not k.get("gecti"):
-        return f"Risk bantları kapalı (düz %2): kalibrasyon tutmadı (sapma %{yuzde(ece or 0.0)}, sınır %{yuzde(mx if mx is not None else 0.10)})"
+        return f"Risk bantları kapalı (düz %1): kalibrasyon tutmadı (sapma %{yuzde(ece or 0.0)}, sınır %{yuzde(mx if mx is not None else 0.10)})"
     return f"Risk bantları açık: kalibrasyon tuttu ({mn}+ işlem, sapma %{yuzde(ece or 0.0)})"
 
 

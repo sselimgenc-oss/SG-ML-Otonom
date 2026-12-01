@@ -166,6 +166,14 @@ class PaperBroker:
     def _unreal(self, pair: str, pos: _Pos) -> float:
         return (self._mark_of(pair, pos) - pos.entry_price) * pos.qty * _sign(pos.side)
 
+    def kasa_ayarla(self, bakiye: float) -> None:
+        """01.12 aksam sahip karari (tek seferlik kasa sifirlama): cuzdan = bakiye. YALNIZ acik pozisyon yokken (motor bunu garanti eder)."""
+        if self._pos:
+            raise BrokerError("kasa_ayarla: acik pozisyon var")
+        if not (isinstance(bakiye, (int, float)) and math.isfinite(bakiye) and bakiye > 0):
+            raise BrokerError(f"kasa_ayarla: gecersiz bakiye {bakiye!r}")
+        self._wallet = float(bakiye)
+
     def account(self) -> BrokerAccount:
         unreal = sum(self._unreal(p, pos) for p, pos in self._pos.items())
         used = sum(pos.margin for pos in self._pos.values())

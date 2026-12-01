@@ -128,7 +128,7 @@ def test_sinir_ve_max_kaldirac():
 
 def _gate(tmp_path, mode):
     e = G._kur(tmp_path)
-    e.g.cfg = dataclasses.replace(G.CFG, mode=mode, leverage=3)   # 30.11: kagit/canli kaldirac 5; bu testler 3x geometrisiyle kapi mekanigini sinar
+    e.g.cfg = dataclasses.replace(G.CFG, mode=mode, leverage=3, risk={**G.CFG.risk, "daily_max_loss": 0.08} if mode == "live" else G.CFG.risk)   # 30.11: kagit/canli kaldirac 5; bu testler 3x geometrisiyle kapi mekanigini sinar
     e.g._etiket_karari = lambda *a, **k: None
     return e
 
