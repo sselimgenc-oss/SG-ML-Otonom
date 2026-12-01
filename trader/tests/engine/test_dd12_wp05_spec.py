@@ -230,7 +230,7 @@ def test_dt29_shipped_paper_table_is_2_3_4_times_base():
     opt = [p for p in cfg.pairs if p in cfg.cost_overrides]
     assert len(opt) == 57 and set(cfg.cost_overrides) == set(opt) and set(opt) <= set(cfg.optional_pairs), "kripto icin override yok (tabanda aynen)"  # 01.12: evren 107 cift, 57 override (50 hisse + 7 emtia); 31 yeni kripto istege bagli ama override yok
     for p in opt:
-        if p == "TON/USDT":
+        if p == "INJ/USDT":
             continue
         for tag, k in MULT.items():
             got = tuple(cfg.cost_overrides[p][tag][x] for x in ("slip_entry_bps", "slip_exit_bps", "slip_stop_bps"))

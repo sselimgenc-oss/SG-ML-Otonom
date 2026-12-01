@@ -3,7 +3,7 @@ Kaldirilan kurulumlar koddan da silindi (Paket 3: discover() 55 kurulum; 30.11: 
 from __future__ import annotations
 
 KRIPTO = tuple(f"{b}/USDT" for b in ("BTC", "ETH", "BNB", "SOL", "XRP", "DOGE", "ADA", "TRX", "LINK", "AVAX", "HYPE", "BCH", "XLM", "SUI", "HBAR", "LTC", "1000SHIB", "DOT", "XMR",
-                                       "ZEC", "NEAR", "UNI", "TON", "TAO", "QNT", "AAVE", "1000PEPE", "ENA", "ONDO", "ASTER", "PUMP", "SKY", "ICP", "MORPHO", "WLD", "ETC", "JUP", "ARB", "POL", "KAS", "RENDER", "ALGO", "ATOM", "CC", "M", "JST", "VVV", "PIEVERSE", "NIGHT", "LIT"))
+                                       "ZEC", "NEAR", "UNI", "INJ", "TAO", "QNT", "AAVE", "1000PEPE", "ENA", "ONDO", "ASTER", "PUMP", "SKY", "ICP", "MORPHO", "WLD", "ETC", "JUP", "ARB", "POL", "KAS", "RENDER", "ALGO", "ATOM", "CC", "M", "JST", "VVV", "PIEVERSE", "NIGHT", "LIT"))
 HISSE_50 = tuple(f"{b}/USDT" for b in ("NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRKB", "JPM", "LLY", "WMT", "V", "ORCL", "XOM", "NFLX", "PLTR", "COST", "AMD", "HD",
                                           "SPCX", "ANT", "MU", "JNJ", "ABBV", "KO", "CSCO", "MRK", "BAC", "PANW", "UNH", "INTC", "AMAT", "CAT", "TXN", "AMGN", "LRCX", "CRWD", "GS", "IBM", "ANET", "BABA", "DIS", "DELL", "GEV", "MCD", "C", "KLAC", "ARM", "QCOM"))
 EMTIA = tuple(f"{b}/USDT" for b in ("XAU", "XAG", "BZ", "COPPER", "XPT", "XPD", "NATGAS"))

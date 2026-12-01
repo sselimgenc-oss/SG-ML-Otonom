@@ -27,7 +27,7 @@ UR = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(UR)
 
 CRYPTO20 = ["BTC/USDT", "ETH/USDT", "XRP/USDT", "BNB/USDT", "SOL/USDT", "DOGE/USDT", "TRX/USDT", "ADA/USDT", "HYPE/USDT",
-            "LINK/USDT", "BCH/USDT", "XLM/USDT", "SUI/USDT", "AVAX/USDT", "HBAR/USDT", "LTC/USDT", "TON/USDT",
+            "LINK/USDT", "BCH/USDT", "XLM/USDT", "SUI/USDT", "AVAX/USDT", "HBAR/USDT", "LTC/USDT", "INJ/USDT",
             "1000SHIB/USDT", "DOT/USDT", "XMR/USDT"]
 STOCKS = ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT",
           "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT",
