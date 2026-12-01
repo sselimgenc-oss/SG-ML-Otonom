@@ -54,7 +54,7 @@ COMMODITY4 = METAL | ENERJI   # 01.12: 7 emtia (ad tarihce)
 CAPS = {"kripto_buyuk": 6, "kripto_diger": 9, "hisse": 8, "metal": 3, "enerji_sanayi": 3}   # 20 Kasim: kagit tavanlari gevsetildi
 
 PINNED_SHA = {
-    "engine.base.json": "c177f2a9410d0f22a8b7f160122d9e72d40749384495687e98c8f21d94aaafdf",   # 25.11 kullanici karari: denetim kalan maddeler (start_delay_s kalkti); 24.11 kullanici karari: veto ve C1 artiklari silindi (veto_mode/veto_config kalkti);   # WP-06a: yalniz veto_config yolu; 24.11 kullanici karari: ML filtreleri silindi (ml_mode/ml_model_path kalkti)
+    "engine.base.json": "f769ad2ca4a7cf5fae0a0852699be4556df9c4a1ac5a0eec4950d84cea2cfe21",   # 02.12 sahip karari: minute_wait_s 20 -> 40 (107 cift, istege bagli ciftlerin dakikasi gec gelir); ONCEKI: 25.11 kullanici karari: denetim kalan maddeler (start_delay_s kalkti); 24.11 kullanici karari: veto ve C1 artiklari silindi (veto_mode/veto_config kalkti);   # WP-06a: yalniz veto_config yolu; 24.11 kullanici karari: ML filtreleri silindi (ml_mode/ml_model_path kalkti)
     "engine.learner.json": "30ca2842c40cacafbf6cdd90c9e6f1f54fc62b9a9ec913476d1399ac5352cb12",
     "engine.testnet.json": "eff9eb61dcd9018bf86c195a02f7f25f08960473e705cbd114e104c26a956c9c",   # 24.11 kullanici karari: veto ve C1 artiklari silindi
     "engine.live.json": "f5bb5da5e11b671af4f708c1cdc7ed9830326dff700ba9eb9468fcf2eaa6362e",   # 01.12 aksam sahip karari: CANLI ayri temkinli set: risk %1, kaldirac 3, gunluk 0.08 (evren 107 cift, max_positions 50, kume 0.20/0.20/0.10); ONCEKI: 01.12 gunduz risk %2, kaldirac 5, gunluk 0.20, max_positions 50, kume 0.20/0.20/0.10; ONCEKI: 30.11 sahip karari: evren 43 cift, risk %1, kaldirac 3, max_positions 20, acik risk 0.20, ayni yon 0.20, hisse kumesi 0.06; 30.11 sahip karari: kume ayni_yon kripto 0.06, emtia 0.04 (%2 riskte eski kapasite); 30.11 sahip karari: risk %2, kaldirac 5; 30.11 sahip karari: cakisma+not ile 4 kurulum kaldirildi (38 kurulum); Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum); 8 birlestirme, 47 kurulum; 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
@@ -165,6 +165,9 @@ def test_dt1_katmansiz_yukleme_onceki_engineconfig_ile_esit(baseline, envname):
         if k in VETO_KEYS_REMOVED:                         # 24.11 kullanici karari: veto ve C1 artiklari silindi; anahtarlar EngineConfig'ten kalkti
             assert k not in cur["cfg"], k
             continue
+        if k == "minute_wait_s":                            # 02.12: 20 -> 40 (107 cift; es zamanli cekim + uzun bekleme)
+            assert cur["cfg"][k] == 40.0
+            continue
         if k == "shadow_blocks":                            # 26.11 sahip karari: tf_15m golge blogu kaldirildi (15m giris kolu yok)
             assert [x for x in v if x != "tf_15m"] == list(cur["cfg"][k])
             continue
@@ -207,6 +210,7 @@ def test_dt1_dt13_config_dosyalari_degismedi(name):
         head = head.replace(b'  "veto_mode": "required",\n', b"", 1).replace(b'"veto_config": "config/veto.json", "kill_file"', b'"kill_file"', 1)   # 24.11 kullanici karari: veto ve C1 artiklari silindi
         head = head.replace(b'  "ml_mode": "off",\n  "ml_model_path": null,\n', b"", 1)      # 24.11 kullanici karari: ML filtreleri silindi
         head = head.replace(b'  "start_delay_s": 0.0,\n', b"", 1)
+        head = head.replace(b'"minute_wait_s": 20.0', b'"minute_wait_s": 40.0', 1)      # 02.12: minute_wait_s 20 -> 40
         head = head.replace(b'"pairs": ["BTC/USDT","ETH/USDT","BNB/USDT","SOL/USDT","XRP/USDT","DOGE/USDT","ADA/USDT","TRX/USDT","LINK/USDT","AVAX/USDT"]',
                             b'"pairs": ["BTC/USDT","ETH/USDT","SOL/USDT","XRP/USDT","TRX/USDT"]', 1)      # 26.11 sahip karari: taban evren 5 kripto
         head = head.replace(b', "tf_15m"]', b']', 1)                                                      # 26.11 sahip karari: 15m giris kolu yok      # 25.11 kullanici karari: denetim kalan maddeler (olu start_delay_s kalkti)
