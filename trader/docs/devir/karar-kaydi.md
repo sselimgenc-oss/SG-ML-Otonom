@@ -268,3 +268,11 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 - Kod: PAPER_LIMITS target 0,01 / daily 0,20; LIVE_LIMITS target 0,01 / daily 0,08 (HARD_LIMITS değişmedi).
 - Kâğıt kasa tek seferlik sıfırlama (`kasa_sifirla` id 2026-12-01-ogrenme, bakiye 1000): motor açılışta açık pozisyonları piyasadan kapatır (defter kodu `manual`; ML1 öğrenme örneği OLMAZ), kâğıt cüzdanı 1000'e, gün başı equity'yi ve risk merdiveni tabanını (eski günlük `.bak` olarak saklanır) sıfırlar; `pano_baslangic.json` ile pano/rapor yalnız sonrasını gösterir. Defter ve ML1 verisi silinmez. Canlı bu işareti desteklemez.
 - Saatlik durum yayınına ml1_durum.json eklendi (aday_binance + ledger_hata buradan okunur).
+- (01.12) Sahip: kasa sıfırlama besleme düzeltmesinden sonra açılacak (onaylandı). Bekleyen fikirler listesi tutulacak; dondurma süresince uygulanmaz.
+
+## 01.12 gece — 1 saatlik kollar kaldırılıyor + liste düzeltmesi (SAHİP KARARI)
+- sim_v2 (2025-03 → 2026-11, data.binance.vision, 90 çift): işlem başı ort. R 1h −0,073 / 4h −0,043 / 1d −0,015; 1h her sınıfta en kötü. Karar: 1h kolları kâğıt ve canlıdan kaldırılır (38 kol); 4h+1d kalır (73 kol).
+- CVX Binance'te Chevron değil Convex (kripto) → çıkarıldı. T de Threshold (kripto) → aday dışı.
+- Binance'te olmayan hisseler (GE LIN MA MS PG PM RTX TMO WFC) + CVX yerine sıradakiler: ANET BABA DIS DELL GEV MCD C KLAC ARM QCOM.
+- Kripto piyasa değeri sırasıyla, Binance'te olanlardan ilk 50: MNT yok → çıkarıldı; sırada önce gelen CC M JST VVV PIEVERSE NIGHT LIT eklenir, INJ CAKE STX DASH ZRO FIL çıkar.
+- (01.12 gece, sahip) Kâğıt kaldıraç 5x → 3x (canlı ile aynı).

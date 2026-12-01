@@ -14,6 +14,8 @@ import os
 import random
 import signal
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -75,6 +77,7 @@ class FeedConfig:
     aday_pairs: tuple[str, ...] = ()        # 01.12: bilgi amacli aday listesi (config/aday_listesi.json); islem mantigina GIRMEZ
     grace_s: float = 3.0
     minute_fetch_limit: int = 5
+    minute_fetch_workers: int = 6           # dakikalik last/mark cekimleri icin es zamanli istek sayisi (1 = sirali); yazim ana is parcaciginda
     backfill_bars: Mapping[str, int] = field(default_factory=_default_backfill)
     funding_refresh_s: float = 3600.0      # yedek periyodik cekim
     funding_boundary_delay_s: float = 5.0  # her saat basi + birkac saniye
@@ -559,13 +562,25 @@ class Feed:
         m_open = last_closed_open(now, "1m")
         m_close_ms = to_ms(m_open) + 60_000
         self._heal_pass(now, now_ms)
-        for pair in self.pairs:
-            sym = pair_symbol(pair)
-            if now_ms >= m_close_ms + grace_ms:
+        ordered = sorted(self.pairs, key=lambda p: p in self.optional)     # zorunlu ciftler once (kararli sira)
+        fetched: dict[tuple[str, str], tuple] = {}
+        if now_ms >= m_close_ms + grace_ms:
+            jobs = []
+            for pair in ordered:
                 for kind in ("last", "mark"):
                     if self._heal_blocks(pair, "1m", kind, now):
                         continue
-                    self._guard(f"{pair} 1m {kind}", self._minute, pair, sym, kind, to_ms(m_open), now_ms)
+                    fn = self._minute_prepare(pair, kind, to_ms(m_open), now_ms)
+                    if fn is not None:
+                        jobs.append((pair, kind, fn))
+            fetched = self._fetch_minutes(jobs)
+        for pair in ordered:
+            sym = pair_symbol(pair)
+            if now_ms >= m_close_ms + grace_ms:
+                for kind in ("last", "mark"):
+                    res = fetched.get((pair, kind))
+                    if res is not None:
+                        self._guard(f"{pair} 1m {kind}", self._minute_apply, pair, kind, to_ms(m_open), now_ms, res)
             for tf in TF_CLOSE_TFS:                 # kapanis siniri: floor_tf(now, tf); grace sonrasi (kendini iyilestirir)
                 b_ms = to_ms(floor_tf(now, tf))
                 if now_ms >= b_ms + grace_ms and not self._heal_blocks(pair, tf, "last", now):
@@ -583,18 +598,59 @@ class Feed:
             self._guard("prune", lambda: self.store.prune(now_ms, self.cfg.retention_1m_days))
             self._next_prune_ms = now_ms + 3_600_000
 
-    def _minute(self, pair, sym, kind, m_ms, now_ms) -> None:
+    def _minute_prepare(self, pair, kind, m_ms, now_ms):
+        """Ana is parcacigi: bu (cift, tur) icin dakikalik cekim gerekiyorsa aga gidecek cagriyi (kapanis) dondurur, yoksa None."""
         if (self.store.last_open_ms(kind, pair, "1m") or -1) >= m_ms:
-            return
+            return None
         key = (pair, "1m", kind)
         if self._abn_done.get(key, -1) >= m_ms:      # bu dakika bozuk mum olarak kaydedildi: yeniden istek yok
-            return
+            return None
         if now_ms < self._retry_at.get(key, 0):
-            return
+            return None
         fn = self.rest.klines if kind == "last" else self.rest.mark_price_klines
-        rows = self._rest(fn, sym, "1m", limit=self.cfg.minute_fetch_limit)
-        bars, res, _, abn = self._write(pair, "1m", kind, rows, now_ms)
-        if any(to_ms(b.open_ts) >= m_ms for b in res.inserted_bars):
+        sym, limit = pair_symbol(pair), self.cfg.minute_fetch_limit
+        return lambda: fn(sym, "1m", limit=limit)
+
+    def _fetch_minutes(self, jobs) -> dict[tuple[str, str], tuple]:
+        """Yalniz AG cagrilari sinirli havuzda kosar (sqlite/sayaclar/yazim ana is parcaciginda). Sonuc: (cift, tur) -> ("ok", rows)
+        | ("err", istisna) | ("skip",). Ban gelince kalan isler atlanir ("skip"); ban uygulama sirasinda ExchangeBan olarak yukselir."""
+        out: dict[tuple[str, str], tuple] = {}
+        stop = threading.Event()
+
+        def run(fn):
+            if stop.is_set():
+                return ("skip",)
+            try:
+                return ("ok", fn())
+            except ExchangeBan as e:
+                stop.set()
+                return ("err", e)
+            except Exception as e:  # noqa: BLE001
+                return ("err", e)
+
+        workers = max(1, int(self.cfg.minute_fetch_workers))
+        if workers == 1 or len(jobs) <= 1:
+            for pair, kind, fn in jobs:
+                out[(pair, kind)] = run(fn)
+            return out
+        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="feed-min") as ex:
+            futs = [((pair, kind), ex.submit(run, fn)) for pair, kind, fn in jobs]
+            for k, f in futs:
+                out[k] = f.result()
+        return out
+
+    def _minute_apply(self, pair, kind, m_ms, now_ms, res) -> None:
+        if res[0] == "skip":
+            return
+
+        def got():
+            if res[0] == "err":
+                raise res[1]
+            return res[1]
+        key = (pair, "1m", kind)
+        rows = self._rest(got)                       # sayac/ban/hata semantigi onceki sirali yolla ayni
+        bars, r, _, abn = self._write(pair, "1m", kind, rows, now_ms)
+        if any(to_ms(b.open_ts) >= m_ms for b in r.inserted_bars):
             self._ok(pair, "1m", kind, now_ms)
             self._retry_at.pop(key, None)
         elif m_ms in abn:

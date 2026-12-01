@@ -46,7 +46,7 @@ from .strategies.base import Strategy, StrategyError
 from .strategies.registry import check_param_keys, get_strategy, make_label, parse_label
 from .tur_koruyucu import TurKoruyucu
 from .strategy_runner import MultiArmSignalSource, SignalFrame, SignalSource, WindowedSignalSource
-from .types import BrokerEvent, Fill, Intent, OrderRequest, Position, order_side_for
+from .types import BrokerEvent, Fill, Intent, MinuteBar, OrderRequest, Position, order_side_for
 
 log = logging.getLogger("engine")
 PARTIAL_RETRY_MAX = 5                                           # gecici retlerde kismi emir yeniden deneme ust siniri (bar basina bir)
@@ -128,6 +128,9 @@ def _aday_binance(view) -> dict:
         return {"aday_binance": {"var": list(o.get("var", [])), "yok": list(o.get("yok", [])), "ts_ms": o.get("ts_ms")}}
     except Exception:  # noqa: BLE001
         return {}
+
+
+KASA_SIFIRLA_ZORLA_DK = 15      # kasa sifirlama: cikis bu kadar dakikada dolmazsa son bilinen fiyattan zorla kapat
 
 
 class Engine:
@@ -503,7 +506,7 @@ class Engine:
             "last_decision_close": self._last_decision, "last_candle_open": cand,
             "etiket_kurallari": self._etiket_status(),
             "cluster_counts": self.cluster_counts(),
-            "last_marks": dict(self._last_marks),
+            "last_marks": self._marks_with_fallback(),
             "open_extra": self._open_extra(),
             "records": self.records_block(),
             "pause": self._pause_status(),
@@ -870,6 +873,20 @@ class Engine:
         req = [p for p in self.cfg.pairs if p not in opt]
         return req or list(self.cfg.pairs)
 
+    def _wait_pairs(self) -> list[str]:
+        """Dakika adimi icin beklenecek ciftler: zorunlu ciftler + acik pozisyonu/bekleyen emri olan (isteğe bagli dahil) ciftler.
+        Hata olursa yalniz zorunlu ciftler (bekleme mantigi sessizce eski davranisa duser)."""
+        req = self._required_pairs()
+        try:
+            extra = {p.pair for p in self.state.open_positions()}
+            oo = getattr(self.broker, "open_orders", None) if self.is_paper else None    # canlida ag cagrisi yok (zaten tum ciftler zorunlu)
+            if callable(oo):
+                extra |= {o.pair for o in oo()}
+        except Exception:  # noqa: BLE001
+            return req
+        known = set(self.cfg.pairs)
+        return req + [p for p in self.cfg.pairs if p in extra and p in known and p not in req]
+
     def _startup_gate(self) -> None:
         """Zorunlu ciftlerde (kripto) kural + taze 1m last/mark yoksa sinirli bekler, sonra EngineExit(7); isteğe bagli
         (hisse/emtia) ciftlerdeki eksik/bayat durum yalniz uyari + sayac (`optional_waiting`) olur."""
@@ -1112,6 +1129,8 @@ class Engine:
             self.state.kv_set("kasa_sifirla_haric", sorted(haric | yeni))
             if self.ogren is not None:
                 self.ogren.haric |= yeni
+        basl = self.state.kv_get("kasa_sifirla_cikis") or {}
+        basl_yeni = dict(basl)
         for p in opens:
             if p.status == "open" and p.qty:
                 try:
@@ -1121,9 +1140,43 @@ class Engine:
                     raise
                 except Exception as e:  # noqa: BLE001
                     log.critical("kasa_sifirla: trade %s cikisi basarisiz: %r (sonraki adimda yeniden denenir)", p.trade_id, e)
+            t0 = basl_yeni.setdefault(str(p.trade_id), iso_z(now))
+            if (now - datetime.fromisoformat(t0.replace("Z", "+00:00"))) >= timedelta(minutes=KASA_SIFIRLA_ZORLA_DK):
+                self._kasa_sifirla_zorla_kapat(p, now)
+        if basl_yeni != basl:
+            self.state.kv_set("kasa_sifirla_cikis", basl_yeni)
         if opens:
             return                                                # kapanislar sonraki adimda dolar; bitince uygulanir
         self._kasa_sifirla_uygula(bek, now)
+
+    def _kasa_sifirla_zorla_kapat(self, p: Position, now: datetime) -> None:
+        """Cikis KASA_SIFIRLA_ZORLA_DK dakikadir dolmadi (cift mumsuz): bilinen son 1m last kapanisindan, kagit komisyoncunun normal
+        dolum yoluyla ('manual' cikis emri, defterli) kapat. Fiyat hic yoksa UYDURMAZ: kritik log, beklemeye devam."""
+        if p.status not in ("open", "closing"):
+            return
+        try:
+            lm = self.view.last_closed_minute(p.pair)
+            bar = None
+            if lm is not None:
+                st = list(self.view.minute_steps([p.pair], lm, lm + timedelta(seconds=self.view.step_seconds())))
+                bar = st[0].bars.get(p.pair) if st else None
+            if bar is None or not math.isfinite(float(bar.last_c)) or not float(bar.last_c) > 0:
+                log.critical("kasa_sifirla: trade %s (%s) %d dk'dir kapanmadi ve bilinen fiyat YOK; beklemeye devam", p.trade_id, p.pair,
+                             KASA_SIFIRLA_ZORLA_DK)
+                return
+            c = float(bar.last_c)
+            sb = MinuteBar(p.pair, floor_tf(now, "1m"), 60, c, c, c, c, None, None, None, None, 0.0)
+            if self.state.get_position(p.trade_id).status == "open":
+                self._submit_exit(p, "manual", now)
+            self.broker.advance({p.pair: sb}, "fills")              # type: ignore[attr-defined]
+            self._handle_events(self.broker.poll(now), None, now)
+            self._c["kasa_sifirla_zorla"] += 1
+            log.critical("kasa_sifirla: trade %s (%s) mum yok; son bilinen fiyattan (%s, bar %s) kapatildi", p.trade_id, p.pair, c,
+                         iso_z(bar.open_ts))
+        except (StateError, EngineExit):
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.critical("kasa_sifirla: trade %s zorla kapatma basarisiz: %r", p.trade_id, e)
 
     def _kasa_sifirla_uygula(self, bek: Mapping, now: datetime) -> None:
         """Acik pozisyon yok: (1) risk merdiveni tabani (eski gunluk yedeklenir, yeni `initial`), (2) pano_baslangic.json,
@@ -1495,6 +1548,25 @@ class Engine:
         self._last_minute = ts
         self._remember_marks(step)
         self._c["steps"] += 1
+
+    def _marks_with_fallback(self) -> dict:
+        """`_last_marks` + bellegi olmayan ACIK pozisyon ciftleri icin deponun son kapanmis 1m last kapanisi (kendi zaman damgasiyla).
+        Bar hic gelmeyen (mumsuz) ciftte panel bos kalmasin; hicbir istisna sizmaz."""
+        out = dict(self._last_marks)
+        try:
+            for p in self.state.open_positions():
+                if p.pair in out or p.status not in ("open", "closing"):
+                    continue
+                lm = self.view.last_closed_minute(p.pair)
+                if lm is None:
+                    continue
+                st = list(self.view.minute_steps([p.pair], lm, lm + timedelta(seconds=self.view.step_seconds())))
+                bar = st[0].bars.get(p.pair) if st else None
+                if bar is not None and getattr(bar, "last_c", None) is not None:
+                    out[p.pair] = (float(bar.last_c), bar.close_ts)
+        except Exception:  # noqa: BLE001
+            pass
+        return out
 
     def _remember_marks(self, step) -> None:
         """status.json acik K/Z: islenen son kapanmis 1m last_c (bellekte zaten var; yeni istek yok). Hicbir istisna sizmaz."""
@@ -2693,7 +2765,7 @@ class Engine:
                 return n
             steps = list(self.view.minute_steps(self.cfg.pairs, nxt, end))
             have = steps[0].bars if steps else {}
-            if any(p not in have for p in self._required_pairs()):
+            if any(p not in have for p in self._wait_pairs()):
                 if now < end + timedelta(seconds=self.cfg.minute_wait_s):
                     return n
                 if not have:
