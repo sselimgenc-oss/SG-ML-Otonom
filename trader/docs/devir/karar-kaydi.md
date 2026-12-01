@@ -239,3 +239,7 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 - Küme aynı-yön tavanları: kripto %6, hisse %6 (yeni), emtia %4.
 - Not: 29.11'de hisse+petrol 5/5 kayıp nedeniyle çıkarılmıştı; az örnek, sahip geri döndürdü.
 - Hesap geneli aynı-yön tavanı %6 → %20 (sahip kararı). Fiilen küme tavanları (kripto 6 + hisse 6 + emtia 4 = %16) bağlar.
+
+## 01.12 — Yanlış "giriş kapısı kapalı" Telegram uyarısı düzeltildi
+- Sebep: `ledger_errors` (süreç ömrü sayacı) için Telegram metni yoktu; "ledger_gate" metnine düşüyordu. Bot durmamıştı.
+- Düzeltme: doğru metin ("Kayıt defterinde yazma hatası sayıldı; girişler açık") + uyarı yalnız sayaç ARTINCA; yeniden başlatmada sıfırlanma artış sayılmaz. Trade kurallarına dokunulmadı.

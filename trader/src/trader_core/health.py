@@ -181,6 +181,8 @@ class HealthSnapshot:
     prev_account_mode: Mapping[str, tuple[int, int]] | None = None
     # DD-9 §8.3: canli yol tutarliligi; None = LIVE_BOTS bos (denetim uretilmez), () = tutarli, aksi uyusmazlik kodlari.
     live_path_issues: tuple[str, ...] | None = None
+    # bot -> onceki kosudaki motor ledger_errors sayaci (surec omru boyunca birikir); None/eksik = onceki yok.
+    prev_ledger_errors: Mapping[str, int] | None = None
 
     def __post_init__(self):
         if not isinstance(self.now, datetime) or self.now.tzinfo is None or self.now.utcoffset() is None:
@@ -402,8 +404,13 @@ def _c_gate(snap, bot, cfg):
     if gc == "kill" or (a is not None and a.kill is True):
         return _res(name, Status.WARN, "engine_kill", f"{bot} kill dosyasi etkin; girisler kapali (operator karari)")
     if a is not None and a.ledger_errors:
-        return _res(name, Status.WARN, "ledger_errors", f"{bot} motor surec basindan beri {a.ledger_errors} defter hatasi saydi",
-                    a.ledger_errors, 0)
+        # sayac surec omru boyunca birikir: yalniz onceki kosuya gore ARTIS uyari uretir (yoksa OK -> "duzeldi" gider);
+        # onceki yok -> 0, surec yeniden baslamis (simdiki < onceki) -> artis sayilmaz.
+        prev = (snap.prev_ledger_errors or {}).get(bot)
+        if isinstance(prev, int) and not isinstance(prev, bool) and a.ledger_errors > prev:
+            n = a.ledger_errors - prev
+            return _res(name, Status.WARN, "ledger_errors", f"{bot} motor son turdan beri {n} yeni defter hatasi saydi",
+                        n, 0)
     return _res(name, Status.OK, "ok", f"{bot} defter kapisi acik olurdu")
 
 
@@ -812,7 +819,7 @@ QUIET_MINUTES = 15
 
 
 # WARN olup ilk turda uyaran kodlar (taban her tur guncellendigi icin uyari tek tur gorunur; confirm_runs bekleyemez).
-IMMEDIATE_WARN_CODES = frozenset({"account_mode_unverified", "exchange_ban", "exchange_ban_file_corrupt"})
+IMMEDIATE_WARN_CODES = frozenset({"account_mode_unverified", "ledger_errors", "exchange_ban", "exchange_ban_file_corrupt"})
 
 
 @dataclass(frozen=True)
