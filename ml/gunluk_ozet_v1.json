@@ -2,48 +2,24 @@
   "sema": "ortak.gunluk_ozet.v1",
   "proje": "ML",
   "mod": "kagit",
-  "uretim": "2026-12-01T17:02:11Z",
+  "uretim": "2026-12-01T18:01:38Z",
   "gun": "2026-12-01",
   "kasa": {
     "baslangic": 1000.0,
-    "simdi": 934.79,
-    "gun_pnl": -58.53,
-    "toplam_pnl": -65.21,
-    "zirveden_dusus_yuzde": 7.92
+    "simdi": 1000.0,
+    "gun_pnl": 0.0,
+    "toplam_pnl": 0.0,
+    "zirveden_dusus_yuzde": 0.0
   },
   "islem": {
-    "gun_acilan": 14,
-    "gun_kapanan": 5,
+    "gun_acilan": 0,
+    "gun_kapanan": 0,
     "kazanan": 0,
-    "kaybeden": 5,
-    "acik_pozisyon": 12,
+    "kaybeden": 0,
+    "acik_pozisyon": 0,
     "alinmayan_sinyal": 0
   },
   "hesaplar": [
-    {
-      "ad": "IN1-RSIDONUS",
-      "gun_pnl": 0.0,
-      "toplam_pnl": 16.24,
-      "islem": 1
-    },
-    {
-      "ad": "IN1-RSI2",
-      "gun_pnl": 0.0,
-      "toplam_pnl": 6.73,
-      "islem": 2
-    },
-    {
-      "ad": "TF1",
-      "gun_pnl": 0.0,
-      "toplam_pnl": 5.29,
-      "islem": 1
-    },
-    {
-      "ad": "MF1-YUTAN",
-      "gun_pnl": 0.0,
-      "toplam_pnl": 2.28,
-      "islem": 2
-    },
     {
       "ad": "B1",
       "gun_pnl": 0.0,
@@ -111,6 +87,12 @@
       "islem": 0
     },
     {
+      "ad": "GF1-SAHTE",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
       "ad": "GF1-TREND",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
@@ -118,6 +100,12 @@
     },
     {
       "ad": "GF1-UCGEN",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
+      "ad": "GF1-UCLU",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
       "islem": 0
@@ -189,6 +177,12 @@
       "islem": 0
     },
     {
+      "ad": "IN1-MAGERI",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
       "ad": "IN1-MAKESISIM",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
@@ -196,6 +190,18 @@
     },
     {
       "ad": "IN1-RSI",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
+      "ad": "IN1-RSI2",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
+      "ad": "IN1-RSIDONUS",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
       "islem": 0
@@ -249,6 +255,12 @@
       "islem": 0
     },
     {
+      "ad": "MF1-ICCUBUK",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
       "ad": "MF1-ICSAHTE",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
@@ -261,6 +273,12 @@
       "islem": 0
     },
     {
+      "ad": "MF1-YUTAN",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
       "ad": "PA2-BOLGE",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
@@ -268,6 +286,18 @@
     },
     {
       "ad": "PA2-EMIRBLOK",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
+      "ad": "PA2-FVG",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
+      "ad": "PA2-ONCEKI",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
       "islem": 0
@@ -297,58 +327,28 @@
       "islem": 0
     },
     {
+      "ad": "T1",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
+      "ad": "T1-GERI3",
+      "gun_pnl": 0.0,
+      "toplam_pnl": 0.0,
+      "islem": 0
+    },
+    {
       "ad": "T1-SEVIYE",
       "gun_pnl": 0.0,
       "toplam_pnl": 0.0,
       "islem": 0
     },
     {
-      "ad": "GF1-SAHTE",
+      "ad": "TF1",
       "gun_pnl": 0.0,
-      "toplam_pnl": -0.3,
-      "islem": 1
-    },
-    {
-      "ad": "PA2-FVG",
-      "gun_pnl": 0.0,
-      "toplam_pnl": -1.99,
-      "islem": 1
-    },
-    {
-      "ad": "T1-GERI3",
-      "gun_pnl": 0.0,
-      "toplam_pnl": -5.04,
-      "islem": 2
-    },
-    {
-      "ad": "MF1-ICCUBUK",
-      "gun_pnl": 0.0,
-      "toplam_pnl": -5.56,
-      "islem": 1
-    },
-    {
-      "ad": "PA2-ONCEKI",
-      "gun_pnl": 0.0,
-      "toplam_pnl": -9.71,
-      "islem": 1
-    },
-    {
-      "ad": "IN1-MAGERI",
-      "gun_pnl": -11.2,
-      "toplam_pnl": -11.2,
-      "islem": 1
-    },
-    {
-      "ad": "GF1-UCLU",
-      "gun_pnl": 0.0,
-      "toplam_pnl": -13.62,
-      "islem": 4
-    },
-    {
-      "ad": "T1",
-      "gun_pnl": 0.0,
-      "toplam_pnl": -19.34,
-      "islem": 2
+      "toplam_pnl": 0.0,
+      "islem": 0
     }
   ],
   "ogrenme": {
@@ -362,13 +362,11 @@
   "limitler": {
     "gunluk_kayip_yuzde": 20.0,
     "kaldirac_tavan": 5.0,
-    "durdu_mu": true
+    "durdu_mu": false
   },
   "saglik": {
-    "son_nabiz": "2026-12-01T17:00:39Z",
-    "hata_sayisi_gun": 3
+    "son_nabiz": "2026-12-01T18:01:14Z",
+    "hata_sayisi_gun": 0
   },
-  "notlar": [
-    "en iyi kurulum: IN1-RSIDONUS"
-  ]
+  "notlar": []
 }
