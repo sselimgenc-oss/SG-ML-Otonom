@@ -30,8 +30,8 @@ def test_esleme_tablosu_yedi_ve_kayit_38():
     assert len(ls) == 38 and not (set(ESLEME) & ls) and set(ESLEME.values()) <= ls
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = json.loads((ROOT / "config" / ad).read_text(encoding="utf-8"))["arms"]
-        assert len(cfg) == 73 and not any(a.partition("@")[0] in ESLEME for a in cfg)
-        assert all(f"{y}@{tf}" in cfg for y in ESLEME.values() for tf in ("4h", "1d"))
+        assert len(cfg) == 111 and not any(a.partition("@")[0] in ESLEME for a in cfg)
+        assert all(f"{y}@{tf}" in cfg for y in ESLEME.values() for tf in ("1h", "4h", "1d"))
     assert arms.arm_id_cozum("IN1-RSIDONUS@4h") == "IN1-RSI@4h" and arms.arm_id_cozum("T1@1h") == "T1@1h"
 
 

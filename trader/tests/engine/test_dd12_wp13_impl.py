@@ -212,5 +212,5 @@ def test_runner_reads_paper_config_cost_table_and_arms():
     table, asset_of, arms = RUN._paper_maps(str(genis_config_dir() / "engine.paper.json"))      # 29.11: hisse maliyet/sinif haritasi SENTETIK genis config
     assert table["NVDA/USDT"]["closed"]["slip_stop_bps"] == 15.0
     assert asset_of("NVDA/USDT") == AG.CLASS_EQUITY and asset_of("BTC/USDT") == AG.CLASS_CRYPTO
-    assert "R1@4h" in arms and "F1@1d" in arms and "R1@1h" not in arms      # 01.12 gece: 1s kollari kaldirildi
+    assert "R1@1h" in arms and "F1@1d" in arms
     json.dumps(table)                                                        # duz JSON

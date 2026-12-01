@@ -393,7 +393,7 @@ def test_kagit_canli_ayni_ve_mf1_48_kimlik():
     lib = [a for a in p["arms"] if a.startswith("MF1-")]
     from evren_destek import config_kollari
     beklenen = config_kollari(f"{s}@{tf}" for s in sorted(a for a in arms.list_arms() if a.startswith("MF1-")) for tf in TFS)
-    assert sorted(lib) == sorted(beklenen) and len(lib) == 8 and len(set(p["arms"])) == len(p["arms"])   # 26.11: 4 formasyon x (1h,4h,1d); 01.12 gece: 1s kollari config'te yok -> 4 x (4h,1d)
+    assert sorted(lib) == sorted(beklenen) and len(lib) == 12 and len(set(p["arms"])) == len(p["arms"])   # 26.11: 4 formasyon x (1h,4h,1d)
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = C.load_cli_config(ROOT / "config", "learner", ad.split(".")[1])
         assert all(a in cfg.arms for a in beklenen)

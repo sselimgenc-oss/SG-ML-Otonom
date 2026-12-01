@@ -314,7 +314,7 @@ def test_kagit_canli_ayni_ve_gf1_52_kimlik():
     lib = [a for a in p["arms"] if a.startswith("GF1-")]
     from evren_destek import config_kollari
     beklenen = config_kollari(f"{s}@{tf}" for s in sorted(a for a in arms.list_arms() if a.startswith("GF1-")) for tf in TFS)
-    assert sorted(lib) == sorted(beklenen) and len(lib) == 18 and len(set(p["arms"])) == len(p["arms"])
+    assert sorted(lib) == sorted(beklenen) and len(lib) == 27 and len(set(p["arms"])) == len(p["arms"])
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = C.load_cli_config(ROOT / "config", "learner", ad.split(".")[1])
         assert all(a in cfg.arms for a in beklenen)

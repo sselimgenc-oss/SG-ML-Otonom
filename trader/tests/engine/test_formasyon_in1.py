@@ -488,8 +488,8 @@ def test_kagit_canli_ayni_ve_in1_66_kimlik_toplam_203():
     lib = [a for a in p["arms"] if a.startswith("IN1-")]
     from evren_destek import config_kollari
     beklenen = config_kollari(f"{s}@{tf}" for s in sorted(a for a in arms.list_arms() if a.startswith("IN1-")) for tf in arms.find_arm(s).TIMEFRAMES)
-    assert sorted(lib) == sorted(beklenen) and len(lib) == 22 and len(set(p["arms"])) == len(p["arms"]) == 73   # 26.11: 15m giris kolu yok; IN1 66 -> 49 kol
-    assert "IN1-VWAP@4h" not in lib and "IN1-VWAP@15m" not in lib and "IN1-VWAP@1h" not in lib      # 01.12 gece: VWAP yalniz 1s idi -> config'te kolu kalmadi (kodda kalir)
+    assert sorted(lib) == sorted(beklenen) and len(lib) == 34 and len(set(p["arms"])) == len(p["arms"]) == 111   # 26.11: 15m giris kolu yok; IN1 66 -> 49 kol
+    assert "IN1-VWAP@4h" not in lib and "IN1-VWAP@15m" not in lib and "IN1-VWAP@1h" in lib
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = C.load_cli_config(ROOT / "config", "learner", ad.split(".")[1])
         assert all(a in cfg.arms for a in beklenen)

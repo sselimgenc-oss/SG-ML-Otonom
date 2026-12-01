@@ -314,7 +314,7 @@ def test_kagit_canli_ayni_ve_3_kol():
         assert p[k] == l[k], k
     from evren_destek import config_kollari
     beklenen = config_kollari(f"{s}@{tf}" for s in VARYANTLAR for tf in TFS)       # 26.11: 9 varyant kaldirildi, 15m yok; 30.11: 3 varyant birlesti -> 2 x 3; GERI3 kaldirildi -> 1 x 3
-    assert all(a in p["arms"] for a in beklenen) and len(beklenen) == 2 and len(set(p["arms"])) == len(p["arms"])
+    assert all(a in p["arms"] for a in beklenen) and len(beklenen) == 3 and len(set(p["arms"])) == len(p["arms"])
     for ad in ("engine.paper.json", "engine.live.json"):
         cfg = C.load_cli_config(ROOT / "config", "learner", ad.split(".")[1])
         assert all(a in cfg.arms for a in beklenen)
