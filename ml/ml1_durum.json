@@ -1,6 +1,6 @@
 {
  "aday_binance": {
-  "ts_ms": 1796147586605,
+  "ts_ms": 1796151177388,
   "var": [
    "BTC/USDT",
    "ETH/USDT",
@@ -179,11 +179,11 @@
  "aktif": true,
  "asama": "ogrenme",
  "bekleyen": 1,
- "bekleyen_sanal": 238,
+ "bekleyen_sanal": 231,
  "bugun": {
   "geri_donus": 0,
   "guncelleme": 0,
-  "sonuc": 128,
+  "sonuc": 135,
   "tarih": "2026-12-01"
  },
  "duraklat_bitis": null,
@@ -197,9 +197,9 @@
   "se_maks": 0.1,
   "tuttu": false
  },
- "guncellendi": "2026-12-01T18:00:00+00:00",
- "gunluk_hiz": 42.1,
- "gunluk_hiz_gercek": 5.49,
+ "guncellendi": "2026-12-01T19:00:00+00:00",
+ "gunluk_hiz": 43.16,
+ "gunluk_hiz_gercek": 5.45,
  "kalibrasyon": {
   "ece": null,
   "ece_maks": 0.1,
@@ -207,22 +207,22 @@
   "min_islem": 100,
   "n": 0
  },
- "kapali_islem": 207,
+ "kapali_islem": 214,
  "kapali_islem_tf": {
-  "1d": 5,
-  "1h": 160,
-  "4h": 42
+  "1d": 6,
+  "1h": 161,
+  "4h": 47
  },
  "kuru": false,
  "min_islem": 200,
  "min_islem_tf": 0,
  "n_etkin": 0.0,
- "n_tampon": 207,
+ "n_tampon": 214,
  "oz_karisik": {
   "1": 1,
-  "2": 206
+  "2": 213
  },
- "sanal": 180,
+ "sanal": 187,
  "sanal_agirlik": 1.0,
  "sanal_agirlik_etkin": 1.0,
  "sanal_kiyas": {
@@ -235,8 +235,8 @@
   "ilk": 387
  },
  "sayac": {
-  "gercek_bekle": 1,
-  "sanal_sonuc": 8
+  "gercek_bekle": 5,
+  "sanal_sonuc": 15
  },
  "sinama_aralik": 100,
  "sinama_deneme": 1,
@@ -245,6 +245,6 @@
  "son_sinama": null,
  "sonraki_sinama_n": null,
  "surum": 0,
- "tahmini_varis": "2026-12-09",
- "tahmini_varis_gercek": "2026-12-09"
+ "tahmini_varis": "2026-12-10",
+ "tahmini_varis_gercek": "2026-12-10"
 }

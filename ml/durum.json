@@ -4,10 +4,10 @@
  "mode": "paper",
  "pid": 172398,
  "started_at": "2026-12-01T17:48:43Z",
- "loop_at": "2026-12-01T18:01:53Z",
- "last_minute_ts": "2026-12-01T18:00:00Z",
- "last_decision_bar_close": "2026-12-01T18:00:00Z",
- "last_candle_open": "2026-12-01T17:00:00Z",
+ "loop_at": "2026-12-01T19:03:54Z",
+ "last_minute_ts": "2026-12-01T19:02:00Z",
+ "last_decision_bar_close": "2026-12-01T19:00:00Z",
+ "last_candle_open": "2026-12-01T18:00:00Z",
  "trigger_tf": "1h",
  "param_version_id": 1,
  "ayar_surumu": "ff6ab37d645bfb20d1911414aa9a8bd8c74ed8a2cfa9e8f1891d16bea10ea2c2",
@@ -41,15 +41,15 @@
   "ledger_errors": 0,
   "outbox_failed": 0,
   "unknown_orders": 0,
-  "mark_fallbacks": 2023,
+  "mark_fallbacks": 2024,
   "minute_gaps": 7267,
   "funding_missing": 0,
   "exit_data_gap": 0,
   "optional_waiting": 1,
-  "reconciles": 18,
-  "steps": 66,
-  "decisions": 5,
-  "ignore:no_arm_closed": 535,
+  "reconciles": 80,
+  "steps": 128,
+  "decisions": 9,
+  "ignore:no_arm_closed": 963,
   "rejects": 1,
   "duplicates": 0,
   "anomalies": 0
@@ -63,7 +63,7 @@
    "last_step_ms": 0.3
   },
   "mtm": {
-   "rows": 5,
+   "rows": 9,
    "errors": 0
   },
   "exec": {
@@ -199,6 +199,6 @@
    "kasa_yuzde": 20.0,
    "usd": 200.0
   },
-  "ts": "2026-12-01T18:01:53Z"
+  "ts": "2026-12-01T19:03:54Z"
  }
 }
