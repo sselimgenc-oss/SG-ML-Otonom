@@ -393,6 +393,7 @@ class Ml1Ogrenici:
         self.sinama_ayar = dict(sinama_ayar or {})        # ml1.ogrenme sinama_* anahtarlari (motor gecirir)
         self.sinama_deneme = 1                           # kalici: basarisiz her sinavda +1 (cita yukselir), gecince -1
         self.kalibrasyon_fn = kalibrasyon_fn             # olcum `kalibrasyon` ozetinin kucuk aynasi (durum.json); motor baglar
+        self.ek_durum_fn = None                          # 01.12: durum.json'a eklenecek {alan: deger} (motor baglar; bilgi amacli, firlatirsa atlanir)
         self.arsiv_sakla = int(arsiv_sakla)
         self.sinama_gercek_se_maks = float(sinama_gercek_se_maks)   # 0 = ilk sinav icin gercek-islem kosulu yok (motor config'ten 0,10 gecirir)
         self.kesif_tohum = int(kesif_tohum)
@@ -540,6 +541,11 @@ class Ml1Ogrenici:
              "son_geri_donus": self.son_geri_donus, "son_sinama": self.son_sinama, "sayac": dict(self.sayac),
              "gunluk_hiz": hiz, "tahmini_varis": varis, "gercek_kosulu": kosul, "gunluk_hiz_gercek": hiz_g, "tahmini_varis_gercek": varis_g,
              "sanal_secim": {k: int(v) for k, v in sorted(self.sanal_secim.items())}}
+        if self.ek_durum_fn is not None:
+            try:
+                d.update({k: v for k, v in (self.ek_durum_fn() or {}).items() if k not in d})
+            except Exception:  # noqa: BLE001
+                pass
         _atomik_yaz_bayt(self._p("durum.json"), json.dumps(d, sort_keys=True, indent=1).encode("utf-8"))
 
     # ------------------------------------------------------------------ baslangic: dosyalardan kurulum

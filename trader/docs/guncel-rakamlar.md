@@ -1,8 +1,8 @@
 # Güncel rakamlar (tek doğru cümle; sayılar koddan doğrulanır: `tests/test_guncel_rakamlar.py`)
 
-**Risk (30.11 sahip kararı, kâğıt = canlı): işlem başı %1, kaldıraç 3, notional ≤ 2 × kasa; hesap geneli aynı yön tavanı 0,20, küme aynı yön tavanları kripto 0,06 / hisse 0,06 / emtia 0,04, açık risk 0,20, günlük kayıp 0,08, en çok 20 pozisyon.**
+**Risk (01.12 sahip kararı, kâğıt = canlı): işlem başı %2, kaldıraç 5, notional ≤ 2 × kasa; hesap geneli aynı yön tavanı 0,20, küme aynı yön tavanları kripto 0,20 / hisse 0,20 / emtia 0,10, açık risk 0,20, günlük kayıp 0,20, en çok 50 pozisyon.**
 
-**43 enstrüman (19 kripto, 20 hisse, 4 emtia), 3 giriş zaman dilimi (1s/4s/1g), 38 kurulum, 18 fikir grubu, 111 kol (kol = kurulum × zaman dilimi: 1s 38 + 4s 37 + 1g 36; enstrüman çarpan değil), etiket = kazandı/kaybetti (net R > 0), model girdisi 63.**
+**107 enstrüman (50 kripto, 50 hisse, 7 emtia), 3 giriş zaman dilimi (1s/4s/1g), 38 kurulum, 18 fikir grubu, 111 kol (kol = kurulum × zaman dilimi: 1s 38 + 4s 37 + 1g 36; enstrüman çarpan değil), etiket = kazandı/kaybetti (net R > 0), model girdisi 63.**
 
 15 dk yalnız karar/çıkış kadansıdır; 15 dk GİRİŞ kolu yoktur. Eski belgelerdeki "44 enstrüman", "4 zaman dilimi / 15dk giriş", "4 aile" ifadeleri tarihçedir.
 

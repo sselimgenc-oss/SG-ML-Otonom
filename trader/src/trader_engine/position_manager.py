@@ -178,7 +178,7 @@ def fill_risk_violation(pos: Position, equity_at_decision: float, tick: float | 
     if pos.side == "short" and not stop > fill:
         return "stop_wrong_side"
     loss = risk.loss_at_stop(pos.qty, fill, stop, risk.LOCKED_CFG)
-    # 30.11: hedef risk = tavan (%1); dolum kaymasi/ucret farki hedefi tavanin biraz ustune tasir -> %5 dolum toleransi
+    # 30.11: hedef risk = tavan (%2); dolum kaymasi/ucret farki hedefi tavanin biraz ustune tasir -> %5 dolum toleransi
     if loss > risk.LOCKED_CFG.max_trade_risk * FILL_RISK_TOL * equity_at_decision:
         return "risk_exceeded"
     return None

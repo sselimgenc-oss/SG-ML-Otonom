@@ -243,3 +243,11 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 ## 01.12 — Yanlış "giriş kapısı kapalı" Telegram uyarısı düzeltildi
 - Sebep: `ledger_errors` (süreç ömrü sayacı) için Telegram metni yoktu; "ledger_gate" metnine düşüyordu. Bot durmamıştı.
 - Düzeltme: doğru metin ("Kayıt defterinde yazma hatası sayıldı; girişler açık") + uyarı yalnız sayaç ARTINCA; yeniden başlatmada sıfırlanma artış sayılmaz. Trade kurallarına dokunulmadı.
+
+## 01.12 — Evren 107'ye genişliyor + risk paketi 3 (SAHİP KARARI)
+- Evren: 43 → 107 (50 kripto, 50 hisse, XAU XAG XPT XPD BZ COPPER NATGAS). Yeni 64 çift isteğe bağlı: Binance'te listeli değilse yalnız o çift bekler (`optional_waiting`), motor durmaz. Kâğıt + canlı.
+- İşlem başı risk %1 → %2. Kaldıraç 3 → 5. Büyüklük tavanı 2x kalır. Günlük zarar tavanı %8 → %20.
+- Açık pozisyon tavanı 20 → 50. Toplam açık risk %20 ve hesap geneli aynı yön %20 kalır.
+- Küme aynı-yön tavanları: kripto %20, hisse %20, emtia %10.
+- Kod: PAPER_LIMITS/LIVE_LIMITS daily_max_loss 0,08 → 0,20 (HARD_LIMITS değişmedi). TON dışlama listesinden çıkarıldı.
+- Binance futures'ta olmayan aday çıkarılıp sıradaki alınacak: sunucu `aday_binance` raporunu durum dosyasına yazar, final liste 2. commit'te (config/aday_listesi.json sırası).

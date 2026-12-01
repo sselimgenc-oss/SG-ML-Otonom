@@ -5,7 +5,7 @@ Yeni bir Claude oturumu (hangi hesapta olursa olsun) işe buradan başlar. Önce
 ## 1. Proje
 - Binance USDT-M vadeli işlemlerde kâğıt (paper) bot. **Paper = canlı gibi** davranılır.
 - Evren: 6 enstrüman (BTC, ETH, SOL, XRP, TRX, XAU; 29.11'de 7 hisse + BZ çıkarıldı). Zaman dilimleri 1s / 4s / 1g. 38 kurulum, 111 kol (kurulum × TF; 30.11'de 5 kurulum kaldırıldı (Fable notu 60 altı: IN1-HIZLIMA, IN1-FIYATMA, MF1-HARAMI, MF1-DELICI, MF1-CIMBIZ), 4 kurulum daha kaldırıldı (T1-GERI3 ve içindeki H2-MINI alt türü, IN1-RSI2, MF1-DISBAR, IN1-TK) ve 8 ikiz kurulum birleşti, eski ad → kalan kimlik: `arms.BIRLESEN_KURULUM`). 15 dakika kalıcı kapalı.
-- Risk (30.11 sahip kararı, kâğıt = canlı): işlem başı risk %1, kaldıraç 3, pozisyon notional ≤ 2 × kasa, evren 43 enstrüman (19 kripto, 20 hisse, 4 emtia), max_positions 20, max_open_risk 0,20, hesap geneli max_same_dir_risk 0,20, daily_max_loss 0,08. Küme aynı yön tavanları: kripto 0,06 / hisse 0,06 / emtia 0,04. Dolum sonrası risk kontrolü %5 tolerans taşır. HARD_LIMITS (testnet/geri test) değişmedi.
+- Risk (01.12 sahip kararı, kâğıt = canlı): işlem başı risk %2, kaldıraç 5, pozisyon notional ≤ 2 × kasa, evren 107 enstrüman (50 kripto, 50 hisse, 7 emtia; yeni 64 çift isteğe bağlı), max_positions 50, max_open_risk 0,20, hesap geneli max_same_dir_risk 0,20, daily_max_loss 0,20. Küme aynı yön tavanları: kripto 0,20 / hisse 0,20 / emtia 0,10. Dolum sonrası risk kontrolü %5 tolerans taşır. HARD_LIMITS (testnet/geri test) değişmedi.
 - ML1: giriş filtresi. Temiz sınav dönemi 2026-11-26T20:00Z'de başladı. Sınavı geçmeden risk düz %2'dir.
 - Gölge model (tohum): tarihsel veriyle eğitilmiş, yalnız puan kaydeder, karara etki etmez. Paket `research/ml1/tohum_paket/`.
 

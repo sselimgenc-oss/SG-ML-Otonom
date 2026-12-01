@@ -2,18 +2,18 @@
   "mode": "live",
   "var_dir": "var-live",
   "target_mode": "resting",
-  "pairs": ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT", "XRP/USDT", "DOGE/USDT", "ADA/USDT", "TRX/USDT", "LINK/USDT", "AVAX/USDT", "HYPE/USDT", "BCH/USDT", "XLM/USDT", "SUI/USDT", "HBAR/USDT", "LTC/USDT", "1000SHIB/USDT", "DOT/USDT", "XMR/USDT", "NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT", "XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT"],
-  "optional_pairs": ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT", "XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT"],
+  "pairs": ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT", "XRP/USDT", "DOGE/USDT", "ADA/USDT", "TRX/USDT", "LINK/USDT", "AVAX/USDT", "HYPE/USDT", "BCH/USDT", "XLM/USDT", "SUI/USDT", "HBAR/USDT", "LTC/USDT", "1000SHIB/USDT", "DOT/USDT", "XMR/USDT", "ZEC/USDT", "NEAR/USDT", "UNI/USDT", "TON/USDT", "TAO/USDT", "QNT/USDT", "AAVE/USDT", "1000PEPE/USDT", "ENA/USDT", "ONDO/USDT", "ASTER/USDT", "PUMP/USDT", "MNT/USDT", "SKY/USDT", "ICP/USDT", "MORPHO/USDT", "WLD/USDT", "ETC/USDT", "JUP/USDT", "ARB/USDT", "POL/USDT", "KAS/USDT", "RENDER/USDT", "ALGO/USDT", "ATOM/USDT", "INJ/USDT", "CAKE/USDT", "STX/USDT", "DASH/USDT", "ZRO/USDT", "FIL/USDT", "NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT", "SPCX/USDT", "ANT/USDT", "MU/USDT", "JNJ/USDT", "MA/USDT", "ABBV/USDT", "CVX/USDT", "KO/USDT", "PG/USDT", "CSCO/USDT", "MRK/USDT", "GE/USDT", "BAC/USDT", "PANW/USDT", "UNH/USDT", "INTC/USDT", "PM/USDT", "MS/USDT", "RTX/USDT", "AMAT/USDT", "CAT/USDT", "TXN/USDT", "TMO/USDT", "AMGN/USDT", "LRCX/USDT", "WFC/USDT", "LIN/USDT", "CRWD/USDT", "GS/USDT", "IBM/USDT", "XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "XPT/USDT", "XPD/USDT", "NATGAS/USDT"],
+  "optional_pairs": ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT", "XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "ZEC/USDT", "NEAR/USDT", "UNI/USDT", "TON/USDT", "TAO/USDT", "QNT/USDT", "AAVE/USDT", "1000PEPE/USDT", "ENA/USDT", "ONDO/USDT", "ASTER/USDT", "PUMP/USDT", "MNT/USDT", "SKY/USDT", "ICP/USDT", "MORPHO/USDT", "WLD/USDT", "ETC/USDT", "JUP/USDT", "ARB/USDT", "POL/USDT", "KAS/USDT", "RENDER/USDT", "ALGO/USDT", "ATOM/USDT", "INJ/USDT", "CAKE/USDT", "STX/USDT", "DASH/USDT", "ZRO/USDT", "FIL/USDT", "SPCX/USDT", "ANT/USDT", "MU/USDT", "JNJ/USDT", "MA/USDT", "ABBV/USDT", "CVX/USDT", "KO/USDT", "PG/USDT", "CSCO/USDT", "MRK/USDT", "GE/USDT", "BAC/USDT", "PANW/USDT", "UNH/USDT", "INTC/USDT", "PM/USDT", "MS/USDT", "RTX/USDT", "AMAT/USDT", "CAT/USDT", "TXN/USDT", "TMO/USDT", "AMGN/USDT", "LRCX/USDT", "WFC/USDT", "LIN/USDT", "CRWD/USDT", "GS/USDT", "IBM/USDT", "XPT/USDT", "XPD/USDT", "NATGAS/USDT"],
   "retired_pairs": [],
   "strategy": "price_action_lab_ml",
   "arms": ["T1@1h", "T1@4h", "T1@1d", "R1@1h", "R1@4h", "R1@1d", "TF1@1h", "TF1@4h", "TF1@1d", "B1@1h", "B1@4h", "B1@1d", "H2@1h", "H2@4h", "H2@1d", "S1@1h", "S1@4h", "S1@1d", "F1@1h", "F1@4h", "F1@1d", "MF1-ICSAHTE@1h", "MF1-ICSAHTE@4h", "MF1-ICSAHTE@1d", "MF1-YUTAN@1h", "MF1-YUTAN@4h", "MF1-YUTAN@1d", "MF1-PINBAR@1h", "MF1-PINBAR@4h", "MF1-PINBAR@1d", "MF1-ICCUBUK@1h", "MF1-ICCUBUK@4h", "MF1-ICCUBUK@1d", "T1-SEVIYE@1h", "T1-SEVIYE@4h", "T1-SEVIYE@1d", "GF1-BAYRAK@1h", "GF1-BAYRAK@4h", "GF1-BAYRAK@1d", "GF1-IKILI@1h", "GF1-IKILI@4h", "GF1-IKILI@1d", "GF1-KAMA@1h", "GF1-KAMA@4h", "GF1-KAMA@1d", "GF1-KANAL@1h", "GF1-KANAL@4h", "GF1-KANAL@1d", "GF1-OBO@1h", "GF1-OBO@4h", "GF1-OBO@1d", "GF1-RETEST@1h", "GF1-RETEST@4h", "GF1-RETEST@1d", "GF1-SAHTE@1h", "GF1-SAHTE@4h", "GF1-SAHTE@1d", "GF1-UCGEN@1h", "GF1-UCGEN@4h", "GF1-UCGEN@1d", "GF1-YATAY@1h", "GF1-YATAY@4h", "GF1-YATAY@1d", "IN1-BOLL@1h", "IN1-BOLL@4h", "IN1-BOLL@1d", "IN1-BOLLKIR@1h", "IN1-BOLLKIR@4h", "IN1-BOLLKIR@1d", "IN1-FIBO@1h", "IN1-FIBO@4h", "IN1-FIBO@1d", "IN1-HACIM@1h", "IN1-HACIM@4h", "IN1-HACIM@1d", "IN1-KUMO@1h", "IN1-KUMO@4h", "IN1-KUMO@1d", "IN1-MACD@1h", "IN1-MACD@4h", "IN1-MACD@1d", "IN1-MAGERI@1h", "IN1-MAGERI@4h", "IN1-MAGERI@1d", "IN1-MAKESISIM@1h", "IN1-MAKESISIM@4h", "IN1-MAKESISIM@1d", "IN1-RSI@1h", "IN1-RSI@4h", "IN1-RSI@1d", "IN1-STOK@1h", "IN1-STOK@4h", "IN1-STOK@1d", "IN1-UYUMSUZ@1h", "IN1-UYUMSUZ@4h", "IN1-UYUMSUZ@1d", "IN1-VWAP@1h", "PA2-EMIRBLOK@1h", "PA2-EMIRBLOK@4h", "PA2-EMIRBLOK@1d", "PA2-BOLGE@1h", "PA2-BOLGE@4h", "PA2-BOLGE@1d", "PA2-FVG@1h", "PA2-FVG@4h", "PA2-FVG@1d", "PA2-ONCEKI@1h", "PA2-ONCEKI@4h", "PA2-TCIZGI@1h", "PA2-TCIZGI@4h", "PA2-TCIZGI@1d"],
   "shadow_blocks": ["regime", "r1_disabled", "same_bar_reentry"],
   "exit_modes": {"default": {"breakeven": true, "partial": true}},
-  "max_positions": 20,
-  "leverage": 3,
-  "target_trade_risk": 0.01,
-  "risk": {"target_trade_risk": 0.01, "max_open_risk": 0.2, "max_same_dir_risk": 0.20, "daily_max_loss": 0.08},
-  "kume_risk": {"aktif": true, "kumeler": {"kripto": {"ciftler": ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT", "XRP/USDT", "DOGE/USDT", "ADA/USDT", "TRX/USDT", "LINK/USDT", "AVAX/USDT", "HYPE/USDT", "BCH/USDT", "XLM/USDT", "SUI/USDT", "HBAR/USDT", "LTC/USDT", "1000SHIB/USDT", "DOT/USDT", "XMR/USDT"], "ayni_yon": 0.06}, "hisse": {"ciftler": ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT"], "ayni_yon": 0.06}, "emtia": {"ciftler": ["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT"], "ayni_yon": 0.04}}},
+  "max_positions": 50,
+  "leverage": 5,
+  "target_trade_risk": 0.02,
+  "risk": {"target_trade_risk": 0.02, "max_open_risk": 0.2, "max_same_dir_risk": 0.20, "daily_max_loss": 0.20},
+  "kume_risk": {"aktif": true, "kumeler": {"kripto": {"ciftler": ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT", "XRP/USDT", "DOGE/USDT", "ADA/USDT", "TRX/USDT", "LINK/USDT", "AVAX/USDT", "HYPE/USDT", "BCH/USDT", "XLM/USDT", "SUI/USDT", "HBAR/USDT", "LTC/USDT", "1000SHIB/USDT", "DOT/USDT", "XMR/USDT", "ZEC/USDT", "NEAR/USDT", "UNI/USDT", "TON/USDT", "TAO/USDT", "QNT/USDT", "AAVE/USDT", "1000PEPE/USDT", "ENA/USDT", "ONDO/USDT", "ASTER/USDT", "PUMP/USDT", "MNT/USDT", "SKY/USDT", "ICP/USDT", "MORPHO/USDT", "WLD/USDT", "ETC/USDT", "JUP/USDT", "ARB/USDT", "POL/USDT", "KAS/USDT", "RENDER/USDT", "ALGO/USDT", "ATOM/USDT", "INJ/USDT", "CAKE/USDT", "STX/USDT", "DASH/USDT", "ZRO/USDT", "FIL/USDT"], "ayni_yon": 0.2}, "hisse": {"ciftler": ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT", "SPCX/USDT", "ANT/USDT", "MU/USDT", "JNJ/USDT", "MA/USDT", "ABBV/USDT", "CVX/USDT", "KO/USDT", "PG/USDT", "CSCO/USDT", "MRK/USDT", "GE/USDT", "BAC/USDT", "PANW/USDT", "UNH/USDT", "INTC/USDT", "PM/USDT", "MS/USDT", "RTX/USDT", "AMAT/USDT", "CAT/USDT", "TXN/USDT", "TMO/USDT", "AMGN/USDT", "LRCX/USDT", "WFC/USDT", "LIN/USDT", "CRWD/USDT", "GS/USDT", "IBM/USDT"], "ayni_yon": 0.2}, "emtia": {"ciftler": ["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "XPT/USDT", "XPD/USDT", "NATGAS/USDT"], "ayni_yon": 0.1}}},
   "clusters": {
     "kripto_buyuk": {
       "pairs": [
@@ -39,7 +39,38 @@
         "LTC/USDT",
         "1000SHIB/USDT",
         "DOT/USDT",
-        "XMR/USDT"
+        "XMR/USDT",
+        "ZEC/USDT",
+        "NEAR/USDT",
+        "UNI/USDT",
+        "TON/USDT",
+        "TAO/USDT",
+        "QNT/USDT",
+        "AAVE/USDT",
+        "1000PEPE/USDT",
+        "ENA/USDT",
+        "ONDO/USDT",
+        "ASTER/USDT",
+        "PUMP/USDT",
+        "MNT/USDT",
+        "SKY/USDT",
+        "ICP/USDT",
+        "MORPHO/USDT",
+        "WLD/USDT",
+        "ETC/USDT",
+        "JUP/USDT",
+        "ARB/USDT",
+        "POL/USDT",
+        "KAS/USDT",
+        "RENDER/USDT",
+        "ALGO/USDT",
+        "ATOM/USDT",
+        "INJ/USDT",
+        "CAKE/USDT",
+        "STX/USDT",
+        "DASH/USDT",
+        "ZRO/USDT",
+        "FIL/USDT"
       ]
     },
     "hisse": {
@@ -63,19 +94,52 @@
         "PLTR/USDT",
         "COST/USDT",
         "AMD/USDT",
-        "HD/USDT"
+        "HD/USDT",
+        "SPCX/USDT",
+        "ANT/USDT",
+        "MU/USDT",
+        "JNJ/USDT",
+        "MA/USDT",
+        "ABBV/USDT",
+        "CVX/USDT",
+        "KO/USDT",
+        "PG/USDT",
+        "CSCO/USDT",
+        "MRK/USDT",
+        "GE/USDT",
+        "BAC/USDT",
+        "PANW/USDT",
+        "UNH/USDT",
+        "INTC/USDT",
+        "PM/USDT",
+        "MS/USDT",
+        "RTX/USDT",
+        "AMAT/USDT",
+        "CAT/USDT",
+        "TXN/USDT",
+        "TMO/USDT",
+        "AMGN/USDT",
+        "LRCX/USDT",
+        "WFC/USDT",
+        "LIN/USDT",
+        "CRWD/USDT",
+        "GS/USDT",
+        "IBM/USDT"
       ]
     },
     "metal": {
       "pairs": [
         "XAU/USDT",
-        "XAG/USDT"
+        "XAG/USDT",
+        "XPT/USDT",
+        "XPD/USDT"
       ]
     },
     "enerji_sanayi": {
       "pairs": [
         "BZ/USDT",
-        "COPPER/USDT"
+        "COPPER/USDT",
+        "NATGAS/USDT"
       ]
     }
   },
@@ -424,6 +488,516 @@
         "slip_stop_bps": 20.0
       }
     },
+    "SPCX/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "ANT/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "MU/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "JNJ/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "MA/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "ABBV/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "CVX/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "KO/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "PG/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "CSCO/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "MRK/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "GE/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "BAC/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "PANW/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "UNH/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "INTC/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "PM/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "MS/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "RTX/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "AMAT/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "CAT/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "TXN/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "TMO/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "AMGN/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "LRCX/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "WFC/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "LIN/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "CRWD/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "GS/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "IBM/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
     "XAU/USDT": {
       "open": {
         "slip_entry_bps": 4.0,
@@ -476,6 +1050,57 @@
       }
     },
     "COPPER/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "XPT/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "XPD/USDT": {
+      "open": {
+        "slip_entry_bps": 4.0,
+        "slip_exit_bps": 4.0,
+        "slip_stop_bps": 10.0
+      },
+      "closed": {
+        "slip_entry_bps": 6.0,
+        "slip_exit_bps": 6.0,
+        "slip_stop_bps": 15.0
+      },
+      "weekend": {
+        "slip_entry_bps": 8.0,
+        "slip_exit_bps": 8.0,
+        "slip_stop_bps": 20.0
+      }
+    },
+    "NATGAS/USDT": {
       "open": {
         "slip_entry_bps": 4.0,
         "slip_exit_bps": 4.0,
