@@ -97,7 +97,7 @@ class Ml1Gate:
         self.gecersiz_paket: str | None = None                # dosya VAR ama gecersiz ise nedeni; yoksa/gecerliyse None (D2 / P3-11)
         self.kume_fn = None                                   # cift -> kume/varlik sinifi (motor baglar; yoksa baglam kaydinda kume None)
         self._baglam_onb: dict[tuple, dict] = {}              # (cift, tf, D) -> ust dilim yonleri; yalniz adim boyunca
-        self.risk_bant_izni: bool = False                     # olcum `kalibrasyon` karnesi tuttu mu (motor yazar); False = risk bantlari kapali, duz %1
+        self.risk_bant_izni: bool = False                     # olcum `kalibrasyon` karnesi tuttu mu (motor yazar); False = risk bantlari kapali, duz %2
         self.ogren = None                                     # Ml1Ogrenici (yalniz kagit + ogrenme.aktif); YALNIZ alinan adayin ozellik vektorunu saklar
         self.kesif_oran = 0.0                                 # D1 (28.11): yayin sonrasi esik alti adaylardan bu pay KESIF islemi olur (motor yalniz mode=paper'da kurar; kod varsayilani 0)
         self.kesif_maks_acik = 2

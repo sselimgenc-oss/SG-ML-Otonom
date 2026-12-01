@@ -251,3 +251,9 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 - Küme aynı-yön tavanları: kripto %20, hisse %20, emtia %10.
 - Kod: PAPER_LIMITS/LIVE_LIMITS daily_max_loss 0,08 → 0,20 (HARD_LIMITS değişmedi). TON dışlama listesinden çıkarıldı.
 - Binance futures'ta olmayan aday çıkarılıp sıradaki alınacak: sunucu `aday_binance` raporunu durum dosyasına yazar, final liste 2. commit'te (config/aday_listesi.json sırası).
+
+## 01.12 — Sahip kararları (ek)
+- Kayıt (ledger) hatasının sebebi durum dosyasına yazılacak.
+- 27.11'deki "canlıda ilk 2 hafta düşük risk" ön-kaydı GEÇERSİZ.
+- ML1 risk bantları yeni %2 tabana göre; tavan %2 (ML1 riski %2'nin üstüne çıkaramaz).
+- Öğrenme dönemi başlangıcı: 01.12 (107 evren + risk %2/5x kurulumu). Amaç ML'i erken beslemek; sahip canlı öncesi istatistiklere göre ayarları yeniden belirleyecek.

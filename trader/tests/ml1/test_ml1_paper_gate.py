@@ -401,7 +401,7 @@ def test_config_switch_and_paper_only():
     from trader_engine.config import ConfigError, apply_overrides, load_cli_config
     from trader_engine.engine import _ml1_aktif
     cfg = load_cli_config(T.ROOT / "config", "learner", "paper")
-    assert dict(cfg.ml1) == {"aktif": True, "risk_bantlari": {"aktif": True, "bantlar": [[0.50, 0.005], [0.60, 0.010], [0.70, 0.015]], "tavan": 0.015, "min_islem": 100, "ece_maks": 0.10, "kalibrasyon_pencere": 300}, "ogrenme": {"aktif": True, "kuru": False, "min_islem": 200, "min_islem_tf": 0, "esik": 0.50, "kiyas_min_n": 30, "kiyas_isaret_min": 0.85, "kiyas_dr_maks": 0.30, "kiyas_dusuk_agirlik": 0.5, "sinama_dilim": 4, "sinama_dilim_min": 25, "sinama_oos_oran": 0.5, "sinama_egitim_min": 80, "sinama_z0": 1.645, "sinama_z_artis": 0.30, "sinama_z_tavan": 3.0, "arsiv_sakla": 50, "kayma_esik": 0.25, "kayma_pencere": 200, "kayma_min_n": 50, "sinama_gercek_se_maks": 0.10, "tohum_golge": True, "kesif_oran": 0.10, "kesif_risk": 0.005, "kesif_maks_acik": 2, "kesif_tohum": 20261128}} and _ml1_aktif(cfg)
+    assert dict(cfg.ml1) == {"aktif": True, "risk_bantlari": {"aktif": True, "bantlar": [[0.50, 0.010], [0.60, 0.020], [0.70, 0.020]], "tavan": 0.020, "min_islem": 100, "ece_maks": 0.10, "kalibrasyon_pencere": 300}, "ogrenme": {"aktif": True, "kuru": False, "min_islem": 200, "min_islem_tf": 0, "esik": 0.50, "kiyas_min_n": 30, "kiyas_isaret_min": 0.85, "kiyas_dr_maks": 0.30, "kiyas_dusuk_agirlik": 0.5, "sinama_dilim": 4, "sinama_dilim_min": 25, "sinama_oos_oran": 0.5, "sinama_egitim_min": 80, "sinama_z0": 1.645, "sinama_z_artis": 0.30, "sinama_z_tavan": 3.0, "arsiv_sakla": 50, "kayma_esik": 0.25, "kayma_pencere": 200, "kayma_min_n": 50, "sinama_gercek_se_maks": 0.10, "tohum_golge": True, "kesif_oran": 0.10, "kesif_risk": 0.005, "kesif_maks_acik": 2, "kesif_tohum": 20261128}} and _ml1_aktif(cfg)
     assert not _ml1_aktif(apply_overrides(cfg, ml1={"aktif": False}))
     assert not _ml1_aktif(apply_overrides(cfg, ml1={}))
     assert not _ml1_aktif(dataclasses.replace(cfg, ml1={}))
@@ -473,3 +473,13 @@ def test_engine_keeps_running_in_learning_phase_and_reloads_new_package(tmp_path
     assert not any(r["veto_reason"] == "gate:ml1_paket_yok" for r in d4)
     eng.ledger.close()
     eng.state.close()
+
+
+def test_risk_bantlari_tavan_taban_riskini_asmaz():
+    """01.12 sahip karari: taban %2; ML1 bantlari ve tavani %2'yi asamaz, bantlar monoton."""
+    import json as _j
+    from pathlib import Path as _P
+    cfg = _j.loads((_P(__file__).resolve().parents[2] / "config" / "engine.paper.json").read_text(encoding="utf-8"))
+    rb, base = cfg["ml1"]["risk_bantlari"], cfg["risk"]["target_trade_risk"]
+    assert base == 0.02 and rb["tavan"] <= base and all(0 < r <= base for _, r in rb["bantlar"])
+    assert [r for _, r in rb["bantlar"]] == sorted(r for _, r in rb["bantlar"])
