@@ -10,9 +10,9 @@
   "shadow_blocks": ["regime", "r1_disabled", "same_bar_reentry"],
   "exit_modes": {"default": {"breakeven": true, "partial": true}},
   "max_positions": 50,
-  "leverage": 5,
-  "target_trade_risk": 0.02,
-  "risk": {"target_trade_risk": 0.02, "max_open_risk": 0.2, "max_same_dir_risk": 0.20, "daily_max_loss": 0.20},
+  "leverage": 3,
+  "target_trade_risk": 0.01,
+  "risk": {"target_trade_risk": 0.01, "max_open_risk": 0.2, "max_same_dir_risk": 0.20, "daily_max_loss": 0.08},
   "kume_risk": {"aktif": true, "kumeler": {"kripto": {"ciftler": ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT", "XRP/USDT", "DOGE/USDT", "ADA/USDT", "TRX/USDT", "LINK/USDT", "AVAX/USDT", "HYPE/USDT", "BCH/USDT", "XLM/USDT", "SUI/USDT", "HBAR/USDT", "LTC/USDT", "1000SHIB/USDT", "DOT/USDT", "XMR/USDT", "ZEC/USDT", "NEAR/USDT", "UNI/USDT", "TON/USDT", "TAO/USDT", "QNT/USDT", "AAVE/USDT", "1000PEPE/USDT", "ENA/USDT", "ONDO/USDT", "ASTER/USDT", "PUMP/USDT", "MNT/USDT", "SKY/USDT", "ICP/USDT", "MORPHO/USDT", "WLD/USDT", "ETC/USDT", "JUP/USDT", "ARB/USDT", "POL/USDT", "KAS/USDT", "RENDER/USDT", "ALGO/USDT", "ATOM/USDT", "INJ/USDT", "CAKE/USDT", "STX/USDT", "DASH/USDT", "ZRO/USDT", "FIL/USDT"], "ayni_yon": 0.2}, "hisse": {"ciftler": ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT", "SPCX/USDT", "ANT/USDT", "MU/USDT", "JNJ/USDT", "MA/USDT", "ABBV/USDT", "CVX/USDT", "KO/USDT", "PG/USDT", "CSCO/USDT", "MRK/USDT", "GE/USDT", "BAC/USDT", "PANW/USDT", "UNH/USDT", "INTC/USDT", "PM/USDT", "MS/USDT", "RTX/USDT", "AMAT/USDT", "CAT/USDT", "TXN/USDT", "TMO/USDT", "AMGN/USDT", "LRCX/USDT", "WFC/USDT", "LIN/USDT", "CRWD/USDT", "GS/USDT", "IBM/USDT"], "ayni_yon": 0.2}, "emtia": {"ciftler": ["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "XPT/USDT", "XPD/USDT", "NATGAS/USDT"], "ayni_yon": 0.1}}},
   "clusters": {
     "kripto_buyuk": {

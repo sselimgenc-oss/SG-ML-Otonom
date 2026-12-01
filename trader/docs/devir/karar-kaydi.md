@@ -257,3 +257,14 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 - 27.11'deki "canlıda ilk 2 hafta düşük risk" ön-kaydı GEÇERSİZ.
 - ML1 risk bantları yeni %2 tabana göre; tavan %2 (ML1 riski %2'nin üstüne çıkaramaz).
 - Öğrenme dönemi başlangıcı: 01.12 (107 evren + risk %2/5x kurulumu). Amaç ML'i erken beslemek; sahip canlı öncesi istatistiklere göre ayarları yeniden belirleyecek.
+- ML1 bantları %1 / %2 / %2 (0,50/0,60/0,70) olarak onaylandı (sahip).
+
+## 01.12 akşam — Fable değerlendirmesi uygulanıyor (SAHİP KARARI: "Fable ne diyorsa yap")
+- Kâğıt: işlem başı risk %2 → %1 (aynı anda ~2x işlem, ML daha hızlı beslenir). Kaldıraç 5x, günlük %20, 50 pozisyon, küme tavanları aynı. ML1 bantları %1 tabana geri: %0,5 / %1 / %1,5, tavan %1,5.
+- Canlı ayrı ve temkinli set: risk %1, kaldıraç 3x, günlük zarar %8. "Kâğıt = canlı" artık bu üç değer dışında geçerli.
+- Ayar dondurma: en az 200 işlem ya da 4–6 hafta ayar değişmez (Binance 50/50 liste tamamlaması hariç). Sonuçlar kripto / hisse / emtia ayrı okunur.
+- Not: 107 evrende kurulumlar yeni varlıklarda sim_v2 doğrulaması olmadan çalışıyor (kural bilinçli esnetildi); bu dönem sonuçları "keşif", kanıt değil.
+- Pano sıfırlama (sahip): kâğıt kasa 1000 $'a döner, açık pozisyonlar kapatılır (bu kapanışlar ML'e öğretilmez), pano yeni kurulumdan başlar. ML öğrenmesi ve defter geçmişi korunur. Deploy sonrası tek seferlik, otomatik.
+- Kod: PAPER_LIMITS target 0,01 / daily 0,20; LIVE_LIMITS target 0,01 / daily 0,08 (HARD_LIMITS değişmedi).
+- Kâğıt kasa tek seferlik sıfırlama (`kasa_sifirla` id 2026-12-01-ogrenme, bakiye 1000): motor açılışta açık pozisyonları piyasadan kapatır (defter kodu `manual`; ML1 öğrenme örneği OLMAZ), kâğıt cüzdanı 1000'e, gün başı equity'yi ve risk merdiveni tabanını (eski günlük `.bak` olarak saklanır) sıfırlar; `pano_baslangic.json` ile pano/rapor yalnız sonrasını gösterir. Defter ve ML1 verisi silinmez. Canlı bu işareti desteklemez.
+- Saatlik durum yayınına ml1_durum.json eklendi (aday_binance + ledger_hata buradan okunur).

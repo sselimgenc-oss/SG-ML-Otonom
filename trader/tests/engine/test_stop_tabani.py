@@ -219,11 +219,12 @@ def test_boyut_kuculur_risk_ayni_ve_notional_tavani_baglamaz(mk):
     kapali = mk(dataclasses.replace(PAPER, stop_tabani={"aktif": False}), equity=eq, **BOS)
     acik = mk(PAPER, equity=eq, **BOS)
     r = _trx(planned_stop=0.3062)                                       # d = 0,0022 (%0,72): genisler
-    o_eski = kapali.g.decide(_fr(r), T0, kapali.g.pre(T0, "1h", True, "1h"), 1)
+    r_eski = _trx(planned_stop=0.3045)                                  # 01.12 aksam (risk %1): tavanin baglanmasi icin daha dar stop (d = %0,16; taban kapali)
+    o_eski = kapali.g.decide(_fr(r_eski), T0, kapali.g.pre(T0, "1h", True, "1h"), 1)
     (c,) = _uyg(acik, [r])
     o_yeni = acik.g.decide(c, T0, acik.g.pre(T0, "1h", True, "1h"), 1)
     assert o_eski.action == "enter" and o_yeni.action == "enter"
-    assert o_eski.size.notional == pytest.approx(RC.max_notional_ratio * eq, rel=1e-3)      # eski: notional tavani BAGLI (01.12: risk %2)
+    assert o_eski.size.notional == pytest.approx(RC.max_notional_ratio * eq, rel=1e-3)      # eski: notional tavani BAGLI (01.12 aksam: risk %1, dar stop)
     assert o_yeni.size.notional < 0.9 * RC.max_notional_ratio * eq                          # yeni: tavan baglamaz
     assert o_yeni.size.qty < o_eski.size.qty
     hedef = PAPER.target_trade_risk * eq

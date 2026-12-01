@@ -44,6 +44,8 @@ done
 yorumcu_son="$(ls -1 "$trader_dir"/var/durum/yorumcu/????-??-??.md 2>/dev/null | sort | tail -n 1 || true)"
 if [ -n "$yorumcu_son" ] && [ -s "$yorumcu_son" ]; then cp "$yorumcu_son" "$cikti/yorumcu_son.md"; fi
 if [ -s "$trader_dir/var/learner/status.json" ]; then cp "$trader_dir/var/learner/status.json" "$cikti/durum.json"; fi
+# 01.12: ML1 ogrenici durumu (aday_binance: Binance listesi; ledger_hata: defter hatasi sebebi)
+if [ -s "$trader_dir/var/learner/ml1_ogren/durum.json" ]; then cp "$trader_dir/var/learner/ml1_ogren/durum.json" "$cikti/ml1_durum.json"; fi
 # Model paketleri (yalniz ad/boyut/zaman; icerik yok) ve gece egitimi ozet satirlari: M1/filtre paketi var mi, ne zaman uretildi
 if [ -d "$trader_dir/var/learner/models" ]; then
   TZ=UTC find "$trader_dir/var/learner/models" -type f -name '*.json' -printf '%TY-%Tm-%Td %TH:%TM UTC  %8s  %P\n' 2>/dev/null | sort > "$cikti/model_paketleri.txt" || true

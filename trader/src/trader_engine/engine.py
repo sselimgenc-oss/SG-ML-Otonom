@@ -2,6 +2,7 @@
 enjeksiyonudur. Sira her karar adiminda: parametre yenile -> cikislar -> stop guncelle -> girisler. Risk sayisi yoktur."""
 from __future__ import annotations
 
+import json
 import logging
 import math
 import os
@@ -968,7 +969,7 @@ class Engine:
                 self._ml1_ariza = "ogrenici_baslat"
         if self.olcum is not None:
             self.olcum.baslat(now)                                # olcumler: ozet/satirlar dosyalardan bellek (firlatmaz)
-        self._risk_bant_izni_guncelle()                           # son ozet.json degeri (dosya yoksa/olcum yoksa False = duz %2)
+        self._risk_bant_izni_guncelle()                           # son ozet.json degeri (dosya yoksa/olcum yoksa False = duz %1)
         if cfg.mode == "paper":
             g = self.state.kv_get("gap15")
             self._gap15 = {str(k): dict(v) for k, v in g.items() if isinstance(v, Mapping)} if isinstance(g, dict) else {}
@@ -991,6 +992,7 @@ class Engine:
             log.critical("baslangic mutabakati ölümcül: girisler kapali; cikislar calisir")
         self._started = True
         self._kaldirilan_kollari_kapat(now)                       # CT/C1 ayriligi: kaldirilan kolun acik pozisyonlari piyasadan kapanir
+        self._kasa_sifirla_baslat(now)                            # 01.12 aksam: tek seferlik KAGIT kasa sifirlama (ML1 ogrenmesi korunur)
         mins, decs = 0, 0
         if cfg.mode == "paper":
             self._adopt_new_pairs()
@@ -1076,6 +1078,84 @@ class Engine:
             self._c["kaldirilan_kol_kapatildi"] += 1
             log.warning("kol_kaldirildi: trade %s (%s) piyasadan kapatiliyor", p.trade_id, p.setup)
         return sent
+
+    # ================================================================== 01.12 aksam: tek seferlik kagit kasa sifirlama
+    # Sahip karari: ML1 ogrenmesi korunur, defter SILINMEZ. Kapanis sebebi defter semasinda kapali kume oldugundan ("manual" = elle kapatma)
+    # kullanilir; ayrim `kasa_sifirla_haric` (kv) + ML1 ogrenicisinin `haric` kumesiyle yapilir (bu islemler ogrenme etiketi olmaz).
+    def _kasa_sifirla_baslat(self, now: datetime) -> None:
+        if not self.is_paper or self.cfg.mode != "paper":
+            return                                                # canli/testnet bu isareti desteklemez (config zaten reddeder)
+        haric = self.state.kv_get("kasa_sifirla_haric") or []
+        if self.ogren is not None:
+            self.ogren.haric = {int(x) for x in haric}
+        ks = getattr(self.cfg, "kasa_sifirla", None) or {}
+        if not ks:
+            return
+        if ks["id"] in (self.state.kv_get("kasa_sifirla_uygulanan") or []):
+            return                                                # TEK SEFER: bu kimlik daha once uygulandi
+        if self.state.kv_get("kasa_sifirla_bekleyen") is None:
+            with self.state.tx():
+                self.state.kv_set("kasa_sifirla_bekleyen", {"id": ks["id"], "bakiye": float(ks["bakiye"]), "baslangic": iso_z(now)})
+                self.state.block_add("kasa_sifirla")              # sifirlama bitene dek yeni giris yok
+            log.warning("kasa_sifirla %s: baslatildi (bakiye %.2f); acik pozisyonlar kapatiliyor", ks["id"], ks["bakiye"])
+        with self.state.tx():
+            self._kasa_sifirla_ilerlet(now)
+
+    def _kasa_sifirla_ilerlet(self, now: datetime) -> None:
+        bek = self.state.kv_get("kasa_sifirla_bekleyen")
+        if not self.is_paper or not isinstance(bek, dict):
+            return
+        opens = self.state.open_positions()
+        haric = {int(x) for x in (self.state.kv_get("kasa_sifirla_haric") or [])}
+        yeni = {int(p.trade_id) for p in opens} - haric
+        if yeni:                                                  # once ogrenme disi say, sonra kapat (kapanis etiketlenmeden once isaretli olmali)
+            self.state.kv_set("kasa_sifirla_haric", sorted(haric | yeni))
+            if self.ogren is not None:
+                self.ogren.haric |= yeni
+        for p in opens:
+            if p.status == "open" and p.qty:
+                try:
+                    self._submit_exit(p, "manual", now)
+                    self._c["kasa_sifirla_kapatilan"] += 1
+                except (StateError, EngineExit):
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    log.critical("kasa_sifirla: trade %s cikisi basarisiz: %r (sonraki adimda yeniden denenir)", p.trade_id, e)
+        if opens:
+            return                                                # kapanislar sonraki adimda dolar; bitince uygulanir
+        self._kasa_sifirla_uygula(bek, now)
+
+    def _kasa_sifirla_uygula(self, bek: Mapping, now: datetime) -> None:
+        """Acik pozisyon yok: (1) risk merdiveni tabani (eski gunluk yedeklenir, yeni `initial`), (2) pano_baslangic.json,
+        (3) kagit cuzdan = bakiye + gun basi, (4) isareti kaydet (tekrar uygulanmaz). Her adim yeniden denemede guvenlidir."""
+        from trader_core import risk_ladder as RL  # noqa: PLC0415
+        from .fileio import atomic_write_text  # noqa: PLC0415
+        kid, bakiye = str(bek["id"]), float(bek["bakiye"])
+        lad = self.ladder
+        if lad is not None:
+            lg = lad.log
+            if not any(str(r.get("note", "")).startswith("kasa_sifirla:" + kid) for r in lg.rows()):
+                if lg.path is not None and os.path.exists(lg.path):
+                    os.replace(lg.path, f"{lg.path}.kasa_sifirla-{kid}.bak")      # eski gunluk SILINMEZ (yedek)
+                else:
+                    lg._mem.clear()
+                lg.append("initial", "engine:kasa_sifirla", now, note="kasa_sifirla:" + kid, amount=bakiye, start_step=RL.LIVE_START_STEP)
+            lad._loaded = False
+            lad._last_eval = None
+        pano_ts = iso_z(now + timedelta(seconds=1))               # sifirlama kapanislari (exit_ts <= now) panoya girmez
+        atomic_write_text(self.cfg.path("pano_baslangic.json"),
+                          json.dumps({"ts": pano_ts, "id": kid, "bakiye": bakiye}, ensure_ascii=False) + "\n")
+        self.broker.kasa_ayarla(bakiye)                            # type: ignore[attr-defined]
+        day = now.strftime("%Y-%m-%d")
+        self.state.kv_set("day_start:" + day, bakiye)
+        self.state.kv_set("day_start_date", day)
+        self._save_broker()
+        self.state.kv_set("pano_baslangic", {"ts": pano_ts, "id": kid, "bakiye": bakiye})
+        self.state.kv_set("kasa_sifirla_uygulanan", [*(self.state.kv_get("kasa_sifirla_uygulanan") or []), kid])
+        self.state.kv_set("kasa_sifirla_bekleyen", None)
+        self.state.block_remove("kasa_sifirla")
+        self._c["kasa_sifirla_uygulandi"] += 1
+        log.warning("kasa_sifirla %s: uygulandi; cuzdan %.2f, pano_baslangic %s", kid, bakiye, pano_ts)
 
     def _init_tf_and_strategy(self) -> None:
         info = self.strategy.info
@@ -1273,6 +1353,7 @@ class Engine:
             self.broker.advance(step.bars, "triggers")          # type: ignore[attr-defined]
             self._handle_events(self.broker.poll(end), step, end)
             self._kill_step(end)                                # kill emri bu adimda verilir, sonraki adimda dolar
+            self._kasa_sifirla_ilerlet(end)                     # 01.12: bekleyen kasa sifirlama (acik pozisyon kalmayinca uygular)
             opens = self.state.open_positions()
             if self.cfg.mode == "paper" and GAP15_AKTIF:
                 self._gap15_not(ts, step, opens)

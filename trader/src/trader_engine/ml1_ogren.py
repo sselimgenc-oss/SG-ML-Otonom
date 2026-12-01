@@ -393,6 +393,7 @@ class Ml1Ogrenici:
         self.sinama_ayar = dict(sinama_ayar or {})        # ml1.ogrenme sinama_* anahtarlari (motor gecirir)
         self.sinama_deneme = 1                           # kalici: basarisiz her sinavda +1 (cita yukselir), gecince -1
         self.kalibrasyon_fn = kalibrasyon_fn             # olcum `kalibrasyon` ozetinin kucuk aynasi (durum.json); motor baglar
+        self.haric: set[int] = set()                     # 01.12 kasa sifirlama: bu trade_id'ler (kapanis sebebi ogrenme degil) etiketlenmez; motor doldurur
         self.ek_durum_fn = None                          # 01.12: durum.json'a eklenecek {alan: deger} (motor baglar; bilgi amacli, firlatirsa atlanir)
         self.arsiv_sakla = int(arsiv_sakla)
         self.sinama_gercek_se_maks = float(sinama_gercek_se_maks)   # 0 = ilk sinav icin gercek-islem kosulu yok (motor config'ten 0,10 gecirir)
@@ -683,6 +684,9 @@ class Ml1Ogrenici:
         n = 0
         for tid, r in list(self.bekleyen.items()):
             t = kap.get(tid)
+            if tid in self.haric and t is not None:
+                self._kapat(r, "kasa_sifirla", D)                    # 01.12: kasa sifirlama kapanisi ogrenme ornegi DEGIL
+                continue
             if t is None:
                 if (pd.Timestamp(D) - pd.Timestamp(r["decision_ts"])) > pd.Timedelta(days=YAS_KAPAT_GUN):
                     self._kapat(r, "kapanmadi", D)

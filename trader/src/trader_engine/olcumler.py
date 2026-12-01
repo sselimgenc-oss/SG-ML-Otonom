@@ -852,7 +852,7 @@ def kalibrasyon_hesapla(p: np.ndarray, y: np.ndarray, r: np.ndarray, bantlar: li
 @olcum("kalibrasyon", grup="ML1 sağlığı", soru="ML1 puanı gerçekleşen kazanma oranıyla uyuşuyor mu (risk bantları açılabilir mi)?", bakis="canli", tur="ozet",
        baslik="Puan kalibrasyonu", aciklama="ML1 puanının gerçekleşen kazanma oranıyla uyuşup uyuşmadığını karneler; keşif işlemleri ayrı kutuda raporlanır.",
        karar_noktasi="sürekli; karne tutunca ya da yeterli işlemde tutmayınca",
-       karar_kurali="Otomatik (kodda): ≥ 100 ML1 işlemi, sapma (ECE) ≤ %10, Brier ≤ taban ve bantlar monoton ise risk bantları açık; değilse düz %2. Keşif işlemleri bu karneye girmez. Canlıya geçiş değerlendirmesinde karne ayrıca okunur; tutmuyorsa canlıda bant yok.",
+       karar_kurali="Otomatik (kodda): ≥ 100 ML1 işlemi, sapma (ECE) ≤ %10, Brier ≤ taban ve bantlar monoton ise risk bantları açık; değilse düz %1. Keşif işlemleri bu karneye girmez. Canlıya geçiş değerlendirmesinde karne ayrıca okunur; tutmuyorsa canlıda bant yok.",
        yarar_kurali="Evet = karne tuttu (bantlar açık); hayır = yeterli işlemle tutmadı; aksi halde henüz bilinmiyor.")
 def _kalibrasyon(yon, D) -> dict:
     rb = (yon.ml1_cfg or {}).get("risk_bantlari") or {}

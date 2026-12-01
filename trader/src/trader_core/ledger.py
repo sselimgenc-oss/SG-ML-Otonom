@@ -36,6 +36,17 @@ LESSON_MIN_INTERVAL_DAYS = 7
 # ---------------------------------------------------------------------------
 
 
+def pano_baslangic_oku(ledger_yolu) -> datetime | None:
+    """`<defter dizini>/pano_baslangic.json` {"ts": ISO-Z, ...} -> aware datetime; yok/bozuk = None (filtre yok, asla firlatmaz)."""
+    try:
+        with open(os.path.join(os.path.dirname(os.fspath(ledger_yolu)), "pano_baslangic.json"), encoding="utf-8") as f:
+            ts = json.load(f)["ts"]
+        d = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+        return d if d.tzinfo is not None else d.replace(tzinfo=timezone.utc)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 class LedgerError(Exception):
     pass
 
@@ -2612,12 +2623,21 @@ class Ledger:
         return self._trades("exit_ts IS NULL")
 
     LIST_CLOSED_MAX = 10000
+    pano_baslangic: datetime | None = None            # 01.12: rapor/pano kasa sifirlama baslangici (yalniz `pano_filtresi_ac` ile; motor/ML1 okumalari etkilenmez)
+
+    def pano_filtresi_ac(self) -> datetime | None:
+        """Pano/rapor okuyucusu icin: defterin yanindaki `pano_baslangic.json` varsa `list_closed_trades` yalniz o andan sonraki
+        cikislari doner (defter satirlari SILINMEZ). Yoksa/okunamazsa filtre yok. Doner: baslangic ya da None."""
+        self.pano_baslangic = pano_baslangic_oku(self.path)
+        return self.pano_baslangic
 
     def list_closed_trades(self, since: datetime | None = None, until: datetime | None = None,
                            limit: int = 200) -> list[TradeRecord]:
         """Kapanan islemler (salt okunur): `since <= exit_ts < until`, cikis zamani yeniden eskiye
         (esitlikte trade_id azalan), en cok `limit` (>= 0, <= LIST_CLOSED_MAX) kayit."""
         where, args = ["bot=?"], [self.bot]
+        if self.pano_baslangic is not None and (since is None or _to_utc(since, "since") < self.pano_baslangic):
+            since = self.pano_baslangic
         if since is not None:
             where.append("exit_ts>=?")
             args.append(_ts(since, "since"))

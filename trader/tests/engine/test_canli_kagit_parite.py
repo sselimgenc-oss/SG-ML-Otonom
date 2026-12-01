@@ -26,6 +26,7 @@ PARITE_ISTISNA = {
     "pause_file": "canli PAUSE dosyasi",
     "live": "borsa blogu (yalniz testnet/canli)",
     "ml1": "25.11 ML1 kapisi yalniz kagit (canlida aktif degil; config yalniz paper/live modunda okunur, canli motor uygulamaz)",
+    "kasa_sifirla": "01.12 aksam: tek seferlik KAGIT kasa sifirlama isareti; canli desteklemez (config reddeder)",
     "bot": "kagit dosyasi bot adini acik yazar; canli bot adini engine.learner.json'dan alir (ayni: learner)",
 }
 
@@ -34,11 +35,25 @@ def _j(name):
     return json.loads((CONFIG / name).read_text(encoding="utf-8"))
 
 
+# 01.12 aksam sahip karari: canli AYRI temkinli set; kagitla yalniz su anahtarlar farkli olabilir (baska her sey esit kalir).
+PARITE_KASITLI_FARK = {"leverage": (5, 3), "risk.daily_max_loss": (0.20, 0.08)}   # (kagit, canli)
+
+
+def _duz(d):
+    out = dict(d)
+    r = dict(out.pop("risk"))
+    out["risk.daily_max_loss"] = r.pop("daily_max_loss")
+    out["risk"] = r
+    return out
+
+
 def test_parite_canli_sistem_anahtarlari_kagitla_esit():
-    paper, live = _j("engine.paper.json"), _j("engine.live.json")
+    paper, live = _duz(_j("engine.paper.json")), _duz(_j("engine.live.json"))
     farkli = {k for k in set(paper) | set(live) if k not in PARITE_ISTISNA and paper.get(k) != live.get(k)}
-    assert farkli == set(), f"canli != kagit: {sorted(farkli)}"
-    assert live["leverage"] == 5 and paper["leverage"] == 5   # 01.12 sahip karari: kagit = canli, kaldirac 5
+    assert farkli == set(PARITE_KASITLI_FARK), f"canli != kagit (kasitli fark disinda): {sorted(farkli - set(PARITE_KASITLI_FARK))}"
+    for k, (kv, cv) in PARITE_KASITLI_FARK.items():
+        assert (paper[k], live[k]) == (kv, cv), k
+    assert paper["target_trade_risk"] == live["target_trade_risk"] == 0.01   # 01.12 aksam: islem basi risk %1 her ikisinde
 
 
 def test_parite_canliya_ozgu_anahtarlar_canlida_kalir():
@@ -65,11 +80,11 @@ def test_canli_risk_sinirlari_020_020_020_hedef_002():
     r = load_cli_config(CONFIG, "learner", "live").risk_config
     assert isinstance(r, K.LiveRiskConfig)
     # 23.11 kullanici karari: asama B esikleri (yapilandirma 0.16 -> 0.06; LIVE_LIMITS tavani 30.11: 0.20)
-    assert (r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss, r.target_trade_risk) == (0.20, 0.20, 0.20, 0.02)   # 01.12: hedef %2, acik risk 0.20, ayni yon 0.20, gunluk 0.20
+    assert (r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss, r.target_trade_risk) == (0.20, 0.20, 0.08, 0.01)   # 01.12 aksam: canli hedef %1, acik risk 0.20, ayni yon 0.20, gunluk 0.08
     assert K.LIVE_LIMITS["max_open_risk"] == 0.24 and K.LIVE_LIMITS["max_same_dir_risk"] == 0.20
-    assert K.LIVE_LIMITS["daily_max_loss"] == 0.20
+    assert K.LIVE_LIMITS["daily_max_loss"] == 0.08 and K.PAPER_LIMITS["daily_max_loss"] == 0.20
     # canli ust sinirlari asilamaz
-    for kw in ({"max_open_risk": 0.25}, {"max_same_dir_risk": 0.21}, {"daily_max_loss": 0.21}):
+    for kw in ({"max_open_risk": 0.25}, {"max_same_dir_risk": 0.21}, {"daily_max_loss": 0.09}):
         with pytest.raises(ValueError):
             K.live_config(**kw)
 
@@ -97,7 +112,7 @@ def test_canli_gunluk_zarar_kagit_kurali_acik_risk_dahil_degil():
     d_live, d_paper = K.check_entry(acct, cand, live), K.check_entry(acct, cand, paper)
     assert d_live.allowed and d_paper.allowed, (d_live.reason, d_paper.reason)
     assert not K.check_entry(acct, cand, locked).allowed
-    # bugunku zarar %20'ye ulasinca (gerceklesen + gerceklesmemis) yeni giris yok
+    # bugunku zarar tavana (canli %8, kagit %20) ulasinca (gerceklesen + gerceklesmemis) yeni giris yok
     acct2 = K.AccountState(equity=790.0, day_start_equity=1000.0, open_positions=[])
     assert not K.check_entry(acct2, cand, live).allowed
     # kademe kopyasi (tightened/replace) canli sinifini ve kuralini korur
@@ -311,10 +326,10 @@ def test_kagit_ve_canli_ladder_zorlar_ayni_dizide_ayni_sonuc(tmp_path):
         assert sonuc[0][:2] == sonuc[1][:2]                                # ayni kapi kodu, ayni tutuslar
         gate, holds, _ = sonuc[0]
         assert "drawdown_review" in holds and "capital_latch" in holds
-        # etkin risk her kipte kendi yapilandirmasindaki deger (dusurme yok); gercek dosyalarda ikisi de %2
+        # etkin risk her kipte kendi yapilandirmasindaki deger (dusurme yok); gercek dosyalarda ikisi de %1
         assert sonuc[0][2] == peng.cfg.risk_config.target_trade_risk and sonuc[1][2] == leng.cfg.risk_config.target_trade_risk
-        assert load_cli_config(CONFIG, "learner", "paper").risk_config.target_trade_risk == 0.02   # 01.12 sahip karari: %2
-        assert load_cli_config(CONFIG, "learner", "live").risk_config.target_trade_risk == 0.02
+        assert load_cli_config(CONFIG, "learner", "paper").risk_config.target_trade_risk == 0.01   # 01.12 aksam sahip karari: %1
+        assert load_cli_config(CONFIG, "learner", "live").risk_config.target_trade_risk == 0.01
     finally:
         _kapat(peng)
         _kapat(leng)

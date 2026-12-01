@@ -53,7 +53,8 @@ def _kur(tmp_path, mode, takvim=None):
     state.open_positions = lambda: []   # type: ignore[method-assign]
     broker = SimpleNamespace(account=lambda: SimpleNamespace(equity=1000.0, wallet=1000.0))
     rules = lambda p: SymbolRules(p, p.replace("/", ""), 0.01, 0.001, 0.001, 1e9, 5.0)  # noqa: E731
-    g = EntryGate(dataclasses.replace(CFG, mode=mode), led, state, Killswitch(str(tmp_path / "KILL"), clock), NoVeto(), clock,
+    g = EntryGate(dataclasses.replace(CFG, mode=mode, risk={**CFG.risk, "daily_max_loss": 0.08} if mode == "live" else CFG.risk),   # 01.12 aksam: canli gunluk 0.08
+                  led, state, Killswitch(str(tmp_path / "KILL"), clock), NoVeto(), clock,
                   broker, rules)
     if takvim is not None:
         g.seans_takvimi_yolu = str(takvim)

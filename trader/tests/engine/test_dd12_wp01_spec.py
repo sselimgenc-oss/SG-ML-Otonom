@@ -57,7 +57,7 @@ PINNED_SHA = {
     "engine.base.json": "c177f2a9410d0f22a8b7f160122d9e72d40749384495687e98c8f21d94aaafdf",   # 25.11 kullanici karari: denetim kalan maddeler (start_delay_s kalkti); 24.11 kullanici karari: veto ve C1 artiklari silindi (veto_mode/veto_config kalkti);   # WP-06a: yalniz veto_config yolu; 24.11 kullanici karari: ML filtreleri silindi (ml_mode/ml_model_path kalkti)
     "engine.learner.json": "30ca2842c40cacafbf6cdd90c9e6f1f54fc62b9a9ec913476d1399ac5352cb12",
     "engine.testnet.json": "eff9eb61dcd9018bf86c195a02f7f25f08960473e705cbd114e104c26a956c9c",   # 24.11 kullanici karari: veto ve C1 artiklari silindi
-    "engine.live.json": "8db112a2540265cbd5261b90917bbf15e9fa87ec7a3f3d70155a44045ec13a83",   # 01.12 sahip karari: evren 107 cift, risk %2, kaldirac 5, gunluk 0.20, max_positions 50, kume 0.20/0.20/0.10; ONCEKI: 30.11 sahip karari: evren 43 cift, risk %1, kaldirac 3, max_positions 20, acik risk 0.20, ayni yon 0.20, hisse kumesi 0.06; 30.11 sahip karari: kume ayni_yon kripto 0.06, emtia 0.04 (%2 riskte eski kapasite); 30.11 sahip karari: risk %2, kaldirac 5; 30.11 sahip karari: cakisma+not ile 4 kurulum kaldirildi (38 kurulum); Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum); 8 birlestirme, 47 kurulum; 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
+    "engine.live.json": "f5bb5da5e11b671af4f708c1cdc7ed9830326dff700ba9eb9468fcf2eaa6362e",   # 01.12 aksam sahip karari: CANLI ayri temkinli set: risk %1, kaldirac 3, gunluk 0.08 (evren 107 cift, max_positions 50, kume 0.20/0.20/0.10); ONCEKI: 01.12 gunduz risk %2, kaldirac 5, gunluk 0.20, max_positions 50, kume 0.20/0.20/0.10; ONCEKI: 30.11 sahip karari: evren 43 cift, risk %1, kaldirac 3, max_positions 20, acik risk 0.20, ayni yon 0.20, hisse kumesi 0.06; 30.11 sahip karari: kume ayni_yon kripto 0.06, emtia 0.04 (%2 riskte eski kapasite); 30.11 sahip karari: risk %2, kaldirac 5; 30.11 sahip karari: cakisma+not ile 4 kurulum kaldirildi (38 kurulum); Fable notu 60 alti 5 kurulum kaldirildi (42 kurulum); 8 birlestirme, 47 kurulum; 29.11 sahip karari (Asama 2b): evren 6 cift (7 hisse + BZ silindi; max_positions 6); retired_pairs (8 emekli cift) -> []; 27.11 sahip karari: stop_tabani blogu (kagitla ayni); /kayip_freni/toplam_buyukluk_kat/uzun_yon ve kume max_positions kaldirildi; 24.11 kullanici karari: formasyon kutuphanesi birlesik (MF1 48 + GF1 52 + IN1 66 + PA2 29 + PA varyantlari 56 kol; max_positions 36)
     #   # 24.11 kullanici karari: veto ve C1 artiklari silindi (veto_mode, arm_max_positions L1 kalkti);   # 24.11 kullanici karari: DL1 dort zaman dilimi acik; onceki 24.11 ML filtreleri silindi
 }
 # 23.11 kullanici karari: canli = kagit. engine.live.json'a eklenen kagit sistem anahtarlari (+ pairs yerine kagit evreni).
@@ -183,7 +183,7 @@ def test_dt1_katmansiz_yukleme_onceki_engineconfig_ile_esit(baseline, envname):
         assert cur["cfg"][k] == v, f"{envname}: alan {k} degisti"
     if envname == "live":      # 23.11 kullanici karari: canli = kagit (LIVE_LIMITS 0.24/0.16/0.08, hedef %1)
         assert (cur["risk"]["max_open_risk"], cur["risk"]["max_same_dir_risk"], cur["risk"]["daily_max_loss"],
-                cur["risk"]["target_trade_risk"]) == (0.20, 0.20, 0.20, 0.02)   # 01.12 sahip karari: acik risk 0.20, ayni yon 0.20, gunluk 0.20, hedef %2
+                cur["risk"]["target_trade_risk"]) == (0.20, 0.20, 0.08, 0.01)   # 01.12 aksam sahip karari: canli ayri set: acik risk 0.20, ayni yon 0.20, gunluk 0.08, hedef %1
         return
     if envname == "paper":     # 23.11 kullanici karari: asama B esikleri (max_same_dir_risk 0.16 -> 0.06)
         assert cur["risk"] == {**old["risk"], "max_same_dir_risk": 0.20}
@@ -275,7 +275,7 @@ def test_dt2_paper_golgeli_24_pozisyon():
     ob = cfg.exit_modes["default"]["breakeven"]["offset_bps"]
     assert cfg.exit_modes == {"default": {"breakeven": {"trigger_r": 1.0, "offset_bps": ob}, "partial": {"trigger_r": 1.5, "frac": 0.5}}}   # 26.11: H2-YARI kaldirildi; 19.11: cikis kipleri kagitta ACIK (spec varsayilanlari)
     assert cfg.max_positions == 50   # 01.12 sahip karari: en fazla 50 acik pozisyon (cift sayisi 107'den bagimsiz)
-    assert cfg.target_trade_risk == 0.02                           # 01.12 sahip karari: islem basi %2
+    assert cfg.target_trade_risk == 0.01                           # 01.12 aksam sahip karari: islem basi %1
 
 
 def test_dt2_ml_anahtarlari_silindi(tmp_path):
@@ -447,7 +447,7 @@ def test_dt30_risk_anahtarlari_tek_tek_testnet_canli_geri_testte_configerror(tmp
 def test_dt30_paper_risk_yuzdeleri():
     cfg = _paper()
     rc = cfg.risk_config
-    assert rc.target_trade_risk == pytest.approx(0.02)   # 01.12 sahip karari: %2
+    assert rc.target_trade_risk == pytest.approx(0.01)   # 01.12 aksam sahip karari: %1
     assert rc.max_open_risk == pytest.approx(0.20)   # 30.11: acik risk 0.20
     assert rc.max_same_dir_risk == pytest.approx(0.20)   # 30.11 sahip karari: ayni yon %20; 23.11 kullanici karari: asama B esikleri
     assert rc.daily_max_loss == pytest.approx(0.20)   # 01.12 sahip karari
@@ -474,7 +474,7 @@ def test_dt30_paper_davranis_toplam_ve_ayni_yon_ve_gunluk():
     # 23.11 kullanici karari: asama B esikleri (max_same_dir_risk 0.16 -> 0.06; 01.12: 0.20)
     st2 = _state(opens=[pos("BTC/USDT:USDT", "long", 175.0)])
     assert check_entry(st2, _cand(), rc).allowed
-    assert not check_entry(_state(opens=[pos("BTC/USDT:USDT", "long", 185.0)]), _cand(), rc).allowed
+    assert not check_entry(_state(opens=[pos("BTC/USDT:USDT", "long", 195.0)]), _cand(), rc).allowed   # 01.12 aksam: yeni islem ~%1 (10): 195 + 10 > 200
     # gunluk zarar %6: paper'da kural 4 tetiklenmez (limit %20); LOCKED %5'te reddeder
     st3 = _state(equity=940.0, day_start=1000.0)
     assert check_entry(st3, _cand(), rc).allowed

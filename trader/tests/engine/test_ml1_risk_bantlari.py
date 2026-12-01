@@ -10,7 +10,7 @@ from trader_engine import gates as G
 from trader_engine.ml1_gate import Verdict
 
 BANT = {"aktif": True, "bantlar": [[0.50, 0.005], [0.60, 0.010], [0.70, 0.015]], "tavan": 0.015}
-BANT_DOSYA = {"aktif": True, "bantlar": [[0.50, 0.010], [0.60, 0.020], [0.70, 0.020]], "tavan": 0.020, "min_islem": 100, "ece_maks": 0.10, "kalibrasyon_pencere": 300}          # gonderilen paper config (01.12: taban %2, bantlar tavan %2)
+BANT_DOSYA = {"aktif": True, "bantlar": [[0.50, 0.005], [0.60, 0.010], [0.70, 0.015]], "tavan": 0.015, "min_islem": 100, "ece_maks": 0.10, "kalibrasyon_pencere": 300}          # gonderilen paper config (01.12 aksam: taban %1, bantlar tavan %1,5)
 
 
 @pytest.fixture(autouse=True)

@@ -47,7 +47,7 @@ def test_paper_config_shape():
     assert c.flat_bar_guard is True and "TRADIFI_PERPETUAL" in c.contract_types
     assert set(c.cost_overrides) == {p for p in c.optional_pairs if not p.split('/')[0] in KRIPTO_YENI}   # 01.12: yeni 31 kripto istege bagli ama maliyet override yok
     r = c.risk_config
-    assert (r.target_trade_risk, r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss) == (0.02, 0.20, 0.20, 0.20)   # 01.12: hedef %2, acik risk 0.20, ayni yon 0.20, gunluk 0.20;   # 23.11 kullanici karari: asama B esikleri
+    assert (r.target_trade_risk, r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss) == (0.01, 0.20, 0.20, 0.20)   # 01.12 aksam: hedef %1, acik risk 0.20, ayni yon 0.20, gunluk 0.20;   # 23.11 kullanici karari: asama B esikleri
 
 
 def test_removed_layers():

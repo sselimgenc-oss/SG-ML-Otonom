@@ -121,6 +121,7 @@ class EngineConfig:
     exit_modes: Mapping[str, Mapping] = dataclasses.field(default_factory=dict)      # cikis kipleri (basa-bas / kismi kar); anahtar default|KURULUM|arm_id; bos = kapali (docs/cikis-kipleri-spec.md)
     stop_tabani: Mapping[str, Any] = dataclasses.field(default_factory=dict)         # 27.11 sahip karari: stop tabani (tum kurulumlar; giris karari, boyuttan once); bos/aktif=false = eski davranis
     kume_risk: Mapping[str, Any] = dataclasses.field(default_factory=dict)           # 27.11 kume bazli ayni-yon risk tavani: {"aktif", "kumeler": {ad: {"ciftler", "ayni_yon"}}}; bos/aktif=false = eski davranis
+    kasa_sifirla: Mapping[str, Any] = dataclasses.field(default_factory=dict)        # 01.12 aksam sahip karari (YALNIZ paper): tek seferlik kasa sifirlama {"id": str, "bakiye": float>0}; bos = yok
     ml1: Mapping[str, Any] = dataclasses.field(default_factory=dict)                 # 25.11 ML1 (yalniz paper): {"aktif": bool, "paket_yolu"?, "ogrenme"?}; bos/aktif=false = kapali (onceki davranis)
 
     def _kume_tuple(self) -> tuple:
@@ -165,7 +166,7 @@ _OPTIONAL_KEYS = {"strategy", "target_trade_risk", "startup_wait_s", "pause_file
                   "leverage", "live", "ladder_follow", "shadow_blocks", "mtm_marks",
                   "optional_pairs", "retired_pairs", "max_positions", "risk", "clusters", "flat_bar_guard", "contract_types",
                   "cost_overrides", "arms", "exit_modes", "etiket_kurallari",
-                  "ml1", "stop_tabani", "kume_risk"}
+                  "ml1", "stop_tabani", "kume_risk", "kasa_sifirla"}
 _STOP_TABANI_KEYS = {"aktif": bool, "maliyet_payi": (int, float), "genislet_esik": (int, float), "atr_kat": (int, float)}
 _ML1_KEYS = {"aktif": bool, "paket_yolu": str, "ogrenme": dict, "risk_bantlari": dict}                     # tohum paket YOK (sifirdan ogrenme)
 _OGRENME_KEYS = {"aktif": bool, "kuru": bool, "yari_omur_gun": (int, float), "min_islem": int, "min_islem_tf": int, "esik": (int, float),
@@ -397,6 +398,23 @@ def _build_stop_tabani(v: Any) -> dict[str, Any]:
         if out[k] <= 0.0:
             raise ConfigError(f"stop_tabani.{k} > 0 olmali: {x!r}")
     return out
+
+
+def _build_kasa_sifirla(v: Any, mode: str) -> dict[str, Any]:
+    """01.12 aksam sahip karari: tek seferlik KAGIT kasa sifirlama isareti {"id": str, "bakiye": sayi > 0}. Yalniz mode='paper';
+    canli/testnet/geri testte verilirse ConfigError (canli bu isareti desteklemez)."""
+    if v in (None, {}):
+        return {}
+    if mode != "paper":
+        raise ConfigError(f"kasa_sifirla yalniz mode='paper' ile verilebilir (mode={mode!r})")
+    if not isinstance(v, Mapping) or set(v) != {"id", "bakiye"}:
+        raise ConfigError(f"kasa_sifirla {{'id', 'bakiye'}} anahtarlarindan olusmali: {v!r}")
+    i, b = v["id"], v["bakiye"]
+    if not isinstance(i, str) or not i.strip() or len(i) > 80:
+        raise ConfigError(f"kasa_sifirla.id bos olmayan kisa metin olmali: {i!r}")
+    if isinstance(b, bool) or not isinstance(b, (int, float)) or not math.isfinite(b) or b <= 0:
+        raise ConfigError(f"kasa_sifirla.bakiye sonlu ve > 0 olmali: {b!r}")
+    return {"id": i, "bakiye": float(b)}
 
 
 def _build_ml1(v: Any) -> dict[str, Any]:
@@ -698,6 +716,7 @@ def _validate(raw: Mapping[str, Any]) -> EngineConfig:
     except _EK.EtiketConfigHatasi as e:
         raise ConfigError(str(e)) from e
     ml1 = _build_ml1(raw.get("ml1"))
+    kasa_sifirla = _build_kasa_sifirla(raw.get("kasa_sifirla"), mode)
     stop_tabani = _build_stop_tabani(raw.get("stop_tabani"))
     if mode not in ("paper", "backtest", "live") and exit_modes:   # 23.11 kullanici karari: canli = kagit (canli motor da uygular)
         raise ConfigError(f"exit_modes yalniz mode='paper'/'backtest'/'live' ile verilebilir (mode={mode!r})")
@@ -746,7 +765,7 @@ def _validate(raw: Mapping[str, Any]) -> EngineConfig:
         risk=risk_raw, clusters=clusters,
         flat_bar_guard=flat_bar_guard, contract_types=contract_types, cost_overrides=cost_overrides,
         arms=arms, exit_modes=exit_modes, etiket_kurallari=etiket_kurallari,
-        ml1=ml1, stop_tabani=stop_tabani, kume_risk=kume_risk,
+        ml1=ml1, stop_tabani=stop_tabani, kume_risk=kume_risk, kasa_sifirla=kasa_sifirla,
         **{n: raw[n] for n in _STR},
     )
 
