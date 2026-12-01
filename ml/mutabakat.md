@@ -1,23 +1,24 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-12-01 16:34 (TSİ). İşlem: 36 (kapanan 26, açık 10). Uyuşmazlık: 0.
+Son kontrol: 2026-12-01 17:21 (TSİ). İşlem: 37 (kapanan 26, açık 11). Uyuşmazlık: 0.
 
 ## Kontroller
 
 | Kontrol | Sonuç | Ayrıntı |
 |---|---|---|
-| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 937,79 $ tutuyor |
+| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 937,39 $ tutuyor |
 | Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (-61,05 $) |
 | Long toplamı (motor = panel) | geçti | Long işlemler panelle aynı (3 işlem) |
 | Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (23 işlem) |
 | Toplam kapanan (motor = panel 'tümü') | geçti | Kapanan işlemlerin toplamı panelle aynı (26 işlem) |
-| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 10 açık işlem, hepsi aynı |
-| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı; fiyat bekleniyor (piyasa kapalı/veri yok): #27, #28, #29, #30, #31, #33, #34, #35, #36, #37 |
+| Açık pozisyon sayısı (motor = panel = şerit = durum) | geçti | 11 açık işlem, hepsi aynı |
+| Açık K/Z fiyat kaynağı (panel = motor mark) | geçti | Açık işlemlerin kâr/zararı panelle aynı; fiyat bekleniyor (piyasa kapalı/veri yok): #27, #28, #29, #30, #31, #33, #34, #36, #37 |
 | Günlük zarar limiti oranı (panel = kâğıt ayarı) | geçti | Günlük zarar limiti %20,00 (panelle aynı) |
 
 ## Bilgi
 
-- Fiyatı gelmeyen açık işlemler: #27, #28, #29, #30, #31, #33, #34, #35, #36, #37 · fiyat bekleniyor (piyasa kapalı/veri yok); uyuşmazlık sayılmaz
+- Açık işlemlerin anlık kâr/zararı: kasada -6,25 $, panelde +0,94 $ · fark 7,19 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Fiyatı gelmeyen açık işlemler: #27, #28, #29, #30, #31, #33, #34, #36, #37 · fiyat bekleniyor (piyasa kapalı/veri yok); uyuşmazlık sayılmaz
 
 ## Telegram kaynağı
 
@@ -67,3 +68,4 @@ Yok.
 | 35 | Grafik: düşen kama · 1 gün | BCH | long | açık | 2026-12-01 03:00 | — | 212,820000 | — | — | 0,0302 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 36 | Mum: iç çubuk aşağı kırılımı · 1 gün | XMR | short | açık | 2026-12-01 03:00 | — | 393,870000 | — | — | 0,0225 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
 | 37 | Grafik: ikili dip · 4 saat | NVDA | long | açık | 2026-12-01 15:00 | — | 159,110000 | — | — | 0,0541 | 0,0000 | — | aynı | gönderildi (kayıt) | — |
+| 38 | Gösterge: VWAP altına geçiş · 1 saat | SUI | short | açık | 2026-12-01 17:00 | — | 0,676400 | — | — | 0,4050 | 0,0000 | — | aynı | gönderildi (kayıt) | — |

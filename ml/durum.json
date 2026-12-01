@@ -2,15 +2,15 @@
  "schema": "engine-status/1",
  "bot": "learner",
  "mode": "paper",
- "pid": 146053,
- "started_at": "2026-12-01T13:33:55Z",
- "loop_at": "2026-12-01T14:00:21Z",
- "last_minute_ts": "2026-12-01T13:59:00Z",
- "last_decision_bar_close": "2026-12-01T13:45:00Z",
- "last_candle_open": "2026-12-01T13:00:00Z",
+ "pid": 150344,
+ "started_at": "2026-12-01T14:21:08Z",
+ "loop_at": "2026-12-01T15:04:07Z",
+ "last_minute_ts": "2026-12-01T15:02:00Z",
+ "last_decision_bar_close": "2026-12-01T15:00:00Z",
+ "last_candle_open": "2026-12-01T14:00:00Z",
  "trigger_tf": "1h",
  "param_version_id": 1,
- "ayar_surumu": "e67d986b4767ea1480ccfd964519c2d66fd5422cd750a0c87568079ca4fd788f",
+ "ayar_surumu": "525307dacf04db92457f6c3f3a988920a87df722b53b9dc051e3c9f49b877ed9",
  "strategy": {
   "name": "price_action_lab_ml",
   "version": "1.0-lab1"
@@ -25,8 +25,8 @@
  "entries_blocked_reason": null,
  "entries_blocked_reasons": [],
  "dry_run": true,
- "wallet": 937.7906558407715,
- "equity": 931.3529145279715,
+ "wallet": 933.6263381207714,
+ "equity": 931.8964111447714,
  "account_stale": false,
  "day_start_equity": 951.6630633730099,
  "open_positions": [
@@ -56,11 +56,11 @@
    "entry_price": 486.67,
    "stop": 506.9684381701676,
    "asset_class": "hisse",
-   "mark": null,
-   "notional_usd": null,
-   "unrealized_pnl_usd": null,
-   "unrealized_pct": null,
-   "mark_ts": null,
+   "mark": 481.95,
+   "notional_usd": 216.8775,
+   "unrealized_pnl_usd": 2.1240000000000125,
+   "unrealized_pct": 0.9698563708467806,
+   "mark_ts": "2026-12-01T15:02:00Z",
    "fee_paid_entry": 0.10950075000000001,
    "funding_paid": 0.0,
    "partial_realized_usd": 0.0,
@@ -74,11 +74,11 @@
    "entry_price": 354.46,
    "stop": 360.47,
    "asset_class": "hisse",
-   "mark": null,
-   "notional_usd": null,
-   "unrealized_pnl_usd": null,
-   "unrealized_pct": null,
-   "mark_ts": null,
+   "mark": 350.85,
+   "notional_usd": 512.241,
+   "unrealized_pnl_usd": 5.270599999999937,
+   "unrealized_pct": 1.0184506009140544,
+   "mark_ts": "2026-12-01T15:02:00Z",
    "fee_paid_entry": 0.2587558,
    "funding_paid": 0.0,
    "partial_realized_usd": 0.0,
@@ -164,11 +164,11 @@
    "entry_price": 212.82,
    "stop": 179.66,
    "asset_class": "kripto",
-   "mark": 214.71,
-   "notional_usd": 60.977639999999994,
-   "unrealized_pnl_usd": 0.5367600000000041,
-   "unrealized_pct": 0.8880744290950168,
-   "mark_ts": "2026-12-01T14:00:00Z",
+   "mark": 216.17,
+   "notional_usd": 61.39227999999999,
+   "unrealized_pnl_usd": 0.9513999999999982,
+   "unrealized_pct": 1.5741001785546445,
+   "mark_ts": "2026-12-01T15:03:00Z",
    "fee_paid_entry": 0.030220439999999998,
    "funding_paid": 0.0013275856047999998,
    "partial_realized_usd": 0.0,
@@ -182,11 +182,11 @@
    "entry_price": 393.87,
    "stop": 476.19,
    "asset_class": "kripto",
-   "mark": 384.31,
-   "notional_usd": 43.81134,
-   "unrealized_pnl_usd": 1.0898400000000004,
-   "unrealized_pct": 2.4271967908193064,
-   "mark_ts": "2026-12-01T13:59:00Z",
+   "mark": 385.09,
+   "notional_usd": 43.900259999999996,
+   "unrealized_pnl_usd": 1.0009200000000034,
+   "unrealized_pct": 2.2291619062127173,
+   "mark_ts": "2026-12-01T15:03:00Z",
    "fee_paid_entry": 0.022450590000000003,
    "funding_paid": -0.004447704300000001,
    "partial_realized_usd": 0.0,
@@ -200,19 +200,19 @@
    "entry_price": 159.11,
    "stop": 145.62,
    "asset_class": "hisse",
-   "mark": null,
-   "notional_usd": null,
-   "unrealized_pnl_usd": null,
-   "unrealized_pct": null,
-   "mark_ts": null,
+   "mark": 158.76,
+   "notional_usd": 107.9568,
+   "unrealized_pnl_usd": -0.23800000000001548,
+   "unrealized_pct": -0.21997360316763415,
+   "mark_ts": "2026-12-01T15:02:00Z",
    "fee_paid_entry": 0.05409740000000001,
    "funding_paid": 0.0,
    "partial_realized_usd": 0.0,
    "partial_fee_usd": 0.0
   }
  ],
- "unrealized_pnl_usd": 1.6266000000000045,
- "mark_ts": "2026-12-01T14:00:00Z",
+ "unrealized_pnl_usd": 9.108919999999936,
+ "mark_ts": "2026-12-01T15:03:00Z",
  "open_trade_ids": [
   27,
   28,
@@ -227,21 +227,41 @@
  ],
  "counters": {
   "rules_missing": 11,
-  "data_stale": 69,
+  "data_stale": 10,
   "callback_errors": 0,
   "data_gaps": 0,
   "ledger_errors": 0,
   "outbox_failed": 0,
   "unknown_orders": 0,
-  "mark_fallbacks": 1916,
-  "minute_gaps": 5758,
+  "mark_fallbacks": 1963,
+  "minute_gaps": 6320,
   "funding_missing": 0,
   "exit_data_gap": 0,
-  "optional_waiting": 64,
-  "reconciles": 106,
-  "steps": 27,
-  "decisions": 1,
-  "ignore:no_arm_closed": 107,
+  "optional_waiting": 42,
+  "reconciles": 163,
+  "steps": 43,
+  "decisions": 3,
+  "trades_closed": 1,
+  "ignore:no_arm_closed": 214,
+  "stop_tabani_degismedi": 141,
+  "skip:risk_denied": 34,
+  "skip:arm_conflict": 91,
+  "stop_tabani_stop_width": 40,
+  "arm_would_close": 19,
+  "skip:stop_width": 46,
+  "ignore:position_exists": 9,
+  "stop_tabani_genisletildi": 11,
+  "etiket_atladi:etiket_rejim": 27,
+  "skip:etiket_rejim": 27,
+  "skip:rr_below_min": 4,
+  "stop_tabani_rr_below_min": 2,
+  "ignore:no_signal": 13,
+  "ignore:no_history": 15,
+  "no_history": 15,
+  "ml1_aday_tampon": 192,
+  "ml1_ogrenme": 152,
+  "ml1_gecti": 152,
+  "ml1_stop_guncel": 11,
   "rejects": 1,
   "duplicates": 0,
   "anomalies": 0
@@ -252,10 +272,10 @@
    "errors": 0,
    "budget_skips": 0,
    "tf15_holdout_wait": 0,
-   "last_step_ms": 0.4
+   "last_step_ms": 0.6
   },
   "mtm": {
-   "rows": 1,
+   "rows": 3,
    "errors": 0
   },
   "exec": {
@@ -285,12 +305,12 @@
     "open": 0
    }
   },
-  "optional_waiting": 64
+  "optional_waiting": 42
  },
  "etiket_kurallari": {
   "kurallar": {
    "etiket_rejim": {
-    "atladi": 0,
+    "atladi": 27,
     "veri_yok": 0
    }
   }
@@ -311,9 +331,9 @@
   "dep_net": 1000.0,
   "base": 1000.0,
   "peak": 1006.4736540862125,
-  "equity": 931.4877727890915,
-  "dd_base_pct": 6.8512227210908465,
-  "dd_peak_pct": 7.4503570950599185,
+  "equity": 927.9318900295714,
+  "dd_base_pct": 7.2068109970428615,
+  "dd_peak_pct": 7.803658221729607,
   "stop_at": 800.0,
   "floor_at": 600.0,
   "near": false,
@@ -341,56 +361,56 @@
   "uyari": true,
   "ortak": {
    "2": {
-    "usd": 50.52,
-    "kasa_yuzde": 5.4243
+    "usd": 50.38,
+    "kasa_yuzde": 5.4058
    },
    "5": {
-    "usd": 126.3,
-    "kasa_yuzde": 13.5607
+    "usd": 125.94,
+    "kasa_yuzde": 13.5145
    },
    "10": {
-    "usd": 252.6,
-    "kasa_yuzde": 27.1213
+    "usd": 251.88,
+    "kasa_yuzde": 27.029
    },
    "20": {
-    "usd": 505.19,
-    "kasa_yuzde": 54.2427
+    "usd": 503.77,
+    "kasa_yuzde": 54.0581
    }
   },
   "iliskili": {
    "2": {
-    "usd": 26.31,
-    "kasa_yuzde": 2.8246
+    "usd": 26.24,
+    "kasa_yuzde": 2.8159
    },
    "5": {
-    "usd": 65.77,
-    "kasa_yuzde": 7.0616
+    "usd": 65.6,
+    "kasa_yuzde": 7.0397
    },
    "10": {
-    "usd": 131.54,
-    "kasa_yuzde": 14.1232
+    "usd": 131.21,
+    "kasa_yuzde": 14.0794
    },
    "20": {
-    "usd": 263.07,
-    "kasa_yuzde": 28.2465
+    "usd": 262.41,
+    "kasa_yuzde": 28.1589
    }
   },
   "stop_dolumu": {
    "taban": {
-    "usd": 108.24,
-    "kasa_yuzde": 11.6218
+    "usd": 115.72,
+    "kasa_yuzde": 12.418
    },
    "stres_2x": {
-    "usd": 113.19,
-    "kasa_yuzde": 12.1532
+    "usd": 120.67,
+    "kasa_yuzde": 12.949
    },
    "stopsuz": 0
   },
   "gunluk_limit": {
    "oran": 0.2,
    "kasa_yuzde": 20.0,
-   "usd": 186.27
+   "usd": 186.38
   },
-  "ts": "2026-12-01T14:00:21Z"
+  "ts": "2026-12-01T15:04:07Z"
  }
 }
