@@ -35,8 +35,8 @@ def _j(name):
     return json.loads((CONFIG / name).read_text(encoding="utf-8"))
 
 
-# 01.12 aksam sahip karari: canli AYRI temkinli set; kagitla yalniz su anahtarlar farkli olabilir (baska her sey esit kalir).
-PARITE_KASITLI_FARK = {"leverage": (5, 3), "risk.daily_max_loss": (0.20, 0.08)}   # (kagit, canli)
+# 01.12 aksam sahip karari: canli AYRI temkinli set (01.12 gece: kaldirac esitlendi 3 = 3); kagitla yalniz su anahtarlar farkli olabilir (baska her sey esit kalir).
+PARITE_KASITLI_FARK = {"risk.daily_max_loss": (0.20, 0.08)}   # (kagit, canli)
 
 
 def _duz(d):

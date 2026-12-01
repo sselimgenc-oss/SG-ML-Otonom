@@ -197,9 +197,9 @@ def _write_overlay(var: Path, pairs, optional, schema=U.SCHEMA):
 def test_overlay_file_cannot_change_pairs(env):
     cfg, var = env
     base = load_cli_config(cfg, "learner", "paper")
-    _write_overlay(var, ["BTC/USDT", "ARM/USDT"], ["ARM/USDT"])
+    _write_overlay(var, ["BTC/USDT", "ZZZ/USDT"], ["ZZZ/USDT"])
     c = load_cli_config(cfg, "learner", "paper")
-    assert c.pairs == base.pairs and c.optional_pairs == base.optional_pairs and "ARM/USDT" not in c.pairs
+    assert c.pairs == base.pairs and c.optional_pairs == base.optional_pairs and "ZZZ/USDT" not in c.pairs
     assert c.clusters == base.clusters and c.cost_overrides == base.cost_overrides
     (var / "universe" / "paper_pairs.json").write_text("{bozuk json", encoding="utf-8")      # bozuk dosya bile okunmaz
     assert load_cli_config(cfg, "learner", "paper").pairs == base.pairs
