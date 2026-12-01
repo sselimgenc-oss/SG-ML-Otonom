@@ -276,3 +276,5 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 - Binance'te olmayan hisseler (GE LIN MA MS PG PM RTX TMO WFC) + CVX yerine sıradakiler: ANET BABA DIS DELL GEV MCD C KLAC ARM QCOM.
 - Kripto piyasa değeri sırasıyla, Binance'te olanlardan ilk 50: MNT yok → çıkarıldı; sırada önce gelen CC M JST VVV PIEVERSE NIGHT LIT eklenir, INJ CAKE STX DASH ZRO FIL çıkar.
 - (01.12 gece, sahip) Kâğıt kaldıraç 5x → 3x (canlı ile aynı).
+- (01.12 gece) Sunucu raporu: TON/USDT Binance'te işlem görmüyor → yerine sıradaki INJ.
+- (01.12 gece, sahip) Bundan sonra yalnız 1 günlük grafik üzerinden ilerlenecek. Fable + Opus kurtarma planı beyin fırtınası; yan işler ucuz modellere.

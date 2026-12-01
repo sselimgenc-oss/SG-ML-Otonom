@@ -66,7 +66,7 @@ def test_parite_canliya_ozgu_anahtarlar_canlida_kalir():
 def test_canli_ml_stratejisi_ve_107_cift_yuklenir():
     live, paper = load_cli_config(CONFIG, "learner", "live"), load_cli_config(CONFIG, "learner", "paper")
     assert live.mode == "live" and live.strategy == "price_action_lab_ml"
-    assert len(live.pairs) == 107 and "TON/USDT" in live.pairs and list(live.pairs) == list(paper.pairs)
+    assert len(live.pairs) == 107 and "INJ/USDT" in live.pairs and list(live.pairs) == list(paper.pairs)
     assert len(live.optional_pairs) == 88 and set(live.optional_pairs) <= set(live.pairs)   # eski hisse verisi acilisi bloklamaz
     assert live.contract_types == ("PERPETUAL", "TRADIFI_PERPETUAL")
     assert live.max_positions == 50 and live.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36 -> 14 (kagit = canli)
