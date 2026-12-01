@@ -271,10 +271,15 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 - (01.12) Sahip: kasa sıfırlama besleme düzeltmesinden sonra açılacak (onaylandı). Bekleyen fikirler listesi tutulacak; dondurma süresince uygulanmaz.
 
 ## 01.12 gece — 1 saatlik kollar kaldırılıyor + liste düzeltmesi (SAHİP KARARI)
-- sim_v2 (2025-03 → 2026-11, data.binance.vision, 90 çift): işlem başı ort. R 1h −0,073 / 4h −0,043 / 1d −0,015; 1h her sınıfta en kötü. Karar: 1h kolları kâğıt ve canlıdan kaldırılır (38 kol); 4h+1d kalır (73 kol).
+- sim_v2 (2025-03 → 2026-11, data.binance.vision, 90 çift): işlem başı ort. R 1h −0,073 / 4h −0,043 / 1d −0,015; 1h her sınıfta en kötü. (Karar sonradan geri alındı, aşağıya bak.)
 - CVX Binance'te Chevron değil Convex (kripto) → çıkarıldı. T de Threshold (kripto) → aday dışı.
 - Binance'te olmayan hisseler (GE LIN MA MS PG PM RTX TMO WFC) + CVX yerine sıradakiler: ANET BABA DIS DELL GEV MCD C KLAC ARM QCOM.
 - Kripto piyasa değeri sırasıyla, Binance'te olanlardan ilk 50: MNT yok → çıkarıldı; sırada önce gelen CC M JST VVV PIEVERSE NIGHT LIT eklenir, INJ CAKE STX DASH ZRO FIL çıkar.
 - (01.12 gece, sahip) Kâğıt kaldıraç 5x → 3x (canlı ile aynı).
 - (01.12 gece) Sunucu raporu: TON/USDT Binance'te işlem görmüyor → yerine sıradaki INJ.
-- (01.12 gece, sahip) Bundan sonra yalnız 1 günlük grafik üzerinden ilerlenecek. Fable + Opus kurtarma planı beyin fırtınası; yan işler ucuz modellere.
+
+## 02.12 — SAHİP KARARI: akşamki yeni yön tamamen iptal
+- Price action/100 coin/1 günlük yeni yön ve ona bağlı bütün kararlar projeden kaldırıldı.
+- 1 saatlik kollar geri (111 kol: 1s+4s+1g). Kaldıraç 3x ve evren düzeltmesi (50/50/7) aynen.
+- Kâğıt kasa 2000 $ (kasa_sifirla yeni id 2026-12-02-2000).
+- 02.12 SAHİP: Fable'ın ML1 güçlendirme planı kabul (adım 1 geçmiş tekrar oynatma + adım 2 dürüst sınav başladı; ucuz modeller: Haiku veri, Sonnet kod; Fable sonda tek inceleme).
