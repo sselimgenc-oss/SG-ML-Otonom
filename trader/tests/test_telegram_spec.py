@@ -441,8 +441,10 @@ def test_code_not_stored_plaintext(env):
     env.send("/hepsini_kapat")
     p = _find(env.tmp, "pending.json")
     assert p is not None
-    assert "4821" not in p.read_text()
-    assert "4821" not in _audit_text(env.tmp)
+    d = json.loads(p.read_text())
+    rastgele = {k: d.pop(k) for k in ("salt", "token_hash")}       # rastgele hex: tesadufen "4821" icerebilir (CI'da salt "164821..." oldu)
+    assert "4821" not in json.dumps(d) and "4821" not in rastgele.values()
+    assert "4821" not in _audit_text(env.tmp).replace(rastgele["salt"], "").replace(rastgele["token_hash"], "")
 
 
 def test_new_pending_invalidates_old(env):
