@@ -32,7 +32,7 @@ def test_devam_keeps_capital_floor_refusal(rig):  # noqa: F811
 
 def test_reason_texts():
     assert T.NEDEN_TR["capital_latch"] == "Ana para kilidi (kasa ana paranın %15 altına indi)"
-    assert "capital_latch" in tg_sade._SAGLIK_EK
+    assert "capital_latch" in tg_sade.SAGLIK
     from trader_core.panel_pano import NEDEN_KISA
     assert "capital_latch" in NEDEN_KISA
 
@@ -50,6 +50,6 @@ def test_capital_latch_has_own_telegram_alert():
     assert tg_sade.kontrol(text) == []
     tur, text, _ = tg_sade.saglik_mesaji(H.Alert(H.Status.OK, "capital_latch", "t", "b", "capital_latch|learner|duzeldi|x", now))
     assert tur == "duzeldi" and "ana para kilidi kaldırıldı" in text
-    # panel cumlesi degismez (TEKNIK sekmesi): eski _SAGLIK_EK cumlesi
+    # tek saglik tablosu: panel (TEKNIK sekmesi) ve Telegram AYNI cumleyi kullanir
     assert tg_sade.saglik_cumlesi("capital_latch:learner", "capital_latch") == (
-        "Ana para kilidi: kasa ana paranın %15 altına indi", "Yeni girişler kapalı; açmak için /devam yaz.")
+        "Ana para kilidi devrede: kasa ana paranın %15 altına indi", "Açmak için /devam yaz.")

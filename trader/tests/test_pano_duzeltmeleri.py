@@ -11,6 +11,7 @@ from trader_core import ledger as L
 from trader_core import ml1_gorunum as MG
 from trader_core import mutabakat as M
 from trader_core import panel_pano as PP
+from trader_core import tg_sade as TS
 from trader_panel.data import PanelData, load_config
 
 UTC = timezone.utc
@@ -69,15 +70,20 @@ def _ctx():
     return NS(closed=[], open=[], decisions=[])
 
 
-def test_serit_dusus_kapananlara_gore_ve_hwm():
+def test_serit_dusus_tek_tanim_zirve_ve_baslangic():
+    """TEK tanim (tg_sade.zirveden_dusus): motorun equity zirvesi varsa ona gore GUNCEL dusus; yoksa baslangic kasasina gore; kapanan-egri yedegi yok."""
     egri = {"base": "equity", "points": [["t", 2000.0, 0.0, 0.0], ["t2", 1990.0, -10.0, -0.005]]}
     st = {"equity": 2058.84, "day_start_equity": 2055.71, "open_positions": []}
     s = PP.serit_view(_ctx(), st, "live", False, 2000.0, NOW, egri)
-    assert s["dusus_kaynak"] == "kapanan" and s["dusus"] == -10.0 and s["dusus_yuzde"] == pytest.approx(-0.5)
+    assert s["dusus_kaynak"] == "baslangic" and s["dusus"] == 0.0 and s["dusus_yuzde"] == 0.0           # kasa baslangictan yukarida, zirve bilgisi yok: dusus yok
     assert s["bugun_kasa_degisim"] == pytest.approx(3.13) and s["baslangic"] == 2000.0
     assert s["toplam"] == pytest.approx(58.84) and s["toplam_yuzde"] == pytest.approx(2.942)
+    s1 = PP.serit_view(_ctx(), {**st, "equity": 1990.0}, "live", False, 2000.0, NOW, egri)
+    assert s1["dusus_kaynak"] == "baslangic" and s1["dusus"] == pytest.approx(-10.0) and s1["dusus_yuzde"] == pytest.approx(-0.5)
     s2 = PP.serit_view(_ctx(), {**st, "equity_hwm": 2100.0}, "live", False, 2000.0, NOW, egri)
-    assert s2["dusus_kaynak"] == "hwm" and s2["dusus"] == pytest.approx(2058.84 - 2100.0)
+    assert s2["dusus_kaynak"] == "zirve" and s2["dusus"] == pytest.approx(2058.84 - 2100.0) and s2["dusus_yuzde"] == pytest.approx((2058.84 / 2100.0 - 1) * 100)
+    assert TS.zirveden_dusus(2058.84, 2100.0, 2000.0) == {"mutlak": pytest.approx(-41.16), "yuzde": pytest.approx(-1.96), "tepe": 2100.0, "kaynak": "zirve"}
+    assert TS.zirveden_dusus(2200.0, 2100.0, 2000.0)["mutlak"] == 0.0 and TS.zirveden_dusus(None, 1, 1) is None and TS.zirveden_dusus(5.0, None, None) is None
 
 
 def test_mutabakat_pano_oncesi_telegram_kaydi_fazla_sayilmaz():
@@ -93,9 +99,16 @@ def test_ml1_hiz_ve_durum_satiri_gercek_sinav():
     ogr = MG.ogr_durumu({"asama": "ogrenme", "kapali_islem": 299, "min_islem": 200, "gercek": 28, "sanal": 271, "gunluk_hiz": 4.5,
                          "tahmini_varis": "2026-12-10T00:00:00Z", "gercek_kosulu": kosul}, 0, {}, False)
     oz = {"ogr": ogr}
-    assert MG.hiz_satiri(oz) == "Hız: son 7 günde günde ortalama 4,5 etiketli işlem · gerçek işlem sınavına (28/~72) tahmini varış: 10.12"
+    assert MG.hiz_satiri(oz) == "Hız: son 7 günde günde ortalama 4,5 sonucu bilinen işlem (simülasyon dahil) · doğruluk testine (28/~72 gerçek işlem) tahmini varış: 10.12"
     t = MG.durum_satiri(oz)
-    assert "sanal 271 + gerçek 28 işlem (299/200 kapanan)" in t and "~72 gerçek işlem bekleniyor (28 var)" in t
+    assert "gerçek işlem 28/72, simülasyon işlemi 271, sonucu bilinen toplam 299" in t and t.startswith("ML1 öğrenme aşamasında, henüz puan vermiyor:")
+    # tahmini varis GERCEK islem tahmininden geliyorsa hiz da gercek islem hizidir (M1: hiz ile tarih ayni kaynaktan)
+    g = MG.ogr_durumu({"asama": "ogrenme", "kapali_islem": 299, "min_islem": 200, "gercek": 28, "sanal": 271, "gunluk_hiz": 4.5, "tahmini_varis": "2026-12-10T00:00:00Z",
+                       "gunluk_hiz_gercek": 1.2, "tahmini_varis_gercek": "2026-12-10T00:00:00Z", "gercek_kosulu": kosul}, 0, {}, False)
+    assert MG.hiz_satiri({"ogr": g}) == "Hız: son 7 günde günde ortalama 1,2 gerçek işlem · doğruluk testine (28/~72 gerçek işlem) tahmini varış: 10.12"
+    g2 = MG.ogr_durumu({"asama": "ogrenme", "kapali_islem": 299, "min_islem": 200, "gercek": 28, "gunluk_hiz": 4.5, "tahmini_varis": "2026-12-12T00:00:00Z",
+                        "gunluk_hiz_gercek": 1.2, "tahmini_varis_gercek": "2026-12-10T00:00:00Z", "gercek_kosulu": kosul}, 0, {}, False)
+    assert "4,5 sonucu bilinen işlem" in MG.hiz_satiri({"ogr": g2}) and "12.12" in MG.hiz_satiri({"ogr": g2})      # varis etiketliden geliyorsa etiketli hiz
 
 
 def test_risk_metni_ayardan():
@@ -113,7 +126,8 @@ def test_golge_grup_kodlari_turkce_ve_biten_kart_gizli():
                            {"kimlik": "b", "baslik": "sirada", "tamam": False},
                            {"kimlik": "c", "baslik": "sonuclu", "tamam": True, "sonuc": "tamam"}]}
     v = PP.golge_view(ozet, None, NOW)
-    assert [r["kimlik"] for r in v["satirlar"]] == ["b", "c"]
+    assert [r["kimlik"] for r in v["satirlar"]] == ["b"]                           # biten kartlar (sonuclu olsa da) gosterilmez; ozet satirinda sayilir
+    assert v["ozet_satiri"].endswith("· 2 iş bitti")
 
 
 def test_kapanis_kural_eki():
@@ -130,7 +144,7 @@ def test_teknik_gereksiz_payload_yok():
 def test_telegram_yon_uzun_kisa_ve_limit_saati():
     from trader_core import tg_sade as TS
     assert TS.yon_tr("long") == "uzun" and TS.yon_tr("sell") == "kısa" and TS.yon("sell") == "short"
-    assert "03:00'a (TSİ)" in TS.limit_doldu(220, 200)
+    assert "00:00'a (TSİ)" in TS.limit_doldu(220, 200) and "03:00" not in TS.limit_doldu(220, 200)       # motor gunu TSİ gece yarisi (B2)
 
 
 def test_telegram_kasa_sifirla_kapanisi_elle_denmez():

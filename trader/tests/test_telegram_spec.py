@@ -864,13 +864,13 @@ def _report_env(tmp_path, status=True, stale=False):
     return f, n, cfg, sp
 
 
-def test_late_report_sent_without_gecikmis_tag(tmp_path):
+def test_late_report_sent_with_gecikmis_tag(tmp_path):
     f, n, cfg, sp = _report_env(tmp_path)
     now = ist(22, 15)
     write_status(sp, loop_at=now)
     r = tg.run_report(cfg, n, now)
     assert r == "sent"
-    assert "gecikmiş" not in f.alltext().lower()      # gecikme oneki kalkti; rapor yine gider
+    assert "(gecikmiş gönderim)" in f.alltext()       # 21:10-23:30 arasi gecikmeli gonderim etiketlenir
 
 
 def test_report_after_2330_skipped(tmp_path):
@@ -905,20 +905,20 @@ def test_report_missing_status_okunamadi_not_failure(tmp_path):
     assert not sp.exists()
     r = tg.run_report(cfg, n, now)
     assert r == "sent"
-    assert "Bazı bilgiler okunamadı" in f.alltext()
+    assert "Okunamayan bilgi: bot durumu" in f.alltext()
 
 
 def test_report_corrupt_status_okunamadi(tmp_path):
     f, n, cfg, sp = _report_env(tmp_path)
     sp.write_text("{bozuk")
     text = tg.build_report(cfg, ist(21, 1), "2026-11-16")
-    assert "Bazı bilgiler okunamadı" in text and "JSONDecodeError" not in text
+    assert "Okunamayan bilgi: bot durumu" in text and "JSONDecodeError" not in text
 
 
 def test_report_stale_status_first_line_crit(tmp_path):
     f, n, cfg, sp = _report_env(tmp_path)
     now = ist(21, 1)
-    write_status(sp, loop_at=now - timedelta(seconds=600))
+    write_status(sp, loop_at=now - timedelta(seconds=601))
     text = tg.build_report(cfg, now, "2026-11-16")
     first = text.split("\n")[0]
     assert first.startswith("[ML] 🔴") and "Bot yanıt vermiyor" in first and "10 dk" in first

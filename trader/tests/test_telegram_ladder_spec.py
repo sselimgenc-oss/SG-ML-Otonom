@@ -551,7 +551,7 @@ class TestTwoStep:
         lad.pauses["learner"].add("user_cmd", by=BY)
         kademe_devam(lad)
         t = lad.last()
-        assert "user_cmd" in t                                         # _remaining_lines: kalan tutuslar
+        assert "senin /durdur komutun" in t and "user_cmd" not in t    # _remaining_lines: kalan tutuslar (duz Turkce neden)
         assert lad.holds() == ["user_cmd"]
 
     def test_ok_state_with_hold_only_removes_hold(self, lad):
@@ -639,7 +639,7 @@ class TestDevamDoesNotLiftLadder:
         lad.send("4821")
         assert lad.holds() == ["capital_floor"]
         t = lad.fake.alltext()
-        assert "capital_floor" in t and "sunucuda" in t and "yazılı" in t
+        assert "sermaye tabanına inildi" in t and "capital_floor" not in t and "yazılı" in t
 
     def test_devam_removes_user_cmd_only_beside_ladder_holds(self, lad):
         lad.seed("review")

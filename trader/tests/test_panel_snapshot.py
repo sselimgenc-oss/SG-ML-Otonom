@@ -49,15 +49,17 @@ def test_panel_js_yalniz_gomulen_uclari_okur():
 
 def test_client_side_stale_banner_logic(html):
     assert 'id="snap-bant"' in html
-    assert "SNAP_STALE_S = 600" in html and "Date.now() - Date.parse(SNAP.generated_at)" in html
-    assert "BAYAT GÖRÜNÜM" in html
+    assert "SNAP_STALE_S = 900" in html and "Date.now() - Date.parse(SNAP.generated_at)" in html        # yayin 5 dk'da bir: esik 15 dk
+    assert "BAYAT GÖRÜNÜM: son güncelleme ' + tsiZaman(SNAP.generated_at)" in html
+    assert "Yenile ile tekrar yükleyin" not in html and "yeniden yükleyin" not in html                 # yanlis tavsiye kalkti
+    assert "if (!SNAP && (Date.now() - S.t0) / 1000 >= YENILE_S" in html                               # anlik goruntude otomatik yenileme yok
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node yok")
 def test_stale_banner_executes(html, tmp_path):
     js = re.search(r"<script>\n(/\* panel\.js.*?)\n</script>", html, re.S)
     assert js
-    for age_s, expect in ((120, False), (900, True)):
+    for age_s, expect in ((120, False), (600, False), (1200, True)):
         code = f"""
 const els = {{}}; const mk = () => ({{style: {{}}, textContent: '', classList: {{toggle(){{}}, add(){{}}, remove(){{}}}}, addEventListener(){{}},
   setAttribute(){{}}, getAttribute(){{return null}}, appendChild(){{}}, children: [], firstChild: null}});
@@ -69,11 +71,15 @@ global.location = {{reload(){{}}}};
 global.setInterval = () => 0;
 try {{ {js.group(1)} }} catch (e) {{ console.log('ERR ' + e.message); }}
 console.log(els['snap-bant'].style.display === '' ? 'shown' : 'hidden');
+console.log(els['snap-bant'].textContent);
 """
         f = tmp_path / "t.js"
         f.write_text(code, encoding="utf-8")
         r = subprocess.run(["node", str(f)], capture_output=True, text=True, timeout=20)
-        assert ("shown" if expect else "hidden") in r.stdout.splitlines()[-1], (r.stdout, r.stderr)
+        out = r.stdout.splitlines()
+        assert ("shown" if expect else "hidden") in out[-2], (r.stdout, r.stderr)
+        if expect:                                                          # metin: 'son güncelleme GG.AA SS:DD TSİ (N dk önce)', Yenile tavsiyesi yok
+            assert re.search(r"BAYAT GÖRÜNÜM: son güncelleme \d\d\.\d\d \d\d:\d\d TSİ", out[-1]) and "Yenile" not in out[-1], out[-1]
 
 
 def test_no_secrets_in_output(html, monkeypatch):

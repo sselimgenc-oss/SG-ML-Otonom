@@ -85,7 +85,8 @@ def varsayilan_istemci(env, b, service: str, timeout_s: float = 60.0):
 
 def telegram_yaz(tg_dir: Path, text: str, dedup_key: str, now: datetime) -> bool:
     try:
-        from trader_core.telegram import Outbox  # noqa: PLC0415
+        from trader_core.telegram import Outbox, etiketle, fit_text  # noqa: PLC0415
+        text = fit_text(etiketle(text, "INFO"))                 # Outbox metni oldugu gibi yollar: "[ML]" etiketi ve 4096 sinirini burada uygula
         return bool(Outbox(Path(tg_dir), lambda: now).enqueue({"text": text, "severity": "INFO", "dedup_key": dedup_key,
                                                                "expires_at": None, "reply_markup": None,
                                                                "created_at": now.timestamp()}))

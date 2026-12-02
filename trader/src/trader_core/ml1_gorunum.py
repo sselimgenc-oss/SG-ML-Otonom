@@ -278,6 +278,8 @@ def ogr_durumu(d: Any, kapanan_defter: int, tf: Mapping[str, int], puanli_var: b
             "son_sinama": _sinama_of(d), "kaynak": "durum" if d else "defter",
             "sanal": int(d["sanal"]) if isinstance(d.get("sanal"), int) and not isinstance(d.get("sanal"), bool) else None,
             "gunluk_hiz": _f(d.get("gunluk_hiz")), "tahmini_varis": d.get("tahmini_varis") if isinstance(d.get("tahmini_varis"), str) else None,
+            "gunluk_hiz_gercek": _f(d.get("gunluk_hiz_gercek")),
+            "tahmini_varis_gercek": d.get("tahmini_varis_gercek") if isinstance(d.get("tahmini_varis_gercek"), str) else None,
             "sanal_kiyas": dict(d["sanal_kiyas"]) if isinstance(d.get("sanal_kiyas"), Mapping) else None, "sanal_agirlik_etkin": _f(d.get("sanal_agirlik_etkin")),
             "gercek": int(d["gercek"]) if isinstance(d.get("gercek"), int) and not isinstance(d.get("gercek"), bool) else None,
             "kalibrasyon": dict(d["kalibrasyon"]) if isinstance(d.get("kalibrasyon"), Mapping) else None,
@@ -296,104 +298,139 @@ def kalibrasyon_satiri(oz: Mapping) -> str | None:
     ece, mx = _f(k.get("ece")), _f(k.get("ece_maks"))
     yuzde = lambda v: int(round(v * 100))  # noqa: E731
     if n < mn:
-        return f"Risk bantları kapalı (düz %1): kalibrasyon için {n}/{mn} ML1 işlemi"
+        return f"Risk ayarı: her işlemde kasanın %1'i (puana göre ayarlama kapalı); açmak için {n}/{mn} ML1 işlemi gerekiyor"
     if not k.get("gecti"):
-        return f"Risk bantları kapalı (düz %1): kalibrasyon tutmadı (sapma %{yuzde(ece or 0.0)}, sınır %{yuzde(mx if mx is not None else 0.10)})"
-    return f"Risk bantları açık: kalibrasyon tuttu ({mn}+ işlem, sapma %{yuzde(ece or 0.0)})"
+        return f"Risk ayarı: her işlemde kasanın %1'i (puana göre ayarlama kapalı); puanlar tutmadı (sapma %{yuzde(ece or 0.0)}, sınır %{yuzde(mx if mx is not None else 0.10)})"
+    return f"Risk ayarı: puana göre ayarlama açık (puanlar tuttu: {mn}+ işlem, sapma %{yuzde(ece or 0.0)})"
 
 
 def kayma_uyarisi(blok: Any) -> str | None:
-    """Girdi kaymasi uyarisi (Telegram; en cok 3 ozellik adi). Uyari yoksa None."""
+    """Girdi kaymasi uyarisi (Telegram, sade Turkce; ozellik adi/PSI yok). Uyari yoksa None."""
     if not isinstance(blok, Mapping) or not blok.get("uyari"):
         return None
     asan = set(blok.get("asan") or [])
-    en = [(a, v) for a, v in (blok.get("en_yuksek") or []) if a in asan and isinstance(v, (int, float))][:3]
+    en = [(a, v) for a, v in (blok.get("en_yuksek") or []) if a in asan and isinstance(v, (int, float))]
     if not en:
         return None
-    parca = [f"{a} (PSI {TS.sayi(v, 2)})" if i == 0 else f"{a} ({TS.sayi(v, 2)})" for i, (a, v) in enumerate(en)]
-    return "ML1 girdi kayması: " + ", ".join(parca) + ". Model eğitim dönemine benzemeyen veriyle puanlıyor."
+    return (f"Model verisi değişmiş: modelin kullandığı {len(asan) or len(en)} veri, eğitildiği dönemdekinden belirgin farklı davranıyor. "
+            "Model, eğitildiği döneme benzemeyen veriyle puan veriyor olabilir.")
 
 
 def kapi_uyarisi(blok: Any) -> str | None:
-    """`kapi_karnesi` uyarisi (Telegram). `uyari` True degilse None. Sayilar blogun kendi `ret` / `kabul` kesitlerinden; 'gölge' sozcugu kaynak keşifse 'keşif' olur."""
+    """`kapi_karnesi` uyarisi (Telegram, sade Turkce). `uyari` True degilse None. Sayilar blogun kendi `ret` / `kabul` kesitlerinden."""
     if not isinstance(blok, Mapping) or blok.get("uyari") is not True:
         return None
     ret, kabul = blok.get("ret"), blok.get("kabul")
     if not (isinstance(ret, Mapping) and isinstance(kabul, Mapping)):
         return None
-    kaynak = "keşif" if blok.get("kaynak") == "kesif" else "gölge"
-    return (f"ML1 kapısı ters çalışıyor olabilir: reddettikleri ({kaynak}, {int(ret.get('n') or 0)} işlem) ort. {r_metni(ret.get('ort_r'))}, "
-            f"aldıkları ({int(kabul.get('n') or 0)} işlem) {r_metni(kabul.get('ort_r'))}. Otomatik işlem yapılmadı.")
+    kaynak = " (deneme olarak açılanlar)" if blok.get("kaynak") == "kesif" else " (bot açsaydı)"
+    return (f"Model bazı işlemleri yanlış eliyor olabilir: reddettiği {int(ret.get('n') or 0)} işlem{kaynak} ortalama {r_metni(ret.get('ort_r'))}, "
+            f"aldığı {int(kabul.get('n') or 0)} işlem ortalama {r_metni(kabul.get('ort_r'))} getirdi. Otomatik işlem yapılmadı.")
+
+
+def _varis_gg(v: Any) -> str | None:
+    try:
+        return f"{v[8:10]}.{v[5:7]}"
+    except (TypeError, IndexError):
+        return None
 
 
 def hiz_satiri(oz: Mapping) -> str | None:
-    """'Hız: son 7 günde günde ortalama 4,5 etiketli işlem · gerçek işlem sınavına (28/~72) tahmini varış: 14.12' (pano + Telegram AYNI metin).
-    Tahmini varis, gercek-islem sinavi sartini da icerir (toplam etiketli sayisi min_islem'i asmis olsa da). Ölçülemediyse None (satır gösterilmez)."""
+    """'Hız: son 7 günde günde ortalama 1,2 gerçek işlem · doğruluk testine (28/~72) tahmini varış: 14.12' (pano + Telegram AYNI metin).
+    Tahmini varış gerçek-işlem şartına bağlıysa (sınav tarihi gerçek işlemden geliyorsa) hız GERÇEK işlem hızıdır; yoksa sonucu bilinen (simülasyon dahil)
+    işlem hızı. Ölçülemediyse None (satır gösterilmez)."""
     o = oz.get("ogr") or {}
-    h, v = o.get("gunluk_hiz"), o.get("tahmini_varis")
+    v = o.get("tahmini_varis")
+    hg, vg = o.get("gunluk_hiz_gercek"), o.get("tahmini_varis_gercek")
+    gercek_mi = bool(hg and hg > 0 and vg and v == vg)
+    h = hg if gercek_mi else o.get("gunluk_hiz")
     if not h or h <= 0 or not v:
         return None
-    try:
-        gg = f"{v[8:10]}.{v[5:7]}"
-    except (TypeError, IndexError):
+    gg = _varis_gg(v)
+    if gg is None:
         return None
     k, g = o.get("gercek_kosulu"), o.get("gercek")
     gerekli = k.get("gercek_gerekli") if isinstance(k, Mapping) else None
     if isinstance(gerekli, int) and not isinstance(gerekli, bool):
-        hedef = f"gerçek işlem sınavına ({int(g) if isinstance(g, int) and not isinstance(g, bool) else 0}/~{gerekli})"
+        hedef = f"doğruluk testine ({int(g) if isinstance(g, int) and not isinstance(g, bool) else 0}/~{gerekli} gerçek işlem)"
     else:
-        hedef = f"{o.get('min_islem', MIN_ISLEM_VARSAYILAN)}'e"
-    return f"Hız: son 7 günde günde ortalama {TS.sayi(h, 1)} etiketli işlem · {hedef} tahmini varış: {gg}"
+        hedef = f"{o.get('min_islem', MIN_ISLEM_VARSAYILAN)} işleme"
+    birim = "gerçek işlem" if gercek_mi else "sonucu bilinen işlem (simülasyon dahil)"
+    return f"Hız: son 7 günde günde ortalama {TS.sayi(h, 1)} {birim} · {hedef} tahmini varış: {gg}"
 
 
 def durum_satiri(oz: Mapping) -> str:
-    """'ML1 öğrenme aşamasında: sanal 271 + gerçek 28 işlem (299/200 kapanan); puanlama başlamadı · sınav için ~72 gerçek işlem bekleniyor (28 var)'
-    (pano + Telegram AYNI metin). Sanal/gercek ayrimi bilinmiyorsa 'N/200 kapanan işlem'. Puanlamada: 'ML1 puanlama aşamasında: N kapanan işlem'.
-    Son örneklem-dışı sınama geçmediyse sonuna '(son deneme: geçmedi (<neden>))' eklenir."""
+    """Öğrenme: 'ML1 öğrenme aşamasında, henüz puan vermiyor: gerçek işlem 28/72, simülasyon işlemi 278, sonucu bilinen toplam 306; doğruluk testi henüz yapılmadı'
+    (pano + Telegram AYNI metin; başlık gerçek işlem sayısını gerekenle gösterir). Puan verme aşamasında: 'ML1 puan veriyor: N kapanan işlem'.
+    Son örneklem-dışı sınama geçmediyse '(son deneme: geçmedi (<neden>))'; hiç deneme yoksa 'doğruluk testi henüz yapılmadı'."""
     o = oz.get("ogr") or {}
     n = o.get("kapanan", 0)
     mn = o.get("min_islem", MIN_ISLEM_VARSAYILAN)
     y, g = o.get("sanal"), o.get("gercek")
-    if o.get("asama") == "suzme":
-        t = f"ML1 puanlama aşamasında: {n} kapanan işlem"
-    elif isinstance(y, int) and not isinstance(y, bool) and y > 0 and isinstance(g, int) and not isinstance(g, bool):
-        t = f"ML1 öğrenme aşamasında: sanal {y} + gerçek {g} işlem ({n}/{mn} kapanan); puanlama başlamadı"
-    else:
-        t = f"ML1 öğrenme aşamasında: {n}/{mn} kapanan işlem; puanlama başlamadı"
-    sn = sinama_metni(o.get("son_sinama"))
-    t = t + (f" ({sn})" if sn else "")
     k = o.get("gercek_kosulu")
-    if o.get("asama") != "suzme" and isinstance(k, Mapping) and k.get("tuttu") is False and isinstance(k.get("gercek_gerekli"), int):
-        t += f" · sınav için ~{k['gercek_gerekli']} gerçek işlem bekleniyor ({int(g) if isinstance(g, int) and not isinstance(g, bool) else 0} var)"
+    gerekli = k.get("gercek_gerekli") if isinstance(k, Mapping) else None
+    gerekli = gerekli if isinstance(gerekli, int) and not isinstance(gerekli, bool) else None
+    gi = isinstance(g, int) and not isinstance(g, bool)
+    if o.get("asama") == "suzme":
+        t = f"ML1 puan veriyor: {n} kapanan işlem"
+    else:
+        if gi and gerekli:
+            t = f"ML1 öğrenme aşamasında, henüz puan vermiyor: gerçek işlem {g}/{gerekli}"
+            if isinstance(y, int) and not isinstance(y, bool) and y > 0:
+                t += f", simülasyon işlemi {y}"
+            t += f", sonucu bilinen toplam {n}"
+        elif gi and isinstance(y, int) and not isinstance(y, bool) and y > 0:
+            t = f"ML1 öğrenme aşamasında, henüz puan vermiyor: gerçek işlem {g}, simülasyon işlemi {y} (sonucu bilinen {n}/{mn})"
+        else:
+            t = f"ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem {n}/{mn}"
+    sn = sinama_metni(o.get("son_sinama"))
+    if sn:
+        t += f" ({sn})"
+    elif o.get("asama") != "suzme" and not o.get("son_sinama"):
+        t += "; doğruluk testi henüz yapılmadı"
     return t
 
 
+def aciklama_satiri(oz: Mapping) -> str:
+    """Panel ML1 sekmesi: asamaya gore 'ML1 ne yapiyor?' cumlesi (ogrenmede puan YOK; puanlamada esik)."""
+    o = oz.get("ogr") or {}
+    if o.get("asama") != "suzme":
+        return ("Şu an öğrenme aşaması: kurallar aday bulur, ML1 henüz puan vermez; adaylar puanlanmadan alınır ve sonuçlarından model öğrenir. "
+                "Aynı fırsat için tek işlem açılır.")
+    esik = oz.get("esik")
+    return ("Kurallar aday bulur; ML1 her adaya puan verir, puanı " + (f"{TS.sayi(esik, 2)} ve üstü olanlar" if isinstance(esik, (int, float)) else "yeterince yüksek olanlar")
+            + " işleme girer. Aynı fırsat için tek işlem açar.")
+
+
+def eleme_notu(oz: Mapping) -> str:
+    """'Aday eleme' kartinda puanlanan aday yokken gosterilen not (ogrenmede aday puanlanmaz; sayilar tabloda)."""
+    return "Öğrenme aşamasında aday puanlanmaz; adaylar puanlanmadan alınır."
+
+
 def sanal_notu(oz: Mapping) -> str | None:
-    """Yalniz panel ML1 sekmesinde kucuk gri not: 'Öğrenme verisi: G gerçek + Y sanal işlem' (golge ogrenme; gercek islem gorunumlerine/Telegram'a KARISMAZ). Sanal yoksa None."""
+    """Yalniz panel ML1 sekmesinde kucuk gri not: simulasyon islemlerinin gercekle kiyasi / agirligi (sayilar `durum_satiri`nda; tekrar yok).
+    Kiyas ve agirlik bilgisi yoksa None."""
     o = oz.get("ogr") or {}
     y = o.get("sanal")
     if not (isinstance(y, int) and y > 0):
         return None
-    g = o.get("gercek")
-    if not (isinstance(g, int) and not isinstance(g, bool) and g >= 0):
-        g = max(0, int(o.get("kapanan") or 0) - y)
-    t = f"Öğrenme verisi: {g} gerçek + {y} sanal işlem"
+    parca = []
     k = o.get("sanal_kiyas")
     if isinstance(k, Mapping):
         n, uyum, dr = k.get("n"), _f(k.get("isaret_uyumu")), _f(k.get("ort_mutlak_dr"))
         if isinstance(n, int) and not isinstance(n, bool) and n >= 1 and uyum is not None and dr is not None:
-            t += f" · gerçekle kıyas (n={n}): yön uyumu %{int(round(uyum * 100))}, ort. |ΔR| {TS.sayi(dr, 2)}"
+            parca.append(f"simülasyon gerçekle kıyaslandı (n={n}): yön uyumu %{int(round(uyum * 100))}, ort. |ΔR| {TS.sayi(dr, 2)}")
     w = _f(o.get("sanal_agirlik_etkin"))
     if w is not None and w < 1.0:
-        t += " · sanal ağırlık " + TS.sayi(w, 2).rstrip("0").rstrip(",")
-    return t
+        parca.append("simülasyon işlemlerinin ağırlığı " + TS.sayi(w, 2).rstrip("0").rstrip(","))
+    return ("Öğrenme verisi: " + " · ".join(parca)) if parca else None
 
 
 def tf_satiri(oz: Mapping) -> str:
-    """'Kapanan işlem: 1 saat 12 · 4 saat 5 · 1 gün 3' (zaman dilimi sayilari)."""
+    """'Zaman dilimine göre kapanan işlem sayısı: 1 saat 12 · 4 saat 5 · 1 gün 3'."""
     tf = (oz.get("ogr") or {}).get("tf") or {}
     kisa = {"1h": "1 saat", "4h": "4 saat", "1d": "1 gün"}
-    return "Kapanan işlem: " + " · ".join(f"{kisa[k]} {int(tf.get(k, 0))}" for k in ZD_SIRA)
+    return "Zaman dilimine göre kapanan işlem sayısı: " + " · ".join(f"{kisa[k]} {int(tf.get(k, 0))}" for k in ZD_SIRA)
 
 
 # ----------------------------------------------------------------------------- Telegram metinleri (pano ile ayni sayilar)

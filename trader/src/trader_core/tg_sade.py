@@ -11,13 +11,15 @@ Motor bu modulu ice aktarmaz; yalniz stdlib.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import math
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, NamedTuple
 
+log = logging.getLogger(__name__)
 ETIKET = "[ML] "
 EK_HATIRLATMA_SAAT = 6
 MAX_SATIR = 6
@@ -46,6 +48,113 @@ def isaretli(x: float, nd: int = 2) -> str:
     return ("+" if float(x) >= 0 else "−") + sayi(x, nd)
 
 
+def yuzde_isaretli(x: float, nd: int = 2) -> str:
+    """Isaretli yuzde: '−%0,18' / '+%1,20' (gosterilen basamaga yuvarlaninca sifir ise '%0,00')."""
+    if round(float(x), nd) == 0:
+        return "%" + sayi(0, nd)
+    return ("+" if float(x) >= 0 else "−") + "%" + sayi(x, nd)
+
+
+# ----------------------------------------------------------------------------- ortak gosterim tanimlari (pano + gunluk ozet + Telegram)
+# KASA = equity (cuzdan + acik K/Z). Alt satir: "gerceklesen X · acik Y" (X + Y = kasa). Mutabakat'in cuzdan rakami "cuzdan" adini tasir.
+BAYAT_SARI_S = 120        # durum dosyasi bu kadar sn'den eskiyse sari ("son bilinen" etiketi)
+BAYAT_KIRMIZI_S = 600     # bu kadar sn'den eskiyse kirmizi ("Bot yanit vermiyor")
+
+
+def bayat_seviyesi(age_s: Any) -> str:
+    """TEK bayatlik kurali (pano, gunluk ozet, /durum): 'taze' (<=120 sn) | 'sari' (<=600 sn) | 'kirmizi'. Bilinmiyorsa 'kirmizi'."""
+    try:
+        a = float(age_s)
+    except (TypeError, ValueError):
+        return "kirmizi"
+    if not math.isfinite(a):
+        return "kirmizi"
+    return "taze" if a <= BAYAT_SARI_S else ("sari" if a <= BAYAT_KIRMIZI_S else "kirmizi")
+
+
+def acik_komisyon(pozisyonlar: Any) -> float | None:
+    """Durum dosyasindaki acik pozisyonlarin giris komisyonu toplami (`fee_paid_entry`); alan yoksa (eski motor) None."""
+    top = 0.0
+    for p in pozisyonlar or []:
+        v = p.get("fee_paid_entry") if isinstance(p, Mapping) else None
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v):
+            return None
+        top += float(v)
+    return top
+
+
+def kasa_ayrisimi(equity: Any, unrealized: Any, giris_komisyon: Any = None) -> dict | None:
+    """TEK kasa tanimi: kasa = equity; acik = acik K/Z (giris komisyonu dusulmus, yani NET); gerceklesen = kasa - acik. Her yerde ayni sayilar.
+    equity yoksa None. unrealized yoksa acik/gerceklesen None."""
+    eq, u = _sayi_mi(equity), _sayi_mi(unrealized)
+    if eq is None:
+        return None
+    if u is None:
+        return {"kasa": eq, "acik": None, "gerceklesen": None, "komisyon": None}
+    k = _sayi_mi(giris_komisyon) or 0.0
+    acik = u - k
+    return {"kasa": eq, "acik": acik, "gerceklesen": eq - acik, "komisyon": k}
+
+
+def kasa_alt_metni(k: Mapping | None) -> str:
+    """'gerçekleşen 1.996,37 $ · açık +54,64 $' (yoksa '')."""
+    if not k or k.get("acik") is None:
+        return ""
+    return f"gerçekleşen {sayi(k['gerceklesen'])} $ · açık {isaretli(k['acik'])} $"
+
+
+def zirveden_dusus(equity: Any, zirve: Any, baslangic: Any = None) -> dict | None:
+    """TEK zirveden dusus tanimi (pano, gunluk ozet, Telegram): donem basindan beri equity zirvesine gore GUNCEL dusus (kasa/zirve - 1).
+    `zirve` (motorun yazdigi equity en yuksegi) yoksa tepe = max(baslangic, kasa) ('baslangic' kaynagi). {mutlak (<=0), yuzde (<=0), tepe, kaynak}."""
+    eq = _sayi_mi(equity)
+    if eq is None:
+        return None
+    z, b = _sayi_mi(zirve), _sayi_mi(baslangic)
+    if z is not None and z > 0:
+        kaynak, tepe = "zirve", max(z, eq)
+    elif b is not None and b > 0:
+        kaynak, tepe = "baslangic", max(b, eq)
+    else:
+        return None
+    return {"mutlak": eq - tepe, "yuzde": (eq / tepe - 1.0) * 100.0, "tepe": tepe, "kaynak": kaynak}
+
+
+def surum_kisa(release_file: str | None = None) -> str:
+    """Calisan surumun kisa commit kodu (`/etc/trader-release` COMMIT=...; TRADER_RELEASE_FILE ile degisir); okunamazsa '?'."""
+    yol = release_file or os.environ.get("TRADER_RELEASE_FILE") or "/etc/trader-release"
+    try:
+        for ln in Path(yol).read_text(encoding="utf-8", errors="replace").splitlines():
+            if ln.startswith("COMMIT="):
+                v = re.sub(r"[^0-9a-fA-F]", "", ln.partition("=")[2])[:7]
+                return v.lower() or "?"
+    except OSError:
+        pass
+    return "?"
+
+
+def surum_damgasi(now: datetime, release_file: str | None = None) -> str:
+    """'Sürüm 7191208 · 02.12 21:00 TSİ' (pano alt satiri ve gunluk ozet; surum + uretim zamani)."""
+    return f"Sürüm {surum_kisa(release_file)} · {now.astimezone(TR).strftime('%d.%m %H:%M')} TSİ"
+
+
+def donem_metni(bas_ts: Any, bakiye: Any = None) -> str | None:
+    """'Dönem: 02.12 04:00 TSİ'den beri (kasa 2.000,00 $ ile sıfırlandı)' (pano_baslangic.json'dan; yoksa None)."""
+    try:
+        d = datetime.fromisoformat(str(bas_ts).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    b = _sayi_mi(bakiye)
+    return f"Dönem: {d.astimezone(TR).strftime('%d.%m %H:%M')} TSİ'den beri" + (f" (kasa {sayi(b)} $ ile başladı)" if b else "")
+
+
+def _sayi_mi(x: Any) -> float | None:
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return None
+    return float(x) if math.isfinite(x) else None
+
+
 def coin(pair: Any) -> str:
     """'SOL/USDT' -> 'SOL'."""
     s = str(pair or "?").upper().split(":")[0]
@@ -64,22 +173,29 @@ def yon_tr(side: Any) -> str:
     return "uzun" if yon(side) == "long" else "kısa"
 
 
+def fiyat_hane(v: float) -> int:
+    """Gosterilecek ondalik sayisi: en az 4 anlamli hane (>= 1000 $ icin 2 ondalik). 9,051 / 0,1234 / 0,003508. Pano (panel.js px) AYNI kurali uygular."""
+    a = abs(float(v))
+    if a == 0 or a >= 1000:
+        return 2
+    e = int(f"{a:.16e}".split("e")[1])                # ondalik us: floor(log10(a)); metinden okunur (JS toExponential ile ayni)
+    return max(2, min(3 - e, 12))
+
+
 def fiyat(x: Any) -> str:
-    """TEK Telegram fiyat bicimi (tum islem mesajlari): 1 $ ustu 2 ondalik, 1 $ alti en fazla 4 ondalik; Turkce ayraclar."""
+    """TEK fiyat bicimi (Telegram + pano): en az 4 anlamli hane, en az 2 ondalik (sondaki gereksiz sifirlar atilir); Turkce ayraclar.
+    Ornek: 2.001,00 · 9,051 · 8,87 · 0,1234 · 0,003508 (1000PEPE). Sayi degilse '?'."""
     try:
         v = float(x)
     except (TypeError, ValueError):
         return "?"
     if not math.isfinite(v):
         return "?"
-    a = abs(v)
-    if a >= 1 or a == 0:
-        t = sayi(v, 2)                       # 1 $ ustu: 2 ondalik (8,87; 2.001,00)
-    else:
-        t = sayi(v, 4 if a >= 0.0001 else 6)  # 1 $ alti: en fazla 4 ondalik (0,1234); cok kucukte anlamli hane kalsin
-        if "," in t:
-            ip, ond = t.split(",")
-            t = ip + "," + (ond.rstrip("0").ljust(2, "0"))   # 0,5000 -> 0,50
+    nd = fiyat_hane(v)
+    t = sayi(v, nd)
+    if "," in t and nd > 2:
+        ip, ond = t.split(",")
+        t = ip + "," + ond.rstrip("0").ljust(2, "0")
     return ("-" if v < 0 and any(c in "123456789" for c in t) else "") + t
 
 
@@ -280,21 +396,32 @@ def puan_metni(puan: Any) -> str | None:
     return sayi(v, 2) if math.isfinite(v) else None
 
 
+def _tutar(x: Any, kucuk_nd: int = 2) -> str:
+    """Dolar tutari: 10 $ ve ustu tam sayi, 10 $ alti 2 ondalik (0,40 $ '0 $' gorunmez)."""
+    v = abs(float(x))
+    return sayi(x, 0 if v >= 10 else kucuk_nd)
+
+
 def islem_acildi(kol: str, pair: Any, side: Any, giris: Any, tutar: Any, stop: Any, *, zd: Any = None, puan: Any = None,
-                 risk: Any = None, kaldirac: Any = None) -> str:
-    """4 satir: yon/coin/zaman dilimi · kurulum adi · giris/stop · pozisyon buyuklugu (+ kaldirac, teminat, risk). `kol` kurulum adi ya da
-    'kurulum · zaman dilimi' olabilir (ikincisinde zaman dilimi oradan alinir). `puan` verilebilir ama mesajda gosterilmez."""
+                 risk: Any = None, kaldirac: Any = None, hedef: Any = None) -> str:
+    """En cok 4 satir: yon/coin/zaman dilimi · kurulum adi · giris/stop/hedef · pozisyon buyuklugu (+ kaldirac, teminat, risk). `kol` kurulum adi ya da
+    'kurulum · zaman dilimi' olabilir. Bilinmeyen ('?') ya da 0 degerler yazilmaz, satir atlanir. `puan` verilebilir ama mesajda gosterilmez."""
     ad, _, zf = str(kol).partition(" · ")
+    ad = "" if ad.strip() in ("", "?") else ad
     zd_t = zd_adi(zd) or zf
-    t = f"{sayi(tutar, 0)} $" if tutar is not None else "?"
-    kal = _pozitif(kaldirac)
-    if kal is not None and tutar is not None and _sonlu(tutar):
-        t += f" ({sayi(kal, 0 if float(kal).is_integer() else 1)}x, teminat {sayi(float(tutar) / kal, 0)} $)"
-    r = f" · Risk {sayi(risk, 0)} $" if risk is not None and _sonlu(risk) else ""
+    fiy = [f"{e} {fiyat(v)}" for e, v in (("Giriş", giris), ("Stop", stop), ("Hedef", hedef)) if fiyat(v) != "?" and (e != "Hedef" or _pozitif(v) is not None)]
+    tt = _pozitif(tutar)
+    poz = ""
+    if tt is not None:
+        poz = f"{_tutar(tt)} $"
+        kal = _pozitif(kaldirac)
+        if kal is not None:
+            poz += f" ({sayi(kal, 0 if float(kal).is_integer() else 1)}x, teminat {_tutar(tt / kal)} $)"
+    rk = _pozitif(risk)
+    r = f"Risk {_tutar(rk)} $" if rk is not None else ""
+    son = " · ".join(x for x in ((f"Pozisyon {poz}" if poz else ""), r) if x)
     return _bagla([f"{'🟩' if yon(side) == 'long' else '🟥'} {coin(pair)} {yon_tr(side)} açıldı" + (f" · {zd_t}" if zd_t else ""),
-                   ad,
-                   f"Giriş {fiyat(giris)} · Stop {fiyat(stop)}",
-                   f"Pozisyon {t}{r}"])
+                   ad, " · ".join(fiy), son])
 
 
 def _pozitif(x: Any) -> float | None:
@@ -327,7 +454,7 @@ KAPANIS_NEDEN = {
     "target": ("kâr al", "Hedef fiyata ulaştı."),
     "time_stop": ("süre doldu", "İşlem izin verilen sürede sonuçlanmadı; bot kapattı."),
     "regime_flip": ("piyasa değişti", "Piyasa yapısı işlemin tersine döndü; bot kapattı."),
-    "other": ("bot kapattı (kural/koruma)",
+    "other": ("bot kendi kuralıyla kapattı",
               "Stop ya da hedefe gelmeden bot kendi kuralıyla kapattı (formasyonun çıkış kuralı ya da koruma)."),
     "kasa_sifirla": ("kasa sıfırlandı", "Kasa sıfırlama için pozisyon kapatıldı (işlem sonucu değildi)."),
     "manual": ("elle (borsadan)", "Pozisyon bot dışında, borsadan kapatıldı."),
@@ -362,21 +489,40 @@ def kapanis_aciklama(kod: Any, pnl: float | None = None, setup: Any = None, hede
     return _kapanis(kod, pnl, setup, hedef)[1]
 
 
+def kapanis_kodu(t: Any, pano_bas: Any) -> Any:
+    """Kasa sifirlama kapanisi (kod `manual`, cikis zamani pano_baslangic'tan once) 'elle (borsadan)' DEGIL 'kasa sıfırlandı' gorunur (Telegram + pano ayni kural)."""
+    try:
+        if t.exit_reason == "manual" and pano_bas is not None and t.exit_ts is not None and t.exit_ts < pano_bas:
+            return "kasa_sifirla"
+    except Exception:  # noqa: BLE001
+        pass
+    return t.exit_reason
+
+
 def islem_kapandi(kol: str, pair: Any, side: Any, pnl: float, notional: float | None, neden: Any, kritik: bool = False, *,
-                  r: Any = None, zd: Any = None, sure: str | None = None, setup: Any = None, hedef: Any = None) -> str:
-    """3 satir: sonuc (yalniz $) · kurulum adi + zaman dilimi (`kol`) · neden + sure. `kol` bos ise 2 satir. `r`/`notional` mesajda gosterilmez."""
+                  r: Any = None, zd: Any = None, sure: str | None = None, setup: Any = None, hedef: Any = None, kasa: Any = None) -> str:
+    """En cok 4 satir: sonuc ($) · kurulum adi + zaman dilimi (`kol`) · neden + sure · 'R -0,9 · kasanın -%0,18' (R ve kasa bilinmiyorsa satir yok).
+    `kasa` = yuzde tabani (kapanis sonrasi kasa)."""
     p = round(float(pnl), 2)
     isaret = "🔴" if kritik else ("🟢" if p > 0 else ("🔻" if p < 0 else "⚪"))
     et = kapanis_neden(neden, pnl, setup, hedef)
     son = "Kol kaldırıldı: bot pozisyonu kapattı" if et == "kol kaldırıldı" else ilk_buyuk(et)
     ad = str(kol or "").strip()
+    ad = "" if ad == "?" else ad
     if ad and " · " not in ad and zd:
         ad += f" · {zd_adi(zd)}"
     elif not ad and zd:
         son += f" · {zd_adi(zd)}"
     if sure and sure != "—":
         son += f" · {sure} sürdü"
-    return _bagla([f"{isaret} {coin(pair)} {yon_tr(side)} kapandı · {isaretli(pnl)} $", ad, son])
+    parca = []
+    rv = _sayi_mi(r)
+    if rv is not None:
+        parca.append(f"R {isaretli(rv, 1)}")
+    kv = _pozitif(kasa)
+    if kv is not None and _sayi_mi(pnl) is not None:
+        parca.append(f"kasanın {yuzde_isaretli(float(pnl) / kv * 100.0)}")
+    return _bagla([f"{isaret} {coin(pair)} {yon_tr(side)} kapandı · {isaretli(pnl)} $", ad, son, " · ".join(parca)])
 
 
 def islemler_acildi(satirlar: list[tuple]) -> str:
@@ -395,7 +541,7 @@ def islemler_acildi(satirlar: list[tuple]) -> str:
 
 
 def saatlik_ozet(acilan: int, kapanan: int, net: float) -> str:
-    return _bagla([f"Bu saat ayrıca {acilan + kapanan} işlem (tek tek bildirilmedi): {acilan} açıldı, {kapanan} kapandı · net {isaretli(net)} $"])
+    return _bagla([f"Önceki saatte ayrıca {acilan + kapanan} işlem (tek tek bildirilmedi): {acilan} açıldı, {kapanan} kapandı · net {isaretli(net)} $"])
 
 
 # ----------------------------------------------------------------------------- gunluk zarar
@@ -461,7 +607,7 @@ def limit_uyari(zarar: float, limit: float) -> str:
 def limit_doldu(zarar: float, limit: float) -> str:
     return _bagla(["🔴 Günlük zarar sınırı doldu",
                    f"Bugün kasa {sayi(zarar, 0)} $ düştü (açık işlemler dahil; sınır {sayi(limit, 0)} $).",
-                   "Açık işlemler stoplarıyla izleniyor; yarın 03:00'a (TSİ) kadar yeni işlem açılmaz."])
+                   "Açık işlemler stoplarıyla izleniyor; yarın 00:00'a (TSİ) kadar yeni işlem açılmaz."])
 
 
 def _no_sil(x: Any) -> str:
@@ -481,9 +627,11 @@ def islem_kontrolu_sorun(doc: Mapping[str, Any]) -> str:
     sor = [_no_sil(x)[:140] for x in list(doc.get("sorunlar") or [])]
     if not sor:
         return _bagla(["⚠️ İşlem kontrolünde sorun bulundu"])
-    ust = f"⚠️ İşlem kontrolünde {len(sor)} uyuşmazlık bulundu"
-    if len(sor) > 3:
-        return _bagla([ust] + sor[:2] + [f"… ve {len(sor) - 2} uyuşmazlık daha"], 4)
+    n = doc.get("uyusmazlik_sayisi")                          # pano ile AYNI sayi (her uyusmazlik ayri sayilir); yoksa satir sayisi
+    n = int(n) if isinstance(n, int) and not isinstance(n, bool) and n >= len(sor) else len(sor)
+    ust = f"⚠️ İşlem kontrolünde {n} uyuşmazlık bulundu"
+    if n > 3:
+        return _bagla([ust] + sor[:2] + [f"… ve {n - 2} uyuşmazlık daha"], 4)
     return _bagla([ust] + sor, 4)
 
 
@@ -557,110 +705,110 @@ def duzeldi(ne: str) -> str:
 
 
 # ----------------------------------------------------------------------------- saglik uyarilari
-# kod ya da kontrol adi -> (ne oldu, ne yapiliyor, Senden | None, duzeldi)
-_SADE: dict[str, tuple[str, str, str | None, str]] = {
-    "capital_latch": ("Ana para kilidi devrede: kasa ana paranın %15 altına indi.",
-                      "Yeni işlem açılmıyor; açık işlemler stoplarıyla izleniyor.", "Açmak için /devam yaz.",
-                      "ana para kilidi kaldırıldı"),
-    "ml_no_model": ("ML1 modeli yüklenemedi.", "Kural adayları atlanıyor; açık işlemler stoplarıyla izleniyor.", None,
-                    "ML1 modeli yüklendi"),
-    "exchange_ban_open_positions": ("Borsa geçici engel koydu, açık pozisyon var.",
-                                    "Borsadaki stoplar yerinde; engel bitince bot emir göndermeye devam eder.",
-                                    "Gerekirse pozisyonu Binance uygulamasından elle kapat.", "borsa engeli kalktı"),
-    "exchange_ban": ("Borsa geçici engel koydu.", "Bot engel bitene kadar emir göndermiyor.", None, "borsa engeli kalktı"),
-    "account_mode_drift": ("Hesap ayarı değişmiş, yeni işlem açılmıyor.", "Açık pozisyonlar stoplarıyla izleniyor.",
-                           "Binance'te kaldıraç ya da marjin tipini elle değiştirdiysen eski haline getir.",
-                           "hesap ayarı yeniden doğru"),
-    "naked_position": ("Stopu olmayan açık pozisyon var!", "Bot stop koymayı deniyor.",
-                       "Binance uygulamasında pozisyona stop koy ya da kapat.", "stopsuz pozisyon kalmadı"),
-    "exchange_unreachable": ("Borsaya ulaşılamıyor.", "Bağlantı yeniden deneniyor.", None,
-                             "borsa bağlantısı yeniden sağlandı"),
-    "disk_dolu": ("Disk dolmak üzere.", "Haftalık bakım eski dosyaları temizliyor.", "Yetmezse yer açılması için bana haber ver.",
-                  "disk doluluğu normale döndü"),
-    "disk_kritik": ("Disk neredeyse dolu.", "Dolarsa kayıtlar yazılamaz.", "Hemen yer açılması gerekiyor; bana haber ver.",
-                    "disk doluluğu kritik seviyeden indi"),
-    "disk_low": ("Disk neredeyse dolu.", "Dolarsa kayıtlar yazılamaz.", "Hemen yer açılması gerekiyor; bana haber ver.",
-                 "disk doluluğu normale döndü"),
-    "candle_age": ("Piyasa verisi güncel değil.", "Yeni işlem açılmıyor; veri bekleniyor.", None, "piyasa verisi güncel"),
-    "market_bar_age": ("Piyasa verisi güncel değil.", "Yeni işlem açılmıyor; veri bekleniyor.", None, "piyasa verisi güncel"),
-    "ledger_write_age": ("Kayıt defterine uzun süredir yazılmadı.", "Kayıtlar gecikmiş olabilir; izleniyor.", None,
-                         "kayıt defterine yeniden yazılıyor"),
-    "ledger_gate": ("İşlem kayıt sistemi giriş kapısı kapalı.", "Yeni işlem açılmıyor; açık pozisyonlar izleniyor.", None,
-                    "kayıt sistemi yeniden açık"),
-    "ledger_errors": ("Kayıt defterinde yazma hatası sayıldı.", "Girişler açık; işlemler izleniyor.", None,
-                      "kayıt defteri hatası yok"),
-    "spool_corrupt": ("Deftere yazılamayan bozuk kayıt var.", "Kayıtlar incelenmeli; açık pozisyonlar izleniyor.", "Bana haber ver.",
-                      "bozuk kayıt kalmadı"),
-    "risk_ladder": ("Risk koruması devrede.", "Sermaye koruma kuralları yeni işlemleri kısıtlayabilir.", None,
-                    "risk koruması yeniden normal"),
-    "backup_age": ("Yedek alınmıyor ya da çok eski.", "Yedekleme yeniden deneniyor.", None, "yedekleme düzenli"),
-    "container_restarts": ("Bot sık sık yeniden başlıyor.", "Kendini toparlıyor; izleniyor.", None, "bot kararlı çalışıyor"),
+class Saglik(NamedTuple):
+    """Tek saglik tablosu girdisi. `ne`: ne oldu (panel cumlesi de bu); `yap`: ne yapiliyor; `senden`: kullanicidan istenen (yoksa None);
+    `duz`: 'Duzeldi' cumlesi; `tg`: True ise Telegram'a ozel metinle gider (False: panelde adiyla gorunur, Telegram'a yalniz CRIT'te genel cumleyle gider)."""
+    ne: str
+    yap: str
+    senden: str | None
+    duz: str
+    tg: bool = True
+
+
+def _ek(ne: str, senden: str | None = None) -> Saglik:
+    return Saglik(ne, "Açık pozisyonlar stoplarıyla izleniyor; inceleniyor.", senden, "sorunlu sistem kontrolü yeniden normal", False)
+
+
+# kod ya da kontrol adi -> Saglik. TEK sozluk (Telegram + panel). Arama sirasi: once KOD, sonra kontrol adi (bkz. `saglik_girdisi`).
+SAGLIK: dict[str, Saglik] = {
+    "capital_latch": Saglik("Ana para kilidi devrede: kasa ana paranın %15 altına indi.",
+                            "Yeni işlem açılmıyor; açık işlemler stoplarıyla izleniyor.", "Açmak için /devam yaz.",
+                            "ana para kilidi kaldırıldı"),
+    "ml_no_model": Saglik("ML1 modeli yüklenemedi.", "Kural adayları atlanıyor; açık işlemler stoplarıyla izleniyor.", None,
+                          "ML1 modeli yüklendi"),
+    "exchange_ban_open_positions": Saglik("Borsa geçici engel koydu, açık pozisyon var.",
+                                          "Borsadaki stoplar yerinde; engel bitince bot emir göndermeye devam eder.",
+                                          "Gerekirse pozisyonu Binance uygulamasından elle kapat.", "borsa engeli kalktı"),
+    "exchange_ban": Saglik("Borsa geçici engel koydu.", "Bot engel bitene kadar emir göndermiyor.", None, "borsa engeli kalktı"),
+    "account_mode_drift": Saglik("Hesap ayarı değişmiş, yeni işlem açılmıyor.", "Açık pozisyonlar stoplarıyla izleniyor.",
+                                 "Binance'te kaldıraç ya da marjin tipini elle değiştirdiysen eski haline getir.",
+                                 "hesap ayarı yeniden doğru"),
+    "naked_position": Saglik("Stopu olmayan açık pozisyon var!", "Bot stop koymayı deniyor.",
+                             "Binance uygulamasında pozisyona stop koy ya da kapat.", "stopsuz pozisyon kalmadı"),
+    "exchange_unreachable": Saglik("Borsaya ulaşılamıyor.", "Bağlantı yeniden deneniyor.", None, "borsa bağlantısı yeniden sağlandı"),
+    "disk_dolu": Saglik("Disk dolmak üzere.", "Haftalık bakım eski dosyaları temizliyor.", "Yetmezse yer açılması için bana haber ver.",
+                        "disk doluluğu normale döndü"),
+    "disk_kritik": Saglik("Disk neredeyse dolu.", "Dolarsa kayıtlar yazılamaz.", "Hemen yer açılması gerekiyor; bana haber ver.",
+                          "disk doluluğu kritik seviyeden indi"),
+    "disk_low": Saglik("Disk neredeyse dolu.", "Dolarsa kayıtlar yazılamaz.", "Hemen yer açılması gerekiyor; bana haber ver.",
+                       "disk doluluğu normale döndü"),
+    "candle_age": Saglik("Piyasa verisi güncel değil.", "Yeni işlem açılmıyor; veri bekleniyor.", None, "piyasa verisi güncel"),
+    "market_bar_age": Saglik("Piyasa verisi güncel değil.", "Yeni işlem açılmıyor; veri bekleniyor.", None, "piyasa verisi güncel"),
+    "market_bars_stale": Saglik("Piyasa verisi güncel değil.", "Yeni işlem açılmıyor; veri bekleniyor.", None, "piyasa verisi güncel"),
+    "ledger_write_age": Saglik("Kayıt defterine uzun süredir yazılmadı.", "Kayıtlar gecikmiş olabilir; izleniyor.", None,
+                               "kayıt defterine yeniden yazılıyor"),
+    "ledger_gate": Saglik("İşlem kayıt sistemi giriş kapısı kapalı.", "Yeni işlem açılmıyor; açık pozisyonlar izleniyor.", None,
+                          "kayıt sistemi yeniden açık"),
+    "ledger_errors": Saglik("Kayıt defterinde yazma hatası sayıldı.", "Girişler açık; işlemler izleniyor.", None,
+                            "kayıt defteri hatası yok"),
+    "spool_corrupt": Saglik("Deftere yazılamayan bozuk kayıt var.", "Kayıtlar incelenmeli; açık pozisyonlar izleniyor.", "Bana haber ver.",
+                            "bozuk kayıt kalmadı"),
+    "spool_pending": Saglik("Deftere yazılmayı bekleyen kayıt birikti.", "Kayıtlar yeniden deneniyor; yeni işlem açılmıyor.", None,
+                            "bekleyen kayıt kalmadı"),
+    "unledgered_trades": Saglik("Deftere işlenmemiş işlem var.", "Yeni işlem açılmıyor; açık pozisyonlar izleniyor.", "Bana haber ver.",
+                                "deftere işlenmemiş işlem kalmadı"),
+    "schema": Saglik("Kayıt defteri şeması beklenenden farklı.", "Yeni işlem açılmıyor; açık pozisyonlar izleniyor.", "Bana haber ver.",
+                     "kayıt defteri şeması yeniden doğru"),
+    "no_active_params": Saglik("Bot ayarları (aktif parametreler) bulunamadı.", "Yeni işlem açılmıyor; açık pozisyonlar izleniyor.",
+                               "Bana haber ver.", "bot ayarları yeniden bulundu"),
+    "capital_floor": Saglik("Sermaye koruma alt sınırına inildi (son taban).", "Yeni işlem açılmıyor; açık işlemler stoplarıyla izleniyor.",
+                            "Yeniden başlamak yazılı karar ister; bana haber ver.", "sermaye koruma alt sınırı kalktı"),
+    "drawdown_review": Saglik("Zirveden düşüş sınırı aşıldı; inceleme gerekiyor.",
+                              "Yeni işlem açılmıyor; açık işlemler stoplarıyla izleniyor.",
+                              "Durumu değerlendirip bana haber ver; incelemeyi birlikte kapatırız.", "zirveden düşüş incelemesi kapandı"),
+    "backup_age": Saglik("Yedek alınmıyor ya da çok eski.", "Yedekleme yeniden deneniyor.", None, "yedekleme düzenli"),
+    "container_restarts": Saglik("Bot sık sık yeniden başlıyor.", "Kendini toparlıyor; izleniyor.", None, "bot kararlı çalışıyor"),
+    # panelde adiyla gorunen, Telegram'a yalniz CRIT'te genel cumleyle giden kodlar
+    "disk_unknown": _ek("Disk doluluğu okunamıyor"), "no_backup": _ek("Henüz yedek alınmamış"),
+    "clock_skew": _ek("Bilgisayar saati ile kayıt zamanları uyuşmuyor"),
+    "internal_error": _ek("Sağlık kontrolü kendi içinde hata verdi"), "missing_check": _ek("Bir sağlık kontrolü çalışmadı"),
+    "loop_unknown": _ek("Bot döngüsü doğrulanamıyor"), "container_not_running": _ek("Bot çalışmıyor"),
+    "container_restarted": _ek("Bot yeniden başladı"), "container_unknown": _ek("Bot çalışma durumu okunamıyor"),
+    "oom_killed": _ek("Bot bellek yetmediği için kapandı"), "restart_loop": _ek("Bot sık sık yeniden başlıyor"),
+    "engine_gate_closed": _ek("Yeni işlem kapısı kapalı"),
+    "engine_kill": _ek("Acil durdurma anahtarı açık; yeni işlem açılmıyor", "İstemeden açıldıysa bana haber ver."),
+    "gate_unknown": _ek("Yeni işlem kapısı durumu okunamıyor"), "naked_unknown": _ek("Stop emirleri doğrulanamıyor"),
+    "exchange_unknown": _ek("Borsa bağlantısı doğrulanamıyor"), "exchange_ban_file_corrupt": _ek("Borsa engel kaydı bozuk"),
+    "market_db_missing": _ek("Piyasa veri dosyası yok"), "market_db_unreadable": _ek("Piyasa veri dosyası okunamıyor"),
+    "candle_unknown": _ek("Piyasa mumları doğrulanamıyor"), "pairs_unknown": _ek("İşlem çiftleri doğrulanamıyor"),
+    "ledger_age_unknown": _ek("Kayıt defteri son yazım zamanı okunamıyor"),
+    "spool_corrupt_unreadable": _ek("Bozuk kayıt dosyası okunamıyor"),
+    "ladder_missing": _ek("Risk kademesi bilgisi yok"), "ladder_invalid": _ek("Risk kademesi bilgisi geçersiz"),
+    "capital_missing": _ek("Sermaye bilgisi okunamıyor"), "equity_unreadable": _ek("Kasa bilgisi okunamıyor"),
+    "account_mode_unverified": _ek("Hesap ayarı doğrulanamadı, bir giriş atlandı"),
+    "account_mode_unknown": _ek("Hesap ayarı bilgisi okunamıyor"),
+    "live_paths_mismatch": _ek("Canlı bot ayar yolları tutarsız", "Kurulumun yeniden çalıştırılması gerekiyor; bana haber ver."),
+    # kod taninmazsa kontrol adinin (':bot' oncesi) genel cumlesi
+    "disk_free": _ek("Bilgisayarda boş disk alanı azaldı"), "bot_loop_age": _ek("Bot döngüsü durmuş görünüyor"),
+    "account_mode": _ek("Hesap ayarı bilgisi sorunlu"), "exchange_reachable": _ek("Borsaya ulaşılamıyor"),
+    "risk_ladder": _ek("Risk kademesi sorunlu"), "live_paths": _ek("Canlı bot ayar yolları tutarsız"),
 }
-# Panel (TEKNIK/OZET) icin: _SADE'de olmayan saglik kodlari -> (sade cumle, Senden | None). Telegram'a gitmeyen (_SUSTUR) kodlar da
-# panelde adiyla gorunur. Kod/ad kullaniciya SIZMAZ; bilinmeyen kod -> SAGLIK_BILINMEYEN.
 SAGLIK_BILINMEYEN = "Bir sistem kontrolü uyarı veriyor (kod gösterilmez)"
-_SAGLIK_EK: dict[str, tuple[str, str | None]] = {
-    # sunucu kaynaklari
-    "disk_unknown": ("Disk doluluğu okunamıyor", None),
-    "no_backup": ("Henüz yedek alınmamış", None),
-    "clock_skew": ("Sunucu saati ile kayıt zamanları uyuşmuyor", None),
-    "internal_error": ("Sağlık kontrolü kendi içinde hata verdi", None), "missing_check": ("Bir sağlık kontrolü çalışmadı", None),
-    # bot / motor
-    "loop_unknown": ("Bot döngüsü doğrulanamıyor", None),
-    "container_not_running": ("Bot çalışmıyor", None), "container_restarted": ("Bot yeniden başladı", None),
-    "container_unknown": ("Bot çalışma durumu okunamıyor", None), "oom_killed": ("Bot bellek yetmediği için kapandı", None),
-    "restart_loop": ("Bot sık sık yeniden başlıyor", None), "engine_gate_closed": ("Yeni işlem kapısı kapalı", None),
-    "engine_kill": ("Acil durdurma anahtarı açık; yeni işlem açılmıyor", "İstemeden açıldıysa bana haber ver."),
-    "gate_unknown": ("Yeni işlem kapısı durumu okunamıyor", None), "no_active_params": ("Bot ayarları (aktif parametreler) bulunamadı", None),
-    "naked_unknown": ("Stop emirleri doğrulanamıyor", None),
-    # borsa ve piyasa verisi
-    "exchange_unknown": ("Borsa bağlantısı doğrulanamıyor", None), "exchange_ban_file_corrupt": ("Borsa engel kaydı bozuk", None),
-    "market_bars_stale": ("Piyasa verisi güncel değil", None),
-    "market_db_missing": ("Piyasa veri dosyası yok", None), "market_db_unreadable": ("Piyasa veri dosyası okunamıyor", None),
-    "candle_unknown": ("Piyasa mumları doğrulanamıyor", None), "pairs_unknown": ("İşlem çiftleri doğrulanamıyor", None),
-    # kayit defteri
-    "ledger_age_unknown": ("Kayıt defteri son yazım zamanı okunamıyor", None),
-    "ledger_errors": ("Kayıt defterinde yazma hataları var", None),
-    "schema": ("Kayıt defteri şeması beklenenden farklı", "Bana haber ver."),
-    "spool_corrupt": ("Deftere yazılamayan bozuk kayıt var", None), "spool_pending": ("Deftere yazılmayı bekleyen kayıt birikti", None),
-    "spool_corrupt_unreadable": ("Bozuk kayıt dosyası okunamıyor", None),
-    "unledgered_trades": ("Deftere işlenmemiş işlem var", "Bana haber ver."),
-    # risk, hesap, canli
-    "ladder_missing": ("Risk kademesi bilgisi yok", None), "ladder_invalid": ("Risk kademesi bilgisi geçersiz", None),
-    "capital_missing": ("Sermaye bilgisi okunamıyor", None), "equity_unreadable": ("Kasa bilgisi okunamıyor", None),
-    "capital_latch": ("Ana para kilidi: kasa ana paranın %15 altına indi", "Yeni girişler kapalı; açmak için /devam yaz."),
-    "capital_floor": ("Sermaye koruma alt sınırına yaklaşıldı", None), "drawdown_review": ("Zirveden düşüş incelemesi gerekiyor", None),
-    "account_mode_unverified": ("Hesap ayarı doğrulanamadı, bir giriş atlandı", None),
-    "account_mode_unknown": ("Hesap ayarı bilgisi okunamıyor", None),
-    "live_paths_mismatch": ("Canlı bot ayar yolları tutarsız", "Kurulumun yeniden çalıştırılması gerekiyor; bana haber ver."),
-}
-_SAGLIK_EK_AD: dict[str, str] = {   # kod taninmazsa kontrol adinin (":bot" oncesi) genel cumlesi
-    "disk_free": "Sunucuda boş disk alanı azaldı",
-    "bot_loop_age": "Bot döngüsü durmuş görünüyor", "ledger_write_age": "Kayıt defterine uzun süredir yazılmadı",
-    "ledger_gate": "Kayıt sistemi giriş kapısı kapalı", "spool_corrupt": "Deftere yazılamayan bozuk kayıt var",
-    "account_mode": "Hesap ayarı bilgisi sorunlu", "exchange_reachable": "Borsaya ulaşılamıyor",
-    "risk_ladder": "Risk kademesi sorunlu", "live_paths": "Canlı bot ayar yolları tutarsız",
-}
 
 
-_PANEL_ONCELIK = frozenset({"capital_latch"})     # panel cumlesi _SAGLIK_EK'ten (Telegram metni _SADE'de ayri)
-
-
-def saglik_cumlesi(name: Any, code: Any) -> tuple[str, str | None]:
-    """Panel icin: saglik kontrolu (ad, kod) -> (sade Turkce cumle, Senden | None). Tek sozluk: once Telegram uyari metinleri (_SADE),
-    sonra _SAGLIK_EK; bilinmeyen -> SAGLIK_BILINMEYEN. `_warmup` eki (motor yeni basladi) kodun anlamini degistirmez."""
+def saglik_girdisi(name: Any, code: Any) -> Saglik | None:
+    """(kontrol adi, kod) -> Saglik. Once KOD (ayni kontrol adi altinda farkli kodlar var: ledger_gate altinda spool_pending, unledgered_trades ...),
+    sonra kontrol adi (':bot' oncesi). `_warmup` eki (motor yeni basladi) kodun anlamini degistirmez."""
     c = str(code or "")
     if c.endswith("_warmup"):
         c = c[: -len("_warmup")]
-    base = str(name or "").partition(":")[0]
-    ent = None if c in _PANEL_ONCELIK else (_SADE.get(c) or _SADE.get(base))
-    if ent is not None:
-        return ent[0].rstrip("."), ent[2]
-    if c in _SAGLIK_EK:
-        return _SAGLIK_EK[c]
-    if base in _SAGLIK_EK_AD:
-        return _SAGLIK_EK_AD[base], None
-    return SAGLIK_BILINMEYEN, None
+    return SAGLIK.get(c) or SAGLIK.get(str(name or "").partition(":")[0])
+
+
+def saglik_cumlesi(name: Any, code: Any) -> tuple[str, str | None]:
+    """Panel icin: saglik kontrolu (ad, kod) -> (sade Turkce cumle, Senden | None); bilinmeyen -> SAGLIK_BILINMEYEN."""
+    e = saglik_girdisi(name, code)
+    return (e.ne.rstrip("."), e.senden) if e is not None else (SAGLIK_BILINMEYEN, None)
 
 
 # bu kodlar/adlar kullaniciya hic gitmez (yapabilecegi bir sey yok ya da isleme etkisi yok)
@@ -695,25 +843,50 @@ def saglik_mesaji(alert: Any, status_path: str | None = None) -> tuple[str, str 
         return "sustur", None, key
     if bot:
         return ("bot_duzeldi", bot_duzeldi(), key) if ok else ("bot_durdu", bot_durdu(status_path), key)
-    ent = _SADE.get(code) or _SADE.get(ad)
+    ent = saglik_girdisi(ad, code)            # once kod, sonra kontrol adi
+    kritik = lvl in ("CRIT", "CRITICAL", "UNKNOWN", "FAIL")
     if ent is None:
         # bilinmeyen kontrol: yalniz kritikse tek sade satir (kod adi sizmaz)
-        if ok or lvl not in ("CRIT", "CRITICAL", "UNKNOWN", "FAIL"):
+        if ok or not kritik:
+            log.info("saglik uyarisi Telegram'a gitmedi (eslesen metin yok): %s", ad or "?")
             return "sustur", None, key
         return "alarm", _bagla(["🔴 Bir sistem kontrolü ciddi şekilde sorunlu.", "Açık pozisyonlar stoplarıyla izleniyor; inceleniyor."]), key
-    ne, yap, senden, duz = ent
+    if not ent.tg and not kritik:              # panelde adiyla gorunur; Telegram'a yalniz CRIT'te gider
+        if not ok:
+            log.info("saglik uyarisi Telegram'a gitmedi (WARN, yalniz panelde): %s", ad or code)
+        return "sustur", None, key
+    ne, yap, senden, duz = ent.ne, ent.yap, ent.senden, ent.duz
     if ok:
         return "duzeldi", duzeldi(duz), key
     if code in ("disk_dolu", "disk_kritik"):
         m = re.search(r"%(\d+)", str(getattr(alert, "title", "")))
         if m:
             ne = ne.rstrip(".") + f" (%{m.group(1)})."
-    ikon = "🔴" if lvl in ("CRIT", "CRITICAL", "UNKNOWN", "FAIL") else "⚠️"
-    return "alarm", _bagla([f"{ikon} {ne}", yap, f"Senden: {senden}" if senden else ""]), key
+    ikon = "🔴" if kritik else "⚠️"
+    return "alarm", _bagla([f"{ikon} {ne.rstrip('.') + '.'}", yap, f"Senden: {senden}" if senden else ""]), key
+
+
+def birim_adi(birim: str) -> str:
+    """systemd birim adi -> okunur gorev adi ('trader-telegram-report.service' -> 'günlük özet')."""
+    b = str(birim).strip().removesuffix(".service").removesuffix(".timer")
+    b = re.sub(r"@.*$", "", b)
+    b = b[len("trader-"):] if b.startswith("trader-") else b
+    return BIRIM_AD.get(b, "arka plan görevi")
+
+
+BIRIM_AD = {
+    "telegram-report": "günlük özet", "telegram": "Telegram botu", "mutabakat": "işlem kontrolü", "weekly-summary": "haftalık özet",
+    "weekly-collect": "haftalık veri toplama", "health": "sağlık kontrolü", "bakim": "haftalık bakım", "yorumcu": "yapay zekâ yorumu",
+    "oi": "açık pozisyon verisi toplama", "haber": "haber toplama", "piyasa-veri": "piyasa verisi toplama", "durum-yayin": "durum yayını",
+    "panel-publish": "pano yayını", "backup": "yedekleme", "tutarlilik": "tutarlılık kontrolü", "tur1-olcum": "ölçüm", "tur1-haftalik": "haftalık ölçüm",
+    "counterfactual": "alınmayan fırsat ölçümü", "exit-counterfactual": "çıkış ölçümü", "drift": "model kayması ölçümü",
+    "oto-guncelle": "otomatik güncelleme", "kurulum-gozcu": "kurulum denetimi", "health-fail": "hata bildirimi",
+}
 
 
 def birim_metni(birim: str, status_path: str | None = None) -> str | None:
-    """'Birim basarisiz: trader-xyz.service' (systemd OnFailure) -> sade metin; None = susturulur."""
+    """'Birim basarisiz: trader-xyz.service' (systemd OnFailure) -> sade metin. Her birim icin mesaj gider (sessiz basarisizlik yok):
+    motor -> 'Bot durdu', fiyat akisi, yedekleme ozel metin; digerleri '⚠️ <gorev adi> çalışmadı'."""
     b = str(birim)
     if "engine" in b:
         return bot_durdu(status_path)
@@ -721,7 +894,8 @@ def birim_metni(birim: str, status_path: str | None = None) -> str | None:
         return _bagla(["🔴 Fiyat akışı durdu", "Yeni işlem açılmıyor; yeniden başlatma deneniyor."])
     if "backup" in b:
         return _bagla(["⚠️ Yedekleme başarısız oldu", "Bir sonraki turda yeniden denenecek."])
-    return None
+    ad = birim_adi(b)
+    return _bagla([f"⚠️ {ilk_buyuk(ad)} çalışmadı", "Bir sonraki turda yeniden denenecek; sürerse bana haber ver."])
 
 
 # ----------------------------------------------------------------------------- durum defteri

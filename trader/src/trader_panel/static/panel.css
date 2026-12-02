@@ -76,6 +76,7 @@ td .n{white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-num
 td.sg .n,td.sg .u{white-space:nowrap;overflow-wrap:normal}
 td .n.w{white-space:normal;overflow-wrap:break-word}
 .kapt col.c1{width:25%}.kapt col.c2{width:24%}.kapt col.c3{width:25%}.kapt col.c4{width:26%}
+.kapt table.n5 col.c1{width:22%}.kapt table.n5 col.c2{width:19%}.kapt table.n5 col.c3{width:22%}.kapt table.n5 col.c4{width:11%}.kapt table.n5 col.c5{width:26%}
 tr.dty td{background:var(--gol);padding:8px 10px}
 .dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:13px}
 .dl div span{display:block;color:var(--sol);font-size:11px}

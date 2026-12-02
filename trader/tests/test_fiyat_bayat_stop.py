@@ -157,7 +157,7 @@ def test_sorunlar_fiyat_yok_seans_disinda_sorun_degil_seans_icinde_sorun():
     t = TS.islem_kontrolu({"sorunlar": s})
     assert t == "[ML] ⚠️ İşlem kontrolünde 1 uyuşmazlık bulundu\nAMD işleminin güncel fiyatı alınamıyor" and "#" not in t
     kasa = {"ad": "Kasa = başlangıç + Σ net K/Z", "sonuc": "kaldı", "ayrinti": "Kasa 1.023,64 $ olmalı, kayıtta 1.020,90 $ · fark 2,74 $"}
-    assert M.sorunlar([], [kasa], [], None, acik) == ["Kasa kayıtla tutmuyor: 1.023,64 $ olmalı, kayıtta 1.020,90 $"]
+    assert M.sorunlar([], [kasa], [], None, acik) == ["Cüzdan kayıtla tutmuyor: 1.023,64 $ olmalı, kayıtta 1.020,90 $"]
 
 
 def test_sorunlar_motor_yeni_basladiysa_fiyat_yok_sorun_degil_kripto():
@@ -173,7 +173,8 @@ def test_sorunlar_motor_yeni_basladiysa_fiyat_yok_sorun_degil_kripto():
 
 # ------------------------------------------------------------------------------------------------ fiyat bicimi / sessiz mesajlar
 @pytest.mark.parametrize("v,beklenen", [(8.87, "8,87"), (2001, "2.001,00"), (1.0, "1,00"), (123.456, "123,46"), (0.1234, "0,1234"),
-                                        (0.5, "0,50"), (0.12349, "0,1235"), (0.00001234, "0,000012")])
+                                        (0.5, "0,50"), (0.12349, "0,1235"), (0.00001234, "0,00001234"), (9.051, "9,051"), (0.0035081, "0,003508"), (0.003869, "0,003869"),
+                                        (6.566, "6,566"), (2.9033, "2,903"), (0, "0,00"), (-0.0035081, "-0,003508")])
 def test_tek_fiyat_bicimi(v, beklenen):
     assert TS.fiyat(v) == beklenen
 
@@ -182,9 +183,11 @@ def test_islem_mesajlari_ayni_fiyat_bicimini_kullanir():
     t = TS.islem_acildi("Kol", "DOGE/USDT", "long", 0.123456, 100, 0.1)
     assert "Giriş 0,1235" in t and "Stop 0,10" in t
     t = TS.islem_acildi("Kol", "SOL/USDT", "long", 8.8712, 100, 2001.0)
-    assert "Giriş 8,87" in t and "Stop 2.001,00" in t
+    assert "Giriş 8,871" in t and "Stop 2.001,00" in t
+    p = TS.islem_acildi("Kol", "1000PEPE/USDT", "long", 0.0035081, 100, 0.003869)          # giris ve stop ayni gorunmez (>= 4 anlamli hane)
+    assert "Giriş 0,003508 · Stop 0,003869" in p
     from trader_core import telegram as T
-    assert T._fiyat(8.8712) == "8,87" and T._fiyat(0.123456) == "0,1235"
+    assert T._fiyat(8.8712) == "8,871" and T._fiyat(0.123456) == "0,1235"
 
 
 def test_haftalik_yalniz_pazar_gider():

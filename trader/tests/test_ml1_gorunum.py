@@ -117,14 +117,14 @@ def test_durum_rozeti_dort_hal(oz):
 def test_eski_sinav_kaldirildi_yeni_ml1_durum_satiri():
     assert not hasattr(MG, "SINAV") and not hasattr(MG, "sinav") and not hasattr(MG, "ozet_satirlari") and not hasattr(MG, "KANITLI_ZD")
     oz = {"ogr": MG.ogr_durumu(None, 37, {"1h": 20, "4h": 12, "1d": 5, "15m": 9}, False)}
-    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında: 37/200 kapanan işlem; puanlama başlamadı"
-    assert MG.tf_satiri(oz) == "Kapanan işlem: 1 saat 20 · 4 saat 12 · 1 gün 5" and oz["ogr"]["kaynak"] == "defter"
+    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 37/200; doğruluk testi henüz yapılmadı"
+    assert MG.tf_satiri(oz) == "Zaman dilimine göre kapanan işlem sayısı: 1 saat 20 · 4 saat 12 · 1 gün 5" and oz["ogr"]["kaynak"] == "defter"
     oz = {"ogr": MG.ogr_durumu({"asama": "ogrenme", "kapali_islem": 240, "min_islem": 200, "kapali_islem_tf": {"1h": 100, "4h": 90, "1d": 50},
                                 "son_sinama": {"gecti": False, "neden": "sinama_auc"}}, 0, {}, False)}
-    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında: 240/200 kapanan işlem; puanlama başlamadı (son deneme: geçmedi (sinama_auc))"
+    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 240/200 (son deneme: geçmedi (sinama_auc))"
     assert oz["ogr"]["kaynak"] == "durum"
     suz = {"ogr": MG.ogr_durumu(None, 250, {}, True)}
-    assert MG.durum_satiri(suz) == "ML1 puanlama aşamasında: 250 kapanan işlem"
+    assert MG.durum_satiri(suz) == "ML1 puan veriyor: 250 kapanan işlem"
 
 
 def test_iyelik_belirtme_eki():
@@ -196,33 +196,33 @@ def test_hiz_satiri_olculmediyse_none_telegram_ml1_satiri_dusurur(oz):
 def test_tf_satiri_sade_kelimeler(oz):
     o, _ = oz
     s = MG.tf_satiri(o)
-    assert s.startswith("Kapanan işlem: 1 saat ") and " · 4 saat " in s and " · 1 gün " in s
+    assert s.startswith("Zaman dilimine göre kapanan işlem sayısı: 1 saat ") and " · 4 saat " in s and " · 1 gün " in s
     assert not any(x in s for x in ("1s ", "4s ", "1g "))
 
 
 def test_sanal_notu_kiyas_ve_etkin_agirlik():
     """P1-b: panel ML1 sekmesindeki gri not; kiyas yoksa eski metin, kiyas varsa ek kisim, agirlik < 1 ise ek kisim."""
     base = {"kapali_islem": 37, "sanal": 17}
-    assert MG.sanal_notu({"ogr": MG.ogr_durumu(base, 0, {}, False)}) == "Öğrenme verisi: 20 gerçek + 17 sanal işlem"
+    assert MG.sanal_notu({"ogr": MG.ogr_durumu(base, 0, {}, False)}) is None                # sayilar durum satirinda; kiyas/agirlik yoksa tekrar yok
     kiyas = {"n": 34, "ort_mutlak_dr": 0.21, "isaret_uyumu": 0.91, "agirlik_dusur": False}
     assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": kiyas, "sanal_agirlik_etkin": 1.0}, 0, {}, False)}) == \
-        "Öğrenme verisi: 20 gerçek + 17 sanal işlem · gerçekle kıyas (n=34): yön uyumu %91, ort. |ΔR| 0,21"
+        "Öğrenme verisi: simülasyon gerçekle kıyaslandı (n=34): yön uyumu %91, ort. |ΔR| 0,21"
     assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": kiyas, "sanal_agirlik_etkin": 0.5}, 0, {}, False)}) == \
-        "Öğrenme verisi: 20 gerçek + 17 sanal işlem · gerçekle kıyas (n=34): yön uyumu %91, ort. |ΔR| 0,21 · sanal ağırlık 0,5"
-    assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": {"n": 0}}, 0, {}, False)}) == "Öğrenme verisi: 20 gerçek + 17 sanal işlem"
+        "Öğrenme verisi: simülasyon gerçekle kıyaslandı (n=34): yön uyumu %91, ort. |ΔR| 0,21 · simülasyon işlemlerinin ağırlığı 0,5"
+    assert MG.sanal_notu({"ogr": MG.ogr_durumu({**base, "sanal_kiyas": {"n": 0}}, 0, {}, False)}) is None
 
 
 def test_19_durum_satiri_gercek_eki_ve_kapi_uyarisi_tam_metin():
     kosul = {"n1": 10, "n0": 8, "se0": 0.15, "se_maks": 0.10, "tuttu": False, "gercek_gerekli": 72}
     d = {"asama": "ogrenme", "kapali_islem": 240, "min_islem": 200, "gercek": 12, "gercek_kosulu": kosul, "kapali_islem_tf": {"1h": 1, "4h": 1, "1d": 1}}
     oz = {"ogr": MG.ogr_durumu(d, 0, {}, False)}
-    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında: 240/200 kapanan işlem; puanlama başlamadı · sınav için ~72 gerçek işlem bekleniyor (12 var)"          # kosul tutmuyor: ek var
+    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında, henüz puan vermiyor: gerçek işlem 12/72, sonucu bilinen toplam 240; doğruluk testi henüz yapılmadı"          # kosul tutmuyor: ek var
     d["son_sinama"] = {"gecti": False, "neden": "sinama_eskiden_kotu"}
-    assert MG.durum_satiri({"ogr": MG.ogr_durumu(d, 0, {}, False)}).endswith("(son deneme: geçmedi (yeni model öncekinden kötü)) · sınav için ~72 gerçek işlem bekleniyor (12 var)")
+    assert MG.durum_satiri({"ogr": MG.ogr_durumu(d, 0, {}, False)}).endswith("sonucu bilinen toplam 240 (son deneme: geçmedi (yeni model öncekinden kötü))")
     d2 = {**d, "gercek_kosulu": {**kosul, "tuttu": True}, "son_sinama": None}
     assert "sınav için gerçek" not in MG.durum_satiri({"ogr": MG.ogr_durumu(d2, 0, {}, False)})                                                 # kosul tutuyor: ek yok
     suz = {**d, "asama": "suzme"}
     assert "sınav için gerçek" not in MG.durum_satiri({"ogr": MG.ogr_durumu(suz, 0, {}, True)})                                                 # suzmede yok
     assert "sınav için gerçek" not in MG.durum_satiri({"ogr": MG.ogr_durumu(None, 37, {}, False)})                                              # blok yok: metin degismez
     assert MG.kapi_uyarisi({"uyari": True, "kaynak": "sanal", "ret": {"n": 120, "ort_r": 0.12}, "kabul": {"n": 90, "ort_r": -0.05}}) == \
-        "ML1 kapısı ters çalışıyor olabilir: reddettikleri (gölge, 120 işlem) ort. +0,12 R, aldıkları (90 işlem) −0,05 R. Otomatik işlem yapılmadı."
+        "Model bazı işlemleri yanlış eliyor olabilir: reddettiği 120 işlem (bot açsaydı) ortalama +0,12 R, aldığı 90 işlem ortalama −0,05 R getirdi. Otomatik işlem yapılmadı."

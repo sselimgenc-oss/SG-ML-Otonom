@@ -40,7 +40,7 @@ def test_pano_govdesinde_ml1_ve_ogrenme_yok(ml1_env):
     m = p["ml1"]
     assert m["durum"] == {"metin": "Açık: adayları ML1 seçiyor", "renk": "yesil"} and m["esik"] == 0.6
     assert [r["kod"] for r in m["zd"]] == ["1h", "4h", "1d"] and "sinav" not in m and "zd_ozet" not in m
-    assert m["durum_satiri"].startswith("ML1 ") and m["tf_satiri"].startswith("Kapanan işlem: 1 saat ")
+    assert m["durum_satiri"].startswith("ML1 ") and m["tf_satiri"].startswith("Zaman dilimine göre kapanan işlem sayısı: 1 saat ")
     assert {"eleme", "ogr", "gruplar", "toplam", "eski"} <= set(m)
     assert m["eleme"]["bugun"]["puanlanan"] == 9 and m["gruplar"]["tumu"][-1]["grup"] == "Kaldırılan kollar (eski)"
 
@@ -69,8 +69,11 @@ def test_toplam_kz_tek_kaynak_canli(ml1_env):
     assert t["kaynak"] == "kasa" and p["serit"]["toplam"] == t["toplam"] == pytest.approx(1010.0 - 1000.0)
     assert t["kapanan"] + t["acik"] + t["fark"] == pytest.approx(t["toplam"], abs=1e-9)
     # V-01: tek "acik K/Z" rakami: serit = Acik sekmesi = K/Z karti; komisyon ayri satir, satirlar toplama esit
-    assert t["acik_brut"] == p["serit"]["acik_kz"] == p["acik"]["kz"] == pytest.approx(3.0)
+    assert t["acik_brut"] == pytest.approx(3.0)
     assert t["acik_komisyon"] <= 0 and t["acik"] == pytest.approx(t["acik_brut"] + t["acik_komisyon"])
+    assert p["serit"]["acik_kz"] == p["acik"]["kz"] == t["acik"] == pytest.approx(3.0 + t["acik_komisyon"])      # TEK net acik K/Z her yerde (serit = AÇIK = K/Z)
+    assert p["serit"]["kasa_acik"] == p["serit"]["acik_kz"] and p["serit"]["kasa_gerceklesen"] + p["serit"]["kasa_acik"] == pytest.approx(p["serit"]["kasa"])
+    assert p["serit"]["kasa_alt"].startswith("gerçekleşen ") and " · açık " in p["serit"]["kasa_alt"]
     assert t["kapanan"] + t["acik_brut"] + t["acik_komisyon"] + t["fark"] == pytest.approx(t["toplam"], abs=1e-9)
     assert p["serit"]["toplam_kaynak"] == "kasa" and "tumu" not in p["kz"]["donemler"]
 
@@ -109,6 +112,9 @@ def test_ogrenme_asamasinda_bugunku_aday_sayisi_payload_ve_ozet_kartinda(tmp_pat
 def test_toplam_kz_durum_bayatsa_kapanan_toplami(ml1_env):
     ml1_env.write_status("learner", 3600, equity=1010.0, unrealized_pnl_usd=3.0)
     p = _pano(ml1_env)
+    assert p["seviye"] == "kirmizi" and p["kz"]["toplam"]["kaynak"] == "kasa" and p["serit"]["kasa"] == 1010.0      # eski durumda da son bilinen deger (yas etiketiyle) kalir
+    (ml1_env.root / "var/learner/status.json").unlink()                                                             # durum dosyasi hic yoksa kapanan toplamina dus
+    p = _pano(ml1_env)
     t = p["kz"]["toplam"]
     assert t["kaynak"] == "kapanan" and t["toplam"] == t["kapanan"] == p["serit"]["toplam"] and t["acik"] is None and t["fark"] is None
 
@@ -116,12 +122,12 @@ def test_toplam_kz_durum_bayatsa_kapanan_toplami(ml1_env):
 def test_risk_limitleri_bes_satir_adet_ayardan(ml1_env):
     p = _pano(ml1_env)
     lim = p["teknik"]["limitler"]
-    assert [r["ad"] for r in lim] == ["Toplam açık risk", "Long açık risk", "Short açık risk", "Günlük zarar", "Açık pozisyon sayısı"]
-    assert lim[-1]["birim"] == "adet" and lim[-1]["limit"] == 36 and lim[-1]["kullanilan"] == 1 and all(r["birim"] == "$" for r in lim[:4])
+    assert [r["ad"] for r in lim] == ["Toplam açık risk", "Long açık risk", "Short açık risk", "Açık pozisyon sayısı"]       # 'Günlük zarar' ŞERİT'teki Risk durumuyla ayni sayi: tekrar yok
+    assert lim[-1]["birim"] == "adet" and lim[-1]["limit"] == 36 and lim[-1]["kullanilan"] == 1 and all(r["birim"] == "$" for r in lim[:3])
     (ml1_env.root / "config/engine.paper.json").write_text(json.dumps({"ml1": {"aktif": True}, "max_positions": 12}))
     assert _pano(ml1_env)["teknik"]["limitler"][-1]["limit"] == 12        # sabit sayi yok: ayardan
     (ml1_env.root / "config/engine.paper.json").write_text(json.dumps({"ml1": {"aktif": True}}))
-    assert len(_pano(ml1_env)["teknik"]["limitler"]) == 4                  # okunamazsa satir eklenmez
+    assert len(_pano(ml1_env)["teknik"]["limitler"]) == 3                  # okunamazsa satir eklenmez
 
 
 def test_kirmizi_ml1_isiga_nedeni_ekler(ml1_env):
@@ -185,7 +191,8 @@ def test_pano_ogrenici_durum_dosyasini_okur(ml1_env, tmp_path):
     (d / "durum.json").write_text(json.dumps({"asama": "ogrenme", "kapali_islem": 40, "gercek": 15, "sanal": 25, "min_islem": 200, "esik": 0.5,
                                               "kapali_islem_tf": {"1h": 30, "4h": 8, "1d": 2}, "gunluk_hiz": 4.0, "tahmini_varis": "2026-12-28"}))
     m = _pano(ml1_env)["ml1"]
-    assert m["sanal_notu"] == "Öğrenme verisi: 15 gerçek + 25 sanal işlem" and m["ogr"]["kaynak"] == "durum"
+    assert m["sanal_notu"] is None and m["ogr"]["kaynak"] == "durum"          # sayilar durum satirinda (tekrar yok)
+    assert m["durum_satiri"] == "ML1 öğrenme aşamasında, henüz puan vermiyor: gerçek işlem 15, simülasyon işlemi 25 (sonucu bilinen 40/200); doğruluk testi henüz yapılmadı"
     assert "henüz ölçülemedi" not in m["hiz_satiri"]
 
 
@@ -210,6 +217,6 @@ def test_pano_kalibrasyon_satiri_durum_dosyasindan_ve_js_satiri(ml1_env, tmp_pat
     d = tmp_path / "var/learner/ml1_ogren"
     d.mkdir(parents=True)
     (d / "durum.json").write_text(json.dumps({"asama": "suzme", "kapali_islem": 250, "min_islem": 200, "kalibrasyon": {"n": 37, "min_islem": 100, "ece": None, "ece_maks": 0.1, "gecti": False}}))
-    assert _pano(ml1_env)["ml1"]["kalibrasyon_satiri"] == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi"
+    assert _pano(ml1_env)["ml1"]["kalibrasyon_satiri"] == "Risk ayarı: her işlemde kasanın %1'i (puana göre ayarlama kapalı); açmak için 37/100 ML1 işlemi gerekiyor"
     js = (STATIC / "panel.js").read_text(encoding="utf-8")
     assert js.index("m.kalibrasyon_satiri") < js.index("m.sanal_notu")

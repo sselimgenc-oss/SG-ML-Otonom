@@ -246,7 +246,7 @@ def tick(env: dict, now: datetime, *, sysctl=_systemctl, runner=None, send=None)
             if tum:
                 basliklar = "; ".join(dict.fromkeys(t for _c, t in tum[:5]))
                 send(f"[ML] ⚠️ Güncellemeden 20 dk sonraki kontrolde sorun var: {basliklar}.\n"
-                     "Senden: geri almak için orkestratöre \"ML geri al\" yaz.")
+                     "Senden: sorun sürüyorsa bana yaz; önceki sürüme döndürülür.")
                 action = "oz_kontrol_sorun"
             gs["selfcheck_done"] = True
     elif gs.get("rolled_back"):

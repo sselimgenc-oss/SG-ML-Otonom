@@ -80,8 +80,9 @@ def load_config(path: str | os.PathLike) -> PanelConfig:
 
 
 class PanelData:
-    def __init__(self, cfg: PanelConfig, clock: Callable[[], datetime] | None = None):
+    def __init__(self, cfg: PanelConfig, clock: Callable[[], datetime] | None = None, son_bilinen: bool = True):
         self.cfg = cfg
+        self.son_bilinen = son_bilinen          # False: bayat durum dosyasinda deger gosterilmez (mutabakat gibi tutarlilik denetimleri icin)
         self._clock = clock or (lambda: datetime.now(timezone.utc))
         self._cache: dict[tuple, tuple[float, dict]] = {}
         self._lock = threading.Lock()
@@ -96,7 +97,11 @@ class PanelData:
     def _ledger_path(self, bot: str) -> str:
         return self.cfg.ledger_path
 
-    def _live(self, bot: str) -> dict:
+    def _live(self, bot: str, pano: bool = False) -> dict:
+        """Durum dosyasi. Varsayilan (diger uc noktalar): `P.STALE_S`ten eskiyse bayat, deger yok. `pano=True`: TEK bayatlik kurali (tg_sade.bayat_seviyesi: sari ve
+        kirmizi esikleri oradan); kirmizida da son bilinen degerler doner (yas etiketiyle)."""
+        if pano:
+            return P.read_status(self._status_path(bot), self.now(), TS.BAYAT_KIRMIZI_S, son_bilinen=self.son_bilinen)
         return P.read_status(self._status_path(bot), self.now(), P.STALE_S)
 
     def _wrap(self, fn: Callable[[], dict]) -> dict:
@@ -227,6 +232,14 @@ class PanelData:
                                 P.today_tr(self.now()), d.get("mode"), self._max_positions(d.get("mode") or "paper"))
         return self._wrap(fn)
 
+    def _donem(self, bot: str) -> str | None:
+        """'Dönem: 02.12 04:00 TSİ'den beri (kasa 2.000,00 $ ile başladı)' (defter dizinindeki pano_baslangic.json; yoksa None)."""
+        try:
+            d = json.loads((Path(self._ledger_path(bot)).parent / "pano_baslangic.json").read_text(encoding="utf-8"))
+            return TS.donem_metni(d.get("ts"), d.get("bakiye"))
+        except (OSError, ValueError, TypeError, AttributeError):
+            return None
+
     def _kill_file(self) -> bool | None:
         kf = self.cfg.kill_file
         try:
@@ -239,9 +252,10 @@ class PanelData:
         def fn() -> dict:
             b = self._bot(bot)
             now = self.now()
-            s = self._live(b)
-            live = s["state"] == "live"
-            status = s["data"] if live else None
+            s = self._live(b, pano=True)
+            seviye = s["seviye"]
+            status = s["data"]                                          # kirmizida da son bilinen degerler (yas etiketiyle gosterilir)
+            sd = "live" if status is not None else s["state"]           # gorunumlere: deger var mi
             lp = self._ledger_path(b)
             ctx = PP.Ctx(lp, b)
             start = self._wallet_start(b)
@@ -249,10 +263,11 @@ class PanelData:
                 curve = P.equity_curve(lp, b, start, self.cfg.curve_limit)
             except P.SectionError:
                 curve = None
-            tk = PP.toplam_kz(ctx, status, s["state"], start)         # TOPLAM K/Z tek kaynak: serit ve K/Z sekmesi ayni nesne
-            serit = PP.serit_view(ctx, status, s["state"], self._kill_file(), start, now, curve, s.get("age_s"), tk)
+            tk = PP.toplam_kz(ctx, status, sd, start)                 # TOPLAM K/Z tek kaynak: serit ve K/Z sekmesi ayni nesne
+            serit = PP.serit_view(ctx, status, sd, self._kill_file(), start, now, curve, s.get("age_s"), tk, seviye, self._donem(b))
             acik = PP.open_view(ctx, status, now)
-            kz = PP.kz_view(ctx, start, now, curve, tk, (status or {}).get("day_start_equity"))
+            kz = PP.kz_view(ctx, start, now, curve, tk, (status or {}).get("day_start_equity"),
+                            (status or {}).get("equity") if sd == "live" else None)
             mode = (status or {}).get("mode") or "paper"
             try:
                 ml1 = PP.ml1_view(ctx, now, aktif=((self._motor_ayari(mode).get("ml1") or {}).get("aktif")), ogr_durum=self._ogr_durum(b),
@@ -271,13 +286,15 @@ class PanelData:
                     safe[k] = None
             teknik = PP.teknik_view(health=safe["health"], risk_rows=safe["risk"], budget=safe["budget"], tut=None,
                                     pbo=None, ctx=ctx, mutabakat=safe["mut"],
-                                    dayaniklilik=(status or {}).get("dayaniklilik"))
+                                    dayaniklilik=(status or {}).get("dayaniklilik"), loop_at=s.get("loop_at"), age_s=s.get("age_s"))
             try:
                 golge = PP.golge_view(self._olcum_ozet(b), self._ogr_durum(b), now)
             except Exception:  # noqa: BLE001 - GOLGE sekmesi istege bagli
                 golge = None
-            isik = PP._problem(teknik.get("saglik"), s["state"], serit["risk"], safe["budget"], ml1)
-            return {"bot_durum": s["state"], "mod": (status or {}).get("mode"), "serit": serit, "acik": acik, "kz": kz,
+            son = PP.tsi_kisa(P.parse_z(s.get("loop_at"))).split(" ")[-1] + " TSİ" if s.get("loop_at") else None
+            isik = PP._problem(teknik.get("saglik"), s["state"], serit["risk"], safe["budget"], ml1, seviye, son)
+            return {"bot_durum": s["state"], "seviye": seviye, "son_guncelleme": son, "durum_yasi_s": s.get("age_s"), "mod": (status or {}).get("mode"),
+                    "surum": TS.surum_damgasi(now), "serit": serit, "acik": acik, "kz": kz,
                     "son3": PP.closed_view(lp, b, "tumu", now, 3)["rows"], "ml1": ml1, "teknik": teknik, "golge": golge,
                     "isik": isik, "yapmali": PP.ne_yapmali(s["state"], serit["risk"], acik["n"], None, teknik.get("saglik"))}
         return self._wrap(fn)

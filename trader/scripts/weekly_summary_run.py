@@ -220,6 +220,9 @@ def _istem(led_path: str, day: datetime) -> tuple[dict | None, int, str]:
     return params, max(1, (len(SYSTEM) + len(user)) // 3), "ok"
 
 
+TELEGRAM_YORUM = False        # pazar gunu TEK haftalik Telegram mesaji var (sabit haftalik ozet, 21:00 TSI gunluk ozetle birlikte); LLM yorumu Telegram'a gitmez
+
+
 def _tg_dir(env) -> Path:
     return Path((env.get("TELEGRAM_VAR_DIR") or "").strip() or _data_root(env) / "var" / "telegram")
 
@@ -270,10 +273,13 @@ def _bekleyenleri_isle(out_dir: Path, client, b, env, lp: str, now: datetime, *,
                     log.error("yorum dosyaya eklenemedi: %s", ORT.scrub(e))
             else:
                 st.update(durum=HB.FAILED, neden=sn.neden, telegram=False,
-                          mesaj=f"Haftalık özet yorumu ({hafta}) atlandı: {sn.neden}. Sabit bölüm yazıldı.")
+                          mesaj=f"Haftalık özet yorumu ({hafta}) hazırlanamadı ({sn.neden}); haftalık özetin kendisi yine gönderildi.")
             HB.durum_yaz(sp, st)
         ek = "" if st["durum"] == HB.DONE else "-atlandi"
-        if HB.telegram_yaz(_tg_dir(env), st["mesaj"], f"haftalik-ozet{ek}:{hafta}", now):
+        if not TELEGRAM_YORUM:                                  # tek haftalik mesaj: pazar gunu gunluk ozetin ardindan giden sabit haftalik ozet; LLM yorumu yalniz dosyaya yazilir
+            st["telegram"] = True
+            HB.durum_yaz(sp, st)
+        elif HB.telegram_yaz(_tg_dir(env), st["mesaj"], f"haftalik-ozet{ek}:{hafta}", now):
             st["telegram"] = True
             HB.durum_yaz(sp, st)
         rapor.append({"hafta": hafta, "durum": st["durum"]})

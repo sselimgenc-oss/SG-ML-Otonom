@@ -120,11 +120,11 @@ def test_devam_one_layer_per_call(rig):
         p.add("user_cmd", "telegram:111")
     t = say(d, "/devam", 1)
     assert "Acil durdurma kaldırılacak" in t and "duraklatma" in t
-    assert "learner: user_cmd — girişler hâlâ kapalı" in say(d, "0427", 2)
+    assert "ana bot: girişler hâlâ kapalı (senin /durdur komutun)" in say(d, "0427", 2)
     assert not d.killswitch.active() and d.r.pauses["learner"].active()
     assert "duraklatma" in say(d, "/devam", 3)
     t = say(d, "0427", 4)
-    assert "learner: girişler açık" in t and "twin: girişler açık" in t
+    assert "ana bot: girişler açık" in t and "twin: girişler açık" in t
     assert not any(p.active() for p in d.r.pauses.values())
     assert "etkin değil" in say(d, "/devam", 5)
 
@@ -134,11 +134,12 @@ def test_devam_origin_rule_and_drawdown_review(rig):
     d.r.pauses["learner"].add("drawdown_review", "engine:rk1")
     d.r.pauses["twin"].add("unknown_position", "engine:reconcile")
     t = say(d, "/devam", 1)
-    assert "kaldırılamaz" in t and "drawdown_review" in t and not d._pending_p.exists()
+    assert "kaldırılamaz" in t and "risk kademesi incelemesi bekliyor" in t and "drawdown_review" not in t and not d._pending_p.exists()
     d.r.pauses["learner"].add("user_cmd", "telegram:111")
     say(d, "/devam", 2)
     t = say(d, "0427", 3)
-    assert "learner: drawdown_review — girişler hâlâ kapalı" in t and "twin: unknown_position" in t
+    assert "ana bot: girişler hâlâ kapalı (risk kademesi incelemesi bekliyor)" in t and "twin: girişler hâlâ kapalı (borsada tanınmayan pozisyon bulundu)" in t
+    assert "drawdown_review" not in t and "unknown_position" not in t
     assert [h.reason for h in d.r.pauses["learner"].holds()] == ["drawdown_review"]
     assert d.r.pauses["twin"].active()
     assert "kaldırılamaz" in say(d, "/devam", 4)
@@ -247,7 +248,7 @@ def test_pending_pause_devam_refused_when_kill_set_before_confirm(rig):
     say(rig, "/devam", 1)
     rig.killswitch.set(by="cli", reason="manual")
     t = say(rig, "0427", 2)
-    assert "Acil durdurma etkin" in t
+    assert "Önce acil durdurmayı kaldır (/devam)" in t
     assert all(p.active() for p in rig.pauses.values()) and rig.killswitch.active()
 
 
@@ -272,7 +273,7 @@ def test_devam_refusal_drawdown_review_no_missing_command(rig):
     status(rig)
     rig.pauses["learner"].add("drawdown_review", "engine:rk1")
     t = say(rig, "/devam", 1)
-    assert "kaldırılamaz" in t and "drawdown_review" in t and "/kademe_devam" not in t and "yalnız sunucuda" not in t
+    assert "kaldırılamaz" in t and "risk kademesi incelemesi bekliyor" in t and "drawdown_review" not in t and "/kademe_devam" not in t and "sunucu" not in t
 
 
 def test_durdur_confirm_unreadable_file_says_so(rig):
@@ -297,6 +298,10 @@ def test_durum_fresh_unknown_and_stale(rig):
     assert "Bot durumu doğrulanamadı (son sinyal zamanı okunamadı)." in bilinmiyor
     status(d, loop_at=(T0 - timedelta(minutes=180)).strftime("%Y-%m-%dT%H:%M:%SZ"), entries_open=True, open_positions=[])
     eski = say(d, "/durum", 3).splitlines()
-    assert eski[0] == "[ML] Son bilinen durum · 180 dk önce (deneme parası)"
-    assert eski[1] == "Bot yanıt vermiyor! (son sinyal 180 dk önce)"                 # uyari 2. satirda, rakamlardan once
+    assert eski[0] == "[ML] Bot yanıt vermiyor (son sinyal 180 dk önce) · son bilinen durum (deneme parası)"     # TEK satir (iki satir tekrari yok)
+    assert not any("Bot yanıt vermiyor!" in x for x in eski)
+    sari = say(d, "/durum", 4)                                                         # 2-10 dk: sari; "yanit vermiyor" denmez
+    status(d, loop_at=(T0 - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ"), entries_open=True, open_positions=[])
+    sari = say(d, "/durum", 5).splitlines()
+    assert sari[0] == "[ML] Son bilinen durum · 5 dk önce (deneme parası)" and "yanıt vermiyor" not in "\n".join(sari)
     assert not any("Bot çalışıyor." in x for x in eski)

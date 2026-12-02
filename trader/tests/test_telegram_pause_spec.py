@@ -249,8 +249,8 @@ class TestDurdur:
         if c:
             penv.send(c)
         txt = penv.fake.alltext()
-        assert BY in txt or SUFFIX in txt
-        assert first.at[:10] in txt or first.at[:16] in txt
+        assert "Telegram'dan" in txt and " TSİ" in txt              # ham kullanici kodu / UTC zaman degil: kim (sade) + TSİ zamani
+        assert BY not in txt and first.at not in txt
         assert holds_of(penv)[0] == first                 # ilk kokenle degismedi
         assert hold_reasons(penv) == ["user_cmd"]
 
@@ -322,7 +322,7 @@ class TestDevamPauseLayer:
         devam(penv)
         assert hold_reasons(penv) == ["drawdown_review"]
         t = penv.last()
-        assert "learner: drawdown_review" in t and "girişler hâlâ kapalı" in t
+        assert "ana bot: girişler hâlâ kapalı (risk kademesi incelemesi bekliyor)" in t and "drawdown_review" not in t
 
     def test_remaining_holds_listed_per_bot(self, penv):
         penv.preload("user_cmd", by=BY, bot="learner")
@@ -330,7 +330,7 @@ class TestDevamPauseLayer:
         penv.preload("late_fill", by="engine:reconcile", bot="twin")
         devam(penv)
         t = penv.last()
-        assert "twin: late_fill" in t and "girişler hâlâ kapalı" in t
+        assert "twin: girişler hâlâ kapalı (geç gelen bir emir dolumu var)" in t and "late_fill" not in t
         assert hold_reasons(penv, "learner") == []
         assert hold_reasons(penv, "twin") == ["late_fill"]
 
@@ -355,7 +355,7 @@ class TestDevamPauseLayer:
         penv.preload(reason, by="engine:x")
         devam(penv)
         t = penv.fake.alltext()
-        assert "Bu durdurma Telegram'dan kaldırılamaz" in t and reason in t
+        assert "Bu durdurma Telegram'dan kaldırılamaz" in t and tg.neden_tr(reason) in t and reason not in t      # ham kod degil, duz Turkce neden
         assert hold_reasons(penv) == [reason]
 
     def test_refuses_drawdown_review_even_with_valid_code_reply(self, penv):

@@ -382,10 +382,10 @@ def test_ayar_dogrulama_sanal_agirlik_ve_sinama_aralik():
 def test_durum_satiri_ana_satir_degismez_sanal_notu_yalniz_panelde():
     ogr = MG.ogr_durumu({"asama": "ogrenme", "kapali_islem": 37, "gercek": 20, "sanal": 17, "min_islem": 200}, 0, {}, False)
     oz = {"ogr": ogr}
-    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında: sanal 17 + gerçek 20 işlem (37/200 kapanan); puanlama başlamadı"          # #11: sanal + gercek ana satirda
+    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında, henüz puan vermiyor: gerçek işlem 20, simülasyon işlemi 17 (sonucu bilinen 37/200); doğruluk testi henüz yapılmadı"          # #11: sanal + gercek ana satirda
     assert MG.durum_satiri({"ogr": MG.ogr_durumu({"asama": "ogrenme", "kapali_islem": 37, "min_islem": 200}, 0, {}, False)}) == \
-        "ML1 öğrenme aşamasında: 37/200 kapanan işlem; puanlama başlamadı"                                   # ayrim bilinmiyorsa eski metin
-    assert MG.sanal_notu(oz) == "Öğrenme verisi: 20 gerçek + 17 sanal işlem"
+        "ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 37/200; doğruluk testi henüz yapılmadı"       # ayrim bilinmiyorsa genel metin
+    assert MG.sanal_notu(oz) is None                                                                         # sayilar durum satirinda; kiyas/agirlik yoksa tekrar yok
     assert MG.sanal_notu({"ogr": MG.ogr_durumu({"kapali_islem": 5, "sanal": 0}, 0, {}, False)}) is None
     assert MG.sanal_notu({"ogr": MG.ogr_durumu(None, 0, {}, False)}) is None
     import inspect

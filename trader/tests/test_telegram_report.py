@@ -77,7 +77,7 @@ def test_ledger_no_trades(tmp_path):
 def test_ledger_missing_reported_in_report(tmp_path):
     cfg = mkcfg(tmp_path)
     out = T.build_report(cfg, NOW, DAY, T.default_sections(cfg, NOW, DAY))
-    assert out.count("Bazı bilgiler okunamadı") == 1 and out.rstrip().endswith("Bazı bilgiler okunamadı.")
+    assert out.count("Okunamayan bilgi:") == 1 and "işlem kayıtları" in out and out.splitlines()[-1].startswith("Sürüm ")      # neden adlanir; son satir surum damgasi
     for ham in ("defter_yok", "depo_yok", "Defter:", "Ders", "SectionError", "yapilandirma", "_"):
         assert ham not in out
     assert not (tmp_path / "l.sqlite").exists()          # okuma yazı oluşturmaz
@@ -144,10 +144,10 @@ def test_report_paper_is_plain_turkish(tmp_path):
     out = T.build_report(cfg, NOW, DAY, T.default_sections(cfg, NOW, DAY))
     lines = out.splitlines()
     assert lines[0] == "[ML] 🌙 Günlük özet · 16 Kasım"
-    for want in ("Bugün kapanan işlem yok.", "Kasa 1.000,00 $ · toplam 0,00 $", "Açık işlem yok.", "ML1 öğrenme aşamasında: 0/200 kapanan işlem; puanlama başlamadı",
-                 f"Günlük zarar sınırı: 0 $ / {limit_orani() * 1000:.0f} $", "Yeni işlemler açık."):
+    for want in ("Bugün kapanan işlem yok.", "Kasa 1.000,00 $ · toplam 0,00 $", "Açık işlem yok.", "ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 0/200; doğruluk testi henüz yapılmadı",
+                 f"Günlük zarar sınırı (bugün 00:00'dan beri): 0 $ / {limit_orani() * 1000:.0f} $", "Yeni işlemler açık."):
         assert want in out, want
-    assert "Dersler:" not in out and len(lines) <= 10
+    assert "Dersler:" not in out and len(lines) <= 10 and lines[-1].startswith("Sürüm ")
     for ham in ("{", "Sayaclar", "PermissionError", "depo_yok", "Spool", "bilgiler okunamadı", "bilinmeyen_kod",
                 "veto_missing", "kip=", "Bütçe", "Öğrenme", "━", "gün başı", "kullanıldı"):
         assert ham not in out, ham
@@ -161,11 +161,13 @@ def test_report_open_positions_and_closed_summary(tmp_path):
            for i in range(8)]
     _status(tmp_path, open_positions=pos)
     out = T.build_report(cfg, NOW, DAY, T.default_sections(cfg, NOW, DAY))
-    assert "Açık: 8 işlem" in out and "P0" not in out                      # coin listesi yok: tek satir sayi (+ anlik K/Z varsa)
+    assert "Açık: 8 işlem" in out and "P0" not in out                      # coin listesi yok: tek satir sayi (anlik K/Z yoksa yalniz sayi)
     assert "Bugün 2 işlem kapandı (1 kâr, 1 zarar)" in out and "USDT" not in out
+    assert "kazanma %50" in out and "toplam R " in out                                          # kazanma yuzdesi ve toplam R
     assert len(out.splitlines()) <= 10
     _status(tmp_path, open_positions=pos, unrealized_pnl_usd=3.38)
-    assert "Açık: 8 işlem · anlık +3,38 $" in T.build_report(cfg, NOW, DAY, {})
+    r = T.build_report(cfg, NOW, DAY, {})
+    assert "Kasa 1.000,00 $" in r and "Gerçekleşen 996,62 $ · açık +3,38 $ (8 işlem)" in r         # kasa = equity; gerceklesen + acik = kasa
 
 
 def test_report_risk_closed_lines(tmp_path):
@@ -192,11 +194,14 @@ def test_report_risk_closed_lines(tmp_path):
 
 def test_report_heartbeat_missing_first_line(tmp_path):
     cfg = _paper_cfg(tmp_path)
-    _status(tmp_path, now=NOW - timedelta(minutes=7))
+    _status(tmp_path, now=NOW - timedelta(minutes=12))
     out = T.build_report(cfg, NOW, DAY, {})
-    assert out.splitlines()[0] == "[ML] 🔴 Bot yanıt vermiyor (son sinyal 7 dk önce)"
+    assert out.splitlines()[0] == "[ML] 🔴 Bot yanıt vermiyor (son sinyal 12 dk önce); aşağıdakiler son bilinen değerler"
     assert out.splitlines()[1] == "Günlük özet · 16 Kasım"                  # tek emoji: ozet basligi emojisiz
-    assert "Yeni işlemler açık" not in out
+    assert "Yeni işlemler açık" not in out and "(son bilinen)" in out
+    _status(tmp_path, now=NOW - timedelta(minutes=7))                       # 2-10 dk: sari: baslik normal, sayilar '(son bilinen)'
+    out = T.build_report(cfg, NOW, DAY, {})
+    assert out.splitlines()[0] == "[ML] 🌙 Günlük özet · 16 Kasım" and "Kasa 1.000,00 $ · toplam 0,00 $ (son bilinen)" in out
 
 
 def test_report_health_line_only_when_not_ok(tmp_path):
@@ -208,10 +213,14 @@ def test_report_health_line_only_when_not_ok(tmp_path):
     assert "sistem kontrolü" not in T.build_report(cfg, NOW, DAY, {})
     hs.write_text(json.dumps({"last_overall": "CRIT"}))
     r = T.build_report(cfg, NOW, DAY, {})
-    assert "Dikkat: bir sistem kontrolü sorunlu; panoya bak." in r and r.count("⚠") == 0           # tek emoji ilk satirda: 🌙
+    assert "Dikkat: bir sistem kontrolü sorunlu; ayrıntı panoda." in r and r.count("⚠") == 0           # kontrol adi yoksa genel cumle; tek emoji ilk satirda: 🌙
+    hs.write_text(json.dumps({"last_overall": "CRIT", "fingerprints": {
+        "ledger_gate:learner|unledgered_trades": {"level": "CRIT"}, "disk_free:x|disk_low": {"level": "WARN"}, "x:learner@testnet|spool_pending": {"level": "CRIT"}}}))
+    r = T.build_report(cfg, NOW, DAY, {})
+    assert "Dikkat: Deftere işlenmemiş işlem var; Disk neredeyse dolu; ayrıntı panoda." in r and "Deftere yazılmayı bekleyen" not in r   # kontrol adlanir, testnet haric
     hs.write_text("{bozuk")
     out = T.build_report(cfg, NOW, DAY, {})
-    assert "sistem kontrolü" not in out and "JSONDecodeError" not in out and "bilgiler okunamadı" not in out
+    assert "sistem kontrolü" not in out and "JSONDecodeError" not in out and "Okunamayan bilgi: sağlık durumu" in out
 
 
 def test_report_ignores_failing_sections(tmp_path):

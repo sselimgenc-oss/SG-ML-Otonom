@@ -252,7 +252,7 @@ def kontrol_kasa(*, baslangic: float | None, net_sql: float | None, net_motor: f
     """Kasa (durum `wallet`; mark zamanlamasindan bagimsiz) = baslangic + kapananlarin net K/Z toplami (SQL) - acik islemlerin giris
     komisyonu - acik islemlerde odenen fonlama + acik islemlerin kismi cikis K/Z'si - kismi cikis komisyonu. Kismi cikis ve fonlama
     brokerin cuzdanina hemen islenir; defter satiri kapanista yazilir. Yeni alanlar yoksa (eski motor) kontrol 'atlandi'."""
-    ad = "Kasa = başlangıç + Σ net K/Z"
+    ad = "Kasa = başlangıç + Σ net K/Z"        # ad degismez (kod ve testler buna bakar); gosterilen rakam CUZDAN adini tasir
     if baslangic is None or net_sql is None:
         return kontrol(ad, None, "Başlangıç kasası ya da defter toplamı okunamadı; kasa kontrolü atlandı")
     if status is None or not isinstance(status.get("wallet"), (int, float)):
@@ -266,8 +266,8 @@ def kontrol_kasa(*, baslangic: float | None, net_sql: float | None, net_motor: f
     if abs(net_sql - net_motor) > TOL:
         return kontrol(ad, False, f"Defter toplamları tutmuyor: SQL toplamı {isr(net_sql)} $, motor toplamı {isr(net_motor)} $")
     if abs(fark) <= TOL:
-        return kontrol(ad, True, f"Kasa {usd(wallet)} $ tutuyor")
-    return kontrol(ad, False, f"Kasa {usd(beklenen)} $ olmalı, kayıtta {usd(wallet)} $ · fark {usd(abs(fark))} $")
+        return kontrol(ad, True, f"Cüzdan {usd(wallet)} $ tutuyor")
+    return kontrol(ad, False, f"Cüzdan {usd(beklenen)} $ olmalı, kayıtta {usd(wallet)} $ · fark {usd(abs(fark))} $")
 
 
 def bilgi_acik_kz(status: Mapping | None) -> str | None:
@@ -325,6 +325,8 @@ def kontrol_acik_kz(status: Mapping | None, panel_acik: Sequence[Mapping]) -> di
             continue
         sgn = 1.0 if str(p.get("side")).lower() == "long" else -1.0
         yeniden = sgn * (float(mark) - float(p["entry_price"])) * float(p["qty"])
+        fee = p.get("fee_paid_entry")
+        yeniden -= float(fee) if isinstance(fee, (int, float)) and not isinstance(fee, bool) else 0.0      # panelin acik K/Z'si TEK NET deger: giris komisyonu dusulmus
         d = max(abs(float(r["simdi"]) - float(mark)) * float(p["qty"]), abs(float(r.get("kz") or 0.0) - yeniden))
         enb = max(enb, d)
         if d > TOL:
@@ -413,8 +415,8 @@ def sorunlar(rows: Sequence[Mapping], kontroller: Sequence[Mapping], ekstra: Seq
             continue
         ad, ay = str(k.get("ad", "")), str(k.get("ayrinti", ""))
         if ad.startswith("Kasa"):
-            m = re.search(r"Kasa (\S+) \$ olmalı, kayıtta (\S+) \$", ay)
-            out.append(f"Kasa kayıtla tutmuyor: {m.group(1)} $ olmalı, kayıtta {m.group(2)} $" if m else "Kasa kayıtla tutmuyor")
+            m = re.search(r"(?:Kasa|Cüzdan) (\S+) \$ olmalı, kayıtta (\S+) \$", ay)
+            out.append(f"Cüzdan kayıtla tutmuyor: {m.group(1)} $ olmalı, kayıtta {m.group(2)} $" if m else "Cüzdan kayıtla tutmuyor")
         elif ad.startswith("Açık K/Z"):
             out.append("Açık işlemlerin kâr/zararı panelle tutmuyor")
         else:
