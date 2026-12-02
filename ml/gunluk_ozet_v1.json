@@ -2,21 +2,21 @@
   "sema": "ortak.gunluk_ozet.v1",
   "proje": "ML",
   "mod": "kagit",
-  "uretim": "2026-12-02T04:02:45Z",
+  "uretim": "2026-12-02T05:02:46Z",
   "gun": "2026-12-02",
   "kasa": {
-    "baslangic": 1000.0,
-    "simdi": 996.37,
+    "baslangic": 2000.0,
+    "simdi": 2029.89,
     "gun_pnl": -3.63,
-    "toplam_pnl": -3.63,
-    "zirveden_dusus_yuzde": 0.36
+    "toplam_pnl": 32.84,
+    "zirveden_dusus_yuzde": 0.18
   },
   "islem": {
-    "gun_acilan": 9,
+    "gun_acilan": 10,
     "gun_kapanan": 1,
     "kazanan": 0,
     "kaybeden": 1,
-    "acik_pozisyon": 8,
+    "acik_pozisyon": 9,
     "alinmayan_sinyal": 0
   },
   "hesaplar": [
@@ -362,10 +362,10 @@
   "limitler": {
     "gunluk_kayip_yuzde": 20.0,
     "kaldirac_tavan": 5.0,
-    "durdu_mu": null
+    "durdu_mu": false
   },
   "saglik": {
-    "son_nabiz": "2026-12-02T04:01:04Z",
+    "son_nabiz": "2026-12-02T05:02:24Z",
     "hata_sayisi_gun": 0
   },
   "notlar": []
