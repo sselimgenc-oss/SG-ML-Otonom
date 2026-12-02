@@ -1,12 +1,12 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-12-02 08:11 (TSİ). İşlem: 10 (kapanan 1, açık 9). Uyuşmazlık: 0.
+Son kontrol: 2026-12-02 10:36 (TSİ). İşlem: 10 (kapanan 1, açık 9). Uyuşmazlık: 0.
 
 ## Kontroller
 
 | Kontrol | Sonuç | Ayrıntı |
 |---|---|---|
-| Kasa = başlangıç + Σ net K/Z | geçti | Kasa 1.993,52 $ tutuyor |
+| Kasa = başlangıç + Σ net K/Z | geçti | Cüzdan 1.993,52 $ tutuyor |
 | Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama | geçti | Defter toplamları tutuyor (-3,63 $) |
 | Long toplamı (motor = panel) | geçti | Long işlemler panelle aynı (0 işlem) |
 | Short toplamı (motor = panel) | geçti | Short işlemler panelle aynı (1 işlem) |
@@ -17,7 +17,7 @@ Son kontrol: 2026-12-02 08:11 (TSİ). İşlem: 10 (kapanan 1, açık 9). Uyuşma
 
 ## Bilgi
 
-- Açık işlemlerin anlık kâr/zararı: kasada +37,69 $, panelde +37,80 $ · fark 0,11 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Açık işlemlerin anlık kâr/zararı: kasada +37,41 $, panelde +37,59 $ · fark 0,18 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
 
 ## Telegram kaynağı
 
