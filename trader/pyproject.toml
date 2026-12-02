@@ -20,3 +20,6 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src", "paket"]   # paket: ortak_ogrenme (trader/paket)
 markers = ["slow: uzun suren testler (veri yoksa atlanir)"]
+
+[tool.setuptools.package-data]
+trader_core = ["veri/*.json"]

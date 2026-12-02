@@ -8,7 +8,7 @@
   'use strict';
   var YENILE_S = 300;                                         // sayfa yenileme: 5 dk
   var SAYFA = 20;                                             // tablo: 20 satir + daha fazla
-  var TABS = [['ozet', 'ÖZET'], ['acik', 'AÇIK'], ['kapanan', 'KAPANAN'], ['kz', 'K/Z'], ['ml1', 'ML1'], ['teknik', 'TEKNİK'], ['golge', 'GÖLGE']];
+  var TABS = [['ozet', 'ÖZET'], ['acik', 'AÇIK'], ['kapanan', 'KAPANAN'], ['kollar', 'KOLLAR'], ['kz', 'K/Z'], ['ml1', 'ML1'], ['teknik', 'TEKNİK'], ['golge', 'GÖLGE']];
   var DONEMLER = [['bugun', 'Bugün'], ['7g', '7 gün'], ['30g', '30 gün'], ['tumu', 'Tümü']];
   var BOT = 'learner';
   var S = {tab: 'ozet', pano: null, kapanan: {}, donem: 'bugun', t0: Date.now(), gen: null, sirala: {}, grup: 'ml1'};
@@ -442,6 +442,57 @@
     get('/api/kapanan?bot=' + BOT + '&period=' + d).then(function (v) { S.kapanan[d] = v; if (S.donem === d) ciz(v); });
   }
 
+  /* KOLLAR: aileye göre üç bölüm (geçmiş / açılmayan sanal / gerçek). Metinler ve sayılar sunucudan hazır gelir; burada yalnız yerleşim ve renk. */
+  function kolSatir(k, yd) {
+    var tr = el('tr', k.az_veri ? 'azv' : '');
+    var ad = add(el('td'), el('b', '', k.ad));
+    if (k.alt) add(ad, el('div', 'u', k.alt));
+    if (k.az_veri) add(ad, el('div', 'u', 'az veri'));
+    var renk = k.az_veri ? '' : cls(k.ort_r);
+    add(tr, ad, el('td', 'sg', k.n_txt), el('td', 'sg ' + renk, k.ort_r_txt === null ? '—' : k.ort_r_txt),
+      el('td', 'sg', k.kazanma_txt === null ? '—' : k.kazanma_txt));
+    if (yd) add(tr, el('td', 'sg ' + renk, k.yuz_dolar || '—'));
+    return tr;
+  }
+  function kolTablo(ilkBaslik, yd) {
+    var t = el('table', 'kt'), th = el('thead'), hr = el('tr');
+    [ilkBaslik, 'İşlem', 'Ort. R', 'Kazanan %'].concat(yd ? ['100 işlemde'] : []).forEach(function (h, i) { add(hr, el('th', i ? 'sg' : '', h)); });
+    add(t, add(th, hr));
+    return t;
+  }
+  function kolBolum(root, baslik, b, yd, not) {
+    var k = kart(baslik);
+    if (!b) { add(k, yok('veri yok')); add(root, k); return; }
+    if (not) add(k, el('div', 'yok', not));
+    if (!b.aileler.length) { add(k, yok('Henüz işlem yok.')); add(root, k); return; }
+    var t = kolTablo('Aile', yd), tb = el('tbody');
+    b.aileler.forEach(function (a) {
+      var alt = a.arm_sayisi + ' kol' + (typeof a.pozitif === 'number' ? ' · ' + a.pozitif + ' artıda' : '');
+      add(tb, kolSatir({ad: a.ad, alt: alt, n_txt: a.n_txt, ort_r: a.ort_r, ort_r_txt: a.ort_r_txt, kazanma_txt: a.kazanma_txt, az_veri: a.az_veri, yuz_dolar: a.yuz_dolar}, yd));
+    });
+    add(t, tb);
+    add(k, t);
+    b.aileler.forEach(function (a) {
+      var d = el('details'), sm = el('summary');
+      add(sm, el('span', '', a.ad + ' · kollar (' + a.kollar.length + ')'));
+      var t2 = kolTablo('Kol', false), tb2 = el('tbody');
+      a.kollar.forEach(function (x) { add(tb2, kolSatir(x, false)); });
+      add(t2, tb2);
+      add(d, sm, add(el('div'), t2));
+      add(k, d);
+    });
+    add(root, k);
+  }
+  function tabKollar(root, p) {
+    clear(root);
+    var v = p.kollar;
+    if (!v) { add(root, yokKart('Kol verisi şu an okunamıyor.')); return; }
+    add(root, add(kart('Nasıl okunur?'), el('div', 'yok', v.aciklama)));
+    kolBolum(root, 'Geçmiş (2021’den bugüne, sanal)', v.gecmis, v.yuz_dolar_var, v.gecmis ? v.gecmis.not : null);
+    kolBolum(root, 'Açılmayan işlemler (sanal, son 30 gün)', v.sanal, v.yuz_dolar_var, null);
+    kolBolum(root, 'Gerçek işlemler (kasa sıfırlamadan beri)', v.gercek, v.yuz_dolar_var, null);
+  }
+
   /* K/Z */
   function tabKz(root, p) {
     clear(root);
@@ -708,10 +759,10 @@
 
   function ciz(p) {
     renderTop(p);
-    ['ozet', 'acik', 'kz', 'ml1', 'teknik', 'golge'].forEach(function (k) { clear($('sek-' + k)); });
+    ['ozet', 'acik', 'kollar', 'kz', 'ml1', 'teknik', 'golge'].forEach(function (k) { clear($('sek-' + k)); });
     if (!p || !p.ok) { add($('sek-ozet'), yokKart('Veri şu an okunamıyor.')); return; }
     S.gen = p.generated_at;
-    tabOzet($('sek-ozet'), p); tabAcik($('sek-acik'), p); tabKz($('sek-kz'), p); tabMl1($('sek-ml1'), p); tabTeknik($('sek-teknik'), p); tabGolge($('sek-golge'), p);
+    tabOzet($('sek-ozet'), p); tabAcik($('sek-acik'), p); tabKollar($('sek-kollar'), p); tabKz($('sek-kz'), p); tabMl1($('sek-ml1'), p); tabTeknik($('sek-teknik'), p); tabGolge($('sek-golge'), p);
   }
 
   /* ---------- baslat ---------- */
