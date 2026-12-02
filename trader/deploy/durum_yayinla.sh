@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Canli durum yayini (CT'nin canli-durum duzeninden uyarlandi; kullanicinin kendi kodu): sunucu saatlik olarak ozet verisini
+# Canli durum yayini (CT'nin canli-durum duzeninden uyarlandi; kullanicinin kendi kodu): sunucu 5 dakikada bir ozet verisini
 # repo icindeki AYRI bir dala (canli-durum, klasor ml/) yazar; orkestrator ve gelistirici Telegram iletimine gerek kalmadan okur.
 # Icerik IZIN LISTESIYLE sinirli: rejim etiketi, gunluk ozet, mutabakat (acik/kapanan islemler, kasa), strateji verisi, tutarlilik,
 # etiket kurallari, motor durum dosyasi (acik pozisyonlar, kasa), pano anlik goruntusu (ogrenme kartlari), model paketi listesi
@@ -7,7 +7,11 @@
 # defter (sqlite) ya da kisisel veri YAYIMLANMAZ.
 # Kimlik: yalniz sunucudaki SSH deploy anahtari ($HOME/.ssh/id_ed25519; repoda ve ortam dosyalarinda sir YOK). Anahtar yoksa
 # sessizce atlanir (cikis 0): kullanici kurulum adimlarini yapana kadar uyari uretmez. Yalniz canli-durum dalina yazar.
-# Istege bagli: TRADER_DIR, TRADER_PY, DURUM_REPO (varsayilan GitHub SSH adresi), DURUM_DALI (yalniz canli-durum),
+# KIPLER (zamanlayici 5 dakikada bir calisir): TAM = tum dosyalar (saatte bir: son TAM yayindan 55 dk gectiyse ya da DURUM_TAM=1);
+# HIZLI = yalniz pano.html + durum.json + ml1_durum.json + uretim.txt (digerleri uzaktaki son halinden aynen korunur). Dal sinirsiz buyumesin diye bir onceki HIZLI
+# commit yerine yenisi konur (zorla-itme, --force-with-lease): gecmiste saatte en cok bir commit kalir. Son TAM yayin zamani $HOME/son_tam dosyasinda.
+# (Zorla-itme reddedilirse HIZLI tur ust uste commit'e doner; yayin kesilmez, dal o saat icin buyur.)
+# Istege bagli: DURUM_TAM (1: bu turu TAM yap), DURUM_TAM_ARALIK_S (varsayilan 3300), TRADER_DIR, TRADER_PY, DURUM_REPO (varsayilan GitHub SSH adresi), DURUM_DALI (yalniz canli-durum),
 # DURUM_ANAHTAR (anahtar yolu), DURUM_YEREL=1 (test: anahtarsiz yerel depo).
 set -euo pipefail
 dal="${DURUM_DALI:-canli-durum}"
@@ -32,26 +36,39 @@ cikti="$gecici/ml"
 mkdir -p "$cikti"
 cd "$trader_dir"
 uyari() { echo "UYARI: $1 $(date -u +%FT%TZ); yayin devam ediyor" >&2; }
+# Kip: TAM saatte bir (son TAM yayindan 55 dk gectiyse), aradaki 5 dk'lik turlar HIZLI
+son_tam="${HOME:-/nonexistent}/son_tam"
+tam=1
+if [ "${DURUM_TAM:-0}" != "1" ] && [ -r "$son_tam" ]; then
+  son="$(cat "$son_tam" 2>/dev/null || echo 0)"
+  case "$son" in ''|*[!0-9]*) son=0 ;; esac            # okunamayan isaret -> TAM
+  simdi_s="$(date +%s)"
+  if [ "$((simdi_s - son))" -ge 0 ] && [ "$((simdi_s - son))" -lt "${DURUM_TAM_ARALIK_S:-3300}" ]; then tam=0; fi
+fi
 # 1) Uretilen dosyalar (pano yayiniyla ayni komutlar). Biri basarisizsa yalniz uyari; o dosya bu turda olmaz.
-PYTHONPATH="$trader_dir/src" "$py" -m trader_core.rejim_yayini --config-dir "$trader_dir/config" --env paper --out "$cikti/rejim.json" >/dev/null || uyari "rejim.json uretilemedi"
-PYTHONPATH="$trader_dir/src" "$py" -m trader_core.gunluk_ozet --config-dir "$trader_dir/config" --env paper --out "$cikti/gunluk_ozet_v1.json" >/dev/null || uyari "gunluk_ozet_v1.json uretilemedi"
-PYTHONPATH="$trader_dir/src" "$py" -m trader_core.islem_kaydi --config-dir "$trader_dir/config" --env paper --out "$cikti/islemler_v1.jsonl" >/dev/null || uyari "islemler_v1.jsonl uretilemedi"   # yalniz kayit (karar etkilenmez)
 PYTHONPATH="$trader_dir/src" "$py" -m trader_panel --config "$trader_dir/config/panel.json" snapshot --out "$cikti/pano.html" >/dev/null || uyari "pano.html uretilemedi"
-# 2) Hazir dosyalar (izin listesi; baska hicbir sey kopyalanmaz)
-for f in mutabakat_v1.json mutabakat.md tutarlilik_v1.json tur1_olcum_v1.json tur1_olcum.md; do
-  if [ -s "$trader_dir/var/durum/$f" ]; then cp "$trader_dir/var/durum/$f" "$cikti/$f"; fi
-done
-# YZ yorumcu: en son gunluk rapor (yalniz kendi dizininden; yorumcu_son.md). Yalniz metin; anahtar/sir kalibi son kapida taranir
-yorumcu_son="$(ls -1 "$trader_dir"/var/durum/yorumcu/????-??-??.md 2>/dev/null | sort | tail -n 1 || true)"
-if [ -n "$yorumcu_son" ] && [ -s "$yorumcu_son" ]; then cp "$yorumcu_son" "$cikti/yorumcu_son.md"; fi
+if [ "$tam" -eq 1 ]; then
+  PYTHONPATH="$trader_dir/src" "$py" -m trader_core.rejim_yayini --config-dir "$trader_dir/config" --env paper --out "$cikti/rejim.json" >/dev/null || uyari "rejim.json uretilemedi"
+  PYTHONPATH="$trader_dir/src" "$py" -m trader_core.gunluk_ozet --config-dir "$trader_dir/config" --env paper --out "$cikti/gunluk_ozet_v1.json" >/dev/null || uyari "gunluk_ozet_v1.json uretilemedi"
+  PYTHONPATH="$trader_dir/src" "$py" -m trader_core.islem_kaydi --config-dir "$trader_dir/config" --env paper --out "$cikti/islemler_v1.jsonl" >/dev/null || uyari "islemler_v1.jsonl uretilemedi"   # yalniz kayit (karar etkilenmez)
+  # 2) Hazir dosyalar (izin listesi; baska hicbir sey kopyalanmaz)
+  for f in mutabakat_v1.json mutabakat.md tutarlilik_v1.json tur1_olcum_v1.json tur1_olcum.md; do
+    if [ -s "$trader_dir/var/durum/$f" ]; then cp "$trader_dir/var/durum/$f" "$cikti/$f"; fi
+  done
+  # YZ yorumcu: en son gunluk rapor (yalniz kendi dizininden; yorumcu_son.md). Yalniz metin; anahtar/sir kalibi son kapida taranir
+  yorumcu_son="$(ls -1 "$trader_dir"/var/durum/yorumcu/????-??-??.md 2>/dev/null | sort | tail -n 1 || true)"
+  if [ -n "$yorumcu_son" ] && [ -s "$yorumcu_son" ]; then cp "$yorumcu_son" "$cikti/yorumcu_son.md"; fi
+fi
 if [ -s "$trader_dir/var/learner/status.json" ]; then cp "$trader_dir/var/learner/status.json" "$cikti/durum.json"; fi
 # 01.12: ML1 ogrenici durumu (aday_binance: Binance listesi; ledger_hata: defter hatasi sebebi)
 if [ -s "$trader_dir/var/learner/ml1_ogren/durum.json" ]; then cp "$trader_dir/var/learner/ml1_ogren/durum.json" "$cikti/ml1_durum.json"; fi
-# Model paketleri (yalniz ad/boyut/zaman; icerik yok) ve gece egitimi ozet satirlari: M1/filtre paketi var mi, ne zaman uretildi
-if [ -d "$trader_dir/var/learner/models" ]; then
-  TZ=UTC find "$trader_dir/var/learner/models" -type f -name '*.json' -printf '%TY-%Tm-%Td %TH:%TM UTC  %8s  %P\n' 2>/dev/null | sort > "$cikti/model_paketleri.txt" || true
+if [ "$tam" -eq 1 ]; then
+  # Model paketleri (yalniz ad/boyut/zaman; icerik yok) ve gece egitimi ozet satirlari: M1/filtre paketi var mi, ne zaman uretildi
+  if [ -d "$trader_dir/var/learner/models" ]; then
+    TZ=UTC find "$trader_dir/var/learner/models" -type f -name '*.json' -printf '%TY-%Tm-%Td %TH:%TM UTC  %8s  %P\n' 2>/dev/null | sort > "$cikti/model_paketleri.txt" || true
+  fi
+  if [ -s "$trader_dir/var/learner/paper_models.csv" ]; then tail -n 40 "$trader_dir/var/learner/paper_models.csv" > "$cikti/paper_models_son.csv"; fi
 fi
-if [ -s "$trader_dir/var/learner/paper_models.csv" ]; then tail -n 40 "$trader_dir/var/learner/paper_models.csv" > "$cikti/paper_models_son.csv"; fi
 # Bos dosyalari at; hicbir sey yoksa yayimlanacak bir sey yok
 find "$cikti" -type f -size 0 -delete
 [ -n "$(ls -A "$cikti")" ] || { echo "durum-yayin: yayimlanacak dosya yok"; exit 0; }
@@ -61,30 +78,54 @@ if grep -rIlE '(TELEGRAM_BOT_TOKEN|CLOUDFLARE_API_TOKEN|ANTHROPIC_API_KEY|BEGIN 
   exit 1
 fi
 date -u +%FT%TZ > "$cikti/uretim.txt"
-# 3) Git: gecici depo, yalniz canli-durum dalinin ucu (sig klon); ilk kez ise yetim dal
+if [ "$tam" -eq 1 ]; then kip_ad="durum"; else kip_ad="hizli"; fi
+# 3) Git: gecici depo, yalniz canli-durum dalinin ucu (sig klon, 2 commit); ilk kez ise yetim dal
 depo="$gecici/depo"
-git init -q "$depo"
-git -C "$depo" config user.name 'trader-sunucu'
-git -C "$depo" config user.email 'trader-sunucu@users.noreply.github.com'
-git -C "$depo" remote add origin "$repo"
-if git -C "$depo" ls-remote --exit-code --heads origin "$dal" >/dev/null; then
-  git -C "$depo" fetch -q --depth 1 origin "$dal"
-  git -C "$depo" checkout -q -B "$dal" FETCH_HEAD
-else
-  durum=$?
-  if [ "$durum" -ne 2 ]; then echo "HATA: uzak depoya ulasilamadi (ls-remote $durum)" >&2; exit "$durum"; fi
-  git -C "$depo" checkout -q --orphan "$dal"
-fi
-rm -rf "$depo/ml"
-cp -r "$cikti" "$depo/ml"
-git -C "$depo" add -A ml
-if git -C "$depo" diff --cached --quiet; then echo "durum-yayin: degisiklik yok"; exit 0; fi
-git -C "$depo" commit -q -m "ml: durum $(cat "$cikti/uretim.txt")"
+git_hazirla() { # depoyu sifirdan kurar; $tip = uzaktaki dal ucu ('' ise dal yok)
+  rm -rf "$depo"
+  git init -q "$depo"
+  git -C "$depo" config user.name 'trader-sunucu'
+  git -C "$depo" config user.email 'trader-sunucu@users.noreply.github.com'
+  git -C "$depo" remote add origin "$repo"
+  tip=""
+  if git -C "$depo" ls-remote --exit-code --heads origin "$dal" >/dev/null; then
+    git -C "$depo" fetch -q --depth 2 origin "$dal" || return 1
+    git -C "$depo" checkout -q -B "$dal" FETCH_HEAD
+    tip="$(git -C "$depo" rev-parse HEAD)"
+  else
+    durum=$?
+    if [ "$durum" -ne 2 ]; then echo "HATA: uzak depoya ulasilamadi (ls-remote $durum)" >&2; return "$durum"; fi
+    git -C "$depo" checkout -q --orphan "$dal"
+  fi
+}
+git_yayinla() {
+  git_hazirla || return $?
+  yerine=0
+  if [ "${amend_olmaz:-0}" -eq 0 ] && [ -n "$tip" ] && [[ "$(git -C "$depo" log -1 --format=%s)" == "ml: hizli "* ]] && git -C "$depo" rev-parse -q --verify "HEAD~1" >/dev/null; then
+    git -C "$depo" reset -q --soft "HEAD~1"       # bir onceki HIZLI commit yerine yenisi konur: dal sinirsiz buymez
+    yerine=1
+  fi
+  if [ "$tam" -eq 1 ]; then rm -rf "$depo/ml"; fi
+  mkdir -p "$depo/ml"
+  cp -r "$cikti"/. "$depo/ml/"
+  git -C "$depo" add -A ml
+  if [ "$yerine" -eq 0 ] && git -C "$depo" diff --cached --quiet; then echo "durum-yayin: degisiklik yok"; return 0; fi
+  git -C "$depo" commit -q -m "ml: ${kip_ad} $(cat "$cikti/uretim.txt")"
+  if [ "$yerine" -eq 1 ]; then
+    # zorla-itme reddedilirse (dal korumali) bir sonraki denemede yerine koymadan, ust uste commit olarak yayimlanir (yayin kesilmez)
+    git -C "$depo" push -q --force-with-lease="refs/heads/$dal:$tip" origin "HEAD:refs/heads/$dal" || { amend_olmaz=1; return 1; }
+  else
+    git -C "$depo" push -q origin "HEAD:refs/heads/$dal"
+  fi
+}
 for deneme in 1 2 3; do
-  if git -C "$depo" push -q origin "HEAD:refs/heads/$dal"; then echo "durum-yayin: yayimlandi $(cat "$cikti/uretim.txt")"; exit 0; fi
+  if git_yayinla; then
+    if [ "$tam" -eq 1 ]; then mkdir -p "$(dirname "$son_tam")" 2>/dev/null && date +%s > "$son_tam" 2>/dev/null || true; fi
+    echo "durum-yayin: yayimlandi ($kip_ad) $(cat "$cikti/uretim.txt")"
+    exit 0
+  fi
   [ "$deneme" -lt 3 ] || break
   sleep $((deneme * 5))
-  git -C "$depo" fetch -q --depth 1 origin "$dal" && git -C "$depo" rebase -q FETCH_HEAD || true
 done
 echo "HATA: canli-durum dalina gonderilemedi $(date -u +%FT%TZ)" >&2
 exit 1

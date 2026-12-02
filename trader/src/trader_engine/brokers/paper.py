@@ -376,6 +376,9 @@ class PaperBroker:
         if phase == "fills":
             if bars:
                 self._last_step_ts = max(b.open_ts for b in bars.values())
+            # `minute_gaps`: acik pozisyonu / bekleyen emri olan ciftin bu adimda 1 dk mumu yoksa +1. HATA SAYACI DEGIL, bilgi sayacidir: seans kapali (emtia/hisse)
+            # ya da islem gormeyen dakikalar sayilir; ayrica `Engine._kasa_sifirla_zorla_kapat` tek ciftlik `advance({pair: bar})` cagirir ve diger tum acik ciftleri
+            # "eksik" sayar (01.12 kasa sifirlamasinda binlerce artis boyle: durum.json minute_gaps 7294). Karar/stop mantigi bu sayaci OKUMAZ; panelde gosterilmez.
             for pair in sorted(set(self._pos) | {o.pair for o in self._new_orders()}):
                 if pair not in bars:
                     self._ctr["minute_gaps"] += 1

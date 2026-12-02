@@ -1,5 +1,5 @@
 [Unit]
-Description=Trader canli durum yayini: saatlik ozet verisi -> repo dali canli-durum (ml/); yalniz SSH deploy anahtari, sir yok
+Description=Trader canli durum yayini: pano.html + durum dosyalari 5 dk'da bir, tum ozet verisi saatte bir -> repo dali canli-durum (ml/); yalniz SSH deploy anahtari, sir yok
 Documentation=file:///opt/trader/docs/sunucu-kurulum.md
 After=network-online.target
 Wants=network-online.target

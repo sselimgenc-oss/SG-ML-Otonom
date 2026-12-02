@@ -1,11 +1,11 @@
 [Unit]
-Description=Trader canli durum yayini zamanlayicisi (saatte bir; repo dali canli-durum)
+Description=Trader canli durum yayini zamanlayicisi (5 dakikada bir: pano.html + durum dosyalari; saatte bir tum dosyalar; repo dali canli-durum)
 
 [Timer]
 OnBootSec=15min
-OnCalendar=hourly
+OnCalendar=*:0/5
 Persistent=true
-RandomizedDelaySec=300
+RandomizedDelaySec=20
 
 [Install]
 WantedBy=timers.target

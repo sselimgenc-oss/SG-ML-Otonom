@@ -17,7 +17,7 @@ from trader_core import ledger as L
 from trader_core import risk as K
 
 from . import arm_guard as AG
-from .bars import tf_delta
+from .bars import gun_anahtari, tf_delta
 from .brokers.base import Broker
 from .clock import Clock
 from .config import EngineConfig
@@ -253,14 +253,14 @@ class EntryGate:
 
     # ------------------------------------------------------------------ hesap durumu (§4.2)
     def account_state(self, D: datetime) -> K.AccountState | None:
-        day = D.strftime("%Y-%m-%d")
+        day = gun_anahtari(D)                                       # gun = TSI takvim gunu (motor gun basi anahtariyla ayni)
         ds = self.state.kv_get(f"day_start:{day}")
         if ds is None:
             init = self.state.kv_get("initialized_at")
             fresh = True
             if isinstance(init, str) and init != "unset":
                 try:
-                    fresh = parse_iso_z(init).strftime("%Y-%m-%d") >= day
+                    fresh = gun_anahtari(parse_iso_z(init)) >= day
                 except ValueError:
                     fresh = False
             if not fresh:

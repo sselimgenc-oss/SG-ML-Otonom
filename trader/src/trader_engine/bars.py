@@ -16,6 +16,22 @@ WINDOW_4H = 1500
 STARTUP_BARS = {"1h": 1200, "15m": 4800}
 STARTUP_BARS_4H = 300
 
+# --- gun anahtari (risk/gunluk zarar penceresi): Europe/Istanbul gece yarisi (sabit UTC+3, DST yok). Panel ve Telegram gunu de TSI'dir; motorun
+# `day_start:<gun>` anahtari artik ayni takvimi kullanir (eskiden UTC: 00:00-03:00 TSI arasinda motor gunu ile pano gunu ayriydi).
+TSI = timedelta(hours=3)
+
+
+def gun_anahtari(ts) -> str:
+    """'2026-12-02' (ts'nin TSI takvim gunu). ts: UTC tz-bilincli datetime ya da pandas Timestamp."""
+    return (ts + TSI).strftime("%Y-%m-%d")
+
+
+def tsi_gece_yarisi(ts) -> bool:
+    """ts tam olarak TSI 00:00:00 mi (gun basi anlik goruntusunun beklenen ani)?"""
+    t = ts + TSI
+    return t.hour == 0 and t.minute == 0 and t.second == 0 and t.microsecond == 0
+
+
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _FUNDING_HOURS = (0, 8, 16)
 

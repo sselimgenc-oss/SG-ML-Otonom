@@ -20,7 +20,7 @@ from trader_core import ledger as L
 from trader_core import risk as K
 from trader_core.signals import SignalParams
 
-from .bars import arm_floor_tf, arm_is_tf_close, arm_tf_delta, floor_tf, is_tf_close, tf_delta
+from .bars import arm_floor_tf, arm_is_tf_close, arm_tf_delta, floor_tf, gun_anahtari, is_tf_close, tf_delta, tsi_gece_yarisi
 from .brokers.base import Broker
 from .clock import Clock
 from .config import EngineConfig
@@ -482,7 +482,7 @@ class Engine:
                 raise
             stale = True
             log.warning("status: hesap okunamadi (%s); wallet/equity None, account_stale", type(e).__name__)
-        ds = self.state.kv_get("day_start:" + now.strftime("%Y-%m-%d"))
+        ds = self.state.kv_get("day_start:" + gun_anahtari(now))
         blocked = self.state.kv_get("entries_blocked_reason")
         killed = self.kill.active()
         code = self._live_gate_code(blocked, killed)
@@ -500,6 +500,7 @@ class Engine:
             "entries_open": code == "ok",
             "kill": killed, "kill_state": self.kill_state(), "wallet": acct.wallet if acct else None,
             "equity": acct.equity if acct else None, "account_stale": stale,
+            "equity_hwm": self._equity_hwm_guncelle(acct.equity if acct else None),     # YALNIZ GOSTERIM: donem basindan beri equity zirvesi (pano/ozet/Telegram dususu)
             **self._stale_extra(stale),
             "day_start_equity": ds if ds is not None else (acct.equity if acct else None), "open_positions": self.state.open_positions(),
             "counters": {"rules_missing": 0, "data_stale": 0, **self.counters()}, "last_minute_ts": self._last_minute,
@@ -514,6 +515,87 @@ class Engine:
             "dayaniklilik": self._dayaniklilik_status(),
             **({} if self.is_paper else {"exchange": self._exchange_status()}),
         }
+
+    # ------------------------------------------------------------------ equity zirvesi (YALNIZ GOSTERIM)
+    # Donem (pano_baslangic / kasa sifirlama) basindan beri en yuksek equity; status.json `equity_hwm`. Pano, gunluk ozet ve Telegram "zirveden dusus"u bundan hesaplar.
+    # Hicbir alim-satim karari bu degeri OKUMAZ; hata yutulur. Dosya `<defter dizini>/equity_hwm.json` (yeniden baslatmada surer; en cok 30 sn'de bir yazilir).
+    _HWM_YAZ_ARALIK_S = 30.0
+
+    def _equity_hwm_dosya(self) -> str | None:
+        try:
+            return str(self.cfg.path("equity_hwm.json"))
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _equity_hwm_donem_kimligi(self) -> str | None:
+        try:
+            pb = self.state.kv_get("pano_baslangic")
+            return str(pb["id"]) if isinstance(pb, dict) and pb.get("id") is not None else None
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _equity_hwm_yukle(self) -> None:
+        """Bellekte yoksa dosyadan; dosyadaki donem simdiki donemden farkliysa (kasa sifirlandi) eski zirve gecersiz."""
+        self._equity_hwm = None
+        self._hwm_donem = self._equity_hwm_donem_kimligi()
+        p = self._equity_hwm_dosya()
+        try:
+            d = json.loads(Path(p).read_text(encoding="utf-8")) if p else None
+            if isinstance(d, dict) and isinstance(d.get("hwm"), (int, float)) and math.isfinite(d["hwm"]) and d.get("donem") == self._hwm_donem:
+                self._equity_hwm = float(d["hwm"])
+        except (OSError, ValueError, TypeError):
+            pass
+
+    def _equity_hwm_yaz(self, zorla: bool = False) -> None:
+        now = self.clock.now()                                  # motor saati (duvar saati yasagi: tests/engine/test_engine_clock_discipline)
+        son = getattr(self, "_hwm_yazildi", None)
+        if not zorla and son is not None and (now - son).total_seconds() < self._HWM_YAZ_ARALIK_S:
+            return
+        p = self._equity_hwm_dosya()
+        if not p or getattr(self, "_equity_hwm", None) is None:
+            return
+        try:
+            from .fileio import atomic_write_text  # noqa: PLC0415
+            atomic_write_text(p, json.dumps({"donem": getattr(self, "_hwm_donem", None), "hwm": self._equity_hwm}, sort_keys=True) + "\n")
+            self._hwm_yazildi = now
+        except Exception as e:  # noqa: BLE001
+            log.warning("equity_hwm yazilamadi: %s", type(e).__name__)
+
+    def _equity_hwm_donem(self, kimlik: str, bakiye: float) -> None:
+        """Kasa sifirlama: yeni donem; zirve = yeni bakiye."""
+        try:
+            self._hwm_donem = kimlik
+            self._equity_hwm = float(bakiye)
+            self._equity_hwm_yaz(zorla=True)
+        except Exception as e:  # noqa: BLE001
+            log.warning("equity_hwm donem sifirlanamadi: %s", type(e).__name__)
+
+    def _equity_hwm_guncelle(self, eq) -> float | None:
+        """Gozlenen equity'den zirveyi gunceller; guncel zirveyi doner (hesap okunamadiysa onceki; hata None). Karar yolundan ayridir."""
+        try:
+            if not hasattr(self, "_equity_hwm"):
+                self._equity_hwm_yukle()
+            if isinstance(eq, (int, float)) and not isinstance(eq, bool) and math.isfinite(eq):
+                kimlik = self._equity_hwm_donem_kimligi()
+                if kimlik != getattr(self, "_hwm_donem", None):                       # donem degisti (baska yoldan): yeniden basla
+                    self._hwm_donem, self._equity_hwm = kimlik, None
+                if self._equity_hwm is None or eq > self._equity_hwm:
+                    self._equity_hwm = float(eq)
+                    self._equity_hwm_yaz()
+            return self._equity_hwm
+        except Exception as e:  # noqa: BLE001
+            log.warning("equity_hwm hesaplanamadi: %s", type(e).__name__)
+            return None
+
+    def _karar_suresi_kaydet(self, sn: float, ayrinti: str = "") -> None:
+        """Karar adimi (kapi/sinyal + sonrasi: golge olcum, ML1 ogrenici) suresi. Dongu tek iplikte calisir: adim uzun surerse status.json yenilenmez
+        (pano 'bot yanit vermiyor' der). 60 sn ustu adim sayilir ve uyari yazilir; YALNIZ kayit (akisi degistirmez)."""
+        self._son_karar_sn = float(sn)
+        if sn > self._KARAR_YAVAS_S:
+            self._c["karar_adimi_yavas"] += 1
+            log.warning("karar adimi %.0f sn surdu (esik %.0f sn); bu sure boyunca durum dosyasi yenilenmedi%s", sn, self._KARAR_YAVAS_S, f" [{ayrinti}]" if ayrinti else "")
+
+    _KARAR_YAVAS_S = 60.0
 
     def _stale_extra(self, stale: bool) -> dict:
         last = getattr(self, "_last_acct", None)
@@ -757,19 +839,26 @@ class Engine:
 
     # ================================================================== gun basi
     def ensure_day_start(self, ts: datetime) -> None:
-        day = ts.strftime("%Y-%m-%d")
+        """Gun basi kasa anlik goruntusu. Gun = TSI takvim gunu (`gun.gun_anahtari`; eskiden UTC). Eski (UTC) anahtarli duruma ilk gecis TEK sefer
+        ve girisleri kapatmadan yapilir: TSI gunu mevcut anahtarla ayniysa deger korunur, degilse o anki kasa yeni gunun basi olur."""
+        day = gun_anahtari(ts)
         pre = None
         if not self.is_paper and self.state.kv_get("day_start_date") != day:
             pre = self.broker.account().equity                 # canli: ag okumasi tx disinda
         with self.state.tx():
             cur = self.state.kv_get("day_start_date")
+            tz = self.state.kv_get("day_start_tz")
             if cur == day:
+                if tz != "TSI":
+                    self.state.kv_set("day_start_tz", "TSI")   # eski anahtar ayni gune denk geldi: deger korunur, takvim isareti konur
                 return
             fresh = cur is None
+            gecis = cur is not None and tz != "TSI"            # eski UTC anahtarindan ilk gecis
             self.state.kv_set("day_start:" + day, pre if pre is not None else self.broker.account().equity)
             self.state.kv_set("day_start_date", day)
+            self.state.kv_set("day_start_tz", "TSI")
             self.state.block_remove("day_start_missing")
-            if not fresh and ts.replace(hour=0, minute=0, second=0, microsecond=0) != ts:
+            if not fresh and not gecis and not tsi_gece_yarisi(ts):
                 self.state.block_add("day_start_missing")
                 log.critical("gun basi anlik goruntusu kayip (%s): girisler kapali", day)
 
@@ -1199,11 +1288,13 @@ class Engine:
         atomic_write_text(self.cfg.path("pano_baslangic.json"),
                           json.dumps({"ts": pano_ts, "id": kid, "bakiye": bakiye}, ensure_ascii=False) + "\n")
         self.broker.kasa_ayarla(bakiye)                            # type: ignore[attr-defined]
-        day = now.strftime("%Y-%m-%d")
+        day = gun_anahtari(now)
         self.state.kv_set("day_start:" + day, bakiye)
         self.state.kv_set("day_start_date", day)
+        self.state.kv_set("day_start_tz", "TSI")
         self._save_broker()
         self.state.kv_set("pano_baslangic", {"ts": pano_ts, "id": kid, "bakiye": bakiye})
+        self._equity_hwm_donem(kid, bakiye)                        # yeni donem: equity zirvesi yeni bakiyeden baslar (yalniz gosterim)
         self.state.kv_set("kasa_sifirla_uygulanan", [*(self.state.kv_get("kasa_sifirla_uygulanan") or []), kid])
         self.state.kv_set("kasa_sifirla_bekleyen", None)
         self.state.block_remove("kasa_sifirla")
@@ -1833,7 +1924,9 @@ class Engine:
     # ================================================================== karar adimi
     def decision_step(self, D: datetime) -> None:
         self._exit_retry = None                                 # DD-6 D11: yeni karar adimi eski bekleyen denemeyi gecersiz kilar
+        t0 = self.clock.now()
         ok = self._guard("decision", lambda: self._decision_step(D))
+        t1 = self.clock.now()
         if not ok:
             if not self.is_paper and self.cfg.mode in ("testnet", "live"):
                 self._schedule_exit_retry(D)
@@ -1842,8 +1935,13 @@ class Engine:
             if self.status is not None:
                 self.status.write(self, force=True)
             self._mtm_decision(D)                               # WP-3: karar adiminin butun isleri bittikten SONRA
+            t2 = self.clock.now()
             self._shadow_step(D)
+            t3 = self.clock.now()
             self._ml1_ogren_step(D)
+            t4 = self.clock.now()
+            sn = lambda a, b: (b - a).total_seconds()  # noqa: E731
+            self._karar_suresi_kaydet(sn(t0, t4), f"kapi/sinyal {sn(t0, t1):.0f} sn, golge {sn(t2, t3):.0f} sn, ML1 ogrenici {sn(t3, t4):.0f} sn")
 
     def _sanal_maliyet(self, pair: str, ts: datetime):
         """ML1 golge ogrenme simulasyonu maliyeti: kagit brokerin `cost` modeli + `cost_overrides` (cift/seans kaymasi; stop_tabani ile ayni cozum)."""
