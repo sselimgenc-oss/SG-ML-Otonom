@@ -1,6 +1,6 @@
 {
  "aday_binance": {
-  "ts_ms": 1796197211270,
+  "ts_ms": 1796200800543,
   "var": [
    "BTC/USDT",
    "ETH/USDT",
@@ -178,28 +178,28 @@
  },
  "aktif": true,
  "asama": "ogrenme",
- "bekleyen": 10,
- "bekleyen_sanal": 452,
+ "bekleyen": 12,
+ "bekleyen_sanal": 464,
  "bugun": {
   "geri_donus": 0,
   "guncelleme": 0,
-  "sonuc": 77,
+  "sonuc": 89,
   "tarih": "2026-12-02"
  },
  "duraklat_bitis": null,
  "esik": 0.5,
- "gercek": 31,
+ "gercek": 32,
  "gercek_kosulu": {
-  "gercek_gerekli": 259,
-  "n0": 3,
+  "gercek_gerekli": 234,
+  "n0": 4,
   "n1": 2,
-  "se0": 0.28867513459481287,
+  "se0": 0.27003086243366087,
   "se_maks": 0.1,
   "tuttu": false
  },
- "guncellendi": "2026-12-02T08:30:00+00:00",
- "gunluk_hiz": 60.86,
- "gunluk_hiz_gercek": 5.62,
+ "guncellendi": "2026-12-02T09:30:00+00:00",
+ "gunluk_hiz": 62.56,
+ "gunluk_hiz_gercek": 5.75,
  "kalibrasyon": {
   "ece": null,
   "ece_maks": 0.1,
@@ -207,22 +207,22 @@
   "min_islem": 100,
   "n": 0
  },
- "kapali_islem": 336,
+ "kapali_islem": 348,
  "kapali_islem_tf": {
   "1d": 6,
-  "1h": 254,
+  "1h": 266,
   "4h": 76
  },
  "kuru": false,
  "min_islem": 200,
  "min_islem_tf": 0,
  "n_etkin": 0.0,
- "n_tampon": 336,
+ "n_tampon": 348,
  "oz_karisik": {
   "1": 1,
-  "2": 335
+  "2": 347
  },
- "sanal": 305,
+ "sanal": 316,
  "sanal_agirlik": 1.0,
  "sanal_agirlik_etkin": 1.0,
  "sanal_kiyas": {
@@ -232,12 +232,14 @@
   "ort_mutlak_dr": 0.177034
  },
  "sanal_secim": {
-  "ilk": 727
+  "ilk": 752
  },
  "sayac": {
-  "gercek_bekle": 3,
-  "sanal_aday": 34,
-  "sanal_sonuc": 3
+  "alinan": 3,
+  "gercek_bekle": 7,
+  "sanal_aday": 59,
+  "sanal_iptal_giris": 2,
+  "sanal_sonuc": 14
  },
  "sinama_aralik": 100,
  "sinama_deneme": 1,
@@ -246,6 +248,6 @@
  "son_sinama": null,
  "sonraki_sinama_n": null,
  "surum": 0,
- "tahmini_varis": "2027-01-11",
- "tahmini_varis_gercek": "2027-01-11"
+ "tahmini_varis": "2027-01-06",
+ "tahmini_varis_gercek": "2027-01-06"
 }
