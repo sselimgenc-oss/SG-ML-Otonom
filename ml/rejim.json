@@ -1,7 +1,7 @@
 {
   "surum": 1,
   "kaynak": "ML",
-  "uretim_ts": "2026-12-02T15:35:37Z",
+  "uretim_ts": "2026-12-02T16:35:41Z",
   "gecerlilik_dk": 90,
   "rejimler": [
     "trend_up",
@@ -16,7 +16,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -28,7 +28,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -40,7 +40,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -52,7 +52,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -64,7 +64,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -75,8 +75,8 @@
       "baz": "DOGE",
       "varlik_sinifi": "kripto",
       "4h": {
-        "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "unclear",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -88,7 +88,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -100,7 +100,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -112,7 +112,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -124,7 +124,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -136,7 +136,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -148,7 +148,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -160,7 +160,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "range",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -172,7 +172,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "range",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -184,7 +184,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -196,7 +196,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -208,7 +208,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -220,7 +220,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -232,7 +232,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -244,7 +244,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -256,7 +256,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -268,7 +268,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -280,7 +280,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -292,7 +292,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -303,8 +303,8 @@
       "baz": "QNT",
       "varlik_sinifi": "kripto",
       "4h": {
-        "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_down",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -316,7 +316,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -328,7 +328,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -340,7 +340,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -352,7 +352,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -364,7 +364,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -376,7 +376,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -388,7 +388,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -400,7 +400,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -412,7 +412,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -424,7 +424,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -436,7 +436,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -448,7 +448,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "range",
@@ -459,8 +459,8 @@
       "baz": "ARB",
       "varlik_sinifi": "kripto",
       "4h": {
-        "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "unclear",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -472,7 +472,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -484,7 +484,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -496,7 +496,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -508,7 +508,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -520,7 +520,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "range",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -532,7 +532,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -544,7 +544,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -556,7 +556,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "volatile",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "volatile",
@@ -568,7 +568,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -580,7 +580,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "volatile",
@@ -592,7 +592,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -604,7 +604,7 @@
       "varlik_sinifi": "kripto",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -616,7 +616,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "volatile",
@@ -628,7 +628,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -639,8 +639,8 @@
       "baz": "AAPL",
       "varlik_sinifi": "hisse",
       "4h": {
-        "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_down",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -652,7 +652,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -664,7 +664,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -676,7 +676,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -688,7 +688,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -700,7 +700,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -712,7 +712,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "volatile",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -724,7 +724,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -736,7 +736,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -748,7 +748,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -760,7 +760,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -771,8 +771,8 @@
       "baz": "ORCL",
       "varlik_sinifi": "hisse",
       "4h": {
-        "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_down",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -784,7 +784,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -795,8 +795,8 @@
       "baz": "NFLX",
       "varlik_sinifi": "hisse",
       "4h": {
-        "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "unclear",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -808,7 +808,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -820,7 +820,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -831,8 +831,8 @@
       "baz": "AMD",
       "varlik_sinifi": "hisse",
       "4h": {
-        "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -844,7 +844,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -856,7 +856,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -880,7 +880,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -904,7 +904,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -916,7 +916,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -928,7 +928,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -940,7 +940,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -952,7 +952,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -964,7 +964,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -975,8 +975,8 @@
       "baz": "UNH",
       "varlik_sinifi": "hisse",
       "4h": {
-        "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -988,7 +988,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -999,8 +999,8 @@
       "baz": "AMAT",
       "varlik_sinifi": "hisse",
       "4h": {
-        "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "unclear",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1012,7 +1012,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1024,7 +1024,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -1035,8 +1035,8 @@
       "baz": "AMGN",
       "varlik_sinifi": "hisse",
       "4h": {
-        "rejim": "range",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -1048,7 +1048,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1060,7 +1060,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -1072,7 +1072,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1084,7 +1084,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -1096,7 +1096,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -1108,7 +1108,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1120,7 +1120,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
@@ -1132,7 +1132,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1144,7 +1144,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1156,7 +1156,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "unclear",
@@ -1168,7 +1168,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1180,7 +1180,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1191,8 +1191,8 @@
       "baz": "ARM",
       "varlik_sinifi": "hisse",
       "4h": {
-        "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1204,7 +1204,7 @@
       "varlik_sinifi": "hisse",
       "4h": {
         "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1216,7 +1216,7 @@
       "varlik_sinifi": "emtia",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1227,8 +1227,8 @@
       "baz": "XAG",
       "varlik_sinifi": "emtia",
       "4h": {
-        "rejim": "unclear",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1240,7 +1240,7 @@
       "varlik_sinifi": "emtia",
       "4h": {
         "rejim": "trend_up",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1251,8 +1251,8 @@
       "baz": "COPPER",
       "varlik_sinifi": "emtia",
       "4h": {
-        "rejim": "range",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_down",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1264,7 +1264,7 @@
       "varlik_sinifi": "emtia",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1275,8 +1275,8 @@
       "baz": "XPD",
       "varlik_sinifi": "emtia",
       "4h": {
-        "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "rejim": "trend_up",
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_down",
@@ -1288,7 +1288,7 @@
       "varlik_sinifi": "emtia",
       "4h": {
         "rejim": "trend_down",
-        "bar_ts": "2026-12-02T08:00:00Z"
+        "bar_ts": "2026-12-02T12:00:00Z"
       },
       "1d": {
         "rejim": "trend_up",
