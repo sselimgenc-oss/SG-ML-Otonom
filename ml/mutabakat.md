@@ -1,6 +1,6 @@
 # İşlem mutabakatı
 
-Son kontrol: 2026-12-02 13:49 (TSİ). İşlem: 13 (kapanan 5, açık 8). Uyuşmazlık: 0.
+Son kontrol: 2026-12-02 14:56 (TSİ). İşlem: 13 (kapanan 5, açık 8). Uyuşmazlık: 0.
 
 ## Kontroller
 
@@ -17,7 +17,7 @@ Son kontrol: 2026-12-02 13:49 (TSİ). İşlem: 13 (kapanan 5, açık 8). Uyuşma
 
 ## Bilgi
 
-- Açık işlemlerin anlık kâr/zararı: kasada +41,78 $, panelde +41,52 $ · fark 0,26 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
+- Açık işlemlerin anlık kâr/zararı: kasada +2,64 $, panelde +2,64 $ · fark 0,01 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)
 
 ## Telegram kaynağı
 

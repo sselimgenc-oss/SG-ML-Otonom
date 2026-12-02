@@ -1,7 +1,7 @@
 {
  "sema": "ml.mutabakat.v1",
- "uretim": "2026-12-02T10:49:17Z",
- "uretim_tsi": "2026-12-02 13:49",
+ "uretim": "2026-12-02T11:56:20Z",
+ "uretim_tsi": "2026-12-02 14:56",
  "islem_sayisi": 13,
  "kapanan": 5,
  "acik": 8,
@@ -23,7 +23,7 @@
  "fiyat_bekleniyor_durum": null,
  "panel_notu": "Panel 'tümü' listesi son 200 kapanan işlemi gösterir; toplamlar tüm işlemleri kapsar.",
  "bilgi": [
-  "Açık işlemlerin anlık kâr/zararı: kasada +41,78 $, panelde +41,52 $ · fark 0,26 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)"
+  "Açık işlemlerin anlık kâr/zararı: kasada +2,64 $, panelde +2,64 $ · fark 0,01 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)"
  ],
  "kontroller": [
   {
