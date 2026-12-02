@@ -2,51 +2,51 @@
   "sema": "ortak.gunluk_ozet.v1",
   "proje": "ML",
   "mod": "kagit",
-  "uretim": "2026-12-02T20:36:11Z",
-  "gun": "2026-12-02",
+  "uretim": "2026-12-02T21:35:54Z",
+  "gun": "2026-12-03",
   "kasa": {
     "baslangic": 2000.0,
     "simdi": 1969.72,
-    "gun_pnl": -30.28,
+    "gun_pnl": 0.0,
     "toplam_pnl": -30.28,
     "zirveden_dusus_yuzde": 3.01
   },
   "islem": {
-    "gun_acilan": 13,
-    "gun_kapanan": 13,
-    "kazanan": 7,
-    "kaybeden": 6,
+    "gun_acilan": 0,
+    "gun_kapanan": 0,
+    "kazanan": 0,
+    "kaybeden": 0,
     "acik_pozisyon": 0,
     "alinmayan_sinyal": 0
   },
   "hesaplar": [
     {
       "ad": "MF1-PINBAR",
-      "gun_pnl": 3.1,
+      "gun_pnl": 0.0,
       "toplam_pnl": 3.1,
       "islem": 1
     },
     {
       "ad": "GF1-KAMA",
-      "gun_pnl": 2.35,
+      "gun_pnl": 0.0,
       "toplam_pnl": 2.35,
       "islem": 4
     },
     {
       "ad": "GF1-UCGEN",
-      "gun_pnl": -3.23,
+      "gun_pnl": 0.0,
       "toplam_pnl": -3.23,
       "islem": 1
     },
     {
       "ad": "IN1-KUMO",
-      "gun_pnl": -5.35,
+      "gun_pnl": 0.0,
       "toplam_pnl": -5.35,
       "islem": 2
     },
     {
       "ad": "S1",
-      "gun_pnl": -8.28,
+      "gun_pnl": 0.0,
       "toplam_pnl": -8.28,
       "islem": 3
     }
@@ -65,7 +65,7 @@
     "durdu_mu": true
   },
   "saglik": {
-    "son_nabiz": "2026-12-02T20:35:32Z",
+    "son_nabiz": "2026-12-02T21:35:55Z",
     "hata_sayisi_gun": 1
   },
   "notlar": [
