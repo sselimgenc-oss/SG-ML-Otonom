@@ -1531,7 +1531,7 @@ class TestDayStart:
             env.state.kv_set("day_start:" + d, 1234.0)
         env.step(T0 + M1)                                 # ayni gun: degismez
         assert env.state.kv_get("day_start:" + d) == pytest.approx(1234.0)
-        nxt = datetime(2026, 12, 2, 0, 0, tzinfo=UTC)
+        nxt = datetime(2026, 12, 1, 21, 0, tzinfo=UTC)             # 00:00 TSI: gun anahtari TSI takvimine gore doner (UTC 21:00)
         env.step(nxt)
         assert env.state.kv_get("day_start_date") == "2026-12-02"
         assert env.state.kv_get("day_start:2026-12-02") == pytest.approx(env.broker.account().wallet)
@@ -1543,6 +1543,7 @@ class TestDayStart:
             e.state.kv_set("initialized_at", "2026-12-01T00:00:00Z")
         with e.state.tx():
             e.state.kv_set("day_start_date", "2026-12-01")
+            e.state.kv_set("day_start_tz", "TSI")                  # TSI anahtarli durum (eski UTC anahtarindan gecis girisleri kapatmaz: test_gosterim_motor_2)
         e.step(datetime(2026, 12, 2, 8, 0, tzinfo=UTC))
         D = datetime(2026, 12, 2, 9, 0, tzinfo=UTC)
         e.signal(D)

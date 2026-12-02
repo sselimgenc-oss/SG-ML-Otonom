@@ -15,7 +15,7 @@ from tests.engine.test_engine_06_impl_smoke import PAIRS, _bt, _tpl, _wf, ws  # 
 NATIVE = ["--period", "20250301-20250303", "--tf", "1h", "--fill-model", "native", "--granularity", "1m",
           "--trigger-source", "last", "--synthetic-rules", "--no-record-filtered", "--strategy", "fake_clean"]
 # HEAD (legacy_compat degisikliginden once) kodla uretilen native trades.csv + ledger ozeti SHA-256'si
-NATIVE_GOLDEN = "a2967c4d007d48e7e5460fdf4bd7d0b4bec805b64c9db44ea151ccffe95ff159"   # 24.11 kullanici karari: giris sirasi adil (buyuk tf once + donen ofset) -> karar/islem siralamasi degisti
+NATIVE_GOLDEN = "d9bcca45a910020c3fcd82129bf5c2e792e8bb6de171ffbe8c6afc2f876b409d"   # 02.12 (sahip onayli): gun basi anahtari UTC -> TSI (gunluk zarar penceresi TSI gece yarisi; digest YALNIZ bu yuzden degisti: bars.TSI=0 ile eski deger geri gelir). Eski: a2967c4d...ff159. 24.11 kullanici karari: giris sirasi adil (buyuk tf once + donen ofset) -> karar/islem siralamasi degisti
 
 
 def _add_1m(hist: Path) -> None:

@@ -94,7 +94,7 @@ def _zarar_stop(pos: Sequence[dict], taker_fee: float, kayma_bps: Mapping[str, f
         toplam += sg * (p["fiyat"] - dolum) * p["qty"] + taker_fee * p["qty"] * dolum
     return toplam, stopsuz
 
-def hesapla(pozisyonlar: Sequence[Mapping], equity: Any, *, gunluk_limit: Any = None, taker_fee: float = 0.0005,
+def hesapla(pozisyonlar: Sequence[Mapping], equity: Any, *, gunluk_limit: Any = None, limit_baz: Any = None, taker_fee: float = 0.0005,
             kayma_bps: Mapping[str, float] | None = None) -> dict[str, Any]:
     """-> {"sema", "equity", "pozisyon_sayisi", "notional", "ortak": {"2": {usd, kasa_yuzde}, ...}, "iliskili": {...},
     "stop_dolumu": {"taban": .., "stres_2x": .., "stopsuz": n}, "gunluk_limit": {...}, "uyari": bool, ...}. Hic alan atlanmaz."""
@@ -122,7 +122,9 @@ def hesapla(pozisyonlar: Sequence[Mapping], equity: Any, *, gunluk_limit: Any = 
     if lim is None or lim <= 0:
         out["gunluk_limit"], out["uyari"] = None, None
     else:
-        out["gunluk_limit"] = {"oran": lim, "kasa_yuzde": round(lim * 100.0, 4), "usd": round(lim * eq, 2)}
+        baz = _f(limit_baz)
+        baz = baz if baz is not None and baz > 0 else eq          # gunluk limit tabani: gun basi kasa (pano ve risk kapisi ile ayni); yoksa equity
+        out["gunluk_limit"] = {"oran": lim, "kasa_yuzde": round(lim * 100.0, 4), "usd": round(lim * baz, 2)}
         out["uyari"] = bool(sok10 > lim * 100.0)       # %10 ortak sok gunluk zarar sinirini asar
     return out
 
@@ -257,14 +259,14 @@ class StatusWriter:
                 self._ayar = None
         return self._ayar
 
-    def _toplu_sok(self, engine, pos: list, equity) -> dict | None:
+    def _toplu_sok(self, engine, pos: list, equity, f: Mapping | None = None) -> dict | None:
         """23.11 toplu sok raporu (yalniz bilgi; kagit = canli): status.json `toplu_sok` + var/durum/toplu_sok_<mod>_v1.json.
         Hata durumu bozmaz (None). JSON dakikada en cok bir kez yazilir."""
         try:
             lev = float(self.cfg.leverage)
             girdi = [{**r, "leverage": lev} for r in pos]
             kb = kayma_haritasi([r["pair"] for r in pos], self.cfg.cost.slip_stop_bps, self.cfg.cost_overrides)
-            doc = hesapla(girdi, equity, gunluk_limit=self.cfg.risk_config.daily_max_loss,
+            doc = hesapla(girdi, equity, gunluk_limit=self.cfg.risk_config.daily_max_loss, limit_baz=(f or {}).get("day_start_equity"),
                               taker_fee=self.cfg.cost.taker_fee, kayma_bps=kb)
             doc = {**doc, "ts": _z(self.clock.now()), "mod": self.cfg.mode, "bot": self.cfg.bot}
             now = self.clock.now()
@@ -292,7 +294,7 @@ class StatusWriter:
         ids = [p.trade_id for p in f["open_positions"] if p.status in ("open", "closing")]
         blocked = f["entries_blocked_reason"]
         gate_code = f["gate_code"]
-        sok = self._toplu_sok(engine, pos, f["equity"]) if f["equity"] is not None else None
+        sok = self._toplu_sok(engine, pos, f["equity"], f) if f["equity"] is not None else None
         return {
             "schema": SCHEMA, "bot": self.cfg.bot, "mode": self.cfg.mode, "pid": os.getpid(),
             "started_at": _z(self.started_at), "loop_at": _z(now), "last_minute_ts": _z(f["last_minute_ts"]),
@@ -303,6 +305,7 @@ class StatusWriter:
             "kill": bool(f["kill"]), "kill_state": f["kill_state"], "entries_blocked_reason": blocked,
             "entries_blocked_reasons": list(f.get("entries_blocked_reasons") or ([blocked] if blocked else [])),   # DD-2: eklemeli
             "dry_run": self.cfg.mode != "live", "wallet": f["wallet"], "equity": f["equity"], "account_stale": bool(f.get("account_stale", False)),
+            "equity_hwm": f.get("equity_hwm"),   # donem basindan beri equity zirvesi (yalniz gosterim)
             **({"equity_last": f["equity_last"], "account_at": _z(f["account_at"])} if f.get("equity_last") is not None else {}),
             "day_start_equity": f["day_start_equity"],
             "open_positions": pos, "unrealized_pnl_usd": unreal_total, "mark_ts": mark_ts, "open_trade_ids": ids, "counters": f["counters"],

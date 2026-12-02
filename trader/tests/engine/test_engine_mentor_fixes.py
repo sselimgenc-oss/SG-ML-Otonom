@@ -128,7 +128,7 @@ def test_day_start_stores_equity_with_unrealized_pnl_at_midnight(tmp_path):
     env.start()
     try:
         env.open_pos(BTC, T0)
-        nxt = datetime(2026, 12, 2, 0, 0, tzinfo=UTC)
+        nxt = datetime(2026, 12, 1, 21, 0, tzinfo=UTC)             # 00:00 TSI (gun basi anahtari TSI takvimi)
         env.step(nxt - M1, pairs=(BTC,), price=99.0, hi=99.2, lo=98.8)   # acik pozisyon zarar yaziyor (stop 98 icinde)
         acct = env.broker.account()
         assert acct.equity < acct.wallet - 1e-6
