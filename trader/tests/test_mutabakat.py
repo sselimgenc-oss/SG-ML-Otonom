@@ -507,3 +507,16 @@ def test_acik_kz_real_mismatch_still_reported_after_retry(env, monkeypatch):
     assert len(calls) == 2
     kz = [k for k in d["kontroller"] if k["ad"].startswith("Açık K/Z fiyat")]
     assert kz[0]["sonuc"] == "kaldı"
+
+
+def test_kasa_tabani_pano_baslangic_bakiye(env):
+    # 02.12: kasa sifirlama sonrasi kasa kontrolu taban olarak pano_baslangic.json "bakiye"yi kullanir (wallet_start degil)
+    _setup(env)
+    pb = env.root / "var/learner/pano_baslangic.json"
+    base = _run(env)
+    ad0 = {k["ad"]: k for k in base["kontroller"]}
+    assert ad0["Kasa = başlangıç + Σ net K/Z"]["sonuc"] == "geçti"
+    pb.write_text(json.dumps({"ts": "2020-01-01T00:00:00Z", "bakiye": 123456.0}), encoding="utf-8")
+    d = _run(env)
+    ad = {k["ad"]: k for k in d["kontroller"]}
+    assert ad["Kasa = başlangıç + Σ net K/Z"]["sonuc"] == "kaldı"       # taban 123456 -> kasa tutmaz: bakiye gercekten kullaniliyor

@@ -202,6 +202,7 @@ def kos(root: Path, now: datetime, env, tg_baslangic: datetime | None = None) ->
         ws = float(ws) if isinstance(ws, (int, float)) and not isinstance(ws, bool) else None
     except (OSError, ValueError, AttributeError):
         ws = None
+    ws = L.kasa_baslangic(led_path, ws)                   # 02.12: kasa sifirlama sonrasi taban = pano_baslangic bakiye (net_sql de yalniz yeni donem)
     kontroller = [M.kontrol_kasa(baslangic=ws, net_sql=net_sql, net_motor=toplam["tumu"]["net"], status=status),
                   M.kontrol_bagimsiz_toplam(net_sql, brut_sql, toplam["tumu"]["net"])]
     gorunen = M.toplamlar(M.son_kapanan(rows, int(cfg.closed_limit))) if kap.get("daha_fazla") else toplam   # liste sinirli: ayni kume
