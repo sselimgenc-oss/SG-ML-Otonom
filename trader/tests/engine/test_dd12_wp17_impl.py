@@ -165,7 +165,7 @@ def test_ml1_ve_kurulumlar_komutlari_ayni_yaniti_verir_ders_komutu_kaldirildi(wo
     ilk = sent[-1]
     assert ilk.startswith("[ML] ML1") and "eşik 0,60" in ilk and len(ilk.splitlines()) <= 6
     assert d._dispatch_text("/kurulumlar", "x") == "ok" and sent[-1] == ilk
-    assert d._dispatch_text("/ders", "x") == "removed" and "kaldırıldı" in sent[-1]    # eski komut: tek satir yanit
+    assert d._dispatch_text("/ders", "x") == "removed" and "artık yok" in sent[-1]    # eski komut: tek satir yanit
 
 
 def test_commands_report_unreadable_data_in_one_line(tmp_path):
