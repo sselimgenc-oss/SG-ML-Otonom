@@ -177,6 +177,8 @@ def kos(root: Path, now: datetime, env, tg_baslangic: datetime | None = None) ->
         d = dec.get(t.decision_id)
         return TS.kol_adi(getattr(d, "arm_id", None) or d.setup, d.trigger_tf, t.side) if d is not None else TS.kol_adi(t.setup, None, t.side)
 
+    if tg_baslangic is None:
+        tg_baslangic = L.pano_baslangic_oku(led_path)      # kasa sifirlama: oncesi Telegram kayitlari karsilastirilmaz
     rows = M.motor_satirlari(kapali, acik, kol)
     toplam = M.toplamlar(rows)
     # --- panel (surec ici; ayni defter/durum)

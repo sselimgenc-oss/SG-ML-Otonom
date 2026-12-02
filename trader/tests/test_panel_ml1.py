@@ -159,7 +159,7 @@ def test_arayuz_sekmeler_ml1_ve_eski_kartlar_yok():
     ozet = js.split("function tabOzet")[1].split("function isikKart")[0]
     assert "ml1OzetKart" in ozet and "ogrenmeOzetKart" not in js
     for s in ("Aday eleme", "Fikir grubuna göre", "ML1 işlemleri", "Tüm işlemler", "Toplam K/Z nasıl oluşuyor?",
-              "Kapanan K/Z", "Bugün K/Z"):
+              "Kapanan K/Z", "Bugün (kapanan)"):
         assert s in js, s
     assert "Kaynağa göre K/Z" not in js and "Model ayrıntısı" not in js
     for s in ("sınavı geçti", "Sınav sonucu", "Sınavı geçen", "kanitli", "kanitsiz", "zd_ozet", "15 dakika", "15dk"):

@@ -327,7 +327,8 @@ def kapi_uyarisi(blok: Any) -> str | None:
 
 
 def hiz_satiri(oz: Mapping) -> str | None:
-    """'Hız: son 7 günde günde ortalama 4,5 etiketli işlem · 200'e tahmini varış: 14.12' (pano + Telegram AYNI metin). Ölçülemediyse None (satır gösterilmez)."""
+    """'Hız: son 7 günde günde ortalama 4,5 etiketli işlem · gerçek işlem sınavına (28/~72) tahmini varış: 14.12' (pano + Telegram AYNI metin).
+    Tahmini varis, gercek-islem sinavi sartini da icerir (toplam etiketli sayisi min_islem'i asmis olsa da). Ölçülemediyse None (satır gösterilmez)."""
     o = oz.get("ogr") or {}
     h, v = o.get("gunluk_hiz"), o.get("tahmini_varis")
     if not h or h <= 0 or not v:
@@ -336,24 +337,34 @@ def hiz_satiri(oz: Mapping) -> str | None:
         gg = f"{v[8:10]}.{v[5:7]}"
     except (TypeError, IndexError):
         return None
-    return f"Hız: son 7 günde günde ortalama {TS.sayi(h, 1)} etiketli işlem · {o.get('min_islem', MIN_ISLEM_VARSAYILAN)}'e tahmini varış: {gg}"
+    k, g = o.get("gercek_kosulu"), o.get("gercek")
+    gerekli = k.get("gercek_gerekli") if isinstance(k, Mapping) else None
+    if isinstance(gerekli, int) and not isinstance(gerekli, bool):
+        hedef = f"gerçek işlem sınavına ({int(g) if isinstance(g, int) and not isinstance(g, bool) else 0}/~{gerekli})"
+    else:
+        hedef = f"{o.get('min_islem', MIN_ISLEM_VARSAYILAN)}'e"
+    return f"Hız: son 7 günde günde ortalama {TS.sayi(h, 1)} etiketli işlem · {hedef} tahmini varış: {gg}"
 
 
 def durum_satiri(oz: Mapping) -> str:
-    """'ML1 öğrenme aşamasında: 37/200 kapanan işlem; puanlama başlamadı' (pano + Telegram AYNI metin). Puanlamada: 'ML1 puanlama aşamasında: N kapanan işlem'.
+    """'ML1 öğrenme aşamasında: sanal 271 + gerçek 28 işlem (299/200 kapanan); puanlama başlamadı · sınav için ~72 gerçek işlem bekleniyor (28 var)'
+    (pano + Telegram AYNI metin). Sanal/gercek ayrimi bilinmiyorsa 'N/200 kapanan işlem'. Puanlamada: 'ML1 puanlama aşamasında: N kapanan işlem'.
     Son örneklem-dışı sınama geçmediyse sonuna '(son deneme: geçmedi (<neden>))' eklenir."""
     o = oz.get("ogr") or {}
     n = o.get("kapanan", 0)
+    mn = o.get("min_islem", MIN_ISLEM_VARSAYILAN)
+    y, g = o.get("sanal"), o.get("gercek")
     if o.get("asama") == "suzme":
         t = f"ML1 puanlama aşamasında: {n} kapanan işlem"
+    elif isinstance(y, int) and not isinstance(y, bool) and y > 0 and isinstance(g, int) and not isinstance(g, bool):
+        t = f"ML1 öğrenme aşamasında: sanal {y} + gerçek {g} işlem ({n}/{mn} kapanan); puanlama başlamadı"
     else:
-        t = f"ML1 öğrenme aşamasında: {n}/{o.get('min_islem', MIN_ISLEM_VARSAYILAN)} kapanan işlem; puanlama başlamadı"
+        t = f"ML1 öğrenme aşamasında: {n}/{mn} kapanan işlem; puanlama başlamadı"
     sn = sinama_metni(o.get("son_sinama"))
     t = t + (f" ({sn})" if sn else "")
     k = o.get("gercek_kosulu")
     if o.get("asama") != "suzme" and isinstance(k, Mapping) and k.get("tuttu") is False and isinstance(k.get("gercek_gerekli"), int):
-        g = o.get("gercek")
-        t += f" · sınav için gerçek işlem {int(g) if isinstance(g, int) and not isinstance(g, bool) else 0}/~{k['gercek_gerekli']}"
+        t += f" · sınav için ~{k['gercek_gerekli']} gerçek işlem bekleniyor ({int(g) if isinstance(g, int) and not isinstance(g, bool) else 0} var)"
     return t
 
 

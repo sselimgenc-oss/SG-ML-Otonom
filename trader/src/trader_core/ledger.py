@@ -47,6 +47,21 @@ def pano_baslangic_oku(ledger_yolu) -> datetime | None:
         return None
 
 
+def kasa_baslangic(ledger_yolu, wallet_start=None) -> float | None:
+    """Pano/rapor taban kasasi (YALNIZ GOSTERIM): `<defter dizini>/pano_baslangic.json` "bakiye" (sayi > 0) varsa o, yoksa `wallet_start`
+    (sayi > 0), yoksa None. Asla firlatmaz; motor/broker/defter kontrolleri bunu KULLANMAZ."""
+    try:
+        with open(os.path.join(os.path.dirname(os.fspath(ledger_yolu)), "pano_baslangic.json"), encoding="utf-8") as f:
+            b = json.load(f)["bakiye"]
+        if isinstance(b, (int, float)) and not isinstance(b, bool) and b > 0 and b == b and b != float("inf"):
+            return float(b)
+    except Exception:  # noqa: BLE001
+        pass
+    if isinstance(wallet_start, (int, float)) and not isinstance(wallet_start, bool) and wallet_start > 0:
+        return float(wallet_start)
+    return None
+
+
 class LedgerError(Exception):
     pass
 

@@ -909,7 +909,7 @@ class TelegramDaemon:
         try:
             text = fn()
         except SectionError as e:
-            self._reply(f"Okunamadı: {e.code}", "INFO", etiket=True)
+            self._reply(e.code if " " in str(e.code) else f"Okunamadı: {e.code}", "INFO", etiket=True)
             return "unreadable"
         self._reply(text, "INFO")
         return "ok"
@@ -1472,11 +1472,15 @@ def _pozisyon_satirlari(st: Mapping[str, Any]) -> list[str]:
 
 
 def _baslangic_kasasi(cfg: TelegramConfig) -> float | None:
-    """Toplam K/Z icin baslangic sermayesi: motor ayarindaki wallet_start (pano ile ayni kaynak); okunamazsa None."""
+    """Toplam K/Z icin baslangic sermayesi: defter dizinindeki pano_baslangic.json "bakiye" (kasa sifirlama) varsa o, yoksa motor ayarindaki
+    wallet_start (pano ile ayni kaynak: ledger.kasa_baslangic); okunamazsa None."""
+    from . import ledger as L  # noqa: PLC0415
     try:
         v = TS.motor_ayari(cfg.config_dir or None).get("wallet_start")
     except (OSError, ValueError, TypeError):
-        return None
+        v = None
+    if cfg.ledger_path:
+        return L.kasa_baslangic(cfg.ledger_path, v)
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
 
 
@@ -1531,8 +1535,12 @@ def _durum_satiri(st: Mapping[str, Any] | None, pause_text: str, doldu: bool) ->
     if pause_text:
         return _duraklatma_cumlesi(pause_text)
     if st.get("entries_open") is False:
-        if st.get("gate_code") == "params_unavailable":
-            return f"Yeni işlemler kapalı: {neden_tr('params_unavailable', st.get('params_kaynak'))}."
+        g = st.get("gate")
+        kod = st.get("gate_code") or (g.get("code") if isinstance(g, Mapping) else None)
+        if kod in (None, "ok"):                                   # motor: gate.code ya da entries_blocked_reason(s)
+            kod = st.get("entries_blocked_reason") or next(iter(st.get("entries_blocked_reasons") or []), None)
+        if kod not in (None, "ok"):
+            return f"Yeni işlemler kapalı: {neden_tr(kod, st.get('params_kaynak'))}."
         return "Yeni işlemler kapalı."
     if st.get("entries_open") is True:
         return "Yeni işlemler açık."
@@ -1578,12 +1586,22 @@ def _ml1_veri(cfg: TelegramConfig, now: datetime) -> tuple[dict | None, Any]:
     return MG.ml1_ozet(dec, closed, acik, now, durum), aktif
 
 
+def _kapanis_kodu(t: Any, pano_bas: Any) -> Any:
+    """Kasa sifirlama kapanisi (kod `manual`, cikis zamani pano_baslangic'tan once) 'elle (borsadan)' DEGIL 'kasa sıfırlandı' gorunur."""
+    try:
+        if t.exit_reason == "manual" and pano_bas is not None and t.exit_ts is not None and t.exit_ts < pano_bas:
+            return "kasa_sifirla"
+    except Exception:  # noqa: BLE001
+        pass
+    return t.exit_reason
+
+
 def _ml1_satirlari(oz: dict | None, aktif: Any) -> list[str]:
     """Gunluk ozetin ML1 satiri (TEK satir; sayilar pano ile ayni): bugun aday geldiyse bugunku sayilar, yoksa ML1 durum satiri."""
     if aktif is not True:
         return ["ML1 kapalı."]
     if oz is None:
-        return []
+        return ["ML1: veri okunamadı"]
     e = oz["eleme"]["bugun"]
     og = (oz.get("ogrenme") or {}).get("bugun") or {}
     if not e["puanlanan"] and og.get("aday"):
@@ -1598,7 +1616,7 @@ def ml1_metni(cfg: TelegramConfig, now: datetime) -> str:
     """/ml1 (ve /kurulumlar): en cok 7 satir (7. satir yalniz kalibrasyon); sayilar panodaki ML1 sekmesiyle ayni."""
     oz, aktif = _ml1_veri(cfg, now)
     if oz is None:
-        raise SectionError("defter_yok")
+        raise SectionError("ML1 verisi okunamadı (kayıt defteri yok)")
     e = oz["eleme"]
     ogr = (oz.get("ogrenme") or {}).get("7g") or {}
     esik = TS.sayi(oz["esik"], 2) if oz["esik"] is not None else ("öğrenme aşaması" if ogr.get("aday") else "okunamadı")
@@ -1799,6 +1817,8 @@ def run_report(cfg: TelegramConfig, notifier: TelegramNotifier, now: datetime, s
         last = None
     decision, day = report_decision(now, last)
     if decision == "atla":
+        if last == day:                                          # gunluk ozet zaten gitti: haftalik (gunde_bir) yine denenir
+            _haftalik_dene(cfg, notifier, now)
         return "already" if last == day else "skipped"
     text = build_report(cfg, now, day, default_sections(cfg, now, day, pauses, ladders) if sections is None else sections)
     ok = notifier.send_text(text, "INFO", f"report-{day}")
@@ -1807,12 +1827,15 @@ def run_report(cfg: TelegramConfig, notifier: TelegramNotifier, now: datetime, s
             atomic_write_json(lp, {"day": day})
         except Exception:  # noqa: BLE001
             pass
-        try:
-            haftalik_gonder(cfg, notifier, now)
-        except Exception as e:  # noqa: BLE001
-            log.warning("haftalik ozet: %s", type(e).__name__)
-        return "sent"
-    return "spooled"
+    _haftalik_dene(cfg, notifier, now)                           # 17: haftalik ozet gunluk ozetin basarisina bagli degil
+    return "sent" if ok else "spooled"
+
+
+def _haftalik_dene(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime) -> None:
+    try:
+        haftalik_gonder(cfg, notifier, now)
+    except Exception as e:  # noqa: BLE001
+        log.warning("haftalik ozet: %s", type(e).__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -1957,7 +1980,7 @@ def islem_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime 
     ilk = im is None
     im = im or {"acilan": [], "kapanan": []}
     led = L.open_ledger(cfg.ledger_path, "learner", create=False, read_only=True, migrate=False)
-    led.pano_filtresi_ac()
+    pano_bas = led.pano_filtresi_ac()
     try:
         acik = led.list_open_trades()
         kap = led.list_closed_trades(since=now - timedelta(days=2), until=now + timedelta(minutes=1), limit=500)
@@ -2003,7 +2026,7 @@ def islem_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime 
         pnl = float(t.realized_pnl or 0.0)
         zd, _puan = zd_puan(t)
         gitti = _saat_gonder(kayit, now, TS.islem_kapandi(kol(t), t.pair, t.side, pnl, (t.qty or 0.0) * (t.entry_price or 0.0),
-                                                          t.exit_reason, kritik=(t.exit_reason == "liquidation"), r=t.r_multiple, zd=zd,
+                                                          _kapanis_kodu(t, pano_bas), kritik=(t.exit_reason == "liquidation"), r=t.r_multiple, zd=zd,
                                                           sure=TS.sure_metni(t.entry_ts, t.exit_ts), setup=t.setup,
                                                           hedef=t.planned_target),
                              notifier, f"islem-kapat:{t.trade_id}", {"kapanan": 1, "net": pnl})

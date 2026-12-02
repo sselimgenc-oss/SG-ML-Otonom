@@ -23,6 +23,8 @@ def _betik(ad, acik=True):
     s.loader.exec_module(m)
     if acik and hasattr(m, "HAFTALIK_YORUM_TELEGRAM"):
         m.HAFTALIK_YORUM_TELEGRAM = True
+    if acik and hasattr(m, "KARAR_TELEGRAM"):
+        m.KARAR_TELEGRAM = True
     return m
 
 
@@ -91,6 +93,13 @@ def test_karar_bildir_ilk_calisma_gonderir_ayni_karar_gondermez(tmp_path):
     st = json.loads((tmp_path / "var" / "durum" / "tur1_karar_son.json").read_text(encoding="utf-8"))
     assert [g["gun"] for g in st["gecmis"]] == ["2026-11-29", "2026-11-30", "2026-12-01"]
     assert st["son_gonderilen"]["eksik"] == ["islem"]
+
+
+def test_karar_bildir_varsayilan_kapali_mesaj_yok_dosya_var(tmp_path):
+    m = _betik("tur1_olcum_run", acik=False)
+    assert m.KARAR_TELEGRAM is False
+    assert m.karar_bildir(tmp_path, {}, rapor(), NOW) is False
+    assert _outbox(tmp_path) == [] and (tmp_path / "var" / "durum" / "tur1_karar_son.json").exists()
 
 
 def test_karar_bildir_telegram_hatasi_cokmez_ve_ertesi_gun_tekrar_dener(tmp_path, monkeypatch):

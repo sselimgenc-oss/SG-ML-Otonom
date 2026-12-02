@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -108,7 +109,10 @@ class Ctx:
             raise P.SectionError(type(e).__name__) from None
         finally:
             led.close()
-        self.dec = {d.id: d for d in self.decisions}
+        self.dec = {d.id: d for d in self.decisions}                 # islem->karar eslemesi TUM kararlardan (filtresiz)
+        bas = L.pano_baslangic_oku(path)                               # #19: ML1 karar sayilari kasa sifirlamadan onceki donemi icermez (kapananlarla tutarli)
+        if bas is not None:
+            self.decisions = [d for d in self.decisions if d.bar_close_ts >= bas]
 
     def kol(self, t: L.TradeRecord) -> str:
         d = self.dec.get(t.decision_id)
@@ -140,6 +144,16 @@ def _px(x: Any) -> float | None:
     return v
 
 
+def _kural_eki(t: Any) -> str:
+    """#20: 'bot kapatti (kural/koruma)' (kod other) icin kurulumun cikis kuralinin adi (defterde ayri kural kodu yok; kurulum adi bilinirse yazilir)."""
+    try:
+        if str(t.exit_reason or "") == "other" and t.setup:
+            return f" Çıkış kuralı: {TS.etiket(t.setup, t.side)}."
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
 def closed_row(t: L.TradeRecord, ctx: Ctx) -> dict:
     notional = (t.entry_price or 0) * (t.qty or 0)
     pnl = t.realized_pnl or 0.0
@@ -148,7 +162,7 @@ def closed_row(t: L.TradeRecord, ctx: Ctx) -> dict:
             "kz": pnl, "kz_yuzde": (pnl / notional * 100.0) if notional else None,
             "neden": (neden := TS.ilk_buyuk(TS.kapanis_neden(t.exit_reason, pnl, t.setup, t.planned_target))),
             "neden_kisa": neden.partition(" (")[0],
-            "neden_aciklama": TS.kapanis_aciklama(t.exit_reason, pnl, t.setup, t.planned_target),
+            "neden_aciklama": TS.kapanis_aciklama(t.exit_reason, pnl, t.setup, t.planned_target) + _kural_eki(t),
             "r": _f(t.r_multiple), "ml1_puan": _puan(ctx, t), "zd": _zd(ctx, t), "kesif": _kesif(ctx, t),
             "giris": _px(t.entry_price), "cikis": _px(t.exit_price), "sure": sure_metni(t.entry_ts, t.exit_ts),
             "komisyon": (t.fee_entry or 0.0) + (t.fee_exit or 0.0), "fonlama": t.funding_paid or 0.0,
@@ -224,7 +238,7 @@ def risk_durumu(status: Mapping | None, state: str, kill_file: bool | None, pnl_
     dse = _f(d.get("day_start_equity"))
     eq = _f(d.get("equity"))
     limit = rate * dse if dse and dse > 0 else None
-    kullanilan = max(0.0, -pnl_bugun)
+    kullanilan = max(0.0, dse - eq) if (dse is not None and dse > 0 and eq is not None) else max(0.0, -pnl_bugun)   # motor kapisi equity tabanli
     kalan = max(limit - kullanilan, 0.0) if limit is not None else None
     oran = (kullanilan / limit) if limit else None
     alt = f"günlük limite kalan {tr_sayi(kalan)} $" if kalan is not None else "günlük limite kalan —"
@@ -291,23 +305,27 @@ def serit_view(ctx: Ctx, status: Mapping | None, state: str, kill_file: bool | N
     toplam = tk["toplam"]                                                # TOPLAM K/Z: kz_view ile ayni nesne
     acik_n = len(d.get("open_positions") or []) if state == "live" else len(ctx.open)
     unreal = _f(d.get("unrealized_pnl_usd")) if state == "live" else None
-    # zirveden dusus: kapanan islem egrisinin zirvesi (+ canli equity)
+    # zirveden dusus: motor durumunda equity zirvesi (HWM) varsa o; yoksa KAPANAN islem egrisinden (baslangic kasasindan; acik K/Z yok) -> "kapananlara gore"
     dd = dd_pct = None
-    if curve and curve.get("points"):
+    dd_kaynak = "kapanan"
+    hwm = _f(d.get("equity_hwm") if d.get("equity_hwm") is not None else d.get("equity_peak"))
+    if state == "live" and eq is not None and hwm is not None and hwm > 0:
+        hwm = max(hwm, eq)
+        dd, dd_pct, dd_kaynak = eq - hwm, (eq / hwm - 1.0) * 100.0, "hwm"
+    elif curve and curve.get("points"):
         last = curve["points"][-1]
-        cur = eq if eq is not None else last[1]
-        peak = max(_f(curve.get("peak")) or cur, cur) if curve.get("base") == "equity" else None
-        if peak:
-            dd, dd_pct = cur - peak, (cur / peak - 1.0) * 100.0
-        else:
-            dd = last[2]
+        dd = last[2]
+        dd_pct = last[3] * 100.0 if len(last) > 3 and last[3] is not None else None
     elif eq is not None and start:
         dd, dd_pct = min(eq - start, 0.0), min((eq / start - 1.0) * 100.0, 0.0)
+    dse = _f(d.get("day_start_equity"))
+    bugun_kasa = (eq - dse) if (state == "live" and eq is not None and dse is not None and dse > 0) else None
     return {"kasa": eq, "baslangic": start,
             "bugun": pnl_bugun, "bugun_yuzde": bugun_yuzde(pnl_bugun, d.get("day_start_equity"), start),
             "toplam": toplam, "toplam_yuzde": (toplam / start * 100.0) if (start and toplam is not None) else None,
             "toplam_kaynak": tk["kaynak"],
-            "acik": acik_n, "acik_kz": unreal, "dusus": dd, "dusus_yuzde": dd_pct,
+            "acik": acik_n, "acik_kz": unreal, "dusus": dd, "dusus_yuzde": dd_pct, "dusus_kaynak": dd_kaynak,
+            "bugun_kasa_degisim": bugun_kasa,
             "durum_yasi_s": age_s, "risk": risk_durumu(d if state == "live" else None, state, kill_file, pnl_bugun, age_s)}
 
 
@@ -343,12 +361,25 @@ def kz_view(ctx: Ctx, start: float | None, now: datetime, curve: Mapping | None,
 
 
 # ----------------------------------------------------------------------------- ML1
-def ml1_view(ctx: Ctx, now: datetime, *, aktif: Any = None, ogr_durum: Any = None) -> dict:
+def risk_metni(ml1_cfg: Any) -> str:
+    """#18: 'R' aciklamasi ayardan (ml1.risk_bantlari bantlar/tavan + kesif_risk); okunamazsa genel metin (sayi uydurulmaz)."""
+    try:
+        bant = ml1_cfg["risk_bantlari"]["bantlar"]
+        oranlar = [float(b[1]) for b in bant]
+        if ml1_cfg["risk_bantlari"].get("aktif") and oranlar:
+            a, b = min(oranlar), max(oranlar)
+            return f"R = bir işlemde riske atılan tutar (kasanın %{tr_sayi(a * 100, 1)} – %{tr_sayi(b * 100, 1)}’i; puana göre)."
+    except (KeyError, TypeError, ValueError, IndexError):
+        pass
+    return "R = bir işlemde riske atılan tutar (kasanın küçük bir yüzdesi)."
+
+
+def ml1_view(ctx: Ctx, now: datetime, *, aktif: Any = None, ogr_durum: Any = None, ml1_cfg: Any = None) -> dict:
     """ML1 sekmesi ve OZET karti. Sayilar `ml1_gorunum.ml1_ozet` (Telegram ile ayni); eski kol kapanis kaydi OKUNMAZ. `aktif` = motor ayarindaki
     `ml1.aktif`. Islemi olmayan kol/grup hicbir yerde listelenmez."""
     oz = MG.ml1_ozet(ctx.decisions, ctx.closed, ctx.open, now, ogr_durum)
     return {"durum": MG.durum(ctx.decisions, now, aktif), **oz, "gruplar": MG.gruplar(ctx.decisions, ctx.closed), "durum_satiri": MG.durum_satiri(oz), "tf_satiri": MG.tf_satiri(oz), "hiz_satiri": MG.hiz_satiri(oz),
-            "sanal_notu": MG.sanal_notu(oz), "kalibrasyon_satiri": MG.kalibrasyon_satiri(oz)}
+            "sanal_notu": MG.sanal_notu(oz), "risk_metni": risk_metni(ml1_cfg), "kalibrasyon_satiri": MG.kalibrasyon_satiri(oz)}
 
 
 # ----------------------------------------------------------------------------- teknik
@@ -376,6 +407,14 @@ def _golge_kalan(il: Mapping | None, ogr: Mapping | None) -> int | None:
     return int(math.ceil((hedef - n) / hiz))
 
 
+_GRUP_KOD = re.compile(r"\b(" + "|".join(sorted([*MG.GRUP_AD, "DIGER"], key=len, reverse=True)) + r")\b")
+
+
+def _grup_tr(x: Any) -> str:
+    """#17: ham fikir grubu kodlarini (PULLBACK_1LEG, DIGER ...) Turkce adlara cevirir; baska metne dokunmaz."""
+    return _GRUP_KOD.sub(lambda m: MG.GRUP_AD.get(m.group(1), MG.DIGER_AD), str(x))
+
+
 def _golge_satir(kimlik: str, b: Mapping, ogr: Mapping | None, now: datetime, *, cevrimdisi: bool = False) -> dict:
     tamam = bool(cevrimdisi and b.get("tamam"))
     if tamam:
@@ -401,7 +440,7 @@ def _golge_satir(kimlik: str, b: Mapping, ogr: Mapping | None, now: datetime, *,
         tarih = "1 yıldan uzun"
     else:
         tarih = tsi_gun(now + timedelta(days=kalan))
-    gos = [[str(x[0]), str(x[1])] for x in b["gosterim"] if isinstance(x, (list, tuple)) and len(x) == 2] if isinstance(b.get("gosterim"), list) else []
+    gos = [[_grup_tr(x[0]), _grup_tr(x[1])] for x in b["gosterim"] if isinstance(x, (list, tuple)) and len(x) == 2] if isinstance(b.get("gosterim"), list) else []
     return {"kimlik": kimlik, "baslik": str(b.get("baslik") or kimlik), "aciklama": str(b.get("aciklama") or ""), "durum": durum, "durum_renk": renk,
             "yarar": GOLGE_YARAR[yarar], "yarar_kurali": str(b.get("yarar_kurali") or ""), "ilerleme": None if il is None else {k: il[k] for k in ("n", "hedef", "yuzde")},
             "kalan_gun": kalan, "karar_tarihi": tarih, "karar_noktasi": str(b.get("karar_noktasi") or ""), "karar_kurali": str(b.get("karar_kurali") or ""),
@@ -436,7 +475,7 @@ def golge_view(ozet: Mapping | None, ogr: Mapping | None, now: datetime) -> dict
     n_hata = sum(1 for k in sira if bloklar[k].get("durum") == "hata")
     n_bek = len(sira) - n_ok - n_hata
     for c in ozet.get("cevrimdisi") or []:
-        if isinstance(c, Mapping):
+        if isinstance(c, Mapping) and not (c.get("tamam") and not c.get("sonuc")):          # #16: biten ve sonucu bos kart gizlenir
             satirlar.append(_golge_satir(str(c.get("kimlik") or "cevrimdisi"), c, ogr, now, cevrimdisi=True))
     g = None
     try:
@@ -526,23 +565,7 @@ def teknik_view(*, health: Mapping | None, risk_rows: list | None, budget: Mappi
     if risk_rows:
         out["limitler"] = [{"ad": r["label"], "kullanilan": r["used"], "limit": r["limit"], "yuzde": r["pct"], "birim": r.get("birim", "$")}
                            for r in risk_rows]
-    if budget:
-        out["butce"] = {"kullanilan": budget.get("month_used_usd"), "tavan": budget.get("monthly_cap_usd")}
-    if ctx is not None:
-        out["kayitlar"] = {"kapanan": len(ctx.closed), "acik": len(ctx.open), "karar": len(ctx.decisions)}
-    dog = {}
-    if tut and tut.get("var"):
-        ks = [k for k in tut.get("kurulumlar") or [] if k.get("eslesme_orani") is not None]
-        if ks:
-            dog["eslesme"] = math.fsum(k["eslesme_orani"] for k in ks) / len(ks)
-        dog["uyari"] = bool(tut.get("uyari"))
-    if pbo and (pbo.get("pbo") or {}).get("var"):
-        fam = pbo["pbo"].get("aileler") or []
-        vals = [a["pbo"] for a in fam if a.get("pbo") is not None]
-        if vals:
-            dog["pbo"] = max(vals)
-    if dog:
-        out["dogrulama"] = dog
+    # #14: butce / kayitlar / dogrulama (tutarlilik, PBO) panoda cizilmiyordu; yuk ve bayat veri olmasin diye uretilmez (bayat tutarlilik atilir)
     return out
 
 

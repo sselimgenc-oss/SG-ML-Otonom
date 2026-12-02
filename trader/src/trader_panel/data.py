@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from trader_core import ledger as L
 from trader_core import panel_data as P
 from trader_core import panel_pano as PP
 from trader_core import tg_sade as TS
@@ -169,12 +170,17 @@ class PanelData:
             return P.ledger_view(self._ledger_path(b), b, self._day(day), self._dse(b), self.cfg.closed_limit, by_day)
         return self._wrap(fn)
 
-    def _wallet_start(self) -> Any:
+    def _wallet_start(self, bot: str | None = None) -> Any:
+        """Pano taban kasasi: defter dizinindeki pano_baslangic.json "bakiye" (kasa sifirlama) varsa o, yoksa engine.base wallet_start."""
         try:
             v = json.loads(Path(self.cfg.engine_config).read_text(encoding="utf-8")).get("wallet_start")
-            return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+            v = v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
         except (OSError, ValueError, AttributeError):
-            return None
+            v = None
+        try:
+            return L.kasa_baslangic(self._ledger_path(bot or next(iter(BOTS))), v)
+        except Exception:  # noqa: BLE001
+            return v
 
     def _motor_ayari(self, mode: Any = "paper") -> dict:
         """engine.base/learner/paper(live) ayarlarinin birlesimi (`engine_config` dizininden); okunamazsa {} (sayi uydurulmaz)."""
@@ -207,7 +213,7 @@ class PanelData:
     def curve(self, bot: str | None) -> dict:
         def fn() -> dict:
             b = self._bot(bot)
-            return P.equity_curve(self._ledger_path(b), b, self._wallet_start(), self.cfg.curve_limit)
+            return P.equity_curve(self._ledger_path(b), b, self._wallet_start(b), self.cfg.curve_limit)
         return self._wrap(fn)
 
     def risk(self, bot: str | None) -> dict:
@@ -238,7 +244,7 @@ class PanelData:
             status = s["data"] if live else None
             lp = self._ledger_path(b)
             ctx = PP.Ctx(lp, b)
-            start = self._wallet_start()
+            start = self._wallet_start(b)
             try:
                 curve = P.equity_curve(lp, b, start, self.cfg.curve_limit)
             except P.SectionError:
@@ -249,7 +255,8 @@ class PanelData:
             kz = PP.kz_view(ctx, start, now, curve, tk, (status or {}).get("day_start_equity"))
             mode = (status or {}).get("mode") or "paper"
             try:
-                ml1 = PP.ml1_view(ctx, now, aktif=((self._motor_ayari(mode).get("ml1") or {}).get("aktif")), ogr_durum=self._ogr_durum(b))
+                ml1 = PP.ml1_view(ctx, now, aktif=((self._motor_ayari(mode).get("ml1") or {}).get("aktif")), ogr_durum=self._ogr_durum(b),
+                                ml1_cfg=self._motor_ayari(mode).get("ml1"))
             except Exception:  # noqa: BLE001 - ML1 gorunumu istege bagli; okunamazsa gizlenir
                 ml1 = None
             safe = {}
@@ -257,16 +264,13 @@ class PanelData:
                          ("budget", lambda: P.budget_view(self.cfg.budget_config)),
                          ("risk", lambda: P.risk_usage(lp, b, status["equity"], status["day_start_equity"], P.today_tr(now),
                                                  status.get("mode"), self._max_positions(mode))["rows"]),
-                         ("tut", lambda: P.tutarlilik_view(self._tut_path(), now)),
-                         ("mut", lambda: PP.mutabakat_view(self._mut_path(), now)),
-                         ("pbo", lambda: P.pbo_view(self._holdout_path("pbo_path", "pbo_ozet.json"),
-                                                    self._holdout_path("muhur_path", "muhur.json")))):
+                         ("mut", lambda: PP.mutabakat_view(self._mut_path(), now))):
                 try:
                     safe[k] = f()
                 except Exception:  # noqa: BLE001
                     safe[k] = None
-            teknik = PP.teknik_view(health=safe["health"], risk_rows=safe["risk"], budget=safe["budget"], tut=safe["tut"],
-                                    pbo=safe["pbo"], ctx=ctx, mutabakat=safe["mut"],
+            teknik = PP.teknik_view(health=safe["health"], risk_rows=safe["risk"], budget=safe["budget"], tut=None,
+                                    pbo=None, ctx=ctx, mutabakat=safe["mut"],
                                     dayaniklilik=(status or {}).get("dayaniklilik"))
             try:
                 golge = PP.golge_view(self._olcum_ozet(b), self._ogr_durum(b), now)

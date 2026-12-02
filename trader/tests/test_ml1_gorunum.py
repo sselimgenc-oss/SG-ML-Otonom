@@ -216,9 +216,9 @@ def test_19_durum_satiri_gercek_eki_ve_kapi_uyarisi_tam_metin():
     kosul = {"n1": 10, "n0": 8, "se0": 0.15, "se_maks": 0.10, "tuttu": False, "gercek_gerekli": 72}
     d = {"asama": "ogrenme", "kapali_islem": 240, "min_islem": 200, "gercek": 12, "gercek_kosulu": kosul, "kapali_islem_tf": {"1h": 1, "4h": 1, "1d": 1}}
     oz = {"ogr": MG.ogr_durumu(d, 0, {}, False)}
-    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında: 240/200 kapanan işlem; puanlama başlamadı · sınav için gerçek işlem 12/~72"          # kosul tutmuyor: ek var
+    assert MG.durum_satiri(oz) == "ML1 öğrenme aşamasında: 240/200 kapanan işlem; puanlama başlamadı · sınav için ~72 gerçek işlem bekleniyor (12 var)"          # kosul tutmuyor: ek var
     d["son_sinama"] = {"gecti": False, "neden": "sinama_eskiden_kotu"}
-    assert MG.durum_satiri({"ogr": MG.ogr_durumu(d, 0, {}, False)}).endswith("(son deneme: geçmedi (yeni model öncekinden kötü)) · sınav için gerçek işlem 12/~72")
+    assert MG.durum_satiri({"ogr": MG.ogr_durumu(d, 0, {}, False)}).endswith("(son deneme: geçmedi (yeni model öncekinden kötü)) · sınav için ~72 gerçek işlem bekleniyor (12 var)")
     d2 = {**d, "gercek_kosulu": {**kosul, "tuttu": True}, "son_sinama": None}
     assert "sınav için gerçek" not in MG.durum_satiri({"ogr": MG.ogr_durumu(d2, 0, {}, False)})                                                 # kosul tutuyor: ek yok
     suz = {**d, "asama": "suzme"}

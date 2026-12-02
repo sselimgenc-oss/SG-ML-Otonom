@@ -172,7 +172,7 @@ def test_report_risk_closed_lines(tmp_path):
     cfg = _paper_cfg(tmp_path)
     _status(tmp_path, entries_open=False, entries_blocked_reason="clock_skew")
     out = T.build_report(cfg, NOW, DAY, T.default_sections(cfg, NOW, DAY))
-    assert "Yeni işlemler kapalı." in out and "Yeni işlemler açık" not in out and "clock_skew" not in out
+    assert "Yeni işlemler kapalı" in out and "Yeni işlemler açık" not in out and "clock_skew" not in out
     _status(tmp_path, kill=True, entries_open=False)
     assert "Acil durdurma açık" in T.build_report(cfg, NOW, DAY, {})
     _status(tmp_path, entries_open=False, equity=1000.0 - 1.1 * limit_orani() * 1000.0)

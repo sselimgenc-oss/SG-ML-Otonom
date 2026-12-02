@@ -120,4 +120,4 @@ def test_telegram_metni_son_bilinen_eki():
     assert TG.neden_tr("params_unavailable", "son_bilinen").endswith("(çıkışlar son bilinen ayarla sürüyor)")
     st = {"entries_open": False, "gate_code": "params_unavailable", "params_kaynak": "son_bilinen"}
     assert "son bilinen ayarla" in TG._durum_satiri(st, "", False)
-    assert TG._durum_satiri({"entries_open": False, "gate_code": "stale_data"}, "", False) == "Yeni işlemler kapalı."
+    assert TG._durum_satiri({"entries_open": False, "gate_code": "stale_data"}, "", False) == "Yeni işlemler kapalı: piyasa verisi eski."

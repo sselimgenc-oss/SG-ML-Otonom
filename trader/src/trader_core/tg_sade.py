@@ -59,6 +59,11 @@ def yon(side: Any) -> str:
     return "long" if str(side).lower() in ("long", "buy", "b", "uzun") else "short"
 
 
+def yon_tr(side: Any) -> str:
+    """Mesaj metinleri icin 'uzun'/'kısa' (karsilastirmalar `yon()` ile 'long'/'short' kalir)."""
+    return "uzun" if yon(side) == "long" else "kısa"
+
+
 def fiyat(x: Any) -> str:
     """TEK Telegram fiyat bicimi (tum islem mesajlari): 1 $ ustu 2 ondalik, 1 $ alti en fazla 4 ondalik; Turkce ayraclar."""
     try:
@@ -286,7 +291,7 @@ def islem_acildi(kol: str, pair: Any, side: Any, giris: Any, tutar: Any, stop: A
     if kal is not None and tutar is not None and _sonlu(tutar):
         t += f" ({sayi(kal, 0 if float(kal).is_integer() else 1)}x, teminat {sayi(float(tutar) / kal, 0)} $)"
     r = f" · Risk {sayi(risk, 0)} $" if risk is not None and _sonlu(risk) else ""
-    return _bagla([f"{'🟩' if yon(side) == 'long' else '🟥'} {coin(pair)} {yon(side)} açıldı" + (f" · {zd_t}" if zd_t else ""),
+    return _bagla([f"{'🟩' if yon(side) == 'long' else '🟥'} {coin(pair)} {yon_tr(side)} açıldı" + (f" · {zd_t}" if zd_t else ""),
                    ad,
                    f"Giriş {fiyat(giris)} · Stop {fiyat(stop)}",
                    f"Pozisyon {t}{r}"])
@@ -324,6 +329,7 @@ KAPANIS_NEDEN = {
     "regime_flip": ("piyasa değişti", "Piyasa yapısı işlemin tersine döndü; bot kapattı."),
     "other": ("bot kapattı (kural/koruma)",
               "Stop ya da hedefe gelmeden bot kendi kuralıyla kapattı (formasyonun çıkış kuralı ya da koruma)."),
+    "kasa_sifirla": ("kasa sıfırlandı", "Kasa sıfırlama için pozisyon kapatıldı (işlem sonucu değildi)."),
     "manual": ("elle (borsadan)", "Pozisyon bot dışında, borsadan kapatıldı."),
     "liquidation": ("tasfiye", "Borsa pozisyonu zorla kapattı."),
 }
@@ -370,7 +376,7 @@ def islem_kapandi(kol: str, pair: Any, side: Any, pnl: float, notional: float | 
         son += f" · {zd_adi(zd)}"
     if sure and sure != "—":
         son += f" · {sure} sürdü"
-    return _bagla([f"{isaret} {coin(pair)} {yon(side)} kapandı · {isaretli(pnl)} $", ad, son])
+    return _bagla([f"{isaret} {coin(pair)} {yon_tr(side)} kapandı · {isaretli(pnl)} $", ad, son])
 
 
 def islemler_acildi(satirlar: list[tuple]) -> str:
@@ -382,7 +388,7 @@ def islemler_acildi(satirlar: list[tuple]) -> str:
     out = [f"🟩 {len(rows)} işlem açıldı"]
     for k, pr, sd, g, t, st, zd, pu, rk, kl in rows[:4]:
         zf = zd_adi(zd) or str(k).partition(" · ")[2]
-        out.append(f"{coin(pr)} {yon(sd)}" + (f" · {zf}" if zf else "") + f" · {sayi(t, 0)} $")
+        out.append(f"{coin(pr)} {yon_tr(sd)}" + (f" · {zf}" if zf else "") + f" · {sayi(t, 0)} $")
     if len(rows) > 4:
         out.append(f"… ve {len(rows) - 4} işlem daha")
     return _bagla(out)
@@ -455,7 +461,7 @@ def limit_uyari(zarar: float, limit: float) -> str:
 def limit_doldu(zarar: float, limit: float) -> str:
     return _bagla(["🔴 Günlük zarar sınırı doldu",
                    f"Bugün kasa {sayi(zarar, 0)} $ düştü (açık işlemler dahil; sınır {sayi(limit, 0)} $).",
-                   "Açık işlemler stoplarıyla izleniyor; yarın 00:00'a (TSİ) kadar yeni işlem açılmaz."])
+                   "Açık işlemler stoplarıyla izleniyor; yarın 03:00'a (TSİ) kadar yeni işlem açılmaz."])
 
 
 def _no_sil(x: Any) -> str:
@@ -491,7 +497,7 @@ def islem_kontrolu_ozet(doc: Mapping[str, Any]) -> str:
         "kasa tutmuyor" if kasa and kasa.get("sonuc") == "kaldı" else "kasa ölçülemedi")
     n, z = int(doc.get("islem_sayisi") or 0), int(doc.get("uyusmazlik_sayisi") or 0)
     sat = [f"İşlem kontrolü: {n} işlem (açık {int(doc.get('acik') or 0)} / kapanan {int(doc.get('kapanan') or 0)} · "
-           f"long {long_n} / short {short_n}) · uyuşmazlık {z} · {kasa_t}"]
+           f"uzun {long_n} / kısa {short_n}) · uyuşmazlık {z} · {kasa_t}"]
     sat += [f"- {_no_sil(u)[:120]}" for u in list(doc.get("uyusmazliklar") or [])[:3]]
     bek = [i for i in (doc.get("fiyat_bekleniyor") or []) if isinstance(i, int)]
     if bek:                                       # nötr bilgi satırı: uyuşmazlık sayılmaz

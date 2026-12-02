@@ -94,7 +94,7 @@ def test_yasak_izler_temizlenir():
 # ------------------------------------------------------------------ islem mesajlari
 def test_acildi_uc_satir_puansiz_ikinci_satirda_yalniz_kurulum_adi():
     t = TS.islem_acildi("Trend geri çekilmesi", "SOL/USDT", "long", 142.3, 250, 139.8, zd="4h", puan=0.63, risk=9, kaldirac=3)
-    assert t == ("[ML] 🟩 SOL long açıldı · 4 saat\nTrend geri çekilmesi\n"
+    assert t == ("[ML] 🟩 SOL uzun açıldı · 4 saat\nTrend geri çekilmesi\n"
                  "Giriş 142,30 · Stop 139,80\nPozisyon 250 $ (3x, teminat 83 $) · Risk 9 $")          # D-1: ML1 puani yok; V-07: pozisyon + teminat
     assert "puan" not in t and "ML1" not in t
     p = TS.islem_acildi("Trend geri çekilmesi", "SOL/USDT", "long", 142.3, 250, 139.8, zd="4h")       # kaldirac ve risk yok
@@ -104,28 +104,28 @@ def test_acildi_uc_satir_puansiz_ikinci_satirda_yalniz_kurulum_adi():
         assert TS.islem_acildi("T", "SOL/USDT", "long", 1, 250, 1, kaldirac=bos).splitlines()[3] == "Pozisyon 250 $"
     assert TS.islem_acildi("T", "SOL/USDT", "long", 1, 250, 1, kaldirac=2.5).splitlines()[3] == "Pozisyon 250 $ (2,5x, teminat 100 $)"
     assert "USDT" not in t and len(t.splitlines()) == 4
-    assert "🟥 BTC short açıldı" in TS.islem_acildi("T1", "BTC/USDT", "short", 60000, 500, 61000, zd="1h")
+    assert "🟥 BTC kısa açıldı" in TS.islem_acildi("T1", "BTC/USDT", "short", 60000, 500, 61000, zd="1h")
     assert TS.islem_acildi("Yatay piyasa kenarı · 1 saat", "ETH/USDT", "long", 1, 1, 1).splitlines()[0].endswith("· 1 saat")
 
 
 def test_kapandi_r_durust_neden_zaman_dilimi_ve_sure():
     k = TS.islem_kapandi("Mum: ayı yutan · 1 saat", "SOL/USDT", "short", 11.97, 300, "target", r=1.07, zd="4h", sure="7s 50dk")
-    assert k == "[ML] 🟢 SOL short kapandı · +11,97 $\nMum: ayı yutan · 1 saat\nKâr al · 7s 50dk sürdü"       # D-1/D-2: R ve % yok, kurulum adi var
+    assert k == "[ML] 🟢 SOL kısa kapandı · +11,97 $\nMum: ayı yutan · 1 saat\nKâr al · 7s 50dk sürdü"       # D-1/D-2: R ve % yok, kurulum adi var
     assert "(" not in k and " R" not in k and "%" not in k
     k2 = TS.islem_kapandi("Mum: yutan", "SOL/USDT", "long", 9.6, 300, "target", zd="4h", sure="6s 20dk")     # kol'da zaman dilimi yok: zd eklenir
     assert k2.splitlines()[1] == "Mum: yutan · 4 saat" and k2.splitlines()[2] == "Kâr al · 6s 20dk sürdü"
     k3 = TS.islem_kapandi("", "SOL/USDT", "long", 9.6, 300, "target", sure="6s 20dk")                     # kol bos: 2 satir
-    assert k3.splitlines() == ["[ML] 🟢 SOL long kapandı · +9,60 $", "Kâr al · 6s 20dk sürdü"]
+    assert k3.splitlines() == ["[ML] 🟢 SOL uzun kapandı · +9,60 $", "Kâr al · 6s 20dk sürdü"]
     y = TS.islem_kapandi("T1 · 1s", "SOL/USDT", "long", 9.6, 300, "target")
-    assert y.splitlines()[0] == "[ML] 🟢 SOL long kapandı · +9,60 $" and y.splitlines()[2] == "Kâr al"
+    assert y.splitlines()[0] == "[ML] 🟢 SOL uzun kapandı · +9,60 $" and y.splitlines()[2] == "Kâr al"
     z = TS.islem_kapandi("T1 · 1s", "BTC/USDT", "short", -6.4, 300, "stop", r=-1.0)
     assert z.splitlines()[0].startswith("[ML] 🔻") and "−6,40 $" in z.splitlines()[0] and z.splitlines()[2] == "Stop"
     sifir = TS.islem_kapandi("T1 · 1s", "SOL/USDT", "long", -0.004, 300, "time_stop")                   # V-11: yuvarlaninca sifir -> notr simge, isaretsiz
-    assert sifir.splitlines()[0] == "[ML] ⚪ SOL long kapandı · 0,00 $"
+    assert sifir.splitlines()[0] == "[ML] ⚪ SOL uzun kapandı · 0,00 $"
     assert TS.islem_kapandi("T1 · 1s", "SOL/USDT", "long", 0.0, 300, "time_stop").startswith("[ML] ⚪")
-    assert TS.islem_kapandi("T1 · 1s", "SOL/USDT", "long", -0.006, 300, "stop").startswith("[ML] 🔻 SOL long kapandı · −0,01 $")
+    assert TS.islem_kapandi("T1 · 1s", "SOL/USDT", "long", -0.006, 300, "stop").startswith("[ML] 🔻 SOL uzun kapandı · −0,01 $")
     lq = TS.islem_kapandi("T1 · 1s", "SOL/USDT", "long", -50.0, 300, "liquidation", kritik=True)         # tasfiye: kirmizi simge
-    assert lq.startswith("[ML] 🔴 SOL long kapandı") and "Tasfiye" in lq
+    assert lq.startswith("[ML] 🔴 SOL uzun kapandı") and "Tasfiye" in lq
     assert TS.isaretli(-0.001) == "0,00" and TS.isaretli(0.004) == "0,00" and TS.isaretli(-0.006) == "−0,01" and TS.isaretli(0.006) == "+0,01"
     assert "🔴" not in z and "🔴" in TS.islem_kapandi("T1 · 1s", "BTC/USDT", "short", -6.4, 300, "stop", kritik=True)
     assert "Süre doldu" in TS.islem_kapandi("T1 · 1s", "ETH/USDT", "long", 1, 100, "time_stop")
@@ -259,7 +259,7 @@ def test_limit_doldu_acik_pozisyonlarin_akibetini_soyler(rig):
     assert T.zarar_tick(rig.cfg, rig.n, T0) == 1
     t = rig.fake.texts[0]
     assert "zarar sınırı doldu" in t and "stoplarıyla izleniyor" in t and "yeni işlem açılmaz" in t and t.splitlines()[0].startswith("[ML] 🔴")
-    assert re.search(r"Bugün kasa \d+ \$ düştü \(açık işlemler dahil; sınır \d+ \$\)\.", t) and "yarın 00:00'a (TSİ) kadar" in t   # tutar ve limit tam sayi
+    assert re.search(r"Bugün kasa \d+ \$ düştü \(açık işlemler dahil; sınır \d+ \$\)\.", t) and "yarın 03:00'a (TSİ) kadar" in t   # tutar ve limit tam sayi
     ok_form(t)
     assert T.zarar_tick(rig.cfg, rig.n, T0) == 0
 
@@ -294,7 +294,7 @@ def test_islem_mesajinda_kurulum_adi_zaman_dilimi_ve_puan_ledgerdan_gelir(rig):
     (rig.tmp / "tg" / "islem_imleci.json").write_text(json.dumps({"acilan": [], "kapanan": []}))
     T.islem_tick(rig.cfg, rig.n, NOW)
     ac = next(t for t in rig.fake.texts if "açıldı" in t)
-    assert ac.splitlines()[:2] == ["[ML] 🟩 ETH long açıldı · 1 saat", "Yatay piyasa kenarı"]      # fikstur kararinda ml1 puani yok
+    assert ac.splitlines()[:2] == ["[ML] 🟩 ETH uzun açıldı · 1 saat", "Yatay piyasa kenarı"]      # fikstur kararinda ml1 puani yok
     assert ac.splitlines()[3].startswith("Pozisyon ") and "Risk " in ac.splitlines()[3] and "öğrenen" not in "".join(rig.fake.texts)
     assert "teminat" in ac.splitlines()[3] and "x, teminat" in ac.splitlines()[3]                    # fikstur islemi kaldiracli
     kp = next(t for t in rig.fake.texts if "kapandı" in t)
@@ -392,8 +392,8 @@ def test_ayni_dakikadaki_acilislar_tek_mesaj():
     t = TS.islemler_acildi([("T1", "SOL/USDT", "long", 142.3, 250, 139.1, "4h", 0.63, 9),
                             ("R1", "ETH/USDT", "short", 3000, 180, 3100, "1d", 0.61, 7),
                             ("S1", "BTC/USDT", "long", 60000, 300, 59000, "1h", 0.59, 10)])
-    assert t.splitlines() == ["[ML] 🟩 3 işlem açıldı", "SOL long · 4 saat · 250 $", "ETH short · 1 gün · 180 $",
-                              "BTC long · 1 saat · 300 $"]                                    # D-1: satirlarda ML1 puani yok
+    assert t.splitlines() == ["[ML] 🟩 3 işlem açıldı", "SOL uzun · 4 saat · 250 $", "ETH kısa · 1 gün · 180 $",
+                              "BTC uzun · 1 saat · 300 $"]                                    # D-1: satirlarda ML1 puani yok
     ok_form(t)
     assert "puan" not in TS.islemler_acildi([("T1", "SOL/USDT", "long", 1, 1, 1, "4h"), ("T1", "ETH/USDT", "long", 1, 1, 1, "4h")])
     buyuk = TS.islemler_acildi([("T1 · 1 saat", "SOL/USDT", "long", 1, 1, 1)] * 6)
