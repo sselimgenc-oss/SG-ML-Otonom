@@ -92,10 +92,6 @@ def test_fiyat_yok_uyusmazlik_sayilmaz_ayri_durum():
     assert k["fiyat_bekleniyor"] == [15, 17]
     doc = M.ozet([], [k], [], now=NOW)
     assert doc["uyusmazlik_sayisi"] == 0 and doc["uyusmazliklar"] == [] and doc["fiyat_bekleniyor"] == [15, 17]
-    doc = {**doc, "satirlar": [], "kontroller": [k]}
-    t = TS.islem_kontrolu_ozet(doc)
-    assert "uyuşmazlık 0" in t and "Fiyat bekleniyor (piyasa kapalı/veri yok): 2 işlem" in t and "#" not in t and "ℹ" not in t
-    assert "anlık fiyat yok" not in t
     # gercek fark hala uyusmazlik; fiyat bekleyen ayri
     pos2 = pos + [{"trade_id": 7, "side": "long", "entry_price": 100.0, "qty": 2.0, "mark": 101.0}]
     k2 = M.kontrol_acik_kz({"open_positions": pos2}, panel + [{"id": 7, "simdi": 101.0, "kz": 9.0}])

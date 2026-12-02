@@ -525,19 +525,16 @@ def islem_kapandi(kol: str, pair: Any, side: Any, pnl: float, notional: float | 
     return _bagla([f"{isaret} {coin(pair)} {yon_tr(side)} kapandı · {isaretli(pnl)} $", ad, son, " · ".join(parca)])
 
 
-def islemler_acildi(satirlar: list[tuple]) -> str:
-    """Ayni dakikadaki acilislar tek mesaj; her satir (kol, pair, side, giris, tutar, stop[, zd, puan, risk, kaldirac]). Tek islem -> `islem_acildi`."""
-    rows = [tuple(x) + (None,) * (10 - len(x)) for x in satirlar]
-    if len(rows) == 1:
-        k, pr, sd, g, t, st, zd, pu, rk, kl = rows[0]
-        return islem_acildi(k, pr, sd, g, t, st, zd=zd, puan=pu, risk=rk, kaldirac=kl)
-    out = [f"🟩 {len(rows)} işlem açıldı"]
-    for k, pr, sd, g, t, st, zd, pu, rk, kl in rows[:4]:
-        zf = zd_adi(zd) or str(k).partition(" · ")[2]
-        out.append(f"{coin(pr)} {yon_tr(sd)}" + (f" · {zf}" if zf else "") + f" · {sayi(t, 0)} $")
-    if len(rows) > 4:
-        out.append(f"… ve {len(rows) - 4} işlem daha")
-    return _bagla(out)
+def outbox_kayip(eski: int = 0, dolu: int = 0, red: int = 0) -> str:
+    """Giden kuyrukta kaybolan/gonderilemeyen mesajlar icin gunde en cok bir kisa bildirim (sayilar sifirsa satir yok)."""
+    sat = []
+    if eski:
+        sat.append(f"{eski} eski bildirim 24 saatten uzun beklediği için gönderilmeden silindi.")
+    if dolu:
+        sat.append(f"Bekleyen mesaj kuyruğu dolduğu için {dolu} bildirim silindi.")
+    if red:
+        sat.append(f"Telegram {red} mesajı kabul etmedi; bu mesajlar gönderilemedi.")
+    return _bagla(["⚠️ Bazı Telegram mesajları size ulaşmadı", *sat, "Bağlantı sorunluysa düzelince yeni mesajlar normal gelir; sürerse bana haber ver."])
 
 
 def saatlik_ozet(acilan: int, kapanan: int, net: float) -> str:
@@ -635,27 +632,6 @@ def islem_kontrolu_sorun(doc: Mapping[str, Any]) -> str:
     return _bagla([ust] + sor, 4)
 
 
-def islem_kontrolu_ozet(doc: Mapping[str, Any]) -> str:
-    """Islem mutabakati ozeti (<=4 satir; en fazla 3 ornek; sade Turkce, simge/formul yok)."""
-    satir = doc.get("satirlar") or []
-    long_n = sum(1 for r in satir if r.get("yon") == "long")
-    short_n = sum(1 for r in satir if r.get("yon") == "short")
-    kasa = next((k for k in doc.get("kontroller") or [] if str(k.get("ad", "")).startswith("Kasa")), None)
-    kasa_t = "kasa tutuyor" if kasa and kasa.get("sonuc") == "geçti" else (
-        "kasa tutmuyor" if kasa and kasa.get("sonuc") == "kaldı" else "kasa ölçülemedi")
-    n, z = int(doc.get("islem_sayisi") or 0), int(doc.get("uyusmazlik_sayisi") or 0)
-    sat = [f"İşlem kontrolü: {n} işlem (açık {int(doc.get('acik') or 0)} / kapanan {int(doc.get('kapanan') or 0)} · "
-           f"uzun {long_n} / kısa {short_n}) · uyuşmazlık {z} · {kasa_t}"]
-    sat += [f"- {_no_sil(u)[:120]}" for u in list(doc.get("uyusmazliklar") or [])[:3]]
-    bek = [i for i in (doc.get("fiyat_bekleniyor") or []) if isinstance(i, int)]
-    if bek:                                       # nötr bilgi satırı: uyuşmazlık sayılmaz
-        coinler = {r.get("islem_no"): r.get("coin") for r in satir if isinstance(r, Mapping)}
-        ad = [str(coinler[i]) for i in bek[:6] if coinler.get(i)]
-        bilinmeyen = len(bek) - len(ad)
-        sat.append("Fiyat bekleniyor (piyasa kapalı/veri yok): " + ", ".join(ad + ([f"{bilinmeyen} işlem"] if bilinmeyen > 0 else [])))
-    return _bagla(sat)
-
-
 # ----------------------------------------------------------------------------- sembol (dayaniklilik)
 def sembol_disi(pair: Any, pozisyon_var: bool) -> str:
     c = coin(pair)
@@ -691,7 +667,7 @@ def bot_durdu(status_path: str | None = None, ne: str = "Bot durdu") -> str:
         poz = f"Açık pozisyon: {n}; stop emirleri borsada duruyor."
     else:
         poz = f"Açık pozisyon: {n}; bot durmuşken stoplar izlenmiyor."
-    return _bagla([f"🔴 {ne}", poz, "Otomatik yeniden başlatma deneniyor."])
+    return _bagla([f"🔴 {ne}", poz])
 
 
 def bot_duzeldi() -> str:
@@ -787,6 +763,10 @@ SAGLIK: dict[str, Saglik] = {
     "capital_missing": _ek("Sermaye bilgisi okunamıyor"), "equity_unreadable": _ek("Kasa bilgisi okunamıyor"),
     "account_mode_unverified": _ek("Hesap ayarı doğrulanamadı, bir giriş atlandı"),
     "account_mode_unknown": _ek("Hesap ayarı bilgisi okunamıyor"),
+    "capital_mismatch": _ek("Sermaye kaydı borsadaki bakiyeyle uyuşmuyor", "Bana haber ver; yeni işlem açılmadan önce bakılmalı."),
+    "capital_unverified": _ek("Sermaye kaydı doğrulanamıyor"),
+    "stale_candle": _ek("Piyasa mumları güncel değil"), "ledger_write_stale": _ek("Kayıt defterine uzun süredir yazılmıyor"),
+    "backup_stale": _ek("Yedek alınmıyor ya da çok eski"),
     "live_paths_mismatch": _ek("Canlı bot ayar yolları tutarsız", "Kurulumun yeniden çalıştırılması gerekiyor; bana haber ver."),
     # kod taninmazsa kontrol adinin (':bot' oncesi) genel cumlesi
     "disk_free": _ek("Bilgisayarda boş disk alanı azaldı"), "bot_loop_age": _ek("Bot döngüsü durmuş görünüyor"),

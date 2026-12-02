@@ -240,7 +240,7 @@ def test_kaldirilan_ders_komutlari_islem_yapmaz(rig):
     d = rig
     d.process_updates([msg(d, "/onayla lr-2026-11-16-3", 1), msg(d, "/reddet lr-2026-11-16-3", 2), msg(d, "/ders", 3)])
     sent = [p["text"] for p in d.rig.fake.sent()]
-    assert len(sent) == 3 and all("kaldırıldı" in x and "/ml1" in x for x in sent)
+    assert len(sent) == 3 and all("artık yok" in x and "/ml1" in x for x in sent)
 
 
 def cb(d, data, uid, mid=77, text="Oneri"):
