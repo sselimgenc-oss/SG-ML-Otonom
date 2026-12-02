@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from trader_core import kollar_gorunum as KG
 from trader_core import ledger as L
 from trader_core import panel_data as P
 from trader_core import panel_pano as PP
@@ -211,6 +212,15 @@ class PanelData:
         except (OSError, ValueError, TypeError):
             return None
 
+    def _efektif_risk(self, bot: str) -> float | None:
+        """status.json `risk_ladder.effective_risk` (islem basi risk orani); okunamazsa None. YALNIZ KOLLAR sekmesi ($ karsiligi) okur."""
+        try:
+            d = json.loads(Path(self._status_path(bot)).read_text(encoding="utf-8"))
+            v = d["risk_ladder"]["effective_risk"]
+            return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return None
+
     def _max_positions(self, mode: Any = "paper") -> int | None:
         v = self._motor_ayari(mode).get("max_positions")
         return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else None
@@ -291,11 +301,15 @@ class PanelData:
                 golge = PP.golge_view(self._olcum_ozet(b), self._ogr_durum(b), now)
             except Exception:  # noqa: BLE001 - GOLGE sekmesi istege bagli
                 golge = None
+            try:
+                kollar = KG.kollar_view(ctx, {"day_start_equity": (status or {}).get("day_start_equity"), "risk_ladder": {"effective_risk": self._efektif_risk(b)}}, sorted((Path(lp).parent / "ml1_ogren").glob("sanallar-*.jsonl")), now)
+            except Exception:  # noqa: BLE001 - KOLLAR sekmesi istege bagli
+                kollar = None
             son = PP.tsi_kisa(P.parse_z(s.get("loop_at"))).split(" ")[-1] + " TSİ" if s.get("loop_at") else None
             isik = PP._problem(teknik.get("saglik"), s["state"], serit["risk"], safe["budget"], ml1, seviye, son)
             return {"bot_durum": s["state"], "seviye": seviye, "son_guncelleme": son, "durum_yasi_s": s.get("age_s"), "mod": (status or {}).get("mode"),
                     "surum": TS.surum_damgasi(now), "serit": serit, "acik": acik, "kz": kz,
-                    "son3": PP.closed_view(lp, b, "tumu", now, 3)["rows"], "ml1": ml1, "teknik": teknik, "golge": golge,
+                    "son3": PP.closed_view(lp, b, "tumu", now, 3)["rows"], "ml1": ml1, "teknik": teknik, "golge": golge, "kollar": kollar,
                     "isik": isik, "yapmali": PP.ne_yapmali(s["state"], serit["risk"], acik["n"], None, teknik.get("saglik"))}
         return self._wrap(fn)
 

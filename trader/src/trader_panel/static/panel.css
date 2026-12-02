@@ -134,3 +134,18 @@ table.bas th.sg,table.bas td.sg{text-align:right}
 .kart.gg{padding:0;overflow:hidden}.gg-b{display:block;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:12px 14px;cursor:pointer;position:relative;overflow-wrap:anywhere}
 .gg-a{font-weight:600;font-size:15px}.gg-n{float:right;opacity:.7}.gg-s{display:block;font-size:12.5px;margin-top:3px}.gg-b::after{content:"▸";position:absolute;right:14px;bottom:10px;opacity:.6}.kart.gg.acik .gg-b::after{content:"▾"}
 .gg-i{padding:0 8px 8px}
+table.kt{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}
+table.kt th{font-weight:600;color:var(--sol);text-align:left;padding:4px 4px;font-size:12px}
+table.kt td{padding:6px 4px;border-top:1px solid var(--cizgi);vertical-align:top}
+table.kt .sg{text-align:right;white-space:nowrap}
+table.kt .u{font-size:11.5px;color:var(--sol)}
+table.kt tr.azv{opacity:.55}
+table.kt{table-layout:fixed;font-size:12.5px}
+table.kt th:first-child,table.kt td:first-child{width:34%;overflow-wrap:anywhere}
+table.kt th{white-space:normal;line-height:1.15;vertical-align:bottom}
+table.kt td.sg{white-space:normal}
+table.kt{font-size:12px}
+table.kt th:first-child,table.kt td:first-child{width:27%}
+table.kt th:nth-child(2),table.kt td:nth-child(2){width:21%}
+table.kt th{font-size:11px;overflow-wrap:anywhere}
+table.kt th:nth-child(4){letter-spacing:-.02em}
