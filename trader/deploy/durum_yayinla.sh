@@ -35,6 +35,7 @@ uyari() { echo "UYARI: $1 $(date -u +%FT%TZ); yayin devam ediyor" >&2; }
 # 1) Uretilen dosyalar (pano yayiniyla ayni komutlar). Biri basarisizsa yalniz uyari; o dosya bu turda olmaz.
 PYTHONPATH="$trader_dir/src" "$py" -m trader_core.rejim_yayini --config-dir "$trader_dir/config" --env paper --out "$cikti/rejim.json" >/dev/null || uyari "rejim.json uretilemedi"
 PYTHONPATH="$trader_dir/src" "$py" -m trader_core.gunluk_ozet --config-dir "$trader_dir/config" --env paper --out "$cikti/gunluk_ozet_v1.json" >/dev/null || uyari "gunluk_ozet_v1.json uretilemedi"
+PYTHONPATH="$trader_dir/src" "$py" -m trader_core.islem_kaydi --config-dir "$trader_dir/config" --env paper --out "$cikti/islemler_v1.jsonl" >/dev/null || uyari "islemler_v1.jsonl uretilemedi"   # yalniz kayit (karar etkilenmez)
 PYTHONPATH="$trader_dir/src" "$py" -m trader_panel --config "$trader_dir/config/panel.json" snapshot --out "$cikti/pano.html" >/dev/null || uyari "pano.html uretilemedi"
 # 2) Hazir dosyalar (izin listesi; baska hicbir sey kopyalanmaz)
 for f in mutabakat_v1.json mutabakat.md tutarlilik_v1.json tur1_olcum_v1.json tur1_olcum.md; do
