@@ -83,34 +83,34 @@ if [ "$tam" -eq 1 ]; then kip_ad="durum"; else kip_ad="hizli"; fi
 depo="$gecici/depo"
 git_hazirla() { # depoyu sifirdan kurar; $tip = uzaktaki dal ucu ('' ise dal yok)
   rm -rf "$depo"
-  git init -q "$depo"
+  git init -q "$depo" || return 1
   git -C "$depo" config user.name 'trader-sunucu'
   git -C "$depo" config user.email 'trader-sunucu@users.noreply.github.com'
-  git -C "$depo" remote add origin "$repo"
+  git -C "$depo" remote add origin "$repo" || return 1
   tip=""
   if git -C "$depo" ls-remote --exit-code --heads origin "$dal" >/dev/null; then
     git -C "$depo" fetch -q --depth 2 origin "$dal" || return 1
-    git -C "$depo" checkout -q -B "$dal" FETCH_HEAD
+    git -C "$depo" checkout -q -B "$dal" FETCH_HEAD || return 1
     tip="$(git -C "$depo" rev-parse HEAD)"
   else
     durum=$?
     if [ "$durum" -ne 2 ]; then echo "HATA: uzak depoya ulasilamadi (ls-remote $durum)" >&2; return "$durum"; fi
-    git -C "$depo" checkout -q --orphan "$dal"
+    git -C "$depo" checkout -q --orphan "$dal" || return 1
   fi
 }
 git_yayinla() {
   git_hazirla || return $?
   yerine=0
   if [ "${amend_olmaz:-0}" -eq 0 ] && [ -n "$tip" ] && [[ "$(git -C "$depo" log -1 --format=%s)" == "ml: hizli "* ]] && git -C "$depo" rev-parse -q --verify "HEAD~1" >/dev/null; then
-    git -C "$depo" reset -q --soft "HEAD~1"       # bir onceki HIZLI commit yerine yenisi konur: dal sinirsiz buymez
+    git -C "$depo" reset -q --soft "HEAD~1" || return 1       # bir onceki HIZLI commit yerine yenisi konur: dal sinirsiz buymez
     yerine=1
   fi
   if [ "$tam" -eq 1 ]; then rm -rf "$depo/ml"; fi
-  mkdir -p "$depo/ml"
-  cp -r "$cikti"/. "$depo/ml/"
-  git -C "$depo" add -A ml
+  mkdir -p "$depo/ml" || return 1
+  cp -r "$cikti"/. "$depo/ml/" || return 1      # kopya hatasi: yarim/silinmis dosya yayimlanmaz
+  git -C "$depo" add -A ml || return 1
   if [ "$yerine" -eq 0 ] && git -C "$depo" diff --cached --quiet; then echo "durum-yayin: degisiklik yok"; return 0; fi
-  git -C "$depo" commit -q -m "ml: ${kip_ad} $(cat "$cikti/uretim.txt")"
+  git -C "$depo" commit -q -m "ml: ${kip_ad} $(cat "$cikti/uretim.txt")" || return 1   # commit olmazsa HEAD~1 zorla itilmez
   if [ "$yerine" -eq 1 ]; then
     # zorla-itme reddedilirse (dal korumali) bir sonraki denemede yerine koymadan, ust uste commit olarak yayimlanir (yayin kesilmez)
     git -C "$depo" push -q --force-with-lease="refs/heads/$dal:$tip" origin "HEAD:refs/heads/$dal" || { amend_olmaz=1; return 1; }
