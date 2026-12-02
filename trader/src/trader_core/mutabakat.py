@@ -185,7 +185,12 @@ def telegram_karsilastir(rows: list[dict], *, now: datetime, kayit: Mapping, isa
                 r["uyusmazlik"].append({TG_EKSIK: f"Telegram {tur} mesajı eksik", TG_YON: f"Telegram {tur} mesajında yön yanlış",
                                         TG_KZ: f"Telegram {tur} mesajında K/Z yanlış"}[r[ad]])
     motor_ids = {r["islem_no"] for r in rows}
-    fazla = sorted({i for (i, _t) in kayit if i not in motor_ids})
+    def _once(v: Mapping) -> bool:     # pano_baslangic'tan onceki gonderim kaydi (kasa sifirlama oncesi) 'fazla' sayilmaz
+        try:
+            return tg_baslangic is not None and bool(v.get("_ts")) and _utc(v["_ts"]) < tg_baslangic
+        except Exception:  # noqa: BLE001
+            return False
+    fazla = sorted({i for (i, _t), v in kayit.items() if i not in motor_ids and not _once(v)})
     return [f"Telegram'da fazla işlem #{i} (defterde yok)" for i in fazla]
 
 

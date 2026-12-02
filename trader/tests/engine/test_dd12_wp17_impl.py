@@ -179,7 +179,7 @@ def test_commands_report_unreadable_data_in_one_line(tmp_path):
 
     d = T.TelegramDaemon(cfg, Client(), now_fn=lambda: NOW, sleep=lambda s: None)
     assert d._dispatch_text("/kurulumlar", "x") == "unreadable"
-    assert sent == ["[ML] Okunamadı: defter_yok"]                                # komutta kod; günlük raporda yok
+    assert sent == ["[ML] ML1 verisi okunamadı (kayıt defteri yok)"]                                # komutta kod; günlük raporda yok
 
 
 def test_atlama_nedeni_cevirileri_telegramdan_kalkti():

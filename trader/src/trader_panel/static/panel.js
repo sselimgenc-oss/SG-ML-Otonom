@@ -277,10 +277,10 @@
     if (p.mod) { ro.hidden = false; ro.textContent = p.mod === 'live' ? 'CANLI' : 'KÂĞIT'; } else ro.hidden = true;
     add(z,
       kasaKart(s),
-      sk('Bugün K/Z', usdS(s.bugun), pc(s.bugun_yuzde), cls(s.bugun)),
+      sk('Bugün (kapanan)', usdS(s.bugun), pc(s.bugun_yuzde) + (num(s.bugun_kasa_degisim) ? ' · kasa gün başına göre ' + usdS(s.bugun_kasa_degisim) : '') + ' · TSİ günü', cls(s.bugun)),
       sk('Toplam K/Z', usdS(s.toplam), s.toplam_kaynak === 'kapanan' ? 'yalnız kapanan işlemler (canlı fiyat yok)' : pc(s.toplam_yuzde), cls(s.toplam)),
       sk('Açık işlem', String(s.acik), eskiAlt(s, num(s.acik_kz) ? 'açık K/Z ' + usdS(s.acik_kz) : ''), ''),
-      sk('Zirveden düşüş', usdS(s.dusus), s.toplam_kaynak === 'kasa' ? pc(s.dusus_yuzde) + ' · açık işlemler dahil' : pc(s.dusus_yuzde), cls(s.dusus)),
+      sk(s.dusus_kaynak === 'hwm' ? 'Zirveden düşüş' : 'Zirveden düşüş (kapananlara göre)', usdS(s.dusus), s.dusus_kaynak === 'hwm' ? pc(s.dusus_yuzde) + ' · açık işlemler dahil' : pc(s.dusus_yuzde), cls(s.dusus)),
       add(el('div', 'ks risk ' + r.renk), el('div', 'e', 'Risk durumu'),
         add(el('div', 'b'), el('span', 'nokta'), el('span', '', r.metin)), el('div', 'a', r.alt)));
   }
@@ -363,7 +363,7 @@
     var a = p.acik, k = kart('Açık işlemler');
     if (!a.n) { add(k, yok('Şu an açık işlem yok.')); add(root, k); return; }
     add(k, add(el('div', 'ozet-ic'), el('span', '', a.n + ' işlem'), add(el('span'), document.createTextNode('K/Z '), el('b', cls(a.kz), usdS(a.kz))),
-      num(a.kasa_yuzde) ? el('span', '', 'kasanın %' + trn(a.kasa_yuzde, 0) + ek(a.kasa_yuzde) + ' kullanımda') : null));
+      num(a.kasa_yuzde) ? el('span', '', 'marj kullanımı: kasanın %' + trn(a.kasa_yuzde, 0) + ' (kasaya oranla)') : null));
     var rows = a.rows.map(function (r) {
       var gn = add(el('div'), el('div', 'n', px(r.giris)), el('div', 'u', r.fiyat_bekleniyor ? '→ fiyat bekleniyor' : '→ ' + px(r.simdi)));
       return {cells: [sym(r.coin, r.yon, r.kol), gn, kzHucre(r.kz, r.kz_yuzde, r.fiyat_bekleniyor), add(el('div', 'sg'), el('span', 'n', r.sure))],
@@ -504,7 +504,7 @@
     var w = tablo(['Zaman dilimi', 'Adet', 'Kazanma', 'Net R', 'K/Z'], rows, [1, 2, 3, 4], 'ml1_zd');
     w.className = 'zdt';
     add(k, w);
-    add(k, el('div', 'yok', 'R = bir işlemde riske atılan tutar (kasanın %1’i).'));
+    add(k, el('div', 'yok', m.risk_metni || 'R = bir işlemde riske atılan tutar (kasanın küçük bir yüzdesi).'));
     return k;
   }
   function ml1Gruplar(m) {

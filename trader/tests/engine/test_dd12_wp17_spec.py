@@ -208,12 +208,12 @@ def test_pano_haftalik_ozet_eksikken_de_varken_de_cokmez(tmp_path):
 
 
 # ---------------------------------------------------------------- pano: LLM harcaması 10 USD
-def test_yapay_zeka_yorum_harcamasi_tavanla_birlikte_teknik_sekmede(tmp_path):
+def test_yapay_zeka_yorum_harcamasi_teknik_payloadinda_yok_telegramda_yok(tmp_path):
     e = Env(tmp_path)
     r = Running(e, cache_s=0)
     try:
         st, _, body = r.req("/api/pano?bot=learner")
-        assert st == 200 and body["teknik"]["butce"]["tavan"] == pytest.approx(20.0)      # 23.11: tavan 20 $ (TEKNIK > Yapay zekâ yorum harcaması)
+        assert st == 200 and "butce" not in body["teknik"]      # 02.12 (#14): pano cizmiyordu; payload'dan kaldirildi (tavan 20 $ butce.json'da)
         assert "model" not in body["teknik"]
         assert not any(re.search(r"LLM|harcama", ln, re.IGNORECASE) for ln in _report(_telegram_cfg(e)).splitlines())   # Telegram'da yok
     finally:

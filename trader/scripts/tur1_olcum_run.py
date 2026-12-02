@@ -32,6 +32,7 @@ from trader_reports import tur1_olcum as T  # noqa: E402
 log = logging.getLogger("trader.tur1_olcum")
 BOT = "learner"
 DOSYA_JSON, DOSYA_MD = "tur1_olcum_v1.json", "tur1_olcum.md"
+KARAR_TELEGRAM = False                   # 02.12: gunluk "Canliya hazir mi?" Telegram mesaji KAPALI (karar satiri dosyada tutulur); True = eski gonderim
 DOSYA_KARAR = "tur1_karar_son.json"      # son gonderilen karar + son 7 gunun satirlari (haftalik YZ yorumu okur)
 GECMIS_GUN = 7
 
@@ -77,7 +78,7 @@ def karar_bildir(root: Path, env, d: dict, now: datetime) -> bool:
         gecmis = [g for g in (st.get("gecmis") or []) if isinstance(g, dict) and g.get("gun") != gun] + [{"gun": gun, "satir": k["satir"]}]
         st["gecmis"] = gecmis[-GECMIS_GUN:]
         gitti = False
-        if K.degisti(st.get("son_gonderilen"), k):
+        if KARAR_TELEGRAM and K.degisti(st.get("son_gonderilen"), k):
             try:
                 from trader_core import tg_sade as TS  # noqa: PLC0415
                 from trader_core.telegram import Outbox  # noqa: PLC0415

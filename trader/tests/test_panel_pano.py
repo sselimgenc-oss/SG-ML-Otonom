@@ -53,12 +53,13 @@ def test_risk_status_levels():
     lim = P.daily_loss_rate("paper") * 1000.0
     g = PP.risk_durumu(live, "live", False, 0.0)
     assert g["renk"] == "yesil" and g["metin"] == "Güvenli" and "günlük limite kalan" in g["alt"]
-    y = PP.risk_durumu(live, "live", False, -0.7 * lim)
-    assert y["renk"] == "sari" and y["metin"] == "Limite yakın"
-    assert PP.risk_durumu(live, "live", False, -0.69 * lim)["renk"] == "yesil"
+    y = PP.risk_durumu({**live, "equity": 1000.0 - 0.7 * lim}, "live", False, 0.0)           # #6: kullanilan = gun basi kasa - kasa (equity tabanli)
+    assert y["renk"] == "sari" and y["metin"] == "Limite yakın" and y["kullanilan"] == pytest.approx(0.7 * lim)
+    assert PP.risk_durumu({**live, "equity": 1000.0 - 0.69 * lim}, "live", False, -5 * lim)["renk"] == "yesil"       # kapanan zarar degil equity belirler
+    assert PP.risk_durumu(live, "live", False, -0.7 * lim)["kullanilan"] == pytest.approx(0.0)
     k = PP.risk_durumu({**live, "entries_open": False, "entries_blocked_reason": "stale_data"}, "live", False, 0.0)
     assert k["renk"] == "kirmizi" and k["metin"] == "Durdu: piyasa verisi eski"
-    d = PP.risk_durumu(live, "live", False, -lim)
+    d = PP.risk_durumu({**live, "equity": 1000.0 - lim}, "live", False, 0.0)
     assert d["renk"] == "kirmizi" and "limiti doldu" in d["metin"]
     st = PP.risk_durumu(None, "stale", False, 5.0, 7200.0)             # durum eski: gri, limit/kalan yok (eski sayi canli gibi gosterilmez)
     assert st["renk"] == "gri" and st["metin"] == "Bilinmiyor (durum bilgisi eski)" and st["limit"] is None and st["kalan"] is None
@@ -161,7 +162,7 @@ def test_panel_js_free_of_forbidden_text():
 
 def test_panel_js_new_structure():
     js = (STATIC / "panel.js").read_text(encoding="utf-8")
-    for t in ("ÖZET", "AÇIK", "KAPANAN", "K/Z", "ML1", "TEKNİK", "GÖLGE", "Risk durumu", "Zirveden düşüş", "Toplam K/Z", "Kasa = başlangıç + kapanan K/Z + açık K/Z − açık işlemlerin giriş komisyonu", "'açık K/Z ' + usdS(s.acik_kz)", "Bugün K/Z", "Açık işlem",
+    for t in ("ÖZET", "AÇIK", "KAPANAN", "K/Z", "ML1", "TEKNİK", "GÖLGE", "Risk durumu", "Zirveden düşüş", "Toplam K/Z", "Kasa = başlangıç + kapanan K/Z + açık K/Z − açık işlemlerin giriş komisyonu", "'açık K/Z ' + usdS(s.acik_kz)", "Bugün (kapanan)", "Açık işlem",
               "window.self !== window.top", "data-theme", "YENILE_S = 300", "son güncelleme"):
         assert t in js, t
     assert "TAB_MS" not in js and "setInterval" in js and "location.reload" in js
@@ -293,8 +294,8 @@ console.log([sgn(-0.004), sgn(0.004), sgn(0), sgn(-0.006), sgn(1.5), sgn(-1.5), 
 def test_serit_etiketleri_ve_zirveden_dusus_aciklamasi():
     js = (STATIC / "panel.js").read_text(encoding="utf-8")
     top = js.split("function renderTop")[1].split("/* ---------- sekmeler")[0]
-    assert "sk('Bugün K/Z'" in top and "Bugün kapanan" not in js and "sk('Açık işlem'" in top and "Açık poz." not in js    # G-04, M-01
-    assert "s.toplam_kaynak === 'kasa' ? pc(s.dusus_yuzde) + ' · açık işlemler dahil'" in top and "sk('Zirveden düşüş'" in top    # V-08
+    assert "sk('Bugün (kapanan)'" in top and "Bugün kapanan" not in js and "sk('Açık işlem'" in top and "Açık poz." not in js    # G-04, M-01
+    assert "s.dusus_kaynak === 'hwm' ? pc(s.dusus_yuzde) + ' · açık işlemler dahil'" in top and "Zirveden düşüş (kapananlara göre)" in top    # V-08
     assert "kasa-not" in js and 'id="kasa-not"' in (STATIC / "index.html").read_text(encoding="utf-8") and "KASA_IPUCU" in js      # G-07: ? dokununca gorunur satir
     assert "q.title = KASA_IPUCU" in js and "aria-label" in js
 
@@ -360,7 +361,7 @@ def test_teknik_sekmesi_yalniz_kalan_kartlar_ve_olu_js_yok():
 
 def test_teknik_payload_kaldirilan_kartlarin_verisini_hala_tasir(env):
     t = PanelData(load_config(env.cfg_path), clock=lambda: NOW).pano("learner")["teknik"]
-    assert "kayitlar" in t and "butce" in t                              # veri uretilir (baska testler okur); UI cizmez (yukaridaki test)
+    assert "kayitlar" not in t and "butce" not in t and "dogrulama" not in t       # #14: panoda cizilmeyen payload uretilmez
 
 
 def test_sayfa_yasi_bir_kez_ve_ml1_aciklama_yer_tutucusuz():

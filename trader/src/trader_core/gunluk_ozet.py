@@ -38,6 +38,8 @@ REJIM_CIFTI = "BTC/USDT"
 class Girdi:
     """`uret` girdisi. None = kaynak okunamadi/yok (alan null olur)."""
     wallet_start: float | None = None
+    equity: float | None = None                 # motor durumundaki kasa (acik K/Z dahil); yoksa kapananlardan turetilir
+    acik_kz: float | None = None                # acik islemlerin gerceklesmemis K/Z (motor durumu)
     kapanan: Sequence[Any] | None = None        # TradeRecord benzeri: exit_ts, realized_pnl, setup
     acik: Sequence[Any] | None = None           # acik islemler: entry_ts
     adaylar: Sequence[Mapping] | None = None    # counterfactual.arm_candidates ciktisi (arm_id, taken, ts, r)
@@ -134,7 +136,7 @@ def uret(g: Girdi, now: datetime) -> dict[str, Any]:
         kazanan = sum(1 for t in bugun if _pnl(t) > 0)
         kaybeden = gun_kapanan - kazanan
         if g.wallet_start is not None:
-            simdi = g.wallet_start + toplam
+            simdi = g.equity if g.equity is not None else g.wallet_start + toplam + (g.acik_kz or 0.0)
             dd = dusus_yuzde(g.wallet_start, g.kapanan)
     gun_acilan = None
     if g.kapanan is not None and g.acik is not None:
@@ -159,7 +161,7 @@ def uret(g: Girdi, now: datetime) -> dict[str, Any]:
             "baslangic": _r2(g.wallet_start),
             "simdi": _r2(simdi),
             "gun_pnl": _r2(gun_pnl),
-            "toplam_pnl": _r2(toplam),
+            "toplam_pnl": _r2(None if toplam is None else toplam + (g.acik_kz or 0.0)),   # kapanan + acik K/Z (sema anahtarlari sabit)
             "zirveden_dusus_yuzde": _r2(dd),
         },
         "islem": {
@@ -326,6 +328,15 @@ def girdi_oku(config_dir: str | os.PathLike, env: str, environ: Mapping[str, str
     g = Girdi(notlar=[])
     ws = cfg.get("wallet_start")
     g.wallet_start = float(ws) if isinstance(ws, (int, float)) and not isinstance(ws, bool) else None
+    from trader_core import ledger as _L
+    g.wallet_start = _L.kasa_baslangic(ledger_yol, g.wallet_start)      # kasa sifirlama bakiyesi (pano_baslangic.json) varsa o
+    try:
+        durum = _json(_yol(kok, panel.get("status_path"), "var/learner/status.json"))
+        e, u = durum.get("equity"), durum.get("unrealized_pnl_usd")
+        g.equity = float(e) if isinstance(e, (int, float)) and not isinstance(e, bool) else None
+        g.acik_kz = float(u) if isinstance(u, (int, float)) and not isinstance(u, bool) else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
     g.gunluk_kayip_yuzde, g.kaldirac_tavan = _limitler(cfg)
     arms = cfg.get("arms") or []
     g.kurulumlar = [str(x) for x in (arms if isinstance(arms, list) else [])]
