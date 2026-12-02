@@ -128,10 +128,11 @@ def main(argv=None, *, env=None, http_post=None, now_fn=None, sleep=time.sleep, 
                 n.status_path = cfg.status_path or None
                 birim = text.split(": ", 1)[1]
                 text = TS.birim_metni(birim, n.status_path)
-                if text is not None and "engine" in birim:
-                    n.kayit.isaretle("bot")
                 if text is None:
                     print("skipped")
+                    return EXIT_OK
+                if "engine" in birim:                        # saglik bekcisiyle ayni "Bot durdu" kapisi (tek anahtar, tek mesaj)
+                    print("sent" if n.bot_durdu_gonder(text) else "spooled")
                     return EXIT_OK
             ok = n.send_text(text, args.severity, args.dedup_key)
             print("sent" if ok else "spooled")

@@ -43,7 +43,7 @@ def test_gunluk_ozet_haftalik_ve_ml1_sayilari_panodakiyle_ayni(cfg):
     e = m["eleme"]
     gun = T.build_report(cfg, NOW, DAY, {})
     assert f"ML1 bugün: {e['bugun']['puanlanan']} aday puanladı, {e['bugun']['islem']}{TS.iyelik_belirtme(e['bugun']['islem'])} işleme çevirdi" in gun
-    assert "Kasa 915,50 $ · toplam −84,50 $" in gun and "Açık: 5 işlem · anlık +3,38 $" in gun
+    assert "Kasa 915,50 $ · toplam −84,50 $" in gun and "Gerçekleşen 912,12 $ · açık +3,38 $ (5 işlem)" in gun
     ml = T.ml1_metni(cfg, NOW)
     assert f"Bugün: {e['bugun']['puanlanan']} aday, {e['bugun']['gecen']} geçti, {e['bugun']['islem']} işlem" in ml
     assert f"7 gün: {e['7g']['puanlanan']} aday, {e['7g']['gecen']} geçti, {e['7g']['islem']} işlem" in ml
@@ -82,7 +82,7 @@ def test_telegram_sablonlari_bicim_taramasi(cfg, tmp_path):
         (TS.islem_kontrolu({"sorunlar": ["SOL: panodaki K/Z ile defter 0,40 $ farklı", "ETH: kapanış mesajı gitmemiş"]}), 4),
         (TS.etiketle(T.yardim_metni(True)), 6), (TS.etiketle(T.KALDIRILDI_METNI), 6), (TS.etiketle(T.BILINMEYEN_METNI), 6),
     ]
-    for kod in TS._SADE:
+    for kod in (k for k, e in TS.SAGLIK.items() if e.tg):
         metinler.append((TS.saglik_mesaji(type("A", (), {"code": kod, "fingerprint": f"x|{kod}", "level": "CRIT", "title": "t"})())[1], 6))
     for m, mx in metinler:
         assert m is not None and TS.kontrol(m, mx) == [], (m, TS.kontrol(m, mx))
@@ -99,8 +99,8 @@ def test_kontrol_emoji_kurallari():
 
 
 def test_health_mesaji_ml1_paket_yok_ve_eski_ml_kodlari_silindi():
-    assert "ml_expired" not in TS._SADE and "ml_expiring_1d" not in TS._SADE
-    ne, yap, senden, duz = TS._SADE["ml_no_model"]
+    assert "ml_expired" not in TS.SAGLIK and "ml_expiring_1d" not in TS.SAGLIK
+    ne, yap, senden, duz, _tg = TS.SAGLIK["ml_no_model"]
     assert ne == "ML1 modeli yüklenemedi." and yap.startswith("Kural adayları atlanıyor") and senden is None and duz == "ML1 modeli yüklendi"
     assert TS.duzeldi(duz) == "[ML] ✅ Düzeldi: ML1 modeli yüklendi."
 
@@ -136,8 +136,8 @@ def test_ml1_metni_durum_dosyasindan_asama_ve_son_deneme(cfg, tmp_path):
                                               "kapali_islem_tf": {"1h": 100, "4h": 90, "1d": 50},
                                               "son_sinama": {"gecti": False, "neden": "sinama_auc"}}))
     ml = T.ml1_metni(cfg, NOW)
-    assert "ML1 öğrenme aşamasında: 240/200 kapanan işlem; puanlama başlamadı (son deneme: geçmedi (sinama_auc))" in ml
-    assert "Kapanan işlem: 1 saat 100 · 4 saat 90 · 1 gün 50" in ml
+    assert "ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 240/200 (son deneme: geçmedi (sinama_auc))" in ml
+    assert "Zaman dilimine göre kapanan işlem sayısı: 1 saat 100 · 4 saat 90 · 1 gün 50" in ml
 
 
 # ----------------------------------------------------------------------------------------------- P2: kalibrasyon satiri + girdi kaymasi uyarisi
@@ -168,7 +168,9 @@ def test_kayma_uyarisi_metni_ve_24_saat_hiz_siniri(tmp_path):
     _ozet(tmp_path, BLOK)
     cfg, n, saat, sent = _kayma_rig(tmp_path)
     assert T.ml1_kayma_bildir(cfg, n, saat[0]) == 1
-    assert sent[0][0] == "WARN" and sent[0][1] == "ML1 girdi kayması: reg_atr_pct (PSI 0,41), vol_ratio (0,33). Model eğitim dönemine benzemeyen veriyle puanlıyor."
+    assert sent[0][0] == "WARN" and sent[0][1] == ("Model verisi değişmiş: modelin kullandığı 2 veri, eğitildiği dönemdekinden belirgin farklı davranıyor. "
+                                                  "Model, eğitildiği döneme benzemeyen veriyle puan veriyor olabilir.")
+    assert "PSI" not in sent[0][1] and "reg_atr" not in sent[0][1]                                   # jargon ve ozellik adi yok
     saat[0] += __import__("datetime").timedelta(hours=23)
     assert T.ml1_kayma_bildir(cfg, n, saat[0]) == 0                      # 23 saat: yok
     saat[0] += __import__("datetime").timedelta(hours=2)
@@ -186,9 +188,9 @@ def test_kayma_uyari_yok_ya_da_blok_yoksa_mesaj_yok(tmp_path):
     assert MG.kayma_uyarisi(None) is None and MG.kayma_uyarisi({"uyari": True, "asan": [], "en_yuksek": []}) is None
 
 
-def test_kayma_uyarisi_en_cok_3_ozellik():
+def test_kayma_uyarisi_ozellik_sayisi_yazar_adlari_degil():
     b = {"uyari": True, "asan": list("abcd"), "en_yuksek": [["a", 0.9], ["b", 0.8], ["c", 0.7], ["d", 0.6]]}
-    assert MG.kayma_uyarisi(b).startswith("ML1 girdi kayması: a (PSI 0,90), b (0,80), c (0,70). ")
+    assert MG.kayma_uyarisi(b).startswith("Model verisi değişmiş: modelin kullandığı 4 veri")
 
 
 def test_ml1_metni_kalibrasyon_satiri_7_satira_cikar(cfg, tmp_path):
@@ -197,7 +199,7 @@ def test_ml1_metni_kalibrasyon_satiri_7_satira_cikar(cfg, tmp_path):
     (d / "durum.json").write_text(json.dumps({"asama": "suzme", "kapali_islem": 250, "min_islem": 200, "gunluk_hiz": 4.5, "tahmini_varis": "2026-12-14T00:00:00+00:00",
                                               "kalibrasyon": {"n": 37, "min_islem": 100, "ece": None, "ece_maks": 0.1, "gecti": False}}))
     ml = T.ml1_metni(T.TelegramConfig("1:t", 5, str(tmp_path / "var" / "tg"), "", str(tmp_path / "status.json"), ledger_path=cfg.ledger_path, config_dir=cfg.config_dir), NOW)
-    assert ml.splitlines()[-1] == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi" and len(ml.splitlines()) == 7
+    assert ml.splitlines()[-1] == "Risk ayarı: her işlemde kasanın %1'i (puana göre ayarlama kapalı); açmak için 37/100 ML1 işlemi gerekiyor" and len(ml.splitlines()) == 7
     assert TS.kontrol(ml, TS.MAX_SATIR + 1) == []
 
 
@@ -206,9 +208,9 @@ def test_kalibrasyon_satiri_dort_durum_tam_metin():
         return {"ogr": MG.ogr_durumu({"asama": "suzme", "kalibrasyon": k} if k else {"asama": "suzme"}, 0, {}, True)}
     assert MG.kalibrasyon_satiri(oz()) is None
     assert MG.kalibrasyon_satiri({"ogr": MG.ogr_durumu({"asama": "ogrenme", "kalibrasyon": {"n": 5, "min_islem": 100}}, 0, {}, False)}) is None
-    assert MG.kalibrasyon_satiri(oz(n=37, min_islem=100, ece=None, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %1): kalibrasyon için 37/100 ML1 işlemi"
-    assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.14, ece_maks=0.1, gecti=False)) == "Risk bantları kapalı (düz %1): kalibrasyon tutmadı (sapma %14, sınır %10)"
-    assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.06, ece_maks=0.1, gecti=True)) == "Risk bantları açık: kalibrasyon tuttu (100+ işlem, sapma %6)"
+    assert MG.kalibrasyon_satiri(oz(n=37, min_islem=100, ece=None, ece_maks=0.1, gecti=False)) == "Risk ayarı: her işlemde kasanın %1'i (puana göre ayarlama kapalı); açmak için 37/100 ML1 işlemi gerekiyor"
+    assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.14, ece_maks=0.1, gecti=False)) == "Risk ayarı: her işlemde kasanın %1'i (puana göre ayarlama kapalı); puanlar tutmadı (sapma %14, sınır %10)"
+    assert MG.kalibrasyon_satiri(oz(n=120, min_islem=100, ece=0.06, ece_maks=0.1, gecti=True)) == "Risk ayarı: puana göre ayarlama açık (puanlar tuttu: 100+ işlem, sapma %6)"
 
 
 # ----------------------------------------------------------------------------------------------- P2c: kapi uyarisi (haftada bir)
@@ -229,7 +231,8 @@ def test_18_kapi_uyarisi_bir_mesaj_6_gun_yok_8_gun_var_false_ve_blok_yok_yok(tmp
     _ozet_kapi(tmp_path, _kapi_blok())
     cfg, n, saat, sent = _kayma_rig(tmp_path)
     assert T.ml1_kapi_bildir(cfg, n, saat[0]) == 1
-    assert sent[0][0] == "WARN" and sent[0][1] == "ML1 kapısı ters çalışıyor olabilir: reddettikleri (gölge, 120 işlem) ort. +0,12 R, aldıkları (90 işlem) −0,05 R. Otomatik işlem yapılmadı."
+    assert sent[0][0] == "WARN" and sent[0][1] == ("Model bazı işlemleri yanlış eliyor olabilir: reddettiği 120 işlem (bot açsaydı) ortalama +0,12 R, "
+                                                  "aldığı 90 işlem ortalama −0,05 R getirdi. Otomatik işlem yapılmadı.")
     saat[0] += timedelta(days=6)
     assert T.ml1_kapi_bildir(cfg, n, saat[0]) == 0                       # 6 gun: yok
     saat[0] += timedelta(days=2)
@@ -244,5 +247,5 @@ def test_18_kapi_uyarisi_bir_mesaj_6_gun_yok_8_gun_var_false_ve_blok_yok_yok(tmp
 
 def test_kapi_uyarisi_kaynak_kesifse_metinde_kesif():
     m = MG.kapi_uyarisi(_kapi_blok(kaynak="kesif"))
-    assert "reddettikleri (keşif, 120 işlem)" in m and "gölge" not in m
+    assert "reddettiği 120 işlem (deneme olarak açılanlar)" in m and "gölge" not in m
     assert MG.kapi_uyarisi(None) is None and MG.kapi_uyarisi({"uyari": True}) is None

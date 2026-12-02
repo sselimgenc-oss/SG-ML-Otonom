@@ -358,12 +358,12 @@ def test_devam_does_not_remove_ladder_holds(tmp_path):
     r = Rig(tmp_path, build=lambda r: r.floor())
     r.write_status(590.0)
     t = r.say("/devam")
-    assert "kaldırılamaz" in t and "capital_floor" in t and "sunucuda, yazılı kararla" in t
+    assert "kaldırılamaz" in t and "sermaye tabanına inildi" in t and "capital_floor" not in t and "yazılı kararla ve bilgisayarda" in t
     assert {h.reason for h in r.pause.holds()} == {"drawdown_review", "capital_floor"}
     r2 = Rig(tmp_path / "b")
     r2.write_status()
     t = r2.say("/devam")
-    assert "kaldırılamaz" in t and "drawdown_review" in t and r2.pause.active()
+    assert "kaldırılamaz" in t and "risk kademesi incelemesi bekliyor" in t and "drawdown_review" not in t and r2.pause.active()
 
 
 # ------------------------------------------------------------------------------------------------ /durum ve rapor

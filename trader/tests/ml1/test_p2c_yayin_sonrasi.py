@@ -297,7 +297,7 @@ def test_36_kapi_karnesi_kesif_30_ustunde_kaynak_kesif_ve_uyari_metni():
     assert ok["kaynak"] == "kesif" and ok["ret"]["n"] == 35 and ok["kabul"]["n"] == 150
     assert OL.KAYIT["kapi_karnesi"].fn(P2._yon(og(10)), P2.BAZ)["kaynak"] == "sanal"
     from trader_core import ml1_gorunum as MGV
-    assert "(keşif," in (MGV.kapi_uyarisi({**ok, "uyari": True}) or "")
+    assert "(deneme olarak açılanlar)" in (MGV.kapi_uyarisi({**ok, "uyari": True}) or "")
 
 
 # =================================================================================================================== 37: D2 rastgele golge adayi

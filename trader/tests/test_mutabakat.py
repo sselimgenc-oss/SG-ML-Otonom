@@ -195,10 +195,10 @@ def test_kasa_equation_with_fees_and_funding():
     st = {"wallet": 1006.0 - 0.4 - 0.25 + 3.0 - 0.10,
           "open_positions": [_acik(funding_paid=0.25, partial_realized_usd=3.0, partial_fee_usd=0.10)]}
     k = M.kontrol_kasa(**kw, status=st)
-    assert k["sonuc"] == "geçti" and k["ayrinti"] == "Kasa 1.008,25 $ tutuyor"
+    assert k["sonuc"] == "geçti" and k["ayrinti"] == "Cüzdan 1.008,25 $ tutuyor"          # kasa = equity; mutabakatin rakami cuzdan (acik K/Z haric)
     # gercek uyusmazlik: sade Turkce metin, formul/Σ/4 hane yok
     k = M.kontrol_kasa(**kw, status={"wallet": 1005.1, "open_positions": [_acik()]})
-    assert k["sonuc"] == "kaldı" and k["ayrinti"] == "Kasa 1.005,60 $ olmalı, kayıtta 1.005,10 $ · fark 0,50 $"
+    assert k["sonuc"] == "kaldı" and k["ayrinti"] == "Cüzdan 1.005,60 $ olmalı, kayıtta 1.005,10 $ · fark 0,50 $"
     assert "Σ" not in k["ayrinti"] and "=" not in k["ayrinti"]
     # eski motor (yeni alanlar yok): kaldi degil atlandi
     eski = {"wallet": 1005.6, "open_positions": [{"trade_id": 7, "side": "long", "entry_price": 100.0, "qty": 2.0}]}
@@ -313,7 +313,7 @@ def test_end_to_end_open_count_and_kasa_mismatch_and_daily_telegram(env):
     tum = _outbox_items(env)
     assert [i["severity"] for i in tum] == ["WARN"]
     t = tum[0]["text"]
-    assert t.startswith("[ML] ⚠️ ") and "Kasa kayıtla tutmuyor: " in t and "olmalı, kayıtta" in t and " $" in t
+    assert t.startswith("[ML] ⚠️ ") and "Cüzdan kayıtla tutmuyor: " in t and "olmalı, kayıtta" in t and " $" in t
     assert "#" not in t and "Σ" not in t and "_" not in t and TS.kontrol(t) == [] and len(t.splitlines()) <= 4
     md = (env.root / "var/durum/mutabakat.md").read_text(encoding="utf-8")
     assert "olmalı, kayıtta" in md and "+0." not in md and "Anlık kâr/zarar" not in md
@@ -377,7 +377,7 @@ def test_panel_teknik_has_islem_kontrolu_when_json_exists(env):
     _setup(env)
     _run(env)
     t = PanelData(load_config(env.cfg_path), clock=lambda: NOW).pano("learner")["teknik"]
-    assert {k: v for k, v in t["mutabakat"].items() if k != "yas_s"} == {"son": "16.11 21:00", "islem": 6, "uyusmazlik": 0}
+    assert {k: v for k, v in t["mutabakat"].items() if k != "yas_s"} == {"son": "16.11 21:00", "islem": 6, "uyusmazlik": 0, "eski": False}
     assert t["mutabakat"]["yas_s"] >= 0
     js = (ROOT / "src/trader_panel/static/panel.js").read_text(encoding="utf-8")
     assert "t.mutabakat" in js and "İşlem kontrolü" in js and "Son kontrol: " in js
@@ -393,7 +393,8 @@ def test_mutabakat_view_rejects_bad_files(tmp_path):
     assert PP.mutabakat_view(str(p)) is None
     p.write_text(json.dumps({"sema": M.SEMA, "uretim": "2026-11-20T01:40:00Z", "islem_sayisi": 12, "uyusmazlik_sayisi": 2}))
     assert PP.mutabakat_view(str(p), datetime(2026, 11, 20, 2, 0, tzinfo=timezone.utc)) == {
-        "son": "20.11 04:40", "islem": 12, "uyusmazlik": 2, "yas_s": 1200.0}
+        "son": "20.11 04:40", "islem": 12, "uyusmazlik": 2, "yas_s": 1200.0, "eski": False}
+    assert PP.mutabakat_view(str(p), datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc))["eski"] is True        # 26 saatten eski: uyari
 
 
 # ---------------------------------------------------------------- kurulum sonrasi tek seferlik sessiz ozet
@@ -412,7 +413,7 @@ def test_kurulum_mesaji_yalniz_sorun_varsa_ve_icerik_degisince(env, monkeypatch)
     e = {"TELEGRAM_VAR_DIR": str(env.root / "var" / "telegram")}
 
     def mesajlar():
-        return [i for i in _outbox_items(env) if "Kasa kayıtla tutmuyor" in i.get("text", "")]
+        return [i for i in _outbox_items(env) if "Cüzdan kayıtla tutmuyor" in i.get("text", "")]
 
     monkeypatch.setattr(R, "kod_surumu", lambda *a, **k: "/rel/aaa")
     assert R.main(["--once", "--root", str(env.root)], now_fn=lambda: NOW, env=e) == 0
@@ -455,7 +456,7 @@ def test_kurulum_ozeti_surum_release_dosyasindan_commit(env, tmp_path):
     e = {"TELEGRAM_VAR_DIR": str(env.root / "var" / "telegram"), "MUTABAKAT_RELEASE_FILE": str(rel)}
 
     def ozetler():
-        return [i for i in _outbox_items(env) if "Kasa kayıtla tutmuyor" in i.get("text", "")]
+        return [i for i in _outbox_items(env) if "Cüzdan kayıtla tutmuyor" in i.get("text", "")]
 
     def kos(dk):
         assert R.main(["--once", "--root", str(env.root)], now_fn=lambda: NOW + timedelta(minutes=dk), env=e) == 0

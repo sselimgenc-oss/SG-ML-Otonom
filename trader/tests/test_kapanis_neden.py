@@ -14,7 +14,7 @@ TABLO = [   # (kod, pnl, setup, etiket)
     ("target", 5.0, "T1@1h", "kâr al"),
     ("time_stop", -1.0, "T1@1h", "süre doldu"),
     ("regime_flip", 0.5, "T1@1h", "piyasa değişti"),
-    ("other", -0.4, "MF1-YUTAN@1h", "bot kapattı (kural/koruma)"),
+    ("other", -0.4, "MF1-YUTAN@1h", "bot kendi kuralıyla kapattı"),
     ("force_exit", -2.0, "M1@1h", "kol kaldırıldı"),
     ("force_exit", -2.0, "T1@1h", "bot kapattı (zorunlu)"),
     ("manual", 1.0, "T1@1h", "elle (borsadan)"),

@@ -77,8 +77,10 @@ def test_dusus_ve_yuvarlama():
     kap = [tr(t0, 100.0), tr(t0 + timedelta(hours=1), -150.0), tr(t0 + timedelta(hours=2), 20.0),
            tr(t0 + timedelta(hours=3), 0.0049)]
     d = G.uret(G.Girdi(wallet_start=1000.0, kapanan=kap), NOW)
-    # ozkaynak 1100 zirve -> 950 cukur: 150/1100
-    assert d["kasa"]["zirveden_dusus_yuzde"] == round(150 / 1100 * 100, 2) == 13.64
+    # zirveden dusus = GUNCEL dusus (pano ve Telegram ile ayni tanim): zirve bilgisi yoksa baslangic kasasina gore (1000 -> 970,0049)
+    assert d["kasa"]["zirveden_dusus_yuzde"] == round((1000 - 970.0049) / 1000 * 100, 2) == 3.0
+    dz = G.uret(G.Girdi(wallet_start=1000.0, kapanan=kap, equity_hwm=1100.0), NOW)            # motorun yazdigi equity zirvesi 1100
+    assert dz["kasa"]["zirveden_dusus_yuzde"] == round((1100 - 970.0049) / 1100 * 100, 2) == 11.82
     assert d["kasa"]["toplam_pnl"] == -29.99 or d["kasa"]["toplam_pnl"] == round(100 - 150 + 20 + 0.0049, 2)
     assert d["kasa"]["simdi"] == round(1000 - 29.9951, 2)
     # baslangic yoksa dusus ve simdi null
@@ -98,8 +100,8 @@ def test_hesaplar_sanal_kasa_ve_siralama():
     assert h["PA1"] == {"ad": "PA1", "gun_pnl": 0.0, "toplam_pnl": 30.0, "islem": 1}
     assert h["M1"] == {"ad": "M1", "gun_pnl": 20.2, "toplam_pnl": 30.2, "islem": 2}
     assert h["Q1"] == {"ad": "Q1", "gun_pnl": -10.0, "toplam_pnl": -10.0, "islem": 1}
-    assert h["X1"] == {"ad": "X1", "gun_pnl": 0.0, "toplam_pnl": 0.0, "islem": 0}
-    assert [x["ad"] for x in d["hesaplar"]] == ["M1", "PA1", "X1", "Q1"]      # toplam_pnl azalan
+    assert "X1" not in h                                                      # etkinligi olmayan hesap listelenmez (yalniz etkin kollar)
+    assert [x["ad"] for x in d["hesaplar"]] == ["M1", "PA1", "Q1"]            # toplam_pnl azalan
     assert "en iyi kurulum: M1" in d["notlar"]
     for x in d["hesaplar"]:
         assert set(x) == {"ad", "gun_pnl", "toplam_pnl", "islem"}
@@ -179,7 +181,7 @@ def test_cli_gercek_defter_okuma(tmp_path):
     assert tum_anahtarlar(d) and d["gun"] == PS.DAY
     assert d["islem"]["gun_kapanan"] == 2 and d["islem"]["acik_pozisyon"] == 1 and d["islem"]["gun_acilan"] == 3
     assert d["islem"]["kazanan"] == 1 and d["islem"]["kaybeden"] == 1
-    assert {h["ad"] for h in d["hesaplar"]} >= {"M1", "Q1", "R1"}
+    assert {h["ad"] for h in d["hesaplar"]} == {"R1"}                          # yalniz etkinligi olan kollar (ayarli diger kurulumlar listelenmez)
 
 
 def test_veri_koku_ortam_degiskeni(tmp_path):

@@ -182,7 +182,7 @@ def kos(root: Path, now: datetime, env, tg_baslangic: datetime | None = None) ->
     rows = M.motor_satirlari(kapali, acik, kol)
     toplam = M.toplamlar(rows)
     # --- panel (surec ici; ayni defter/durum)
-    data = PanelData(cfg, clock=lambda: now)
+    data = PanelData(cfg, clock=lambda: now, son_bilinen=False)       # denetim: bayat durumdaki son bilinen degerler panel/durum karsilastirmasina girmez
     pano = data.pano(BOT)
     kap = data.kapanan(BOT, "tumu")
     if not pano.get("ok") or not kap.get("ok"):

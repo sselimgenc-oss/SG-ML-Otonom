@@ -80,10 +80,13 @@ def test_tum_bicimleyiciler_kurallara_uyar(tmp_path):
     for m in metinler:
         assert m is not None
         ok_form(m, TS.MAX_SATIR_OZET if "Günlük özet" in m else TS.MAX_SATIR)
-    for kod in list(TS._SADE):
+    for kod, ent in TS.SAGLIK.items():
+        if kod in TS._SUSTUR:
+            continue
         t = TS.saglik_mesaji(alert(kod, H.Status.CRIT, fp=f"x|{kod}"))[1]
-        ok_form(t)
-        ok_form(TS.saglik_mesaji(alert(kod, H.Status.OK, fp=f"x|{kod}"))[1])
+        ok_form(t)                                                      # panel-only kodlar CRIT'te genel cumleyle gider (artik hicbir CRIT sessiz kalmaz)
+        if ent.tg:
+            ok_form(TS.saglik_mesaji(alert(kod, H.Status.OK, fp=f"x|{kod}"))[1])
 
 
 def test_yasak_izler_temizlenir():
@@ -95,11 +98,18 @@ def test_yasak_izler_temizlenir():
 def test_acildi_uc_satir_puansiz_ikinci_satirda_yalniz_kurulum_adi():
     t = TS.islem_acildi("Trend geri çekilmesi", "SOL/USDT", "long", 142.3, 250, 139.8, zd="4h", puan=0.63, risk=9, kaldirac=3)
     assert t == ("[ML] 🟩 SOL uzun açıldı · 4 saat\nTrend geri çekilmesi\n"
-                 "Giriş 142,30 · Stop 139,80\nPozisyon 250 $ (3x, teminat 83 $) · Risk 9 $")          # D-1: ML1 puani yok; V-07: pozisyon + teminat
+                 "Giriş 142,30 · Stop 139,80\nPozisyon 250 $ (3x, teminat 83 $) · Risk 9,00 $")          # D-1: ML1 puani yok; V-07: pozisyon + teminat
     assert "puan" not in t and "ML1" not in t
     p = TS.islem_acildi("Trend geri çekilmesi", "SOL/USDT", "long", 142.3, 250, 139.8, zd="4h")       # kaldirac ve risk yok
     assert p.splitlines()[1] == "Trend geri çekilmesi" and p.splitlines()[2] == "Giriş 142,30 · Stop 139,80"
     assert p.splitlines()[3] == "Pozisyon 250 $"
+    h = TS.islem_acildi("T", "SOL/USDT", "long", 142.3, 250, 139.8, hedef=150.5)                         # planlanan hedef varsa "Hedef" yazilir
+    assert h.splitlines()[2] == "Giriş 142,30 · Stop 139,80 · Hedef 150,50"
+    assert "Hedef" not in TS.islem_acildi("T", "SOL/USDT", "long", 142.3, 250, 139.8, hedef=None)
+    b = TS.islem_acildi("?", "SOL/USDT", "long", None, 0, None, zd="4h")                                  # bilinmeyen/0 degerler: satir atlanir ("?" ve "0 $" yok)
+    assert "?" not in b and "0 $" not in b and b.splitlines() == ["[ML] 🟩 SOL uzun açıldı · 4 saat"]
+    assert TS.islem_acildi("T", "SOL/USDT", "long", 1, 250, 1, risk=0.4).splitlines()[-1] == "Pozisyon 250 $ · Risk 0,40 $"
+    assert TS.islem_acildi("T", "SOL/USDT", "long", 1, 250, 1, risk=12.4).splitlines()[-1] == "Pozisyon 250 $ · Risk 12 $"
     for bos in (None, 0, "x", float("nan")):                                      # kaldirac bilinmiyor / gecersiz: parantez yok
         assert TS.islem_acildi("T", "SOL/USDT", "long", 1, 250, 1, kaldirac=bos).splitlines()[3] == "Pozisyon 250 $"
     assert TS.islem_acildi("T", "SOL/USDT", "long", 1, 250, 1, kaldirac=2.5).splitlines()[3] == "Pozisyon 250 $ (2,5x, teminat 100 $)"
@@ -110,8 +120,12 @@ def test_acildi_uc_satir_puansiz_ikinci_satirda_yalniz_kurulum_adi():
 
 def test_kapandi_r_durust_neden_zaman_dilimi_ve_sure():
     k = TS.islem_kapandi("Mum: ayı yutan · 1 saat", "SOL/USDT", "short", 11.97, 300, "target", r=1.07, zd="4h", sure="7s 50dk")
-    assert k == "[ML] 🟢 SOL kısa kapandı · +11,97 $\nMum: ayı yutan · 1 saat\nKâr al · 7s 50dk sürdü"       # D-1/D-2: R ve % yok, kurulum adi var
-    assert "(" not in k and " R" not in k and "%" not in k
+    assert k == "[ML] 🟢 SOL kısa kapandı · +11,97 $\nMum: ayı yutan · 1 saat\nKâr al · 7s 50dk sürdü\nR +1,1"   # R verildi: son satirda; kasa tabani yok -> yuzde yok
+    assert "(" not in k and "%" not in k
+    k0 = TS.islem_kapandi("Mum: ayı yutan · 1 saat", "SOL/USDT", "short", 11.97, 300, "target", zd="4h", sure="7s 50dk")
+    assert k0 == "[ML] 🟢 SOL kısa kapandı · +11,97 $\nMum: ayı yutan · 1 saat\nKâr al · 7s 50dk sürdü"      # R ve kasa bilinmiyorsa satir yok
+    kr = TS.islem_kapandi("Mum: ayı yutan · 1 saat", "SOL/USDT", "short", -3.6, 300, "stop", r=-0.9, sure="1s", kasa=2000.0)
+    assert kr.splitlines()[-1] == "R −0,9 · kasanın −%0,18" and len(kr.splitlines()) == 4
     k2 = TS.islem_kapandi("Mum: yutan", "SOL/USDT", "long", 9.6, 300, "target", zd="4h", sure="6s 20dk")     # kol'da zaman dilimi yok: zd eklenir
     assert k2.splitlines()[1] == "Mum: yutan · 4 saat" and k2.splitlines()[2] == "Kâr al · 6s 20dk sürdü"
     k3 = TS.islem_kapandi("", "SOL/USDT", "long", 9.6, 300, "target", sure="6s 20dk")                     # kol bos: 2 satir
@@ -132,7 +146,7 @@ def test_kapandi_r_durust_neden_zaman_dilimi_ve_sure():
     assert "Elle (borsadan)" in TS.islem_kapandi("T1 · 1s", "ETH/USDT", "long", 1, 100, "manual")
     assert TS.sure_metni(datetime(2026, 11, 1, tzinfo=UTC), datetime(2026, 11, 2, tzinfo=UTC)) == "1g"           # 1440 dk: '1g 0s' degil
     assert TS.sure_metni(datetime(2026, 11, 1, tzinfo=UTC), datetime(2026, 11, 2, 3, tzinfo=UTC)) == "1g 3s"
-    assert "Bot kapattı (kural/koruma)" in TS.islem_kapandi("x", "ETH/USDT", "long", 1, 100, "other")
+    assert "Bot kendi kuralıyla kapattı" in TS.islem_kapandi("x", "ETH/USDT", "long", 1, 100, "other")
     assert "Kâr al (stop)" in TS.islem_kapandi("x", "ETH/USDT", "long", 1, 100, "stop")
     kal = TS.islem_kapandi("x", "ETH/USDT", "long", -1, 100, "force_exit", setup="M1@1h", zd="1h", sure="2g 3s")
     assert kal.splitlines()[2] == "Kol kaldırıldı: bot pozisyonu kapattı · 2g 3s sürdü" and kal.splitlines()[1] == "x · 1 saat"
@@ -226,7 +240,9 @@ def test_motor_deneme_tukendi_ve_birim_basarisiz_bot_durdu_olur(rig):
     rig.n.send(a)
     assert rig.fake.texts[0].startswith("[ML] 🔴 Bot durdu")
     assert "feed" not in TS.birim_metni("trader-feed.service").lower()
-    assert TS.birim_metni("trader-telegram.service") is None
+    assert "Telegram botu çalışmadı" in TS.birim_metni("trader-telegram.service")           # her birim icin mesaj gider (sessiz basarisizlik yok)
+    assert TS.birim_metni("trader-telegram-report.service").splitlines()[0] == "[ML] ⚠️ Günlük özet çalışmadı"
+    assert "Arka plan görevi çalışmadı" in TS.birim_metni("trader-bilinmeyen.service")
 
 
 # ------------------------------------------------------------------ gunluk zarar %80
@@ -259,7 +275,7 @@ def test_limit_doldu_acik_pozisyonlarin_akibetini_soyler(rig):
     assert T.zarar_tick(rig.cfg, rig.n, T0) == 1
     t = rig.fake.texts[0]
     assert "zarar sınırı doldu" in t and "stoplarıyla izleniyor" in t and "yeni işlem açılmaz" in t and t.splitlines()[0].startswith("[ML] 🔴")
-    assert re.search(r"Bugün kasa \d+ \$ düştü \(açık işlemler dahil; sınır \d+ \$\)\.", t) and "yarın 03:00'a (TSİ) kadar" in t   # tutar ve limit tam sayi
+    assert re.search(r"Bugün kasa \d+ \$ düştü \(açık işlemler dahil; sınır \d+ \$\)\.", t) and "yarın 00:00'a (TSİ) kadar" in t   # tutar ve limit tam sayi
     ok_form(t)
     assert T.zarar_tick(rig.cfg, rig.n, T0) == 0
 
@@ -275,9 +291,9 @@ def test_teknik_uyarilar_susar(rig, kod):
 
 def test_capital_latch_susturulmaz():
     """V-05: ana para kilidi 'susturulan' kumede degil; alarm olarak gider."""
-    assert "capital_latch" not in TS._SUSTUR and "capital_latch" in TS._SADE
-    ent = TS._SADE["capital_latch"]
-    assert ent[0] == "Ana para kilidi devrede: kasa ana paranın %15 altına indi." and ent[2] == "Açmak için /devam yaz."
+    assert "capital_latch" not in TS._SUSTUR and TS.SAGLIK["capital_latch"].tg
+    ent = TS.SAGLIK["capital_latch"]
+    assert ent.ne == "Ana para kilidi devrede: kasa ana paranın %15 altına indi." and ent.senden == "Açmak için /devam yaz."
 
 
 def test_kol_adi_bicimi():
@@ -333,7 +349,7 @@ def test_kagitta_yuzde_80_uyarisi_ayardaki_limite_gore(rig, monkeypatch):
     rep_cfg = rig.cfg
     (rig.tmp / "status.json").write_text(json.dumps({"mode": "paper", "equity": 950.0, "day_start_equity": 1000.0,
                                                      "loop_at": NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}))
-    assert "Günlük zarar sınırı: 50 $ / 80 $" in T.build_report(rep_cfg, NOW, DAY)
+    assert "Günlük zarar sınırı (bugün 00:00'dan beri): 50 $ / 80 $" in T.build_report(rep_cfg, NOW, DAY)
 
 
 def test_gunluk_ozet_10_satiri_asmaz_ve_haftalik_yalniz_pazar_ayri_mesaj(rig):
@@ -375,7 +391,7 @@ def test_islemler_saatte_en_cok_4_mesaj_fazlasi_saat_sonunda_ozet(rig, monkeypat
     T.islem_tick(rig.cfg, rig.n, now + timedelta(hours=1))
     assert len(rig.fake.texts) == 5
     o = rig.fake.texts[-1]
-    assert o.startswith("[ML] Bu saat ayrıca 8 işlem (tek tek bildirilmedi): ") and "açıldı" in o and "kapandı" in o and "net " in o
+    assert o.startswith("[ML] Önceki saatte ayrıca 8 işlem (tek tek bildirilmedi): ") and "açıldı" in o and "kapandı" in o and "net " in o
     ok_form(o)
 
 
@@ -410,7 +426,7 @@ def test_gunluk_ozet_ml1_satiri_var_eski_model_satiri_yok(tmp_path):
     cfg = T.TelegramConfig("1:t", 5, str(tmp_path), "", str(sp), ledger_path=str(tmp_path / "l.sqlite"))
     r = T.build_report(cfg, NOW, DAY)
     assert "Dersler:" not in r and "Model:" not in r and "model süresi" not in r.lower() and "ders" not in r.lower()
-    assert [x for x in r.splitlines() if x.startswith("ML1")] == ["ML1 öğrenme aşamasında: 0/200 kapanan işlem; puanlama başlamadı"]   # D-3: tek ML1 satiri (aday yok: durum)
+    assert [x for x in r.splitlines() if x.startswith("ML1")] == ["ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 0/200; doğruluk testi henüz yapılmadı"]   # D-3: tek ML1 satiri (aday yok: durum)
     ok_form(r, TS.MAX_SATIR_OZET)
     cd = tmp_path / "cfg"
     cd.mkdir()
@@ -426,7 +442,7 @@ def test_ornek_render_acildi_ve_kapandi(rig):
     ac = next(t for t in rig.fake.texts if "kapandı" not in t)
     kp = next(t for t in rig.fake.texts if "kapandı" in t)
     ok_form(ac, 4)
-    ok_form(kp, 3)
+    ok_form(kp, 4)
     assert ac.splitlines()[0].startswith("[ML] 🟩 ") and " açıldı" in ac.splitlines()[0] and "Stop " in ac
     assert kp.splitlines()[0].startswith("[ML] 🟢 ") and "kapandı · +" in kp
 

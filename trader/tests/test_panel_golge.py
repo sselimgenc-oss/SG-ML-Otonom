@@ -43,12 +43,13 @@ def _ozet_sade(**bloklar):
     return {"sema": 1, "guncellendi": NOW.isoformat(), "olcumler": bloklar, "sira": list(bloklar), "cevrimdisi": []}
 
 
-def test_20_golge_view_19_artı_1_satir_ve_ust_bilgi(tmp_path):
+def test_20_golge_view_19_satir_biten_kart_gizli_ve_ust_bilgi(tmp_path):
     oz = _ozet(tmp_path)
     v = PP.golge_view(oz, None, NOW)
-    assert len(v["satirlar"]) == 20 and [r["kimlik"] for r in v["satirlar"]][:19] == list(OL.KAYIT) and v["satirlar"][-1]["kimlik"] == "cevrimdisi"
-    assert v["bayat"] is False and re.fullmatch(r"19 gölge iş: \d+ çalışıyor, \d+ veri bekliyor, \d+ hata", v["ozet_satiri"])
-    assert v["satirlar"][-1]["durum"] == "bitti" and v["satirlar"][-1]["durum_renk"] == "iyi" and v["satirlar"][-1]["ilerleme"] is None
+    assert len(v["satirlar"]) == 19 and [r["kimlik"] for r in v["satirlar"]] == list(OL.KAYIT)          # biten (cevrimdisi) kart gosterilmez
+    assert v["bayat"] is False and re.fullmatch(r"19 gölge iş: \d+ çalışıyor, \d+ veri bekliyor, \d+ hata · 1 iş bitti", v["ozet_satiri"])
+    assert all(not r["tamam"] for r in v["satirlar"]) and all("beklemede" in r for r in v["satirlar"])
+    assert all(r["beklemede"] == (r["durum"] == "veri bekliyor" and r["ilerleme"] is None) for r in v["satirlar"])      # 'veri bekliyor' olanlar tek listede toplanir
     assert PP.golge_view(oz, None, NOW + timedelta(hours=3))["bayat"] is True
 
 
@@ -103,7 +104,7 @@ def test_21_uclu_esitlik_sekme_kayit_belge(tmp_path):
     for ad, o in OL.KAYIT.items():
         assert v[ad]["karar_kurali"] == o.karar_kurali == belge[ad], ad
         assert v[ad]["yarar_kurali"] == o.yarar_kurali and v[ad]["baslik"] == o.baslik and v[ad]["aciklama"] == o.aciklama and v[ad]["karar_noktasi"] == o.karar_noktasi
-    assert v["cevrimdisi"]["karar_kurali"] == belge["cevrimdisi"] == OL.CEVRIMDISI[0]["karar_kurali"]
+    assert belge["cevrimdisi"] == OL.CEVRIMDISI[0]["karar_kurali"]
     kod = (ROOT / "src/trader_core/panel_pano.py").read_text(encoding="utf-8")
     assert "import trader_engine" not in kod and "from trader_engine" not in kod and "from .. import" not in kod
 
@@ -124,7 +125,7 @@ def test_22_karismama_pano_diger_anahtarlar_ozet_var_yok_ayni(tmp_path):
         oz = _ozet(tmp_path / "x")
         (tmp_path / "var/learner/olcum/ozet.json").write_text(json.dumps(oz))
         var = _pano(e)
-        assert len(var["golge"]["satirlar"]) == 20
+        assert len(var["golge"]["satirlar"]) == 19
         a = {k: v for k, v in yok.items() if k != "golge"}
         b = {k: v for k, v in var.items() if k != "golge"}
         assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True) and a["isik"] == b["isik"]
@@ -203,13 +204,10 @@ def test_bes_grup_karti_ozet_ve_ozet_jsonda_grup(tmp_path):
     oz = _ozet(tmp_path)
     assert all(b["grup"] in OL.GRUPLAR for b in oz["olcumler"].values()) and oz["cevrimdisi"][0]["grup"] == "Kural soruları"
     v = PP.golge_view(oz, None, NOW)
-    assert [g["ad"] for g in v["gruplar"]] == list(OL.GRUPLAR) and sum(g["sayi"] for g in v["gruplar"]) == 20
-    kural = v["gruplar"][-1]
-    assert kural["biten"] == 1 and "cevrimdisi" in kural["kimlikler"]
+    assert [g["ad"] for g in v["gruplar"]] == list(OL.GRUPLAR) and sum(g["sayi"] for g in v["gruplar"]) == 19
+    assert "cevrimdisi" not in [k for g in v["gruplar"] for k in g["kimlikler"]]                      # biten is: kart ve grup satiri yok (ozet satirinda sayilir)
     for g in v["gruplar"]:
         assert g["calisan"] + g["bekleyen"] + g["hata"] + g["biten"] == g["sayi"]
-    son = v["satirlar"][-1]
-    assert son["tamam"] and son["durum"] == "bitti" and "HTF filtresi önerilmez" in son["sonuc"]
 
 
 def test_grup_en_yakin_karar_ve_eski_ozet_digerde():

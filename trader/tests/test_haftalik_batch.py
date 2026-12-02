@@ -139,20 +139,19 @@ def test_ozet_sonraki_kosuda_toplar_yorum_dosyaya_ve_telegrama_butce_batch_fiyat
     assert t.index("## Sabit bölüm") < t.index("## Yorum") and "Hafta sakindi." in t
     st = json.loads(durum.read_text(encoding="utf-8"))
     assert st["durum"] == "done" and st["telegram"] is True
-    ms = mesajlar(tmp_path)
-    assert len(ms) == 1 and "Hafta sakindi." in ms[0]["text"] and ms[0]["dedup_key"] == "haftalik-ozet:2026-W48"
+    assert mesajlar(tmp_path) == []                                     # TEK haftalik mesaj kurali: LLM yorumu Telegram'a gitmez (yalniz dosyaya)
     # gercek maliyet: haiku batch = (3000*0.10 + 400*0.50)/1e6 * 0.5
     assert kullanilan(g) == pytest.approx((3000 * 0.10 + 400 * 0.50) / 1e6 * 0.5, abs=1e-6)
     c.mod = "in_progress"
     calistir("--collect", client=c, budget=b)                           # toplanmis: tekrar mesaj/gonderim yok
-    assert len(mesajlar(tmp_path)) == 1 and len(c.gonderilen) == 1
+    assert mesajlar(tmp_path) == [] and len(c.gonderilen) == 1
 
 
 def test_ozet_ayni_kosuda_biterse_hemen_toplanir(ozet, tmp_path):
     calistir, md, _ = ozet
     _, b = gercek_butce(tmp_path)
     assert calistir(client=Sahte("ended", "Anlik."), budget=b) == 0
-    assert "Anlik." in md.read_text(encoding="utf-8") and len(mesajlar(tmp_path)) == 1
+    assert "Anlik." in md.read_text(encoding="utf-8") and mesajlar(tmp_path) == []
 
 
 @pytest.mark.parametrize("mod", ["expired", "errored", "canceled"])
@@ -164,11 +163,12 @@ def test_ozet_batch_basarisiz_kisa_not_gider_rezerv_serbest(ozet, tmp_path, mod)
     c.mod = mod
     assert calistir("--collect", client=c, budget=b) == 0
     assert json.loads(durum.read_text(encoding="utf-8"))["durum"] == "failed"
-    ms = mesajlar(tmp_path)
-    assert len(ms) == 1 and "atlandı" in ms[0]["text"] and "2026-W48" in ms[0]["text"] and len(ms[0]["text"]) < 200
+    assert mesajlar(tmp_path) == []                                     # basarisizlikta da Telegram mesaji yok (tek haftalik mesaj)
     assert "## Yorum" not in md.read_text(encoding="utf-8") and kullanilan(g) == 0
+    st = json.loads(durum.read_text(encoding="utf-8"))
+    assert "hazırlanamadı" in st["mesaj"] and "atlandı" not in st["mesaj"] and st["telegram"] is True and len(st["mesaj"]) < 200   # duz tek cumle
     calistir("--collect", client=c, budget=b)
-    assert len(mesajlar(tmp_path)) == 1                                 # not bir kez
+    assert mesajlar(tmp_path) == []
 
 
 def test_ozet_36_saati_asan_batch_iptal_edilir_ve_not_gider(ozet, tmp_path):
@@ -178,7 +178,7 @@ def test_ozet_36_saati_asan_batch_iptal_edilir_ve_not_gider(ozet, tmp_path):
     calistir("--wait-s", "0", client=c, budget=b)
     assert calistir("--collect", client=c, budget=b, now=NOW + timedelta(hours=37)) == 0
     assert c.iptal == ["batch_1"] and json.loads(durum.read_text(encoding="utf-8"))["durum"] == "failed"
-    assert "atlandı" in mesajlar(tmp_path)[0]["text"] and kullanilan(g) == 0
+    assert mesajlar(tmp_path) == [] and kullanilan(g) == 0
 
 
 def test_ozet_gonderim_hatasi_rezerv_birakilir_sabit_bolum_yazilir(ozet, tmp_path):
@@ -193,15 +193,17 @@ def test_ozet_gonderim_hatasi_rezerv_birakilir_sabit_bolum_yazilir(ozet, tmp_pat
 
 
 def test_ozet_telegram_yazilamazsa_sonraki_toplama_kosusu_yeniden_dener(ozet, tmp_path, monkeypatch):
+    monkeypatch.setattr(W, "TELEGRAM_YORUM", True)                     # yalniz bayrak aciksa gonderim yolu (etiket + kisaltma + yeniden deneme)
     calistir, _, durum = ozet
     _, b = gercek_butce(tmp_path)
     c = Sahte("in_progress")
     calistir("--wait-s", "0", client=c, budget=b)
     c.mod = "ended"
+    orig = HB.telegram_yaz
     monkeypatch.setattr(HB, "telegram_yaz", lambda *a, **k: False)
     calistir("--collect", client=c, budget=b)
     assert json.loads(durum.read_text(encoding="utf-8"))["telegram"] is False
-    monkeypatch.undo()
+    monkeypatch.setattr(HB, "telegram_yaz", orig)
     calistir("--collect", client=c, budget=b)
     assert len(mesajlar(tmp_path)) == 1 and json.loads(durum.read_text(encoding="utf-8"))["telegram"] is True
 
@@ -299,3 +301,10 @@ def test_haftalik_ozet_servisi_normal_mesajlar_api_kullanmaz():
     for ad in ("weekly_summary_run.py", "tur1_haftalik_yorum_run.py"):
         kaynak = (ROOT / "scripts" / ad).read_text(encoding="utf-8")
         assert "messages.create" not in kaynak
+
+
+def test_telegram_yaz_etiketler_ve_4096_ile_kisaltir(tmp_path):
+    """HB.telegram_yaz (Outbox metni oldugu gibi yollar): '[ML] ' etiketi ve Telegram sinirina kisaltma burada uygulanir."""
+    assert HB.telegram_yaz(tmp_path, "Haftalık özet yorumu (2026-W48):\n" + ("uzun satır\n" * 1000), "haftalik-ozet:2026-W48", NOW)
+    items = [json.loads(p.read_text(encoding="utf-8")) for p in tmp_path.rglob("*.json") if "text" in p.read_text(encoding="utf-8")]
+    assert len(items) == 1 and items[0]["text"].startswith("[ML] ") and len(items[0]["text"]) <= 4096 and "(kısaltıldı" in items[0]["text"]

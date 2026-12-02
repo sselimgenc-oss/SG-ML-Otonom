@@ -126,7 +126,7 @@ def test_hiz_olculemedi():
 
 def test_hiz_metni():
     oz = {"ogr": {"gunluk_hiz": 4.5, "tahmini_varis": "2026-12-14", "min_islem": 200}}
-    assert MG.hiz_satiri(oz) == "Hız: son 7 günde günde ortalama 4,5 etiketli işlem · 200'e tahmini varış: 14.12"
+    assert MG.hiz_satiri(oz) == "Hız: son 7 günde günde ortalama 4,5 sonucu bilinen işlem (simülasyon dahil) · 200 işleme tahmini varış: 14.12"
     o = MG.ogr_durumu({"gunluk_hiz": 2, "tahmini_varis": "2026-12-01"}, 0, {}, False)
     assert o["gunluk_hiz"] == 2.0 and o["tahmini_varis"] == "2026-12-01"
 

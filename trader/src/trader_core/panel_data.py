@@ -34,7 +34,7 @@ CLOSED_MAX = L.Ledger.LIST_CLOSED_MAX
 # status.json'dan panele gecen alanlar (05 §8.2); baska alan gecmez
 STATUS_FIELDS = ("mode", "dry_run", "kill", "kill_state", "entries_open", "entries_blocked_reason", "loop_at",
                  "started_at", "equity", "day_start_equity", "wallet", "counters", "param_version_id", "strategy",
-                 "trigger_tf", "open_positions", "unrealized_pnl_usd", "mark_ts", "dayaniklilik")
+                 "trigger_tf", "open_positions", "unrealized_pnl_usd", "mark_ts", "dayaniklilik", "equity_hwm")
 
 
 class SectionError(Exception):
@@ -92,10 +92,12 @@ def daily_loss_limit(day_start_equity: Any) -> float | None:
 # ---------------------------------------------------------------------------------------------
 # status.json (yalniz dosya): bayat / yok / bozuk => deger gosterilmez
 # ---------------------------------------------------------------------------------------------
-def read_status(path: str, now: datetime, stale_s: int = STALE_S) -> dict:
-    """-> {"state": live|stale|missing|bad, "code", "loop_at", "age_s", "data"}; `data` YALNIZ canliyken dolu.
-    Son bilinen degerler hicbir zaman canli gibi dondurulmez."""
-    out: dict[str, Any] = {"state": "missing", "code": "status_yok", "loop_at": None, "age_s": None, "data": None}
+def read_status(path: str, now: datetime, stale_s: int = STALE_S, son_bilinen: bool = False) -> dict:
+    """-> {"state": live|stale|missing|bad, "code", "loop_at", "age_s", "seviye", "data"}. `seviye`: tg_sade.bayat_seviyesi (taze / sari / kirmizi; esikler orada).
+    `data` varsayilan olarak YALNIZ canliyken dolu (son bilinen degerler canli gibi dondurulmez). `son_bilinen=True`: bayatken de son bilinen degerler doner
+    (state yine 'stale'; cagiran yas etiketiyle gosterir)."""
+    from . import tg_sade as _TS  # noqa: PLC0415
+    out: dict[str, Any] = {"state": "missing", "code": "status_yok", "loop_at": None, "age_s": None, "seviye": "kirmizi", "data": None}
     try:
         raw = Path(path).read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -112,12 +114,12 @@ def read_status(path: str, now: datetime, stale_s: int = STALE_S) -> dict:
     if la is None:
         return {**out, "state": "bad", "code": "status_bozuk"}
     age = (now - la).total_seconds()
-    out.update(loop_at=fmt_z(la), age_s=round(age, 1))
-    if age > stale_s:
-        return {**out, "state": "stale", "code": "status_bayat"}
+    out.update(loop_at=fmt_z(la), age_s=round(age, 1), seviye=_TS.bayat_seviyesi(age))
     gate = st.get("gate") if isinstance(st.get("gate"), Mapping) else {}
     data = {k: st.get(k) for k in STATUS_FIELDS}
     data["gate_code"] = gate.get("code")
+    if age > stale_s:
+        return {**out, "state": "stale", "code": "status_bayat", "data": data if son_bilinen else None}
     return {**out, "state": "live", "code": None, "data": data}
 
 

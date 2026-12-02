@@ -2,7 +2,7 @@
  * KOPYA/UYARLAMA kaynagi: /home/user/sselimgenc-oss/1l3a-proje/motor/canli/pano.py, JS dizgisi (satir 329-380; 1L3A kullanicinin kendi projesi,
  * 2026-11-16): tema dugmesi (K tema anahtari), yenile dugmesi. Bu depoya ozgu: sekmeler, tum cizimler.
  * Her metin textContent ile basilir; HTML dizgisi yok. Sayilar ve Turkce metinler sunucudan hazir gelir; burada yalniz bicim/yerlesim.
- * Anlik goruntu kipinde veri gomulu (ag yok); canli kipte fetch. Yeniden cizim yok: 5 dk'da bir sayfa yenilenir. Dis URL yok.
+ * Anlik goruntu kipinde veri gomulu (ag yok; sayfa kendiliginden yenilenmez); canli kipte fetch ve 5 dk'da bir sayfa yenilenir. Dis URL yok.
  */
 (function () {
   'use strict';
@@ -45,7 +45,16 @@
   function usd(x) { return num(x) ? f2(x) + '\u00a0$' : '—'; }                // rakam ile birim bolunmez
   function usdS(x) { return num(x) ? sgn(x) + '\u00a0$' : '—'; }
   function pc(x) { return num(x) ? (sifir(x) ? '' : (x > 0 ? '+' : '−')) + '%' + trn(x) : ''; }
-  function px(x) { return !num(x) ? '—' : (x < 0 ? '−' : '') + (Math.abs(x) >= 1 ? trn(x, 2) : trn(x, 3)); }
+  /* px: fiyat bicimi. tg_sade.fiyat (Telegram) ile AYNI kural: en az 4 anlamli hane, en az 2 ondalik, sondaki gereksiz sifirlar atilir
+     (test_gosterim_parite.py iki uygulamayi ayni sayilarla sinar). */
+  function px(x) {
+    if (!num(x)) return '—';
+    var a = Math.abs(x), nd = 2;
+    if (a !== 0 && a < 1000) nd = Math.max(2, Math.min(3 - parseInt(a.toExponential(16).split('e')[1], 10), 12));
+    var t = trn(x, nd), q = t.split(',');
+    if (nd > 2 && q.length > 1) { var r = q[1].replace(/0+$/, ''); while (r.length < 2) r += '0'; t = q[0] + ',' + r; }
+    return (x < 0 && /[1-9]/.test(t) ? '−' : '') + t;
+  }
   /* ek:basla — "12'si", "3'ü": sayinin okunusuna gore iyelik eki (son soylenen sozcuge gore) */
   function ek(n) {
     n = Math.abs(Math.round(n));
@@ -67,13 +76,19 @@
   }
   /* ---------- ag ---------- */
   var SNAP = window.__SNAPSHOT__ || null;                      // anlik goruntu kipi: veri gomulu, ag yok
-  var SNAP_STALE_S = 600;                                      // gorunumun kendisi 10 dk'dan eskiyse bayat
+  var SNAP_STALE_S = 900;                                      // yayin 5 dk'da bir uretilir: bu sn'yi asarsa yayin durmus demektir
+  function tsiZaman(iso) {                                     // 'GG.AA SS:DD TSİ' (sabit UTC+3)
+    var t = Date.parse(iso);
+    if (!isFinite(t)) return '—';
+    var s = new Date(t + 3 * 3600 * 1000).toISOString();       // sabit +3 saat eklenmis an; ISO metninden GG.AA SS:DD alinir
+    return s.slice(8, 10) + '.' + s.slice(5, 7) + ' ' + s.slice(11, 16) + ' TSİ';
+  }
   function snapBanner() {
     var b = $('snap-bant'), u = $('uretim');
     if (!SNAP || !b) return;
     var age = (Date.now() - Date.parse(SNAP.generated_at)) / 1000;
     if (!isFinite(age) || age > SNAP_STALE_S) {
-      b.textContent = 'BAYAT GÖRÜNÜM: bu sayfa ' + (isFinite(age) ? ago(age).replace(' önce', '') : 'bilinmeyen süre') + ' önce üretildi; Yenile ile tekrar yükleyin.';
+      b.textContent = 'BAYAT GÖRÜNÜM: son güncelleme ' + tsiZaman(SNAP.generated_at) + (isFinite(age) ? ' (' + ago(age) + ')' : '') + '; yayın durmuş olabilir.';
       b.style.display = '';
       if (u) u.style.display = 'none';                          // sayfa yasi bir kez: bant gorunurken alttaki satir gizli
     } else { b.style.display = 'none'; if (u) u.style.display = ''; }
@@ -248,13 +263,14 @@
     var k = el('div', 'ks' + (extra ? ' ' + extra : ''));
     return add(k, el('div', 'e', e), el('div', 'b ' + (bigCls || ''), big), alt ? el('div', 'a', alt) : null);
   }
-  var KASA_IPUCU = 'Kasa = başlangıç + kapanan K/Z + açık K/Z − açık işlemlerin giriş komisyonu';
-  function eskiAlt(s, alt) {      // durum dosyasi eski/okunamiyor: canli sayi yok; yasi belirt
-    if (s.risk && s.risk.renk === 'gri') return 'eski' + (num(s.durum_yasi_s) ? ' · ' + ago(s.durum_yasi_s) : '');
+  var KASA_IPUCU = 'Kasa = gerçekleşen (başlangıç + kapanan K/Z) + açık K/Z (giriş komisyonu düşülmüş)';
+  function eskiAlt(s, alt) {      // durum dosyasi eskiyse son bilinen deger yas etiketiyle gosterilir (bos birakilmaz)
+    if (s.seviye && s.seviye !== 'taze' && num(s.durum_yasi_s)) return (alt ? alt + ' · ' : '') + 'son bilinen, ' + ago(s.durum_yasi_s);
+    if (!num(s.kasa) && s.risk && s.risk.renk === 'gri') return 'kasa bilgisi okunamadı';
     return alt;
   }
   function kasaKart(s) {
-    var k = sk('Kasa', usd(s.kasa), eskiAlt(s, num(s.baslangic) ? 'başlangıç ' + usd(s.baslangic) : '')), q = el('span', 'ipucu', '?');
+    var k = sk('Kasa', usd(s.kasa), eskiAlt(s, s.kasa_alt || (num(s.baslangic) ? 'başlangıç ' + usd(s.baslangic) : ''))), q = el('span', 'ipucu', '?');
     q.title = KASA_IPUCU; q.setAttribute('tabindex', '0'); q.setAttribute('aria-label', KASA_IPUCU);
     function ipucuAc() {                                        // dokununca seridin altinda gorunur satir (telefonda title calismaz)
       var n = $('kasa-not');
@@ -275,12 +291,21 @@
     }
     var s = p.serit, r = s.risk, ro = $('rozet');
     if (p.mod) { ro.hidden = false; ro.textContent = p.mod === 'live' ? 'CANLI' : 'KÂĞIT'; } else ro.hidden = true;
+    if (p.seviye === 'sari' || p.seviye === 'kirmizi') {         // durum dosyasi eski: sari 2 dk'dan, kirmizi 10 dk'dan sonra; degerler son bilinendir
+      add(b, el('div', 'uyari' + (p.seviye === 'kirmizi' ? ' kritik' : ' bayat-bant'),
+        (p.seviye === 'kirmizi' ? 'Bot yanıt vermiyor' : 'Bot geç yanıt veriyor') + (p.son_guncelleme ? ' (son güncelleme ' + p.son_guncelleme + ')' : '') + '; ekrandaki değerler son bilinen değerlerdir.'));
+    }
+    var dn = $('donem');
+    if (dn) { dn.textContent = s.donem || ''; dn.hidden = !s.donem; }
+    var sv = $('surum');
+    if (sv) sv.textContent = p.surum || '';
+    var paraAlt = [pc(s.bugun_yuzde), num(s.bugun_kasa_degisim) ? 'kasa gün başına göre ' + usdS(s.bugun_kasa_degisim) : '', 'TSİ günü'].filter(function (x) { return x; }).join(' · ');
     add(z,
       kasaKart(s),
-      sk('Bugün (kapanan)', usdS(s.bugun), pc(s.bugun_yuzde) + (num(s.bugun_kasa_degisim) ? ' · kasa gün başına göre ' + usdS(s.bugun_kasa_degisim) : '') + ' · TSİ günü', cls(s.bugun)),
+      sk('Bugün (kapanan)', usdS(s.bugun), paraAlt, cls(s.bugun)),
       sk('Toplam K/Z', usdS(s.toplam), s.toplam_kaynak === 'kapanan' ? 'yalnız kapanan işlemler (canlı fiyat yok)' : pc(s.toplam_yuzde), cls(s.toplam)),
       sk('Açık işlem', String(s.acik), eskiAlt(s, num(s.acik_kz) ? 'açık K/Z ' + usdS(s.acik_kz) : ''), ''),
-      sk(s.dusus_kaynak === 'hwm' ? 'Zirveden düşüş' : 'Zirveden düşüş (kapananlara göre)', usdS(s.dusus), s.dusus_kaynak === 'hwm' ? pc(s.dusus_yuzde) + ' · açık işlemler dahil' : pc(s.dusus_yuzde), cls(s.dusus)),
+      sk('Zirveden düşüş', num(s.dusus) ? usdS(s.dusus) : '—', !num(s.dusus) ? '' : [pc(s.dusus_yuzde), s.dusus_kaynak === 'zirve' ? 'açık işlemler dahil' : 'başlangıca göre'].filter(function (x) { return x; }).join(' · '), cls(s.dusus)),
       add(el('div', 'ks risk ' + r.renk), el('div', 'e', 'Risk durumu'),
         add(el('div', 'b'), el('span', 'nokta'), el('span', '', r.metin)), el('div', 'a', r.alt)));
   }
@@ -343,7 +368,7 @@
     p.son3.forEach(function (r) {
       var d = el('div', 'satir');
       var sol = add(el('span'), el('b', '', r.coin), el('span', 'yon ' + r.yon, r.yon), el('span', 'u sol', ' ' + r.kapanis));
-      add(d, sol, add(el('b'), el('span', cls(r.kz), usdS(r.kz)), el('span', '', ' · ' + r.neden)));
+      add(d, sol, add(el('b'), el('span', cls(r.kz), usdS(r.kz)), el('span', '', ' · ' + (r.neden_kisa || r.neden))));
       add(s3, d);
     });
     add(ig, s3);
@@ -369,10 +394,14 @@
       return {cells: [sym(r.coin, r.yon, r.kol), gn, kzHucre(r.kz, r.kz_yuzde, r.fiyat_bekleniyor), add(el('div', 'sg'), el('span', 'n', r.sure))],
         // siralama ham degerleri (24.11: acik tabloda v yoktu, siralama calismiyordu); Sure = acilistan bu yana (eski acilis = uzun sure)
         v: [r.coin, num(r.kz_yuzde) ? r.kz_yuzde : null, num(r.kz) ? r.kz : null, num(r.acilis_ts) ? -r.acilis_ts : null],
-        detail: [['Stop', px(r.stop)], ['Hedef', px(r.hedef)], ['Büyüklük', usd(r.buyukluk)], ['Kaldıraç', r.kaldirac ? r.kaldirac + 'x' : ''],
-          ['Kol', r.kol], ['Zaman dilimi', r.zd], ['ML1 puanı', num(r.ml1_puan) ? trn(r.ml1_puan, 2) : ''], ['Keşif', r.kesif ? 'evet' : ''], ['Açılış', r.acilis], ['Açılış nedeni', r.neden, 1]]};
+        detail: [['Stop', px(r.stop)], ['Stopa uzaklık', num(r.stop_uzaklik_yuzde) ? '%' + trn(r.stop_uzaklik_yuzde, 2) : ''], ['Hedef', px(r.hedef)],
+          ['Risk', num(r.risk) ? usd(r.risk) + (num(r.r_simdi) ? ' · şu an ' + sgn(r.r_simdi) + '\u00a0R' : '') : ''],
+          ['Büyüklük', usd(r.buyukluk)], ['Kaldıraç', r.kaldirac ? r.kaldirac + 'x' : ''],
+          ['Kol', r.kol_ad || r.kol], ['Zaman dilimi', r.zd], ['ML1 puanı', num(r.ml1_puan) ? trn(r.ml1_puan, 2) : ''], ['Keşif', r.kesif ? 'evet' : ''],
+          ['Açılış', r.acilis], ['Piyasa rejimi', r.rejim, 1]]};
     });
     add(k, tablo(['Sembol', 'Giriş → şimdi', 'K/Z', 'Süre'], rows, [2, 3], 'acik'));
+    if (!a.rows.some(function (r) { return num(r.ml1_puan) || r.kesif; })) add(k, el('div', 'yok gri', 'ML1 henüz puan vermiyor: işlemlerde puan yok.'));
     add(root, k);
   }
 
@@ -391,17 +420,19 @@
       add(k, bar);
       if (!v || !v.ok) { add(k, yok('Veri şu an okunamıyor.')); add(root, k); return; }
       if (!v.n) { add(k, yok('Bu dönemde kapanan işlem yok.')); add(root, k); return; }
-      add(k, add(el('div', 'ozet-ic'), el('span', '', v.n + ' işlem'), el('span', '', 'kazanan %' + trn(v.kazanan_yuzde, 0)),
+      var dAd = (DONEMLER.filter(function (x) { return x[0] === S.donem; })[0] || ['', ''])[1];
+      add(k, add(el('div', 'ozet-ic'), el('span', '', v.n + ' işlem'), el('span', '', dAd + ' kazanan %' + trn(v.kazanan_yuzde, 0)),
+        num(v.toplam_r) ? el('span', '', 'toplam ' + sgn(v.toplam_r) + '\u00a0R') : null,
         add(el('span'), document.createTextNode('net '), el('b', cls(v.net), usdS(v.net)))));
       var rows = v.rows.map(function (r) {
-        return {cells: [sym(r.coin, r.yon), el('div', 'n', r.kapanis), kzHucre(r.kz, r.kz_yuzde), add(el('div', 'sg'), el('span', 'n w', r.neden_kisa || r.neden))],
-          v: [r.coin, r.kapanis_ts, r.kz, r.neden_kisa || r.neden],
+        return {cells: [sym(r.coin, r.yon), el('div', 'n', r.kapanis), kzHucre(r.kz, r.kz_yuzde), el('div', 'n ' + cls(r.r), num(r.r) ? sgn(r.r) : '—'), add(el('div', 'sg'), el('span', 'n w', r.neden_kisa || r.neden))],
+          v: [r.coin, r.kapanis_ts, r.kz, num(r.r) ? r.r : null, r.neden_kisa || r.neden],
           detail: [['Neden', r.neden], ['Giriş', px(r.giris)], ['Çıkış', px(r.cikis)], ['Süre', r.sure], ['Büyüklük', usd(r.buyukluk)], ['Kaldıraç', r.kaldirac ? r.kaldirac + 'x' : ''],
             ['Marj', num(r.marj) ? usd(r.marj) : ''], ['Komisyon', usd(r.komisyon)], ['Kol', r.kol], ['Zaman dilimi', r.zd],
             ['Sonuç (R)', num(r.r) ? sgn(r.r) + '\u00a0R' : ''], ['ML1 puanı', num(r.ml1_puan) ? trn(r.ml1_puan, 2) : ''], ['Keşif', r.kesif ? 'evet' : ''],
             ['Açılış', r.acilis], ['Kapanış açıklaması', r.neden_aciklama, 1]]};
       });
-      var kt = tablo(['Sembol', 'Kapanış', 'K/Z', 'Neden'], rows, [2, 3], 'kapanan');
+      var kt = tablo(['Sembol', 'Kapanış', 'K/Z', 'R', 'Neden'], rows, [2, 3, 4], 'kapanan');
       kt.className = 'kapt';
       add(k, kt);
       if (v.daha_fazla) add(k, el('div', 'yok', 'Daha eski ' + v.daha_fazla + ' işlem listede gösterilmiyor.'));
@@ -415,28 +446,30 @@
   function tabKz(root, p) {
     clear(root);
     var z = p.kz, ig = el('div', 'ig iki'), t = z.toplam;
-    if (z.egri) { var g = kart('Kasa eğrisi · 30 gün'); add(g, cizgiGrafik(z.egri)); add(ig, g); }
+    if (z.egri) { var g = kart('Kasa eğrisi · 30 gün'); add(g, cizgiGrafik(z.egri), el('div', 'yok', 'Son nokta güncel kasa (açık işlemler dahil); öncekiler kapanan işlemlerin birikimi.')); add(ig, g); }
     var n = kart('Toplam K/Z nasıl oluşuyor?');
     add(n, satir('Kapanan işlemlerden (masraflar düşülmüş)', usdS(t.kapanan), cls(t.kapanan)));
-    if (t.kaynak === 'kasa' && num(t.acik_brut)) {                // tek "açık K/Z" rakami: şeritteki ile aynı; komisyon ayrı satır
-      add(n, satir('Açık işlemlerden (şu anki değer)', usdS(t.acik_brut), cls(t.acik_brut)));
-      if (num(t.acik_komisyon) && t.acik_komisyon !== 0) add(n, satir('Açık işlemlerin giriş komisyonu', usdS(t.acik_komisyon), cls(t.acik_komisyon)));
-    } else if (t.kaynak === 'kasa' && num(t.acik)) add(n, satir('Açık işlemlerden (şu anki değer, giriş komisyonu düşülmüş)', usdS(t.acik), cls(t.acik)));
+    if (t.kaynak === 'kasa' && num(t.acik)) add(n, satir('Açık işlemlerden (şu anki değer, giriş komisyonu düşülmüş)', usdS(t.acik), cls(t.acik)));   // TEK net açık K/Z: şerit ve AÇIK sekmesiyle aynı
     if (t.fark_goster) add(n, satir('Diğer (fonlama vb.)', usdS(t.fark)));
     add(n, satir(t.kaynak === 'kasa' ? 'Toplam (kasa − başlangıç)' : 'Toplam (yalnız kapanan işlemler)', usdS(t.toplam), cls(t.toplam)));
     if (t.kaynak !== 'kasa') add(n, el('div', 'yok', 'Kasa bilgisi şu an yok; açık işlemlerin değeri hesaba katılamıyor.'));
     add(ig, n);
     var d = kart('Kapanan K/Z'), g3 = el('div', 'd3');
+    var gizli = false;
     [['bugun', 'Bugün'], ['7g', '7 gün'], ['30g', '30 gün']].forEach(function (x) {
       var v = z.donemler[x[0]];
+      if (v.gizli) { gizli = true; return; }                       // Bugün ile aynı sayıyı gösteren dönem kartı gizlenir
       add(g3, sk(x[1], usdS(v.kz), pc(v.yuzde), cls(v.kz)));
     });
-    add(d, g3, el('div', 'yok', 'Yalnız kapanmış işlemler; açık işlemler dahil değil.')); add(ig, d);
+    add(d, g3, el('div', 'yok', 'Yalnız kapanmış işlemler; açık işlemler dahil değil.' + (gizli ? ' 7 ve 30 günlük kartlar geçmiş uzayınca görünür.' : ''))); add(ig, d);
     if (z.oran) {
-      var o = kart('Kazanma oranı · tüm işlemler');
+      var o = kart('Kazanma oranı · dönemin başından beri');
       if (z.oran.olculemedi) add(o, yok(z.oran.olculemedi));
       else add(o, satir('Kazanan işlem', '%' + trn(z.oran.kazanma_yuzde, 0) + ' (' + z.oran.n + ' işlem)'),
         satir('Ortalama kazanç', usdS(z.oran.ort_kazanc), 'iyi'), satir('Ortalama kayıp', usdS(z.oran.ort_kayip), 'kotu'));
+      if (num(z.oran.ort_r)) add(o, satir('Ortalama sonuç', sgn(z.oran.ort_r) + '\u00a0R', cls(z.oran.ort_r)));
+      if (num(z.oran.toplam_r)) add(o, satir('Toplam sonuç', sgn(z.oran.toplam_r) + '\u00a0R', cls(z.oran.toplam_r)));
+      if (z.en_buyuk_dusus) add(o, satir('Kapanan işlemlerde en büyük düşüş', usdS(z.en_buyuk_dusus.mutlak) + (num(z.en_buyuk_dusus.yuzde) ? ' (' + pc(z.en_buyuk_dusus.yuzde) + ')' : ''), 'kotu'));
       add(ig, o);
     }
     if (z.masraf) {
@@ -471,17 +504,24 @@
   function ml1Aciklama(m) {
     var k = kart('ML1 ne yapıyor?');
     add(k, add(el('div'), rozetRenk(m.durum.metin, m.durum.renk)));
-    add(k, el('div', 'ml1-not', 'Kurallar aday bulur; ML1 her adaya puan verir, puanı ' +
-      (num(m.esik) ? trn(m.esik, 2) + ' ve üstü olanlar' : 'yeterince yüksek olanlar') + ' işleme girer. Aynı fırsat için tek işlem açar.'));
+    add(k, el('div', 'ml1-not', m.aciklama_satiri));                  // aşamaya göre açıklama (sunucudan)
     add(k, el('div', 'ml1-not', m.durum_satiri));
     if (m.hiz_satiri) add(k, el('div', 'yok', m.hiz_satiri));
     if (m.kalibrasyon_satiri) add(k, el('div', 'yok', m.kalibrasyon_satiri));
-    if (m.sanal_notu) add(k, el('div', 'yok', m.sanal_notu));       // golge veri: kucuk gri not (yalniz bu sekme)
+    if (m.sanal_notu) add(k, el('div', 'yok', m.sanal_notu));       // simülasyon işlemlerinin gerçekle kıyası (sayılar durum satırında; tekrar yok)
+    if (m.sifirlama_satiri) add(k, el('div', 'yok gri', m.sifirlama_satiri));
     return k;
   }
   function ml1Eleme(m) {
     var k = kart('Aday eleme'), e = m.eleme;
-    if (!e['7g'].puanlanan && !e.bugun.puanlanan) { add(k, yok('Bu dönemde puanlanan aday yok.')); return k; }
+    if (!e['7g'].puanlanan && !e.bugun.puanlanan) {
+      var og = m.ogrenme || {}, ob = og.bugun, o7 = og['7g'];
+      if (ob && o7 && (ob.aday || o7.aday)) {                      // puanlama yok: aday ve işlem sayıları gösterilir
+        add(k, yok(m.eleme_notu));
+        add(k, basit(['', 'Aday', 'İşleme dönen'], [['Bugün', String(ob.aday), String(ob.islem)], ['7 gün', String(o7.aday), String(o7.islem)]]));
+      } else add(k, yok('Bu dönemde aday çıkmadı.'));
+      return k;
+    }
     function sat(ad, x) {
       return [ad, num(x.puanlanan) ? String(x.puanlanan) : '—', x.gecen + (num(x.gecme_yuzde) ? ' (%' + trn(x.gecme_yuzde, 0) + ')' : ''), String(x.islem)];
     }
@@ -571,6 +611,7 @@
     if (t.saglik) {
       add(root, katli('Sağlık', t.saglik.renk, function (b) {
         add(b, add(el('div'), rozetRenk(t.saglik.durum, t.saglik.renk)));
+        if (t.saglik.son_dongu) add(b, el('div', 'yok', 'Botun son döngüsü: ' + t.saglik.son_dongu));
         t.saglik.uyarilar.forEach(function (u) { add(b, el('div', 'yok', u)); });
         (t.saglik.diger_botlar || []).forEach(function (u) { add(b, el('div', 'yok gri', u)); });
         (t.saglik.senden || []).forEach(function (u) { add(b, el('div', 'yok', 'Senden: ' + u)); });
@@ -582,8 +623,14 @@
       t.limitler.forEach(function (r) { add(b, bar(r.ad, r.kullanilan, r.limit, r.yuzde, r.birim)); });
       return b;
     }));
-    if (t.mutabakat) add(root, katli('İşlem kontrolü', t.mutabakat.uyusmazlik > 0 ? 'sari' : '', function (b) {
-      return add(b, el('div', t.mutabakat.uyusmazlik > 0 ? 'yok kotu' : 'yok', 'Son kontrol: ' + t.mutabakat.son + (num(t.mutabakat.yas_s) ? ' (' + ago(t.mutabakat.yas_s) + ')' : '') + ', ' + t.mutabakat.islem + ' işlem, ' + t.mutabakat.uyusmazlik + ' uyuşmazlık'));
+    if (t.dayaniklilik) add(root, katli('İşlem dışı coinler', 'sari', function (b) {
+      t.dayaniklilik.sembol.forEach(function (u) { add(b, el('div', 'yok', u)); });
+      return b;
+    }, true));
+    if (t.mutabakat) add(root, katli('İşlem kontrolü', (t.mutabakat.uyusmazlik > 0 || t.mutabakat.eski) ? 'sari' : '', function (b) {
+      add(b, el('div', t.mutabakat.uyusmazlik > 0 ? 'yok kotu' : 'yok', 'Son kontrol: ' + t.mutabakat.son + (num(t.mutabakat.yas_s) ? ' (' + ago(t.mutabakat.yas_s) + ')' : '') + ', ' + t.mutabakat.islem + ' işlem, ' + t.mutabakat.uyusmazlik + ' uyuşmazlık'));
+      if (t.mutabakat.eski) add(b, el('div', 'yok kotu', 'Bu kontrol 26 saatten eski; günlük kontrol çalışmamış olabilir.'));
+      return b;
     }));
     if (!root.firstChild) add(root, yokKart('Teknik veri yok.'));
   }
@@ -596,7 +643,6 @@
     (r.gosterim || []).forEach(function (g) { add(k, satir(g[0], g[1])); });
     if (r.tamam && r.sonuc) add(k, satir('Sonuç', r.sonuc));
     add(k, satir('İşe yarıyor mu?', r.yarar));
-    if (r.yarar_kurali) add(k, el('div', 'yok gri', r.yarar_kurali));
     if (r.ilerleme) {
       var il = r.ilerleme, w = el('div', 'lim'), c = el('div', 'cub'), i = el('i', il.yuzde >= 100 ? '' : 's');
       i.style.width = Math.min(Math.max(il.yuzde, 0), 100) + '%';
@@ -607,7 +653,8 @@
       add(k, satir('Tahmini kalan', num(r.kalan_gun) ? (r.kalan_gun === 0 ? 'şimdi' : '≈ ' + r.kalan_gun + ' gün') : '—'));
     }
     add(k, satir('Karar', (r.karar_tarihi ? r.karar_tarihi + ' · ' : '') + (r.karar_noktasi || '—')));
-    if (r.karar_kurali) add(k, katli('Karar kuralı', '', function (b) { return add(b, el('div', 'yok', r.karar_kurali)); }));
+    var kural = r.karar_kurali || r.yarar_kurali;                  // TEK kural metni
+    if (kural) add(k, katli('Karar kuralı', '', function (b) { return add(b, el('div', 'yok', kural)); }));
     return k;
   }
   function tabGolge(root, p) {
@@ -641,8 +688,16 @@
     add(h, el('span', 'gg-a', gr.ad), el('span', 'gg-n', String(gr.sayi)));
     add(h, el('span', 'gg-s', parca.join(' · ') || '—'));
     add(h, el('span', 'gg-s gri', gr.en_yakin ? 'En yakın karar: ' + gr.en_yakin.ad + ' · ' + gr.en_yakin.tarih : 'En yakın karar: tarih yok'));
-    var ig = el('div', 'ig gg-i');
-    (gr.kimlikler || []).forEach(function (id) { if (by[id]) add(ig, golgeKart(by[id])); });
+    var ig = el('div', 'ig gg-i'), bek = [];
+    (gr.kimlikler || []).forEach(function (id) {
+      if (!by[id]) return;
+      if (by[id].beklemede) bek.push(by[id]); else add(ig, golgeKart(by[id]));
+    });
+    if (bek.length) {                                              // 'veri bekliyor' işler tek katlı listede
+      var kb = kart('Veri bekleyenler (' + bek.length + ')', null, 'golge');
+      bek.forEach(function (r) { add(kb, satir(r.baslik, r.karar_noktasi || '—')); });
+      add(ig, kb);
+    }
     var ac = !!acik[gr.ad];
     function goster() { ig.style.display = ac ? '' : 'none'; h.setAttribute('aria-expanded', ac ? 'true' : 'false'); k.className = 'kart gg' + (ac ? ' acik' : ''); }
     h.addEventListener('click', function () { ac = !ac; grupYaz(gr.ad, ac); goster(); });
@@ -663,8 +718,8 @@
   function guncellemeEtiketi() {
     var u = $('uretim'), g = SNAP ? SNAP.generated_at : null;
     var s = g ? (Date.now() - Date.parse(g)) / 1000 : (Date.now() - S.t0) / 1000;
-    u.textContent = 'son güncelleme ' + ago(s);
-    if ((Date.now() - S.t0) / 1000 >= YENILE_S && location && typeof location.reload === 'function') location.reload();
+    u.textContent = 'son güncelleme ' + (g ? tsiZaman(g) + ' (' + ago(s) + ')' : ago(s));
+    if (!SNAP && (Date.now() - S.t0) / 1000 >= YENILE_S && location && typeof location.reload === 'function') location.reload();   // anlik goruntude ayni dosya yeniden yuklenmez
   }
   function tema(v) {
     document.documentElement.setAttribute('data-theme', v);

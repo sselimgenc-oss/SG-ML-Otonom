@@ -134,7 +134,7 @@ def test_unmeasured_win_rate_when_few_trades(tmp_path):
     mkledger(p, "learner", STD_LEARNER[:2])
     ctx = PP.Ctx(str(p))
     kz = PP.kz_view(ctx, 1000.0, NOW, None)
-    assert kz["oran"] == {"olculemedi": "Henüz ölçülemedi (2 işlem, en az 5 gerek)"}
+    assert kz["oran"]["olculemedi"] == "Henüz ölçülemedi (2 işlem, en az 5 gerek)" and "toplam_r" in kz["oran"]      # oran olculemez ama toplam R yine gosterilir
     assert kz["egri"] is None
 
 
@@ -162,7 +162,7 @@ def test_panel_js_free_of_forbidden_text():
 
 def test_panel_js_new_structure():
     js = (STATIC / "panel.js").read_text(encoding="utf-8")
-    for t in ("ÖZET", "AÇIK", "KAPANAN", "K/Z", "ML1", "TEKNİK", "GÖLGE", "Risk durumu", "Zirveden düşüş", "Toplam K/Z", "Kasa = başlangıç + kapanan K/Z + açık K/Z − açık işlemlerin giriş komisyonu", "'açık K/Z ' + usdS(s.acik_kz)", "Bugün (kapanan)", "Açık işlem",
+    for t in ("ÖZET", "AÇIK", "KAPANAN", "K/Z", "ML1", "TEKNİK", "GÖLGE", "Risk durumu", "Zirveden düşüş", "Toplam K/Z", "Kasa = gerçekleşen (başlangıç + kapanan K/Z) + açık K/Z (giriş komisyonu düşülmüş)", "'açık K/Z ' + usdS(s.acik_kz)", "Bugün (kapanan)", "Açık işlem",
               "window.self !== window.top", "data-theme", "YENILE_S = 300", "son güncelleme"):
         assert t in js, t
     assert "TAB_MS" not in js and "setInterval" in js and "location.reload" in js
@@ -268,8 +268,12 @@ def test_stale_status_strip_grey_no_live_numbers(env, tmp_path):
     d = PanelData(load_config(env.cfg_path), clock=lambda: NOW + timedelta(hours=2)).pano("learner")      # durum dosyasi 2 saat eski
     r = d["serit"]["risk"]
     assert d["bot_durum"] == "stale" and r["renk"] == "gri" and r["limit"] is None and r["kalan"] is None
-    assert d["serit"]["kasa"] is None and d["serit"]["durum_yasi_s"] >= 7000
-    assert "limite kalan —" in r["alt"]
+    assert d["serit"]["kasa"] == 1003.5 and d["serit"]["durum_yasi_s"] >= 7000 and d["seviye"] == "kirmizi"        # son bilinen deger yas etiketiyle KALIR (bos birakilmaz)
+    assert "limite kalan —" in r["alt"] and d["isik"]["renk"] == "kirmizi" and "son güncelleme" in d["isik"]["metin"]
+    assert d["son_guncelleme"].endswith(" TSİ") and "otomatik yeniden" not in d["yapmali"] and "son bilinen" in d["yapmali"]
+    sari = PanelData(load_config(env.cfg_path), clock=lambda: NOW + timedelta(seconds=300)).pano("learner")       # 2-10 dk: sari
+    assert sari["seviye"] == "sari" and sari["serit"]["risk"]["renk"] != "gri" and sari["serit"]["kasa"] == 1003.5 and sari["isik"]["renk"] == "sari"
+    assert "Bot geç yanıt veriyor" in sari["isik"]["metin"] and "son bilinen" in sari["serit"]["risk"]["alt"].replace("önceki", "son bilinen") or "önceki durum" in sari["serit"]["risk"]["alt"]
 
 
 # ---------------- 28.11 duzeltme: sayi bicimi, serit, kartlar, telefon duzeni
@@ -295,7 +299,7 @@ def test_serit_etiketleri_ve_zirveden_dusus_aciklamasi():
     js = (STATIC / "panel.js").read_text(encoding="utf-8")
     top = js.split("function renderTop")[1].split("/* ---------- sekmeler")[0]
     assert "sk('Bugün (kapanan)'" in top and "Bugün kapanan" not in js and "sk('Açık işlem'" in top and "Açık poz." not in js    # G-04, M-01
-    assert "s.dusus_kaynak === 'hwm' ? pc(s.dusus_yuzde) + ' · açık işlemler dahil'" in top and "Zirveden düşüş (kapananlara göre)" in top    # V-08
+    assert "s.dusus_kaynak === 'zirve' ? 'açık işlemler dahil' : 'başlangıca göre'" in top and "Zirveden düşüş (kapananlara göre)" not in top    # V-08: tek tanim
     assert "kasa-not" in js and 'id="kasa-not"' in (STATIC / "index.html").read_text(encoding="utf-8") and "KASA_IPUCU" in js      # G-07: ? dokununca gorunur satir
     assert "q.title = KASA_IPUCU" in js and "aria-label" in js
 
@@ -305,8 +309,8 @@ def test_ozet_ve_kz_kartlari_tek_acik_kz_rakami():
     ozet = js.split("function tabOzet")[1].split("function isikKart")[0]
     assert "satir('Adet'" not in ozet and "satir('Toplam K/Z'" not in ozet and "Açık en iyi" in ozet and "Açık en kötü" in ozet            # V-01, M-01
     kz = js.split("function tabKz")[1].split("/* ML1 */")[0]
-    assert "Açık işlemlerden (şu anki değer)'" in kz and "t.acik_brut" in kz and "Açık işlemlerin giriş komisyonu" in kz and "t.acik_komisyon" in kz
-    assert "Kazanma oranı · tüm işlemler" in kz and "Diğer (fonlama vb.)" in kz and "'uyar'" not in kz                                    # A-13
+    assert "Açık işlemlerden (şu anki değer, giriş komisyonu düşülmüş)" in kz and "t.acik_brut" not in kz and "Açık işlemlerin giriş komisyonu" not in kz    # TEK net acik K/Z
+    assert "Kazanma oranı · dönemin başından beri" in kz and "Diğer (fonlama vb.)" in kz and "'uyar'" not in kz                                    # A-13
     assert "Fonlama (+ = alınan)" in kz and "· 30 gün'" not in kz.split("kart('Masraflar')")[1] and "link('Fikir grubuna göre ayrıntı'" not in kz   # M-04, K-04
     assert PP.FARK_GOSTER == 1.0
 
@@ -314,7 +318,7 @@ def test_ozet_ve_kz_kartlari_tek_acik_kz_rakami():
 def test_kapanan_tablosu_dort_sutun_kisa_neden_ayrintida_tam():
     js = (STATIC / "panel.js").read_text(encoding="utf-8")
     kap = js.split("function yukleKapanan")[1].split("/* K/Z */")[0]
-    assert "tablo(['Sembol', 'Kapanış', 'K/Z', 'Neden']" in kap and "'Büyüklük', 'Neden'" not in kap and "r.neden_kisa" in kap      # G-02, K-03
+    assert "tablo(['Sembol', 'Kapanış', 'K/Z', 'R', 'Neden']" in kap and "'Büyüklük', 'Neden'" not in kap and "r.neden_kisa" in kap      # G-02, K-03
     assert "['Büyüklük', usd(r.buyukluk)]" in kap and "['Neden', r.neden]" in kap and "r.neden_aciklama" in kap                     # ayrintida kalir
 
 
@@ -323,7 +327,7 @@ def test_closed_row_neden_kisa(env):
     rows = d.kapanan("learner", "tumu")["rows"]
     assert rows and all("neden_kisa" in r and r["neden_kisa"] == r["neden"].partition(" (")[0] for r in rows)
     other = TS.ilk_buyuk(TS.kapanis_neden("other"))
-    assert other == "Bot kapattı (kural/koruma)" and other.partition(" (")[0] == "Bot kapattı"                                          # kisa metin parantez onceki kisim
+    assert other == "Bot kendi kuralıyla kapattı" and other.partition(" (")[0] == other                                                  # kisa metin parantez onceki kisim
 
 
 def test_ml1_tablolari_basliklar_kisa_ve_acik_sutunu_yok():
@@ -369,6 +373,9 @@ def test_sayfa_yasi_bir_kez_ve_ml1_aciklama_yer_tutucusuz():
     snap = js.split("function snapBanner")[1].split("function get(")[0]
     assert "u.style.display = 'none'" in snap and "u.style.display = ''" in snap and "son güncelleme" in js                           # M-03
     acik = js.split("function ml1Aciklama")[1].split("function ml1Eleme")[0]
-    assert "henüz okunamadı" not in acik and "Kurallar aday bulur; ML1 her adaya puan verir, puanı " in acik                           # K-02
-    assert "' ve üstü olanlar'" in acik and "'yeterince yüksek olanlar'" in acik and "m.tf_satiri" not in acik and "m.durum_satiri" in acik   # M-02
-    assert "Bu dönemde puanlanan aday yok." in js
+    assert "henüz okunamadı" not in acik and "m.aciklama_satiri" in acik and "m.tf_satiri" not in acik and "m.durum_satiri" in acik     # K-02, M-02: metin sunucudan (asamaya gore)
+    from trader_core import ml1_gorunum as MGV
+    assert MGV.aciklama_satiri({"ogr": {"asama": "suzme"}, "esik": 0.6}).startswith("Kurallar aday bulur; ML1 her adaya puan verir, puanı 0,60 ve üstü olanlar")      # K-02
+    assert "yeterince yüksek olanlar" in MGV.aciklama_satiri({"ogr": {"asama": "suzme"}, "esik": None})                                                               # M-02
+    assert MGV.aciklama_satiri({"ogr": {"asama": "ogrenme"}}).startswith("Şu an öğrenme aşaması: kurallar aday bulur, ML1 henüz puan vermez")                         # asamaya gore
+    assert "Bu dönemde aday çıkmadı." in js and "m.eleme_notu" in js

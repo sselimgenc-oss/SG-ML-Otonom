@@ -104,4 +104,6 @@ def test_snapshot_embeds_unrealized(tmp_path):
     snap = json.loads(re.search(r'window\.__SNAPSHOT__=(\{.*?\});</script>', html, re.S).group(1))
     assert "/api/status" not in snap["data"]        # 9b-01: yalniz panel.js'in okudugu uclar gomulur
     pano = snap["data"]["/api/pano?bot=learner"]
-    assert pano["serit"]["acik_kz"] == 7.61 and pano["acik"]["rows"][0]["kz_yuzde"] == 0.45
+    assert pano["serit"]["acik_kz"] == pytest.approx(7.61 + pano["kz"]["toplam"]["acik_komisyon"])        # TEK net acik K/Z (giris komisyonu dusulmus)
+    r0 = pano["acik"]["rows"][0]
+    assert r0["kz"] < 2.7 and r0["kz_yuzde"] == pytest.approx(r0["kz"] / r0["buyukluk"] * 100.0)           # satir da net

@@ -22,6 +22,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from . import tg_sade as TS
+
 SEMA = "ortak.gunluk_ozet.v1"
 PROJE = "ML"
 MOD = "kagit"
@@ -40,6 +42,7 @@ class Girdi:
     wallet_start: float | None = None
     equity: float | None = None                 # motor durumundaki kasa (acik K/Z dahil); yoksa kapananlardan turetilir
     acik_kz: float | None = None                # acik islemlerin gerceklesmemis K/Z (motor durumu)
+    equity_hwm: float | None = None             # motorun donem basindan beri equity zirvesi (durum dosyasi `equity_hwm`); yoksa baslangic kasasina gore
     kapanan: Sequence[Any] | None = None        # TradeRecord benzeri: exit_ts, realized_pnl, setup
     acik: Sequence[Any] | None = None           # acik islemler: entry_ts
     adaylar: Sequence[Mapping] | None = None    # counterfactual.arm_candidates ciktisi (arm_id, taken, ts, r)
@@ -137,14 +140,16 @@ def uret(g: Girdi, now: datetime) -> dict[str, Any]:
         kaybeden = gun_kapanan - kazanan
         if g.wallet_start is not None:
             simdi = g.equity if g.equity is not None else g.wallet_start + toplam + (g.acik_kz or 0.0)
-            dd = dusus_yuzde(g.wallet_start, g.kapanan)
+            z = TS.zirveden_dusus(simdi, g.equity_hwm, g.wallet_start)       # pano ve Telegram ile AYNI tanim: zirveden GUNCEL dusus (%, pozitif yazilir)
+            dd = -z["yuzde"] if z else None
     gun_acilan = None
     if g.kapanan is not None and g.acik is not None:
         gun_acilan = sum(1 for t in [*g.kapanan, *g.acik] if _icinde(getattr(t, "entry_ts", None), a, b))
 
     hesaplar = None
     if g.adaylar is not None:
-        hesaplar = _hesaplar(g.adaylar, g.kurulumlar, a)
+        hesaplar = [h for h in _hesaplar(g.adaylar, g.kurulumlar, a)
+                    if h["islem"] or h["gun_pnl"] or h["toplam_pnl"]]          # yalniz etkinlik gosteren hesaplar (60 satirlik sifir listesi yok)
         iyi = [h for h in hesaplar if h["islem"] > 0 and (h["toplam_pnl"] or 0) > 0]
         if iyi:
             notlar.append(f"en iyi kurulum: {iyi[0]['ad']}")
@@ -334,6 +339,8 @@ def girdi_oku(config_dir: str | os.PathLike, env: str, environ: Mapping[str, str
         durum = _json(_yol(kok, panel.get("status_path"), "var/learner/status.json"))
         e, u = durum.get("equity"), durum.get("unrealized_pnl_usd")
         g.equity = float(e) if isinstance(e, (int, float)) and not isinstance(e, bool) else None
+        h = durum.get("equity_hwm")
+        g.equity_hwm = float(h) if isinstance(h, (int, float)) and not isinstance(h, bool) else None
         g.acik_kz = float(u) if isinstance(u, (int, float)) and not isinstance(u, bool) else None
     except (OSError, ValueError, TypeError, AttributeError):
         pass
