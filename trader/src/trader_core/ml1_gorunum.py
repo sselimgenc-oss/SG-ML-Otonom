@@ -437,8 +437,3 @@ def tf_satiri(oz: Mapping) -> str:
 def r_metni(x: Any) -> str:
     v = _f(x)
     return "—" if v is None else f"{TS.isaretli(v)} R"
-
-
-def usd_metni(x: Any) -> str:
-    v = _f(x)
-    return "—" if v is None else f"{TS.isaretli(v)} $"

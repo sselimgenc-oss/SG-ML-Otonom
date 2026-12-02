@@ -437,18 +437,6 @@ def test_kurulum_saglamken_mesaj_yok(env, monkeypatch):
     assert _outbox_items(env) == []
 
 
-def test_islem_kontrolu_ozet_text_examples_max_three():
-    doc = {"islem_sayisi": 7, "acik": 2, "kapanan": 5, "uyusmazlik_sayisi": 4,
-           "uyusmazliklar": ["#1 SOL long: panelde yok", "#2 BTC short: K/Z farkı", "#3 ETH long: yön", "#4 X long: y"],
-           "satirlar": [{"yon": "long"}] * 4 + [{"yon": "short"}] * 3,
-           "kontroller": [{"ad": "Kasa = başlangıç + Σ net K/Z", "sonuc": "geçti", "ayrinti": ""}]}
-    t = TS.islem_kontrolu_ozet(doc)
-    assert "7 işlem (açık 2 / kapanan 5 · uzun 4 / kısa 3) · uyuşmazlık 4 · kasa tutuyor" in t and "✅" not in t and "#" not in t
-    assert t.count("\n- ") == 3 and "#4" not in t
-    doc["kontroller"][0]["sonuc"] = "kaldı"
-    assert "kasa tutmuyor" in TS.islem_kontrolu_ozet(doc) and "❌" not in TS.islem_kontrolu_ozet(doc)
-
-
 def test_kurulum_ozeti_surum_release_dosyasindan_commit(env, tmp_path):
     """Surum kimligi /etc/trader-release COMMIT'idir; sorun varsa ilk kurulumda bir mesaj, ayni icerikle yeni commit'te yok."""
     _setup(env, wallet_delta=0.5)

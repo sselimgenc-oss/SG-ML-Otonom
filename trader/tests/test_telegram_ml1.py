@@ -72,7 +72,6 @@ def test_telegram_sablonlari_bicim_taramasi(cfg, tmp_path):
     """B.1'deki her sablon: kontrol() bos (onek, satir <= 6 / ozet <= 10, yasak iz yok, en cok bir emoji ilk satirda, izinli kume)."""
     metinler = [
         (TS.islem_acildi("Trend geri çekilmesi", "SOL/USDT", "long", 142.3, 250, 139.8, zd="4h", puan=0.63, risk=9), 6),
-        (TS.islemler_acildi([("T1", "SOL/USDT", "long", 1.0, 250, 0.9, "4h", 0.63, 9)] * 7), 6),
         (TS.islem_kapandi("x", "SOL/USDT", "long", 9.6, 300, "target", r=1.07, zd="4h", sure="6s 20dk"), 6),
         (TS.islem_kapandi("x", "ETH/USDT", "short", -4.0, 300, "force_exit", setup="DL1@1h", zd="1h", sure="2g 3s", kritik=True), 6),
         (TS.saatlik_ozet(4, 3, 5.2), 6), (TS.limit_uyari(59, 73), 6), (TS.limit_doldu(73, 73), 6),

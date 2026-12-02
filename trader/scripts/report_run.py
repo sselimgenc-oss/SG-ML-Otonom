@@ -67,7 +67,8 @@ def main(argv=None, *, now_fn=None, notifier=None) -> int:
     ap.add_argument("--compare-backtest")
     ap.add_argument("--synthetic-rules", action="store_true")
     ap.add_argument("--synthetic-step", action="append", default=[])
-    ap.add_argument("--telegram", action="store_true")
+    ap.add_argument("--telegram", action="store_true",
+                    help="elle kullanim: ozet.txt satirini ('Haftalık karne: ...' ile baslar) Telegram'a yollar; hicbir zamanlayicida yok")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 

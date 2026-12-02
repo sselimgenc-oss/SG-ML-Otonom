@@ -68,7 +68,6 @@ def test_tum_bicimleyiciler_kurallara_uyar(tmp_path):
         TS.islem_kapandi("T1 · 1s", "SOL/USDT", "long", 9.6, 300, "target", r=1.07, zd="4h", sure="6s 20dk"),
         TS.islem_kapandi("T1 · 1s", "BTC/USDT", "short", -6.4, 300, "trail_stop"),
         TS.islem_kapandi("x", "SOL/USDT", "long", -3.0, 300, "force_exit", setup="M1@1h", zd="1h", sure="2g 3s"),
-        TS.islemler_acildi([("T1", "SOL/USDT", "long", 1.0, 250, 0.9, "4h", 0.63, 9)] * 2),
         TS.saatlik_ozet(4, 3, 5.2), TS.sembol_disi("SOL/USDT", False), TS.sembol_disi("SOL/USDT", True), TS.sembol_geri("SOL/USDT"),
         TS.islem_kontrolu({"sorunlar": ["SOL: kasa tutmuyor", "ETH: fiyat yok"]}),
         TS.limit_uyari(40.0, 50.0), TS.limit_doldu(50.0, 50.0), TS.bot_durdu(str(sp)), TS.bot_durdu(None),
@@ -402,19 +401,6 @@ def test_islem_mesajlari_sessiz_gider(rig):
     rig.n.client.send_message = lambda c, t, disable_notification=False, **k: (sessiz.append(disable_notification), orig(c, t, disable_notification=disable_notification, **k))[1]
     T.islem_tick(rig.cfg, rig.n, NOW)
     assert sessiz and all(sessiz)
-
-
-def test_ayni_dakikadaki_acilislar_tek_mesaj():
-    t = TS.islemler_acildi([("T1", "SOL/USDT", "long", 142.3, 250, 139.1, "4h", 0.63, 9),
-                            ("R1", "ETH/USDT", "short", 3000, 180, 3100, "1d", 0.61, 7),
-                            ("S1", "BTC/USDT", "long", 60000, 300, 59000, "1h", 0.59, 10)])
-    assert t.splitlines() == ["[ML] 🟩 3 işlem açıldı", "SOL uzun · 4 saat · 250 $", "ETH kısa · 1 gün · 180 $",
-                              "BTC uzun · 1 saat · 300 $"]                                    # D-1: satirlarda ML1 puani yok
-    ok_form(t)
-    assert "puan" not in TS.islemler_acildi([("T1", "SOL/USDT", "long", 1, 1, 1, "4h"), ("T1", "ETH/USDT", "long", 1, 1, 1, "4h")])
-    buyuk = TS.islemler_acildi([("T1 · 1 saat", "SOL/USDT", "long", 1, 1, 1)] * 6)
-    ok_form(buyuk)
-    assert "ve 2 işlem daha" in buyuk and len(buyuk.splitlines()) == 6
 
 
 def test_gunluk_ozet_ml1_satiri_var_eski_model_satiri_yok(tmp_path):

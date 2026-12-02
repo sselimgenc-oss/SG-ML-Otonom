@@ -87,7 +87,7 @@ RATE_PER_MIN = 15
 CODE_RE = re.compile(r"^\d{4}$")
 # Ders sistemi kaldirildi (25.11): eski komutlar tek satirla yanitlanir, hicbir islem yapilmaz.
 KALDIRILAN_KOMUTLAR = ("/ders", "/onayla", "/reddet", "/karantina_kaldir")
-KALDIRILDI_METNI = "Bu komut kaldırıldı. Seçimi artık ML1 yapıyor; durum için /ml1 yaz."
+KALDIRILDI_METNI = "Bu komut artık yok. Durum için /ml1 yaz."
 SEVERITIES = ("INFO", "WARN", "CRIT")
 _TOKEN_RE = re.compile(r"bot\d+:[A-Za-z0-9_\-]+")
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -261,7 +261,7 @@ class TelegramConfig:
         return cls(tok, chat, env.get("TELEGRAM_VAR_DIR") or str(here / "var" / "telegram"),
                    env.get("KILL_FILE", ""), env.get("ENGINE_STATUS_PATH", ""),
                    env.get("HEALTH_STATE_PATH", ""),
-                   _abs_path(here, env.get("LEDGER_PATH") or "user_data/ledger_learner.sqlite"),
+                   _abs_path(here, env.get("LEDGER_PATH") or "var/learner/ledger.sqlite"),
                    _abs_path(here, env.get("BUDGET_CONFIG_PATH") or "config/budget.json"),
                    (env.get("ENGINE_CONFIG_DIR") or "").strip() or str(here / "config"))
 
@@ -288,6 +288,7 @@ class Outbox:
         self.rejected_dir = self.dir / "rejected"
         self.now = now_fn
         self.dropped = 0
+        self.kayip = {"eski": 0, "dolu": 0, "red": 0}      # bu surecte kaybolan mesajlar (gunluk tek bildirim icin; bkz. `outbox_kayip_bildir`)
 
     def _sahip_duzelt(self, p: Path, dizin: bool = False) -> None:
         """p'yi outbox dizininin uid/gid'ine cevirir (yalniz farkliysa; yetki yoksa sessizce gecer). Dizinse mod 2770, dosyaysa 0660."""
@@ -402,6 +403,8 @@ class Outbox:
                     self._sil(p)
                     files.remove(p)
                     self.dropped += 1
+                    self.kayip["dolu"] += 1
+                    log.warning("outbox dolu: %s onemli mesaj silindi", sev)
 
     def drain(self, client: TelegramClient, chat_id: int, sleep: Callable[[float], None] = time.sleep) -> int:
         """Eski->yeni. Basarili dosya silinir. Gecici hata: dur (siradaki tur dener); kalici hata: oge rejected/ altina, siradakine gec. Gonderilen sayisini dondurur."""
@@ -417,6 +420,8 @@ class Outbox:
                 continue
             if d.get("severity") == "INFO" and now - float(d.get("created_at", now)) > INFO_MAX_AGE_S:
                 self._sil(p)
+                self.kayip["eski"] += 1
+                log.warning("outbox: 24 saatten eski INFO mesaj gonderilmeden silindi")
                 continue
             if self.sent_recently(d["dedup_key"]):
                 self._sil(p)
@@ -447,6 +452,7 @@ class Outbox:
                 if e.kind == "permanent":
                     log.error("CRIT spool gonderimi kalici hata %s; oge rejected/ altina tasindi", e.status)
                     self._reddet(p)
+                    self.kayip["red"] += 1
                     continue       # kuyruk basini tikamasin: siradaki ogeye gec
                 if e.retry_after:
                     sleep(e.retry_after)
@@ -893,7 +899,13 @@ class TelegramDaemon:
             if self.report_fn is None:
                 self._reply("Rapor yapılandırılmamış.")
                 return "noreport"
-            self._reply(self.report_fn() + "\n(elle istendi)", "INFO")
+            try:
+                rapor = self.report_fn()
+            except Exception as e:  # noqa: BLE001
+                log.warning("/rapor okunamadi: %s", mask(type(e).__name__, self.cfg.token))
+                self._reply("Okunamadı.", etiket=True)
+                return "unreadable"
+            self._reply(rapor + "\n(elle istendi)", "INFO")
             return "ok"
         if cmd in ("/ml1", "/kurulumlar"):                     # /kurulumlar eski ad: ayni yanit
             return self._cmd_info(lambda: ml1_metni(self.cfg, self.now()))
@@ -919,6 +931,10 @@ class TelegramDaemon:
             text = fn()
         except SectionError as e:
             self._reply(e.code if " " in str(e.code) else f"Okunamadı: {e.code}", "INFO", etiket=True)
+            return "unreadable"
+        except Exception as e:  # noqa: BLE001
+            log.warning("bilgi komutu okunamadi: %s", mask(type(e).__name__, self.cfg.token))
+            self._reply("Okunamadı.", "INFO", etiket=True)
             return "unreadable"
         self._reply(text, "INFO")
         return "ok"
@@ -1349,6 +1365,25 @@ class TelegramDaemon:
             except Exception as e:  # noqa: BLE001
                 log.warning("%s: %s", fn.__name__, type(e).__name__)
 
+    def kayip_bildir(self) -> bool:
+        """Giden kuyrukta kaybolan mesaj varsa (24 saati asan INFO, dolu kuyruk, Telegram'in reddettigi) her tur icin gunde EN FAZLA BIR bildirim.
+        Sayac sifirlanir; bugun zaten bildirildiyse yalniz gunluge yazilmis olur (spam yok)."""
+        k = self.outbox.kayip
+        if not any(k.values()):
+            return False
+        gun = self.now().astimezone(TR).date().isoformat()
+        try:
+            n = TelegramNotifier(self.client, self.cfg.chat_id, self.outbox, self.now, self.sleep)
+            if not n.kayit.gunde_bir("outbox_kayip", gun):
+                self.outbox.kayip = dict.fromkeys(k, 0)
+                return False
+            ok = n.send_text(TS.outbox_kayip(k["eski"], k["dolu"], k["red"]), "WARN", f"outbox-kayip:{gun}")
+        except Exception as e:  # noqa: BLE001
+            log.warning("outbox kayip bildirimi: %s", type(e).__name__)
+            return False
+        self.outbox.kayip = dict.fromkeys(k, 0)
+        return ok
+
     def run_forever(self, stop: Callable[[], bool] = lambda: False) -> None:
         backoff = 1.0
         last_drain = 0.0
@@ -1365,6 +1400,7 @@ class TelegramDaemon:
                 last_drain = nowt
                 try:
                     self.outbox.drain(self.client, self.cfg.chat_id, self.sleep)
+                    self.kayip_bildir()
                 except Exception as e:  # noqa: BLE001
                     log.warning("outbox bosaltma: %s", type(e).__name__)
             if ok:
@@ -1472,20 +1508,6 @@ def _zaman_tr(at: Any) -> str:
         return parse_ts_z(str(at)).astimezone(TR).strftime("%d.%m %H:%M")
     except Exception:  # noqa: BLE001
         return ""
-
-
-def _pozisyon_satirlari(st: Mapping[str, Any]) -> list[str]:
-    pos = st.get("open_positions") or []
-    if not pos:
-        return ["📌 Açık pozisyon yok"]
-    out = [f"📌 Açık pozisyonlar ({len(pos)}):"]
-    for p in pos[:6]:
-        uzun = str(p.get("side")).lower() in ("long", "buy", "b")
-        out.append(f"{'🟩' if uzun else '🟥'} {p.get('pair')} · {'uzun' if uzun else 'kısa'} · giriş {_fiyat(p.get('entry_price'))}"
-                   f" · stop {_fiyat(p.get('stop'))}")
-    if len(pos) > 6:
-        out.append(f"… ve {len(pos) - 6} pozisyon daha")
-    return out
 
 
 def _baslangic_kasasi(cfg: TelegramConfig) -> float | None:
@@ -1834,7 +1856,7 @@ def section_budget_status(cfg: TelegramConfig):
 
 
 def section_budget(cfg: TelegramConfig) -> str:
-    """Teknik (ham) bütçe satırı; panel eşdeğerlik testi için. Kullanıcı raporu `rapor_butce` kullanır."""
+    """Teknik (ham) bütçe satırı; panel eşdeğerlik testi için. Kullanıcı raporunda bütçe satırı yok (panelde)."""
     st = section_budget_status(cfg)
     sv = st.services
     names = {"haftalik_ozet": "haftalık özet", "lesson": "ders", "haber_kolu": "haber kolu",
