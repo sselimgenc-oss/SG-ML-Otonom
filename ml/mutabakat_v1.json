@@ -1,14 +1,12 @@
 {
  "sema": "ml.mutabakat.v1",
- "uretim": "2026-12-02T04:51:39Z",
- "uretim_tsi": "2026-12-02 07:51",
+ "uretim": "2026-12-02T05:11:34Z",
+ "uretim_tsi": "2026-12-02 08:11",
  "islem_sayisi": 10,
  "kapanan": 1,
  "acik": 9,
- "uyusmazlik_sayisi": 1,
- "uyusmazliklar": [
-  "Kasa 993,52 $ olmalı, kayıtta 1.993,52 $ · fark 1.000,00 $"
- ],
+ "uyusmazlik_sayisi": 0,
+ "uyusmazliklar": [],
  "telegram": {
   "eksik": 0,
   "yanlis_yon": 0,
@@ -25,13 +23,13 @@
  "fiyat_bekleniyor_durum": null,
  "panel_notu": "Panel 'tümü' listesi son 200 kapanan işlemi gösterir; toplamlar tüm işlemleri kapsar.",
  "bilgi": [
-  "Açık işlemlerin anlık kâr/zararı: kasada +33,79 $, panelde +33,54 $ · fark 0,25 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)"
+  "Açık işlemlerin anlık kâr/zararı: kasada +37,69 $, panelde +37,80 $ · fark 0,11 $ (fiyat zamanlaması, uyuşmazlık sayılmaz)"
  ],
  "kontroller": [
   {
    "ad": "Kasa = başlangıç + Σ net K/Z",
-   "sonuc": "kaldı",
-   "ayrinti": "Kasa 993,52 $ olmalı, kayıtta 1.993,52 $ · fark 1.000,00 $"
+   "sonuc": "geçti",
+   "ayrinti": "Kasa 1.993,52 $ tutuyor"
   },
   {
    "ad": "Net K/Z: SQL toplamı = motor toplamı = brüt - komisyon - fonlama",
@@ -70,9 +68,7 @@
    "ayrinti": "Günlük zarar limiti %20,00 (panelle aynı)"
   }
  ],
- "sorunlar": [
-  "Kasa kayıtla tutmuyor: 993,52 $ olmalı, kayıtta 1.993,52 $"
- ],
+ "sorunlar": [],
  "satirlar": [
   {
    "islem_no": 53,

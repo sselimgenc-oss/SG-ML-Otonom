@@ -1,11 +1,33 @@
-# Yorumcu raporu 2026-12-01
+# Yorumcu raporu 2026-12-02
 
-Yalnız yorum: bu rapor hiçbir ayarı değiştirmez, işlem açıp kapatmaz. Kapanmış işlem n = 24.
+UYARI: bir önerinde 'Nasıl ölçülür' yok.
+
+Yalnız yorum: bu rapor hiçbir ayarı değiştirmez, işlem açıp kapatmaz. Kapanmış işlem n = 1.
 
 ## Bulgular
 
-- **Genel sonuç:** Şimdiye kadar kapanan işlem sayısı n=24, yani yetersiz örnek. Net sonuç -2.96 R, ortalama -0.124 R. R, bir işlemde riske edilen miktarın birimidir. Güven alt sınırı hesaplanamadı, çünkü gün sayısı 5 < 8. Kesin bir sonuç çıkarılamaz.
-- **Dün (2026-11-30):** Kapanan işlem n=4, yani yetersiz örnek. Toplam -0.03 R. Bu rakamdan bir şey çıkarılamaz.
-- **Alınmayan sinyaller:** "stop_width" (stop mesafesi çok geniş) en sık red nedeni; 1368 kez çıktı. Alınmayan 277 sinyalin (n=277) toplamı -421.44 USD. Yani alınsalardı kayıp yazacaklardı ve bu filtre şimdilik işe yarıyor gibi görünüyor. "arm_conflict" (başka bir kol aynı anda işlemdeydi) için n=101, toplam -21.31 USD. "session_closed" için n=49, toplam 5.02 USD. Küçük örnekler: "etiket_rejim" n=25, "risk_denied" n=16, "rr_below_min" n=4. Üçü de yetersiz örnek, sonuç çıkarılamaz.
-- **Kollar (strateji kolları):** Tüm kolların n değeri 30'un altında, yani hepsi yetersiz örnek. En çok işlemi GF1-UCLU@1h yaptı: n=4, toplam -1.37 R, yetersiz örnek. Hangi kolun iyi veya kötü olduğu söylenemez. Kol çatışması kayıplarında da çoğu kolun n değeri 0, yani "alınsaydı ne olurdu" hesaplanamıyor.
-- **Rastgele girişle kıyas ve masraf testi:** Rastgele giriş yüzdeliği 23.4 (n=24), yetersiz örnek. Bu, botun girişlerinin rastgele girişlere göre üstünlük göstermediği anlamına gelir, ama örnek küçük olduğu için kesin değil. Masraflar 1.5 katına çıksaydı net -3.69 R olurdu (n=24, yetersiz örnek).
+- **Dün (2026-12-01):** Hiç işlem kapanmadı (n = 0, kapanan_n 0, toplam_R 0.0). Bu yetersiz örnek, dünle ilgili bir sonuç çıkarılamaz.
+- **Toplam sonuç:** Şimdiye kadar yalnızca 1 işlem kapandı (n = 1). Bu işlem IN1-KUMO@1h kolunda, toplam_R -0.18. Bu yetersiz örnek, kolun iyi ya da kötü olduğuna dair kesin sonuç çıkarmıyorum. Rastgele giriş yüzdeliği 41.6 (n = 1); bu da yetersiz örnek.
+- **Bot çok seçici davrandı:** 5653 karardan (n = 5653) yalnızca 61'inde işleme girdi, 5592'sinde atladı. En sık red nedenleri şunlar:
+  - stop_width (stop mesafesi şarta uymadı): 2232
+  - arm_conflict (aynı anda başka bir kol zaten işlemdeydi): 1743
+  - risk_denied: 619
+  - etiket_rejim: 426
+  - entry_gate_closed: 322
+- **Alınmayan sinyaller (tabloya göre varsayımsal sonuç):**
+  - stop_width: n = 486, toplam_pnl_usd -877.0. Bu reddedilen sinyaller alınsaydı eksi yazacaktı. Bu, filtrenin zarar yazacak sinyalleri ayıkladığına işaret ediyor.
+  - arm_conflict: n = 165, toplam_pnl_usd -38.0.
+  - etiket_rejim: n = 39, toplam_pnl_usd -23.29.
+  - risk_denied: n = 31, toplam_pnl_usd 6.96.
+  - session_closed: n = 60, toplam_pnl_usd 2.66.
+  - ml_filter (n = 1), rr_below_min (n = 4) ve order_failed (n = 1) yetersiz örnek, bunlardan sonuç çıkarmıyorum.
+- **Kol çatışması kayıpları:** Neredeyse tüm kollarda "alınsaydı ne olurdu" ölçülemedi, çünkü n = 0. Bunun iki istisnası da yetersiz örnek:
+  - GF1-BAYRAK@1h: n = 2, toplam_R -2.31.
+  - GF1-KAMA@1h: n = 1, toplam_R -0.58.
+
+  Haftalık özetteki IN1-VWAP@1h (29 kayıp), IN1-HIZLIMA@1h (21 kayıp) ve diğer kollar için de "alınsaydı" sonucu n = 0. Çatışma yüzünden kaçan fırsatın değeri şu an bilinmiyor.
+
+## Öneriler
+
+Öneri 1: stop_width ayarına şimdilik dokunma, sadece izleme
+  Nasıl ölçülür: belirtilmedi (model atladı).
