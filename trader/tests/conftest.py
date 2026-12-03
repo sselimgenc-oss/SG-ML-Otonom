@@ -48,7 +48,7 @@ def _real_gate_for_marked_modules(request):
 def kilitli_donem(monkeypatch):
     """23.11.2026 kullanici karariyla kilit ACIK (trader_engine.holdout.KILIT_ACIK). Bu fixture kilidi KAPATIR (eski kilit davranisi):
     kilit mekanizmasinin hala dogru calistigini sinayan testler kullanir. Acik davranis varsayilandir; fixture'siz testler onu sinar."""
-    from datetime import timedelta
+    from datetime import datetime, timedelta, timezone
 
     from trader_core import alinmayan_sonuc  # noqa: F401  (yuklensin)
     from trader_engine import holdout as H

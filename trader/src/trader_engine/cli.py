@@ -837,6 +837,13 @@ def _cmd_feed(a) -> int:
     return int(runner(a.rest) or 0)
 
 
+def _cmd_backtest(a) -> int:
+    """`backtest` alt komutu tum argumanlari backtest.py'nin ayristiricisina gecirir (WP-3: `--record-shadow` orada
+    tanimlidir; golge satirlar geri testte varsayilan KAPALI, tf_15m desteklenmez)."""
+    from . import backtest as B
+    return int(B.main(a.rest) or 0)
+
+
 def _cmd_rules(a) -> int:
     from .marketdata import feed as F  # noqa: F401
     runner = getattr(F, "rules_snapshot_main", None)
@@ -851,7 +858,7 @@ def _cmd_smoke(a) -> int:
     return EXIT_FAZ_B
 
 
-_PASSTHROUGH = {"feed": _cmd_feed, "rules-snapshot": _cmd_rules}
+_PASSTHROUGH = {"feed": _cmd_feed, "backtest": _cmd_backtest, "rules-snapshot": _cmd_rules}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -948,7 +955,7 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "resume":
             q.add_argument("--no-rebase", action="store_true")
         q.set_defaults(fn=_cmd_ladder)
-    for name, fn in (("feed", _cmd_feed), ("rules-snapshot", _cmd_rules)):
+    for name, fn in (("feed", _cmd_feed), ("backtest", _cmd_backtest), ("rules-snapshot", _cmd_rules)):
         p = sub.add_parser(name)
         p.add_argument("rest", nargs=argparse.REMAINDER)
         p.set_defaults(fn=fn)

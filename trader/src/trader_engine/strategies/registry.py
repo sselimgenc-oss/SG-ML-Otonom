@@ -30,13 +30,17 @@ def list_strategies() -> tuple[str, ...]:
     return tuple(_FACTORIES)
 
 
-def get_strategy(name: str, *, mode: str | None = None) -> Strategy:
+def get_strategy(name: str, *, mode: str | None = None, arms=None) -> Strategy:
     if not isinstance(name, str) or not _NAME_RE.fullmatch(name):
         raise StrategyError("bad_name", f"gecersiz strateji adi: {name!r}")
     f = _FACTORIES.get(name)
     if f is None:
         raise StrategyError("unknown_strategy", f"bilinmeyen strateji {name!r}; izinli: {list_strategies()}")
     s = f()
+    if arms:                                              # cok kurulumlu (bilesik) stratejiler `set_arms` sunar; digerleri reddeder
+        if not hasattr(s, "set_arms"):
+            raise StrategyError("arms_not_supported", f"{name} cok kurulumlu degil (arms={list(arms)!r})")
+        s.set_arms(arms)
     if mode == "paper" and not s.info.paper_allowed:
         raise StrategyError("paper_not_allowed", f"{name} yalniz backtest/capraz dogrulama icindir")
     return s

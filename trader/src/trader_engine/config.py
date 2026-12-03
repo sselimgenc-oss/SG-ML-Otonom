@@ -19,6 +19,7 @@ from trader_core import exit_modes as _xm
 from trader_core.config_loader import deep_merge
 from trader_core.risk import LOCKED_CFG, PAPER_KEYS, RiskConfig, live_config, paper_config, tightened
 
+from .bars import GIRIS_TFS
 from .errors import ConfigError
 from .types import canon_pair
 
@@ -59,6 +60,7 @@ class LiveSettings:
     order_quote: bool = False       # WP-3 (defter-ek-alanlar 3.5): emir ani bookTicker sorgusu; varsayilan KAPALI
 
 
+SHADOW_BLOCK_KEYS = ("regime", "r1_disabled", "same_bar_reentry", "tf_15m")   # "regime": kurulum-ozel T1 karsi-olgusu kaldirildi; anahtar kabul edilir, aday uretmez
 
 # DD-12 WP-01: YALNIZ mode="paper" ile verilebilen yeni anahtarlar (testnet/live/backtest'te varsayilan disi deger => ConfigError).
 CONTRACT_TYPES = ("PERPETUAL", "TRADIFI_PERPETUAL")
@@ -101,6 +103,7 @@ class EngineConfig:
     leverage: int = LOCKED_CFG.min_leverage                   # 11 §3.1: [min_leverage, max_leverage]
     live: LiveSettings | None = None                          # 11 §3.1: testnet/live icin ZORUNLU, digerlerinde yasak
     ladder_follow: str | None = None                          # 12 §8.4: baska botun kademe gunlugunun yolu; yalniz paper
+    shadow_blocks: tuple[str, ...] = ()                       # WP-3 5.1: golge karar satiri bloklari; bos = kapali
     mtm_marks: bool = True                                    # WP-3 6.2: oz varlik isaretleri (yalniz kayit)
     # --- DD-12 WP-01 (yalniz mode="paper"; varsayilanlar = onceki davranis) ---
     optional_pairs: tuple[str, ...] = ()                      # hisse/emtia: kural/veri gelmezse yalniz o cift bekler (pairs icinde)
@@ -112,6 +115,7 @@ class EngineConfig:
     contract_types: tuple[str, ...] | None = None             # exchangeInfo contractType kabul listesi (03); None = PERPETUAL (yalniz paper verebilir)
     cost_overrides: Mapping[str, Mapping[str, Mapping[str, float]]] = dataclasses.field(default_factory=dict)  # cift -> seans -> kayma bps (4.3)
     # --- DD-12 WP-11 (yalniz mode="paper"; varsayilan bos = onceki davranis) ---
+    arms: tuple[str, ...] = ()                                # bilesik strateji kurulumlari: arm_id ("T1@1h") listesi; bos = stratejinin varsayilani
     etiket_kurallari: Mapping[str, Any] = dataclasses.field(default_factory=dict)    # 20 Kasim: etiket kurallari (yalniz paper; bos = kapali; docs/etiket-kurallari-spec.md)
     # --- 23.11 kullanici karari: asama B esikleri (yalniz paper/live giris kapisi; bos/None = kapali) ---
     exit_modes: Mapping[str, Mapping] = dataclasses.field(default_factory=dict)      # cikis kipleri (basa-bas / kismi kar); anahtar default|KURULUM|arm_id; bos = kapali (docs/cikis-kipleri-spec.md)
@@ -119,6 +123,7 @@ class EngineConfig:
     kume_risk: Mapping[str, Any] = dataclasses.field(default_factory=dict)           # 27.11 kume bazli ayni-yon risk tavani: {"aktif", "kumeler": {ad: {"ciftler", "ayni_yon"}}}; bos/aktif=false = eski davranis
     kasa_sifirla: Mapping[str, Any] = dataclasses.field(default_factory=dict)        # 01.12 aksam sahip karari (YALNIZ paper): tek seferlik kasa sifirlama {"id": str, "bakiye": float>0}; bos = yok
     tam_sifirla: Mapping[str, Any] = dataclasses.field(default_factory=dict)          # YALNIZ paper: tek seferlik TAM sifirlama {"id": str, "bakiye": float>0} (bkz. tam_sifirla.py); bos = yok
+    ml1: Mapping[str, Any] = dataclasses.field(default_factory=dict)                 # 25.11 ML1 (yalniz paper): {"aktif": bool, "paket_yolu"?, "ogrenme"?}; bos/aktif=false = kapali (onceki davranis)
 
     def _kume_tuple(self) -> tuple:
         kr = self.kume_risk
@@ -159,14 +164,24 @@ _NUM = ("wallet_start", "stale_factor", "loop_sleep_s", "bar_wait_s", "minute_wa
         "reconcile_open_s", "reconcile_flat_s")
 _STR = ("var_dir", "market_db", "history_dir", "kill_file")
 _OPTIONAL_KEYS = {"strategy", "target_trade_risk", "startup_wait_s", "pause_file",
-                  "leverage", "live", "ladder_follow", "mtm_marks",
+                  "leverage", "live", "ladder_follow", "shadow_blocks", "mtm_marks",
                   "optional_pairs", "retired_pairs", "max_positions", "risk", "clusters", "flat_bar_guard", "contract_types",
-                  "cost_overrides", "exit_modes", "etiket_kurallari",
-                  "stop_tabani", "kume_risk", "kasa_sifirla", "tam_sifirla"}
+                  "cost_overrides", "arms", "exit_modes", "etiket_kurallari",
+                  "ml1", "stop_tabani", "kume_risk", "kasa_sifirla", "tam_sifirla"}
 _STOP_TABANI_KEYS = {"aktif": bool, "maliyet_payi": (int, float), "genislet_esik": (int, float), "atr_kat": (int, float)}
+_ML1_KEYS = {"aktif": bool, "paket_yolu": str, "ogrenme": dict, "risk_bantlari": dict}                     # tohum paket YOK (sifirdan ogrenme)
+_OGRENME_KEYS = {"aktif": bool, "kuru": bool, "yari_omur_gun": (int, float), "min_islem": int, "min_islem_tf": int, "esik": (int, float),
+                  "sanal_aktif": bool, "sanal_agirlik": (int, float), "sinama_aralik": int,
+                  "kiyas_min_n": int, "kiyas_isaret_min": (int, float), "kiyas_dr_maks": (int, float), "kiyas_dusuk_agirlik": (int, float),
+                  "sinama_dilim": int, "sinama_dilim_min": int, "sinama_oos_oran": (int, float), "sinama_egitim_min": int, "sinama_z0": (int, float),
+                  "sinama_z_artis": (int, float), "sinama_z_tavan": (int, float), "arsiv_sakla": int, "kayma_esik": (int, float), "kayma_pencere": int,
+                  "kayma_min_n": int, "sinama_gercek_se_maks": (int, float), "tohum_golge": bool, "kesif_oran": (int, float), "kesif_risk": (int, float),
+                  "kesif_maks_acik": int, "kesif_tohum": int}
+_RISK_BANT_KEYS = {"aktif": bool, "bantlar": (list, tuple), "tavan": (int, float), "min_islem": int, "ece_maks": (int, float), "kalibrasyon_pencere": int}
+_RISK_BANT_TAVAN_MAX = 0.02
 _PAPER_ONLY_KEYS = ("optional_pairs", "max_positions", "risk", "clusters", "flat_bar_guard", "contract_types",
-                    "cost_overrides")
-# 25.11 sadelestirme: boyut/giris frenleri 3 katmana indi (islem basi risk, gunluk zarar siniri, hesap geneli acik
+                    "cost_overrides", "arms")
+# 25.11 sadelestirme: ML1 kapisi secer; boyut/giris frenleri 3 katmana indi (islem basi risk, gunluk zarar siniri, hesap geneli acik
 # pozisyon/risk). Kol/aile/kume tavanlari, korelasyon grubu, kayip freni, toplam buyukluk tavani, uzun donem yon filtresi kaldirildi.
 _KALDIRILAN_ANAHTARLAR = ("arm_max_positions", "arm_family_max_positions", "korelasyon", "kayip_freni", "toplam_buyukluk_kat", "uzun_yon")
 _LIVE_KEYS = {f.name for f in dataclasses.fields(LiveSettings)}
@@ -261,6 +276,17 @@ def _bool(name: str, v: Any) -> bool:
     return v
 
 
+def _build_shadow_blocks(v: Any) -> tuple[str, ...]:
+    if isinstance(v, (str, bytes)) or not isinstance(v, (list, tuple)):
+        raise ConfigError(f"shadow_blocks liste olmali: {v!r}")
+    for b in v:
+        if not isinstance(b, str) or b not in SHADOW_BLOCK_KEYS:
+            raise ConfigError(f"shadow_blocks gecersiz oge {b!r} (izinli: {SHADOW_BLOCK_KEYS})")
+    if len(set(v)) != len(v):
+        raise ConfigError("shadow_blocks yinelenen oge iceriyor")
+    return tuple(v)
+
+
 def _canon_or_none(p: Any) -> str | None:
     try:
         return canon_pair(p)
@@ -281,6 +307,27 @@ def _pair_subset(name: str, v: Any, pairs: tuple[str, ...]) -> tuple[str, ...]:
     if outside:
         raise ConfigError(f"{name} pairs disinda cift iceriyor: {outside}")
     return out
+
+
+_ARM_ID_RE = re.compile(r"[A-Z][A-Z0-9]{1,7}(-[A-Z0-9]{2,10})?@(15m|1h|4h|1d)")   # 24.11 kullanici karari: formasyon kutuphanesi (MF1-YUTAN@1h)
+
+
+def _build_arms(v: Any) -> tuple[str, ...]:
+    """`arms`: arm_id listesi (["T1@1h", "R1@4h"]) ya da {kurulum: [zaman dilimleri]} sozlugu. Sira korunur; yinelenen yasak.
+    Kurulumun var olup olmadigi strateji kurulurken (arms paketi) denetlenir."""
+    if isinstance(v, Mapping):
+        v = [f"{k}@{tf}" for k, tfs in v.items()
+             for tf in (tfs if isinstance(tfs, (list, tuple)) else [tfs])]
+    if isinstance(v, (str, bytes)) or not isinstance(v, (list, tuple)):
+        raise ConfigError(f"arms liste ya da sozluk olmali: {v!r}")
+    for a in v:
+        if not isinstance(a, str) or not _ARM_ID_RE.fullmatch(a):
+            raise ConfigError(f"arms gecersiz arm_id {a!r} (bicim <KURULUM>@<1h|4h|1d>)")
+        if a.rsplit("@", 1)[1] not in GIRIS_TFS:
+            raise ConfigError(f"arms: 15m giris kolu yok (sahip karari): {a!r}")
+    if len(set(v)) != len(v):
+        raise ConfigError("arms yinelenen oge iceriyor")
+    return tuple(v)
 
 
 def _build_kume_risk(v: Any, pairs: tuple[str, ...]) -> dict[str, Any]:
@@ -354,6 +401,23 @@ def _build_stop_tabani(v: Any) -> dict[str, Any]:
     return out
 
 
+def _build_kasa_sifirla(v: Any, mode: str) -> dict[str, Any]:
+    """01.12 aksam sahip karari: tek seferlik KAGIT kasa sifirlama isareti {"id": str, "bakiye": sayi > 0}. Yalniz mode='paper';
+    canli/testnet/geri testte verilirse ConfigError (canli bu isareti desteklemez)."""
+    if v in (None, {}):
+        return {}
+    if mode != "paper":
+        raise ConfigError(f"kasa_sifirla yalniz mode='paper' ile verilebilir (mode={mode!r})")
+    if not isinstance(v, Mapping) or set(v) != {"id", "bakiye"}:
+        raise ConfigError(f"kasa_sifirla {{'id', 'bakiye'}} anahtarlarindan olusmali: {v!r}")
+    i, b = v["id"], v["bakiye"]
+    if not isinstance(i, str) or not i.strip() or len(i) > 80:
+        raise ConfigError(f"kasa_sifirla.id bos olmayan kisa metin olmali: {i!r}")
+    if isinstance(b, bool) or not isinstance(b, (int, float)) or not math.isfinite(b) or b <= 0:
+        raise ConfigError(f"kasa_sifirla.bakiye sonlu ve > 0 olmali: {b!r}")
+    return {"id": i, "bakiye": float(b)}
+
+
 def _build_tam_sifirla(v: Any, mode: str) -> dict[str, Any]:
     """Tek seferlik TAM sifirlama isareti {"id": str, "bakiye": sayi > 0} (kagit defteri, durum/rapor/telegram dosyalari silinir; bkz. tam_sifirla.py).
     Yalniz mode='paper'; canli/testnet/geri testte verilirse ConfigError (canli/testnet verisine asla dokunulmaz)."""
@@ -371,21 +435,79 @@ def _build_tam_sifirla(v: Any, mode: str) -> dict[str, Any]:
     return {"id": i, "bakiye": float(b)}
 
 
-def _build_kasa_sifirla(v: Any, mode: str) -> dict[str, Any]:
-    """01.12 aksam sahip karari: tek seferlik KAGIT kasa sifirlama isareti {"id": str, "bakiye": sayi > 0}. Yalniz mode='paper';
-    canli/testnet/geri testte verilirse ConfigError (canli bu isareti desteklemez)."""
+def _build_ml1(v: Any) -> dict[str, Any]:
+    """25.11 ML1 blogu: {"aktif": bool, "paket_yolu"?: str, "ogrenme"?: {aktif, kuru, yari_omur_gun, min_islem >= 1, min_islem_tf >= 0, esik (0,1)}}; bos/None = kapali. Bilinmeyen anahtar/tur = ConfigError."""
     if v in (None, {}):
         return {}
-    if mode != "paper":
-        raise ConfigError(f"kasa_sifirla yalniz mode='paper' ile verilebilir (mode={mode!r})")
-    if not isinstance(v, Mapping) or set(v) != {"id", "bakiye"}:
-        raise ConfigError(f"kasa_sifirla {{'id', 'bakiye'}} anahtarlarindan olusmali: {v!r}")
-    i, b = v["id"], v["bakiye"]
-    if not isinstance(i, str) or not i.strip() or len(i) > 80:
-        raise ConfigError(f"kasa_sifirla.id bos olmayan kisa metin olmali: {i!r}")
-    if isinstance(b, bool) or not isinstance(b, (int, float)) or not math.isfinite(b) or b <= 0:
-        raise ConfigError(f"kasa_sifirla.bakiye sonlu ve > 0 olmali: {b!r}")
-    return {"id": i, "bakiye": float(b)}
+    if not isinstance(v, Mapping) or not set(v) <= set(_ML1_KEYS) or "aktif" not in v:
+        raise ConfigError(f"ml1 {sorted(_ML1_KEYS)} anahtarlarindan olusmali ('aktif' zorunlu): {v!r}")
+    for k, x in v.items():
+        if k == "ogrenme":
+            if not isinstance(x, Mapping) or not set(x) <= set(_OGRENME_KEYS):
+                raise ConfigError(f"ml1.ogrenme {sorted(_OGRENME_KEYS)} anahtarlarindan olusmali: {x!r}")
+            for kk, xx in x.items():
+                if isinstance(xx, bool) != (kk in ("aktif", "kuru", "sanal_aktif", "tohum_golge")) or not isinstance(xx, _OGRENME_KEYS[kk]):
+                    raise ConfigError(f"ml1.ogrenme.{kk} gecersiz: {xx!r}")
+                if (kk == "yari_omur_gun" and xx <= 0) or (kk == "min_islem" and xx < 1) or (kk == "min_islem_tf" and xx < 0) \
+                        or (kk == "esik" and not 0.0 < xx < 1.0) or (kk == "sanal_agirlik" and not (0.0 <= xx <= 1.0 and math.isfinite(xx))) \
+                        or (kk == "sinama_aralik" and xx < 1) or (kk == "kiyas_min_n" and xx < 1) \
+                        or (kk == "kiyas_isaret_min" and not (0.0 < xx <= 1.0)) or (kk == "kiyas_dr_maks" and not (xx > 0.0 and math.isfinite(xx))) \
+                        or (kk == "kiyas_dusuk_agirlik" and not (0.0 <= xx <= 1.0)) \
+                        or (kk == "sinama_dilim" and not 3 <= xx <= 8) or (kk == "sinama_dilim_min" and xx < 20) \
+                        or (kk == "sinama_oos_oran" and not 0.3 <= xx <= 0.6) or (kk == "sinama_egitim_min" and xx < 50) \
+                        or (kk == "sinama_z0" and not 1.0 <= xx <= 3.0) or (kk == "sinama_z_artis" and not 0.0 <= xx <= 1.0) \
+                        or (kk == "sinama_z_tavan" and not 1.0 <= xx <= 4.0) or (kk == "arsiv_sakla" and not 5 <= xx <= 500) \
+                        or (kk == "kayma_esik" and not 0.0 < xx <= 2.0) or (kk == "kayma_pencere" and xx < 50) or (kk == "kayma_min_n" and xx < 20) \
+                        or (kk == "sinama_gercek_se_maks" and not (0.0 <= xx <= 0.25 and math.isfinite(xx))) \
+                        or (kk == "kesif_oran" and not (0.0 <= xx <= 0.25 and math.isfinite(xx))) \
+                        or (kk == "kesif_risk" and not (0.0 < xx <= _RISK_BANT_TAVAN_MAX and math.isfinite(xx))) or (kk == "kesif_maks_acik" and xx < 1):
+                    raise ConfigError(f"ml1.ogrenme.{kk} aralik disi: {xx!r}")
+            og = x
+            if float(og.get("sinama_z_tavan", 3.0)) < float(og.get("sinama_z0", 1.645)):
+                raise ConfigError("ml1.ogrenme.sinama_z_tavan >= sinama_z0 olmali")
+            continue
+        if k == "risk_bantlari":
+            _build_risk_bantlari(x)
+            continue
+        if not isinstance(x, _ML1_KEYS[k]) or (k != "aktif" and not x.strip()):
+            raise ConfigError(f"ml1.{k} turu gecersiz: {x!r}")
+    return dict(v)
+
+
+def _build_risk_bantlari(x: Any) -> None:
+    """26.11 ML1 guven bandi riski: {"aktif": bool, "bantlar": [[esik, risk], ...], "tavan": float}. Esikler (0,1) ve kesin artan,
+    riskler > 0 ve <= tavan, tavan <= 0.02 (max_trade_risk). Gecersiz = ConfigError."""
+    if not isinstance(x, Mapping) or not set(x) <= set(_RISK_BANT_KEYS) or not {"aktif", "bantlar", "tavan"} <= set(x):
+        raise ConfigError(f"ml1.risk_bantlari {sorted(_RISK_BANT_KEYS)} anahtarlarindan olusmali: {x!r}")
+    if not isinstance(x["aktif"], bool):
+        raise ConfigError(f"ml1.risk_bantlari.aktif bool olmali: {x['aktif']!r}")
+    for kk in ("min_islem", "ece_maks", "kalibrasyon_pencere"):
+        if kk in x and (isinstance(x[kk], bool) or not isinstance(x[kk], _RISK_BANT_KEYS[kk]) or not math.isfinite(float(x[kk]))):
+            raise ConfigError(f"ml1.risk_bantlari.{kk} turu gecersiz: {x[kk]!r}")
+    if "min_islem" in x and x["min_islem"] < 30:
+        raise ConfigError(f"ml1.risk_bantlari.min_islem >= 30 olmali: {x['min_islem']!r}")
+    if "ece_maks" in x and not 0.0 < x["ece_maks"] <= 0.5:
+        raise ConfigError(f"ml1.risk_bantlari.ece_maks (0, 0.5] icinde olmali: {x['ece_maks']!r}")
+    if "kalibrasyon_pencere" in x and x["kalibrasyon_pencere"] < int(x.get("min_islem", 100)):
+        raise ConfigError(f"ml1.risk_bantlari.kalibrasyon_pencere >= min_islem olmali: {x['kalibrasyon_pencere']!r}")
+    tavan = x["tavan"]
+    if isinstance(tavan, bool) or not isinstance(tavan, (int, float)) or not 0 < tavan <= _RISK_BANT_TAVAN_MAX:
+        raise ConfigError(f"ml1.risk_bantlari.tavan (0, {_RISK_BANT_TAVAN_MAX}] icinde olmali: {tavan!r}")
+    b = x["bantlar"]
+    if not isinstance(b, (list, tuple)) or not b:
+        raise ConfigError("ml1.risk_bantlari.bantlar bos olmayan liste olmali")
+    onceki = None
+    for it in b:
+        if not isinstance(it, (list, tuple)) or len(it) != 2 or any(isinstance(z, bool) or not isinstance(z, (int, float)) for z in it):
+            raise ConfigError(f"ml1.risk_bantlari.bantlar ogesi [esik, risk] olmali: {it!r}")
+        e, r = float(it[0]), float(it[1])
+        if not (math.isfinite(e) and math.isfinite(r)) or not 0.0 < e < 1.0:
+            raise ConfigError(f"ml1.risk_bantlari esik (0,1) icinde olmali: {it!r}")
+        if onceki is not None and e <= onceki:
+            raise ConfigError("ml1.risk_bantlari esikleri kesin artan siralanmali")
+        if not 0.0 < r <= float(tavan):
+            raise ConfigError(f"ml1.risk_bantlari risk (0, tavan] icinde olmali: {it!r}")
+        onceki = e
 
 
 def _build_cost_overrides(v: Any, pairs: tuple[str, ...]) -> dict[str, dict[str, dict[str, float]]]:
@@ -568,6 +690,7 @@ def _validate(raw: Mapping[str, Any]) -> EngineConfig:
             raise ConfigError("ladder_follow bos olmayan str ya da null olmali")
         if mode != "paper":
             raise ConfigError(f"ladder_follow yalniz mode='paper' ile verilebilir (mode={mode!r})")
+    shadow_blocks = _build_shadow_blocks(raw.get("shadow_blocks", ()))
     mtm_marks = _bool("mtm_marks", raw.get("mtm_marks", True))
     # --- DD-12 WP-01 yeni anahtarlar: yalniz paper ---
     pairs_set = pairs
@@ -598,6 +721,7 @@ def _validate(raw: Mapping[str, Any]) -> EngineConfig:
     clusters = _build_clusters(raw.get("clusters", {}), pairs_set)
     kume_risk = _build_kume_risk(raw.get("kume_risk"), pairs_set)
     cost_overrides = _build_cost_overrides(raw.get("cost_overrides", {}), pairs_set)
+    arms = _build_arms(raw.get("arms", ()))
     try:
         exit_modes = _xm.build_config(raw.get("exit_modes", {}))
     except _xm.ExitModeError as e:
@@ -609,15 +733,16 @@ def _validate(raw: Mapping[str, Any]) -> EngineConfig:
         etiket_kurallari = _EK.build_config(etiket_raw)
     except _EK.EtiketConfigHatasi as e:
         raise ConfigError(str(e)) from e
-    kasa_sifirla = _build_kasa_sifirla(raw.get("kasa_sifirla"), mode)
+    ml1 = _build_ml1(raw.get("ml1"))
     tam_sifirla = _build_tam_sifirla(raw.get("tam_sifirla"), mode)
+    kasa_sifirla = _build_kasa_sifirla(raw.get("kasa_sifirla"), mode)
     stop_tabani = _build_stop_tabani(raw.get("stop_tabani"))
     if mode not in ("paper", "backtest", "live") and exit_modes:   # 23.11 kullanici karari: canli = kagit (canli motor da uygular)
         raise ConfigError(f"exit_modes yalniz mode='paper'/'backtest'/'live' ile verilebilir (mode={mode!r})")
     if mode not in ("paper", "live"):                         # 23.11 kullanici karari: canli = kagit
         given = {"optional_pairs": optional_pairs, "max_positions": max_positions, "risk": risk_raw,
                  "clusters": clusters, "flat_bar_guard": flat_bar_guard, "cost_overrides": cost_overrides,
-                 "contract_types": contract_types, "kume_risk": kume_risk}
+                 "contract_types": contract_types, "arms": arms, "ml1": ml1, "kume_risk": kume_risk}
         bad = sorted(k for k, x in given.items() if x not in ((), {}, None, False))
         if bad:
             raise ConfigError(f"{bad} yalniz mode='paper' ile verilebilir (mode={mode!r})")
@@ -654,12 +779,12 @@ def _validate(raw: Mapping[str, Any]) -> EngineConfig:
         strategy=strategy,
         target_trade_risk=float(ttr),
         startup_wait_s=startup_wait, pause_file=pause_file, leverage=lev, live=live, ladder_follow=ladder_follow,
-        mtm_marks=mtm_marks,
+        shadow_blocks=shadow_blocks, mtm_marks=mtm_marks,
         optional_pairs=optional_pairs, retired_pairs=retired_pairs, max_positions=max_positions,
         risk=risk_raw, clusters=clusters,
         flat_bar_guard=flat_bar_guard, contract_types=contract_types, cost_overrides=cost_overrides,
-        exit_modes=exit_modes, etiket_kurallari=etiket_kurallari,
-        stop_tabani=stop_tabani, kume_risk=kume_risk, kasa_sifirla=kasa_sifirla, tam_sifirla=tam_sifirla,
+        arms=arms, exit_modes=exit_modes, etiket_kurallari=etiket_kurallari,
+        ml1=ml1, stop_tabani=stop_tabani, kume_risk=kume_risk, kasa_sifirla=kasa_sifirla, tam_sifirla=tam_sifirla,
         **{n: raw[n] for n in _STR},
     )
 

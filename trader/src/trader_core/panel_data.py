@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import os
 import re
 from collections.abc import Mapping
@@ -22,6 +23,7 @@ from . import budget as B
 from . import ledger as L
 from . import health as H
 from .health import DEFAULT_CFG as HEALTH_CFG
+from .arm_time import arm_id_of
 
 UTC = timezone.utc
 TR = timezone(timedelta(hours=3))        # Europe/Istanbul: sabit UTC+3 (DST yok), telegram.TR ile ayni
@@ -379,3 +381,348 @@ def system_view(disk_path: str) -> dict:
 
 
 # ---- DD-12 WP-17: öğrenme görünümü (kurulum karnesi, ML, seans/varlık kırılımı, haftalık özet, harcama) ----
+LEARNER_BOT = "learner"
+PAPER_CONFIG = Path(__file__).resolve().parents[2] / "config" / "engine.paper.json"   # kâğıt yapılandırması (kümeler, kurulumlar)
+WEEKLY_DIR = "weekly_summaries"
+WEEKLY_RE = re.compile(r"^\d{4}-W\d{2}\.md$")
+WEEKLY_MAX_CHARS = 3000
+_ARM_CLASS_TR = {"kripto": "kripto", "hisse": "hisse senedi", "emtia": "metal / enerji"}
+_COMMODITY_CLUSTERS = ("metal", "enerji_sanayi")
+
+
+def paper_maps(path=None) -> tuple[list[str], Any]:
+    """(kurulum listesi, varlık sınıfı fonksiyonu) config/engine.paper.json'dan. Okunamazsa: boş liste, hepsi kripto."""
+    from .arm_time import CLASS_COMMODITY, CLASS_CRYPTO, CLASS_EQUITY
+    try:
+        raw = json.loads(Path(path or PAPER_CONFIG).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        raw = {}
+    clusters = {k: list((v or {}).get("pairs") or []) for k, v in (raw.get("clusters") or {}).items() if isinstance(v, dict)}
+    arms_raw = raw.get("arms") or []
+    if isinstance(arms_raw, dict):
+        arms = [f"{k}@{tf}" for k, tfs in arms_raw.items() for tf in tfs]
+    else:
+        arms = [str(a) for a in arms_raw] if isinstance(arms_raw, list) else []
+
+    def asset_of(pair: str) -> str:
+        names = [n for n, ps in clusters.items() if pair in ps]
+        if "hisse" in names:
+            return CLASS_EQUITY
+        if any(n in _COMMODITY_CLUSTERS for n in names):
+            return CLASS_COMMODITY
+        return CLASS_CRYPTO
+    return arms, asset_of
+
+
+def clusters_of_pair(pair: str, path=None) -> list[str]:
+    try:
+        raw = json.loads(Path(path or PAPER_CONFIG).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return []
+    return [k for k, v in (raw.get("clusters") or {}).items() if isinstance(v, dict) and pair in (v.get("pairs") or [])]
+
+
+def _latest_weekly(ledger_path: str) -> dict | None:
+    d = Path(ledger_path).parent / WEEKLY_DIR
+    try:
+        names = sorted(p.name for p in d.iterdir() if WEEKLY_RE.match(p.name))
+    except OSError:
+        return None
+    if not names:
+        return None
+    try:
+        text = (d / names[-1]).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    return {"week": names[-1][:-3], "text": text[:WEEKLY_MAX_CHARS]}
+
+
+def _ledger_learning(ledger_path: str, now: datetime, paper_config=None) -> dict:
+    """Defterden öğrenme özeti (salt okunur). Okunamazsa SectionError; çağıran bölümü tek satırla bildirir."""
+    from . import counterfactual as CF
+    arms, asset_of = paper_maps(paper_config)
+    base = Path(ledger_path).parent
+    led = open_ledger_ro(ledger_path, LEARNER_BOT)
+    try:
+        decisions = led.list_decisions()
+        trades = led.list_closed_trades(limit=10000)
+        open_trades = led.list_open_trades()
+    except SectionError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise SectionError(getattr(e, "code", None) or type(e).__name__) from None
+    finally:
+        led.close()
+    cf_path = base / "counterfactual.sqlite"
+    try:
+        cf_rows = CF.arm_rows(cf_path, LEARNER_BOT) if cf_path.exists() else []
+    except CF.CounterfactualError as e:
+        raise SectionError(e.code) from None
+    closed: set[str] = set()                    # ders kaydi (arms_off.json) artik okunmaz: kol durumu hep "open"
+    cands = CF.arm_candidates(decisions=decisions, trades=trades, cf_rows=cf_rows, asset_class_of=asset_of)
+    by_id = {d.id: d for d in decisions}
+    for c in cands:
+        d = by_id.get(c["decision_id"])
+        c["session"] = (d.session_tag if d is not None else None) or "open"
+        c["skip_reason"] = d.skip_reason if d is not None else None
+    sc = CF.arm_scorecard(cands, arms=arms, closed=closed)
+    scorecard = [{"arm": a, "candidates": b["candidates"], "taken": b["taken"], "resolved": b["resolved"],
+                  "mean_r_taken": b["mean_r_taken"], "mean_r_taken_cf": b["mean_r_taken_cf"], "state": b["state"],
+                  "by_class": b["by_class"], "kasa": b["kasa"]} for a, b in sc.items()]
+    sessions: dict[str, dict] = {}
+    for s_ in ("open", "closed", "weekend"):
+        cs_s = [c for c in cands if c["session"] == s_]
+        sessions[s_] = {k: CF._arm_block([c for c in cs_s if c["asset_class"] == k]) for k in _ARM_CLASS_TR
+                        if any(c["asset_class"] == k for c in cs_s)}
+    asset_cls = {k: CF._arm_block([c for c in cands if c["asset_class"] == k]) for k in _ARM_CLASS_TR
+                 if any(c["asset_class"] == k for c in cands)}
+    arm_of = {d.id: (getattr(d, "arm_id", None) or arm_id_of(d.setup, d.trigger_tf)) for d in decisions}
+    open_arm: dict[str, int] = {}
+    open_cluster: dict[str, int] = {}
+    for t in open_trades:
+        a = arm_of.get(t.decision_id, "?")
+        open_arm[a] = open_arm.get(a, 0) + 1
+        for k in clusters_of_pair(t.pair, paper_config):
+            open_cluster[k] = open_cluster.get(k, 0) + 1
+    return {"scorecard": scorecard, "sessions": sessions, "asset_class": asset_cls,
+            "open": {"total": len(open_trades), "by_arm": dict(sorted(open_arm.items())),
+                     "by_cluster": dict(sorted(open_cluster.items()))},
+            "trades_closed": len(trades), "decisions": len(decisions)}
+
+
+def learning_view(ledger_path: str, budget_config: str, now: datetime, *, paper_config=None) -> dict:
+    """Öğrenme sekmesi ve günlük rapor için tek kaynak (salt okunur). Her bölüm bağımsız: defter okunamazsa
+    `ledger_error` kodu döner, harcama ve haftalık özet yine gelir (sayılar yok, çökme yok)."""
+    out: dict[str, Any] = {"ledger_error": None}
+    empty = {"scorecard": [],
+             "sessions": {}, "asset_class": {}, "open": {"total": 0, "by_arm": {}, "by_cluster": {}},
+             "trades_closed": 0, "decisions": 0}
+    try:
+        out.update(_ledger_learning(ledger_path, now, paper_config))
+    except SectionError as e:
+        out.update(empty)
+        out["ledger_error"] = e.code
+    try:
+        out["budget"] = budget_view(budget_config) if budget_config else {"code": "yapilandirma_yok"}
+    except SectionError as e:
+        out["budget"] = {"code": e.code}
+    out["weekly_summary"] = _latest_weekly(ledger_path) if ledger_path else None
+    return out
+
+
+# ---- tutarlilik (kagit-geri test) ve PBO / holdout muhru: salt okunur, eksik/bozuk dosya paneli bozmaz ----
+TUTARLILIK_MAX_AGE_DAYS = 8              # docs/motor/tutarlilik-raporu-spec.md: 8 gunden eski rapor = "rapor yok"
+_TUT_FIELDS = ("kagit_islem", "bt_islem", "eslesme_orani", "yalniz_kagit", "yalniz_bt", "giris_kayma_bps_ort",
+               "cikis_kayma_bps_ort", "kagit_R", "bt_R", "kagit_pnl", "bt_pnl")
+
+
+def _fnum(x: Any) -> float | int | None:
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return None
+    return x if math.isfinite(x) else None
+
+
+def _read_json_obj(path: str) -> tuple[dict | None, str | None]:
+    if not path:
+        return None, "yapilandirma_yok"
+    try:
+        raw = Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None, "dosya_yok"
+    except OSError:
+        return None, "okunamadi"
+    try:
+        d = json.loads(raw)
+    except ValueError:
+        return None, "bozuk"
+    return (d, None) if isinstance(d, dict) else (None, "bozuk")
+
+
+def tutarlilik_view(path: str, now: datetime) -> dict:
+    """`var/durum/tutarlilik_v1.json` ozeti. Yok/bozuk/bayat -> {"var": False, "neden": kod}; asla SectionError atmaz."""
+    d, err = _read_json_obj(path)
+    if d is None:
+        return {"var": False, "neden": err}
+    if d.get("sema") != "ml.tutarlilik.v1":
+        return {"var": False, "neden": "sema_yanlis"}
+    made = parse_z(d.get("uretim"))
+    if made is None:
+        return {"var": False, "neden": "uretim_yok"}
+    age_s = (now - made).total_seconds()
+    if age_s > TUTARLILIK_MAX_AGE_DAYS * 86400:
+        return {"var": False, "neden": "bayat", "uretim": fmt_z(made), "yas_gun": round(age_s / 86400, 1)}
+    reasons = [str(x)[:200] for x in d.get("uyari_nedenleri") or [] if isinstance(x, (str, int, float))][:50] \
+        if isinstance(d.get("uyari_nedenleri"), list) else []
+    rows = []
+    for k in (d.get("kurulumlar") if isinstance(d.get("kurulumlar"), list) else [])[:100]:
+        if not isinstance(k, Mapping):
+            continue
+        ad = str(k.get("ad", "?"))[:40]
+        r = {"ad": ad, **{f: _fnum(k.get(f)) for f in _TUT_FIELDS}}
+        r["uyari"] = [x for x in reasons if ad in x]
+        rows.append(r)
+    donem = d.get("donem") if isinstance(d.get("donem"), Mapping) else {}
+    note = d.get("not")
+    return {"var": True, "uretim": fmt_z(made), "yas_gun": round(age_s / 86400, 1),
+            "donem": {"bas": str(donem.get("bas"))[:32] if donem.get("bas") else None,
+                      "bit": str(donem.get("bit"))[:32] if donem.get("bit") else None},
+            "kurulumlar": rows, "uyari": bool(d.get("uyari")), "uyari_nedenleri": reasons,
+            "not": note[:500] if isinstance(note, str) else None}
+
+
+def pbo_view(pbo_path: str, muhur_path: str) -> dict:
+    """`research/holdout/pbo_ozet.json` aile tablosu + `muhur.json` muhur durumu (hash en cok ilk 12 karakter)."""
+    out: dict = {"pbo": {"var": False}, "muhur": {"var": False}}
+    d, err = _read_json_obj(pbo_path)
+    if d is None:
+        out["pbo"]["neden"] = err
+    else:
+        fams = []
+        for a in (d.get("aileler") if isinstance(d.get("aileler"), list) else [])[:50]:
+            if not isinstance(a, Mapping):
+                continue
+            fams.append({"aile": str(a.get("aile", "?"))[:60], "tur": str(a.get("tur", ""))[:16],
+                         "pbo": _fnum(a.get("pbo")), "dsr": _fnum(a.get("dsr")),
+                         "n_yapilandirma": _fnum(a.get("n_yapilandirma")), "T": _fnum(a.get("T")),
+                         "durum": str(a.get("durum", ""))[:24], "yorum": str(a.get("yorum") or "")[:128]})
+        par = d.get("parametreler") if isinstance(d.get("parametreler"), Mapping) else {}
+        out["pbo"] = {"var": True, "aileler": fams,
+                      "holdout_oncesi_sinir": str(par.get("holdout_oncesi_sinir"))[:16] if par.get("holdout_oncesi_sinir") else None}
+    m, err = _read_json_obj(muhur_path)
+    if m is None:
+        out["muhur"]["neden"] = err
+    else:
+        ho = m.get("holdout") if isinstance(m.get("holdout"), Mapping) else {}
+        h = m.get("birlesik_sha256")
+        out["muhur"] = {"var": True, "muhur_tarihi": str(m.get("muhur_tarihi"))[:32] if m.get("muhur_tarihi") else None,
+                        "dosya_sayisi": _fnum(m.get("dosya_sayisi")),
+                        "acildi": bool(m.get("acildi")) if "acildi" in m else None,
+                        "baslangic": str(ho.get("baslangic"))[:16] if ho.get("baslangic") else None,
+                        "bitis": str(ho.get("bitis"))[:16] if ho.get("bitis") else None,
+                        "hash12": h[:12] if isinstance(h, str) else None}
+    return out
+
+
+# ---- cikis kaniti (cikis karsi-olgusu gece isi): salt okunur, eksik/bozuk kaynak paneli bozmaz ----
+EXITCF_DAYS = 4 * 30                       # kanit penceresi (exit_counterfactual.deltas varsayilani)
+_EXITCF_SOURCES = ("paper", "testnet")   # hukum yalniz kendi bot defterinden (exit_counterfactual.SOURCES_VERDICT)
+
+
+def _ro_connect(path: str):
+    import sqlite3
+    from urllib.parse import quote
+    return sqlite3.connect("file:" + quote(os.path.abspath(path)) + "?mode=ro", uri=True, timeout=2.0)
+
+
+def exitcf_view(path: str, now: datetime) -> dict:
+    """`var/<bot>/exit_counterfactual.sqlite` ozeti (ecf_outcomes = exitcf-v1, ecf_modes = exitcf-v2), kurulum (setup) basina.
+    Yok/bozuk/bos -> {"var": False, "neden": kod}; asla istisna atmaz. Delta = alternatif net R - mevcut cikis (ayni yol, ayni maliyet)."""
+    import sqlite3
+    if not path:
+        return {"var": False, "neden": "yapilandirma_yok"}
+    if not os.path.exists(path):
+        return {"var": False, "neden": "dosya_yok"}
+    lo = (now - timedelta(days=EXITCF_DAYS)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    hi = now.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    qs = ",".join("?" * len(_EXITCF_SOURCES))
+    try:
+        db = _ro_connect(path)
+    except Exception:  # noqa: BLE001
+        return {"var": False, "neden": "okunamadi"}
+    groups: dict[str, dict] = {}
+    last = {"v1": None, "v2": None}
+    try:
+        try:
+            ver = db.execute("SELECT MAX(version) FROM ecf_outcomes WHERE bot='learner'").fetchone()[0]
+            if ver is not None:
+                rows = db.execute(
+                    "SELECT source, run_id, trade_id, setup, role, value, net_r, computed_at FROM ecf_outcomes WHERE bot='learner' "
+                    f"AND version=? AND source IN ({qs}) AND entry_ts>=? AND entry_ts<? AND window_end_ts<=? AND net_r IS NOT NULL",
+                    [ver, *_EXITCF_SOURCES, lo, hi, hi]).fetchall()
+                last["v1"] = db.execute("SELECT MAX(computed_at) FROM ecf_outcomes WHERE bot='learner'").fetchone()[0]
+                by: dict[tuple, list] = {}
+                for r in rows:
+                    by.setdefault((r[0], r[1], r[2]), []).append(r)
+                for rs in by.values():
+                    bases = [r for r in rs if r[4] == "base" and _fnum(r[6]) is not None]
+                    if not bases:
+                        continue
+                    b = max(bases, key=lambda r: (str(r[7]), r[5]))
+                    g = groups.setdefault(str(b[3] or "?")[:16], {})
+                    g["islem_v1"] = g.get("islem_v1", 0) + 1
+                    for role in ("up", "down"):
+                        c = [r for r in rs if r[4] == role and _fnum(r[6]) is not None
+                             and (r[5] > b[5] if role == "up" else r[5] < b[5])]
+                        if c:
+                            a = min(c, key=lambda r: abs(r[5] - b[5]))
+                            k = g.setdefault(role, [0, 0.0])
+                            k[0] += 1
+                            k[1] += float(a[6]) - float(b[6])
+        except sqlite3.OperationalError:
+            pass                                                   # tablo yok: v1 kaniti yok
+        try:
+            from . import exit_counterfactual as _ecf
+            ver = _ecf.modes_version_from_config()                 # 24.11: aktif target_mode'a gore surum (okunamazsa MAX)
+            if ver is None:
+                ver = db.execute("SELECT MAX(version) FROM ecf_modes WHERE bot='learner'").fetchone()[0]
+            if ver is not None:
+                rows = db.execute(
+                    "SELECT source, run_id, trade_id, setup, variant, net_r FROM ecf_modes WHERE bot='learner' "
+                    f"AND version=? AND source IN ({qs}) AND entry_ts>=? AND entry_ts<? AND window_end_ts<=? AND net_r IS NOT NULL",
+                    [ver, *_EXITCF_SOURCES, lo, hi, hi]).fetchall()
+                last["v2"] = db.execute("SELECT MAX(computed_at) FROM ecf_modes WHERE bot='learner'").fetchone()[0]
+                by = {}
+                for r in rows:
+                    by.setdefault((r[0], r[1], r[2]), {})[r[4]] = r
+                for vs in by.values():
+                    off = vs.get("off")
+                    if off is None or _fnum(off[5]) is None:
+                        continue
+                    g = groups.setdefault(str(off[3] or "?")[:16], {})
+                    g["islem_v2"] = g.get("islem_v2", 0) + 1
+                    for mode in ("breakeven", "partial"):
+                        on = vs.get(mode)
+                        if on is not None and _fnum(on[5]) is not None:
+                            k = g.setdefault(mode, [0, 0.0])
+                            k[0] += 1
+                            k[1] += float(on[5]) - float(off[5])
+        except sqlite3.OperationalError:
+            pass
+    except sqlite3.Error:
+        return {"var": False, "neden": "bozuk"}
+    finally:
+        db.close()
+    if not groups:
+        return {"var": False, "neden": "kayit_yok"}
+    def part(g: dict, key: str) -> dict:
+        n, s = g.get(key, [0, None])
+        return {"n": n, "delta_r": round(s, 4) if s is not None and math.isfinite(s) else None}
+
+    kurulumlar = []
+    for ad in sorted(groups):
+        g = groups[ad]
+        r = {"kurulum": ad, "islem": max(g.get("islem_v1", 0), g.get("islem_v2", 0)),
+             "trail_yukari": part(g, "up"), "trail_asagi": part(g, "down"),
+             "basabas": part(g, "breakeven"), "kismi": part(g, "partial")}
+        kurulumlar.append(r)
+    return {"var": True, "pencere_gun": EXITCF_DAYS, "kurulumlar": kurulumlar,
+            "son_kosu_v1": last["v1"], "son_kosu_v2": last["v2"]}
+
+
+def alinmayan_sonuc_view(path: str) -> dict:
+    """`var/durum/alinmayan_sonuc_v1.json` (`ml.alinmayan_sonuc.v1`, alinmayan_sonuc.py yazar): yalniz bicim, yeni hesap yok.
+    Yok/bozuk/sema yanlis/kayit yok -> {"var": False, "neden": kod}; asla istisna atmaz. Birim R."""
+    try:
+        d, err = _read_json_obj(path)
+        if d is None:
+            return {"var": False, "neden": err}
+        if d.get("sema") != "ml.alinmayan_sonuc.v1" or not isinstance(d.get("tablolar"), dict) or not isinstance(d.get("tum_zamanlar"), dict):
+            return {"var": False, "neden": "sema_yanlis"}
+        if not any(d[k].get("neden") for k in ("tablolar", "tum_zamanlar")):
+            return {"var": False, "neden": "kayit_yok"}
+        coz = d.get("cozulmedi")
+        return {"var": True, "uretim": d.get("uretim"), "birim": d.get("birim") or "R", "pencere_gun": d.get("pencere_gun"),
+                "tablolar": d["tablolar"], "tum_zamanlar": d["tum_zamanlar"], "cozulmedi": coz if isinstance(coz, dict) else {},
+                "not": d.get("not") if isinstance(d.get("not"), str) else ""}
+    except Exception:  # noqa: BLE001
+        return {"var": False, "neden": "okunamadi"}

@@ -9,8 +9,8 @@ PHASE = "B"
 ENGINE = "src/trader_engine"
 ALLOWED_MODULES_A = {
     "__init__.py", "__main__.py", "errors.py", "types.py", "numeric.py", "clock.py", "bars.py", "config.py", "fileio.py", "holdout.py",
-    "state.py", "order_manager.py", "position_manager.py", "funding.py", "strategy_runner.py", "gates.py", "engine.py",
-    "reconcile.py", "killswitch.py", "status.py", "cli.py",
+    "state.py", "order_manager.py", "position_manager.py", "funding.py", "strategy_runner.py", "gates.py", "engine.py", "vol_tahmin.py",
+    "reconcile.py", "killswitch.py", "status.py", "backtest.py", "precomputed.py", "metrics.py", "cli.py",
     "marketdata/__init__.py", "marketdata/rest_public.py", "marketdata/store.py", "marketdata/feed.py", "marketdata/sources.py",
     "strategies/__init__.py", "strategies/base.py", "strategies/registry.py", "strategies/bos.py",
     "brokers/__init__.py", "brokers/base.py", "brokers/paper.py", "exchange/__init__.py", "exchange/rules.py"}
@@ -20,7 +20,11 @@ ALLOWED_MODULES_B = ALLOWED_MODULES_A | {"exchange/binance_rest.py", "pause.py",
                                          "marketdata/oi_collector.py",   # ML-G7: yalniz acik uclar, OI/oran toplayici
                                          "marketdata/veri_piyasa.py",   # 23.11 veri toplama: saatlik piyasa konumlanmasi (yalniz kayit)
                                          "ladder.py",                    # 12 (RK-1): risk kademe calisma zamani sarmalayicisi
-                                         "mtm.py",                       # oz varlik isareti (yalniz kayit)
+                                         "shadow.py", "mtm.py",          # WP-3: golge karar satirlari ve oz varlik isareti (yalniz kayit)
+                                         "ml1_gate.py",                  # 25.11 ML1 kagit giris kapisi (paper; cevrimdisi ML1 ozellik/puan islevlerini yeniden kullanir)
+                                         "ml1_ogren.py",                 # ML1 aninda ogrenme (yalniz kagit): cozme + uydurma + guvenlik, motor adim sonunda cagirir
+                                         "ml1_sanal.py",                 # ML1 golge (sanal) ogrenme: alinmayan adayin kagit kurallariyla simulasyonu (yalniz ogrenici dosyasina yazar)
+                                         "olcumler.py",                  # P1-0: olcum kayit defteri (200/300 islem sorulari; yalniz olcer, tek cikti var/learner/olcum/ozet.json)
                                          "stop_tabani.py",               # 27.11 sahip karari: stop tabani (giris kararinda; saf hesap)
                                          "seans_disi.py",                # 23.11 fikir 9 a: seans disi (hafta sonu/tatil/haber) giris kapisi, saf stdlib
                                          "arm_guard.py",                 # DD-12 WP-04: saf kume/seans/tatil yardimcilari

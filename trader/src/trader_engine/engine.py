@@ -20,17 +20,18 @@ from trader_core import ledger as L
 from trader_core import risk as K
 from trader_core.signals import SignalParams
 
-from .bars import arm_floor_tf, arm_tf_delta, floor_tf, gun_anahtari, is_tf_close, tf_delta, tsi_gece_yarisi
+from .bars import arm_floor_tf, arm_is_tf_close, arm_tf_delta, floor_tf, gun_anahtari, is_tf_close, tf_delta, tsi_gece_yarisi
 from .brokers.base import Broker
 from .clock import Clock
 from .config import EngineConfig
-from .arm_guard import asset_class, session_tag
+from .arm_guard import asset_class, load_arms_off, session_tag
 from .errors import ClockError, ConfigError, DataError, EngineExit, FailClosed, StateError
 from .holdout import check_holdout
 from .gates import EntryGate, EntryOutcome, NoVeto, VetoSource, _tf_of, entry_leverage
 from .gates import aday_ozgu_red as AG_ADAY_OZGU
 from .killswitch import Killswitch
 from .pause import EntryPause
+from . import shadow as SH
 from .marketdata.sources import MarketView, MinuteStep
 from .mtm import MtmRecorder
 from .numeric import round_tight
@@ -44,7 +45,7 @@ from .status import StatusWriter
 from .strategies.base import Strategy, StrategyError
 from .strategies.registry import check_param_keys, get_strategy, make_label, parse_label
 from .tur_koruyucu import TurKoruyucu
-from .strategy_runner import SignalFrame, SignalSource, WindowedSignalSource
+from .strategy_runner import MultiArmSignalSource, SignalFrame, SignalSource, WindowedSignalSource
 from .types import BrokerEvent, Fill, Intent, MinuteBar, OrderRequest, Position, order_side_for
 
 log = logging.getLogger("engine")
@@ -79,6 +80,7 @@ PAPER_SYSTEM_MODES = ("paper", "live")           # 23.11 kullanici karari: canli
 FEED_MODES = ("paper", "testnet", "live")        # 11 §6.1: "feed'li canli dongu" (benzetimli broker ayrimi: is_paper)
 _BROKER_REASONS = ("exchange_auth", "exchange_unknown_code", "working_type_unverified", "exchange_unreachable",
                    "exchange_rate_limited")
+SHADOW_BUDGET_S = 5.0            # WP-3 5.2: `_shadow_step` zaman butcesi (ciftler arasinda denetlenir)
 _EXEC_MEM_MAX = 256              # WP-3: bellekteki `decision_price` kayitlari
 
 
@@ -107,6 +109,24 @@ class RunSummary:
 
 _TF_RANK = {"15m": 1, "1h": 2, "4h": 3, "1d": 4}      # giris sirasi: buyuk zaman dilimi once
 _TF_SECS = {"15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
+
+
+def _ml1_aktif(cfg: EngineConfig) -> bool:
+    """25.11 ML1 kapisi YALNIZ paper modunda ve config `ml1.aktif` true iken; canli/testnet/backtest'te hicbir zaman."""
+    return cfg.mode == "paper" and bool((getattr(cfg, "ml1", None) or {}).get("aktif"))
+
+
+def _aday_binance(view) -> dict:
+    import json
+    """feed_meta.aday_binance (feed saatlik exchangeInfo'dan yazar) -> {"aday_binance": {var, yok, guncellendi}}; yoksa/okunamazsa {}."""
+    try:
+        raw = view._store.meta_get("aday_binance")
+        if not raw:
+            return {}
+        o = json.loads(raw)
+        return {"aday_binance": {"var": list(o.get("var", [])), "yok": list(o.get("yok", [])), "ts_ms": o.get("ts_ms")}}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 KASA_SIFIRLA_ZORLA_DK = 15      # kasa sifirlama: cikis bu kadar dakikada dolmazsa son bilinen fiyattan zorla kapat
@@ -162,7 +182,9 @@ class Engine:
             self.orders.tick_fn = tick_fn                    # legacy_compat: giris-ayi tarihsel tick
         self.gate = EntryGate(cfg, ledger, state, kill, veto, clock, broker, rules_fn, entry_ref_fn, pause, ladder)
         self.gate.symbol_blocked = lambda p: self.sembol_izleyici is not None and self.sembol_izleyici.is_blocked(p)   # 4f
-        if cfg.mode in PAPER_SYSTEM_MODES:       # 23.11 kullanici karari: canli = kagit
+        if cfg.mode in PAPER_SYSTEM_MODES:       # DD-12 WP-13: ders kapattigi kurulumlar (salt okunur dosya; yoksa hepsi acik); 23.11 kullanici karari: canli = kagit
+            _arms_path = Path(cfg.ledger_path).parent / "arms_off.json"
+            self.gate.arms_off = lambda: load_arms_off(_arms_path)
             if cfg.etiket_kurallari:                                    # rejim etiketi kurali (sabit; girisi yalniz atlatabilir; docs/etiket-kurallari-spec.md)
                 self.gate.etiket_cfg = cfg.etiket_kurallari
         self.reconciler = reconciler if reconciler is not None else self._make_reconciler()
@@ -172,9 +194,72 @@ class Engine:
         self._ledger_son: dict | None = None            # 01.12: son defter hatasi {yer, hata, ts} (bellekte; status ml/durum.json `ledger_hata`)
         self._ledger_yer: Counter = Counter()
         self.tf: str = strategy.info.allowed_trigger_tfs[0]
-        self.step_tf: str = self.tf                             # karar adimi zaman dilimi = parametre/ledger zaman dilimi
+        # DD-12 WP-11: bilesik strateji (price_action_lab_ml) karar adimini kendisi belirler (15 dk); `self.tf` parametre/ledger
+        # zaman dilimi olarak kalir (1s). Tekli stratejilerde step_tf == tf: davranis bit bit ayni.
+        self.step_tf: str = getattr(strategy, "decision_tf", None) or self.tf
+        self._multi_tf: bool = self.step_tf != self.tf
+        if self._multi_tf and getattr(signals, "position_fn", False) is None:
+            signals.position_fn = self._position_for_arms       # type: ignore[attr-defined]
+        self.ml1 = None                                         # 25.11 ML1 kagit giris kapisi (config ml1.aktif + paper + cok kurulumlu kaynak)
+        self._ml1_ariza: str | None = None                      # D2: ML1 acik ama kapi/ogrenici kurulamadi -> `start()` girisleri kapatir (cikislar calisir)
+        if _ml1_aktif(cfg) and hasattr(signals, "ml1"):
+            try:
+                from .ml1_gate import Ml1Gate
+                self.ml1 = Ml1Gate(cfg.ml1)
+            except Exception as e:  # noqa: BLE001 - kalkis engellenmez; ama ML1 acikken kapisiz yeni islem de ACILMAZ (D2: ml1_kapi_yok engeli)
+                self._ml1_ariza = f"kapi:{type(e).__name__}"
+                self._c["ml1_kurulamadi"] += 1
+                log.critical("ML1 kurulamadi, kapi devre disi: %r", e)
+        if self.ml1 is not None:
+            signals.ml1 = self.ml1                              # type: ignore[attr-defined]
+            self.gate.ml1 = self.ml1
+        self.ogren = None                                       # ML1 aninda ogrenme (yalniz kagit + ml1.ogrenme.aktif); yeni servis yok
+        og = (cfg.ml1 or {}).get("ogrenme") or {}
+        if self.ml1 is not None and cfg.mode == "paper" and og.get("aktif"):
+            try:
+                from .ml1_ogren import Ml1Ogrenici
+                from . import ml1_sanal as _SN
+                sanal = None
+                if og.get("sanal_aktif", True):
+                    sanal = _SN.SanalCfg(view=view, maliyet_fn=self._sanal_maliyet)
+                self.ogren = Ml1Ogrenici(cfg.path("ml1_ogren"), self.ml1._paths[0], now_fn=clock.now, ledger=ledger, kapi=self.ml1,
+                                         min_islem=int(og.get("min_islem", 200)), min_islem_tf=int(og.get("min_islem_tf", 0)),
+                                         esik=float(og.get("esik", 0.50)), yari_omur_gun=og.get("yari_omur_gun", 30.0),
+                                         kuru=bool(og.get("kuru", False)), sanal=sanal, sanal_agirlik=float(og.get("sanal_agirlik", 1.0)),
+                                         sinama_aralik=int(og.get("sinama_aralik", 100)), arsiv_sakla=int(og.get("arsiv_sakla", 50)),
+                                         sinama_ayar={k: og[k] for k in ("sinama_dilim", "sinama_dilim_min", "sinama_oos_oran", "sinama_egitim_min", "sinama_z0",
+                                                                          "sinama_z_artis", "sinama_z_tavan") if k in og},
+                                         sinama_gercek_se_maks=float(og.get("sinama_gercek_se_maks", 0.10)), kesif_tohum=int(og.get("kesif_tohum", 20261128)))
+                self.ml1.ogren = self.ogren
+                self.ogren.ek_durum_fn = lambda: {**_aday_binance(view), **self._ledger_hata_durum()}       # 01.12: aday listesi Binance durumu (feed yazar; yalniz bilgi)
+                if cfg.mode == "paper":                         # 28.11 D1: keşif yalniz kagit (kod korumasi; canli ayarda ml1 blogu zaten ConfigError)
+                    self.ml1.kesif_oran = float(og.get("kesif_oran", 0.0))
+                    self.ml1.kesif_maks_acik = int(og.get("kesif_maks_acik", 2))
+                    self.ml1.kesif_tohum = int(og.get("kesif_tohum", 20261128))
+                if og.get("tohum_golge", True):                 # A6: tarihsel tohum golge model (yalniz puan kaydi; paket yokken hicbir sey olmaz)
+                    from pathlib import Path as _P
+                    self.ml1.tohum_yolu = self.ogren.tohum_yolu = _P(cfg.path("ml1_tohum")) / "ml1_tohum_package.json"
+                self.ml1.kume_fn = lambda pair: asset_class(pair, cfg.clusters)
+            except Exception as e:  # noqa: BLE001 - ogrenme kurulamazsa motor ogrenmesiz calisir (D2: girisler kapali)
+                self._ml1_ariza = "ogrenici"
+                self._c["ml1_ogren_kurulamadi"] += 1
+                log.critical("ML1 ogrenme kurulamadi: %r", e)
         self._params_map: dict | None = None
         self._gap15: dict[str, dict] = {}                        # P1-a: eksik 1 dk mumu olan acik pozisyon pencereleri ("trade_id|pencere" -> kayit); kv "gap15"
+        self.olcum = None                                       # P1-0: olcum kayit defteri (yalniz kagit; kurulamazsa motor yine calisir)
+        if cfg.mode == "paper":
+            try:
+                from .olcumler import OlcumYonetici
+                self.olcum = OlcumYonetici(cfg.path("olcum"), now_fn=clock.now, ml1_cfg=cfg.ml1 or {}, view=view, ledger=ledger, ogren=self.ogren,
+                                           maliyet_fn=self._sanal_maliyet, kume_fn=lambda pair: asset_class(pair, cfg.clusters),
+                                           trail_atr_fn=lambda: (self._params_map or {}).get("trail_atr"))
+                if self.ogren is not None:
+                    self.ogren.agirlik_fn = lambda: (self.olcum.deger("golge_gercek") or {}).get("sanal_agirlik_etkin", self.ogren.sanal_agirlik)
+                    self.ogren.kiyas_fn = lambda: self.olcum.deger("golge_gercek")
+                    self.ogren.kalibrasyon_fn = lambda: self.olcum.deger("kalibrasyon")
+            except Exception as e:  # noqa: BLE001 - olcum kurulamazsa motor olcumsuz calisir
+                self.olcum = None
+                log.error("olcum kurulamadi: %r", e)
         self._exit_seen: dict[int, datetime] = {}                 # canli telafi: trade_id -> en son degerlendirilen TF siniri (bellek)
         self._mode_flags: dict[str, int] = {}                  # etkin defter surumunun cikis kipi bayraklari (exit_breakeven/exit_partial)
         self._act_id: int | None = None
@@ -210,7 +295,10 @@ class Engine:
         self._dec_price: "OrderedDict[int, tuple[str, float]]" = OrderedDict()   # trade_id -> (cikis client_id, karar mumu kapanisi)
         self._regime_mem: dict[str, tuple[datetime, str]] = {}                   # cift -> (karar adimi D, hizali 4s kosul etiketi)
         self._gate_quote: tuple[str, datetime, dict | None] | None = None        # D17 sorgusu (cift, ts, sonuc) - tek GET paylasimi
-        self._rec = {"mtm": {"rows": 0, "errors": 0}, "exec": {"dropped": 0, "quote_errors": 0}}
+        self._shadow_ctx: tuple | None = None                                    # (D, frames, params) son karar adimi
+        self._rec = {"shadow": {"rows": 0, "errors": 0, "budget_skips": 0, "tf15_holdout_wait": 0, "last_step_ms": 0.0},
+                     "mtm": {"rows": 0, "errors": 0}, "exec": {"dropped": 0, "quote_errors": 0},
+                     "ml1_ogren": {"adim_ms": 0.0, "sonuc": 0, "guncelleme": 0, "hata": 0}}
         simulated = bool(getattr(broker, "is_simulated", False))
         self.mtm = MtmRecorder(None if cfg.mode == "backtest" else self._write_equity_mark,
                                src="sim" if simulated else "exchange", keep=cfg.mode == "backtest",
@@ -288,6 +376,10 @@ class Engine:
         except Exception as e:  # noqa: BLE001 - sayac hatasi korumayi geciktirmez
             log.error("stop_failed sayaci hatasi: %r", e)
 
+    def _position_for_arms(self, pair: str):
+        p = self.state.position_for_pair(pair)
+        return None if p is None else (p.trigger_tf, p.entry_bar_open, p.setup, p.side)
+
     def _last_exit(self, pair: str, D: datetime, tf: str | None = None):
         since = D - (arm_tf_delta(tf) if tf else tf_delta(self.tf))
         best = None
@@ -309,7 +401,7 @@ class Engine:
         out = {k: 0 for k in _STATUS_COUNTERS}
         out.update(self._c)
         for src in (self.gate.counters, getattr(self.signals, "counters", None),
-                    getattr(self.strategy, "counters", None)):
+                    getattr(self.strategy, "counters", None), getattr(self.ml1, "counters", None)):
             if src:
                 for k, v in src.items():
                     out[k] = out.get(k, 0) + v
@@ -495,7 +587,7 @@ class Engine:
             return None
 
     def _karar_suresi_kaydet(self, sn: float, ayrinti: str = "") -> None:
-        """Karar adimi (kapi/sinyal) suresi. Dongu tek iplikte calisir: adim uzun surerse status.json yenilenmez
+        """Karar adimi (kapi/sinyal + sonrasi: golge olcum, ML1 ogrenici) suresi. Dongu tek iplikte calisir: adim uzun surerse status.json yenilenmez
         (pano 'bot yanit vermiyor' der). 60 sn ustu adim sayilir ve uyari yazilir; YALNIZ kayit (akisi degistirmez)."""
         self._son_karar_sn = float(sn)
         if sn > self._KARAR_YAVAS_S:
@@ -636,7 +728,8 @@ class Engine:
     def records_block(self) -> dict:
         """status.json `records` (9.3): bu sayaclar `counters()`'a GIRMEZ; alarm uretmez."""
         r = self._rec
-        return {"mtm": {"rows": int(self.mtm.rows_written), "errors": int(self.mtm.errors)},
+        return {"shadow": dict(r["shadow"]),
+                "mtm": {"rows": int(self.mtm.rows_written), "errors": int(self.mtm.errors)},
                 "exec": dict(r["exec"])}
 
     def _write_equity_mark(self, ts, wallet, equity, low, n_open, src) -> None:
@@ -974,6 +1067,14 @@ class Engine:
             self._reconcile_orphan_decisions()
         self._refresh_params()
         self._init_tf_and_strategy()
+        if self.ml1 is not None:
+            self.ml1.warm(self.ledger, now)                       # 25.11 ML1: konfluans tamponu + olay penceresi defterden (firlatmaz)
+        if self.ogren is not None:
+            if not self.ogren.baslat(now):                        # ML1 ogrenme: adaylar/sonuclar dosyalarindan bellek (firlatmaz)
+                self._ml1_ariza = "ogrenici_baslat"
+        if self.olcum is not None:
+            self.olcum.baslat(now)                                # olcumler: ozet/satirlar dosyalardan bellek (firlatmaz)
+        self._risk_bant_izni_guncelle()                           # son ozet.json degeri (dosya yoksa/olcum yoksa False = duz %1)
         if cfg.mode == "paper":
             g = self.state.kv_get("gap15")
             self._gap15 = {str(k): dict(v) for k, v in g.items() if isinstance(v, Mapping)} if isinstance(g, dict) else {}
@@ -996,16 +1097,43 @@ class Engine:
             log.critical("baslangic mutabakati ölümcül: girisler kapali; cikislar calisir")
         self._started = True
         self._emekli_cift_pozisyonlarini_kapat(now)               # kagit: emekli ciftin acik pozisyonlari piyasadan kapanir
-        self._kasa_sifirla_baslat(now)                            # 01.12 aksam: tek seferlik KAGIT kasa sifirlama 
+        self._kasa_sifirla_baslat(now)                            # 01.12 aksam: tek seferlik KAGIT kasa sifirlama (ML1 ogrenmesi korunur)
         mins, decs = 0, 0
         if cfg.mode == "paper":
             self._adopt_new_pairs()
+        self._ml1_ariza_engeli()
         if cfg.mode in FEED_MODES and self._init_cursors():
             c0 = self._c["decisions"]
             mins = self.advance_to(self.clock.now())
             decs = self._c["decisions"] - c0
         return RecoveryReport(replayed_minutes=mins, replayed_decisions=decs,
                               unresolved_orders=len(self.state.unresolved_orders()), reconcile=rep)
+
+    def _ml1_ariza_engeli(self) -> None:
+        """D2 (yalniz kagit, ML1 acikken): kapi/ogrenici kurulamadiysa `ml1_kapi_yok` girisleri kapatir (cikislar ASLA kapanmaz) + CRIT; saglikli
+        yeniden baslatma engeli kendiligiden kaldirir (MANUAL_CLEAR_REASONS'ta DEGIL). Kapi dosyasi hic yokken (ogrenme asamasi) engel KURULMAZ."""
+        if not _ml1_aktif(self.cfg):
+            return
+        if self._ml1_ariza:
+            self._block("ml1_kapi_yok")
+            log.critical("ML1 kapisi kurulamadi (%s): yeni islem ACILMAZ, acik islemler yonetilmeye devam eder", self._ml1_ariza)
+        else:
+            self.state.block_remove("ml1_kapi_yok")
+
+    def _ml1_paket_engeli(self, D: datetime) -> None:
+        """D2 / P3-11: ogrenici YOKKEN (ogrenme.aktif=false) paket dosyasi VAR ama gecersizse `ml1_paket_bozuk` girisleri kapatir; dosya duzelince/silinince kalkar.
+        Ogrenici varken davranis eski (geri donus denetimi duzeltir; gecersiz paket = ogrenme asamasi). Paket dosyasi hic yoksa engel KURULMAZ."""
+        if self.ml1 is None or self.ogren is not None:
+            return
+        try:
+            bozuk = self.ml1.paket_kontrol(D)
+        except Exception as e:  # noqa: BLE001
+            bozuk = f"kontrol_hatasi:{type(e).__name__}"
+        if bozuk:
+            if self._block_new("ml1_paket_bozuk"):
+                log.critical("ML1 paketi bozuk (%s) ve ogrenici yok: yeni islem ACILMAZ", bozuk)
+        else:
+            self.state.block_remove("ml1_paket_bozuk")
 
     def _block_new(self, reason: str) -> bool:
         return bool(self.state.block_add(reason))
@@ -1044,11 +1172,14 @@ class Engine:
         return sent
 
     # ================================================================== 01.12 aksam: tek seferlik kagit kasa sifirlama
-    # Sahip karari: defter SILINMEZ. Kapanis sebebi defter semasinda kapali kume oldugundan ("manual" = elle kapatma) kullanilir;
-    # ayrim `kasa_sifirla_haric` (kv) ile yapilir.
+    # Sahip karari: ML1 ogrenmesi korunur, defter SILINMEZ. Kapanis sebebi defter semasinda kapali kume oldugundan ("manual" = elle kapatma)
+    # kullanilir; ayrim `kasa_sifirla_haric` (kv) + ML1 ogrenicisinin `haric` kumesiyle yapilir (bu islemler ogrenme etiketi olmaz).
     def _kasa_sifirla_baslat(self, now: datetime) -> None:
         if not self.is_paper or self.cfg.mode != "paper":
             return                                                # canli/testnet bu isareti desteklemez (config zaten reddeder)
+        haric = self.state.kv_get("kasa_sifirla_haric") or []
+        if self.ogren is not None:
+            self.ogren.haric = {int(x) for x in haric}
         ks = getattr(self.cfg, "kasa_sifirla", None) or {}
         if not ks:
             return
@@ -1069,8 +1200,10 @@ class Engine:
         opens = self.state.open_positions()
         haric = {int(x) for x in (self.state.kv_get("kasa_sifirla_haric") or [])}
         yeni = {int(p.trade_id) for p in opens} - haric
-        if yeni:
+        if yeni:                                                  # once ogrenme disi say, sonra kapat (kapanis etiketlenmeden once isaretli olmali)
             self.state.kv_set("kasa_sifirla_haric", sorted(haric | yeni))
+            if self.ogren is not None:
+                self.ogren.haric |= yeni
         basl = self.state.kv_get("kasa_sifirla_cikis") or {}
         basl_yeni = dict(basl)
         for p in opens:
@@ -1390,6 +1523,10 @@ class Engine:
         except Exception as e:  # noqa: BLE001
             log.error("gap15 not hatasi: %r", e)
 
+    def _olc_say(self, ad: str, anahtar: str) -> None:
+        if self.olcum is not None:
+            self.olcum.say(ad, anahtar)
+
     def _gap15_step(self, D: datetime) -> None:
         """P1-a (yalniz kagit): kapanmis 15 dk pencerelerinde eksik 1 dk mumu olan acik pozisyonlari 15 dk `last` mumuyla temkinli stop/tasfiye icin
         kontrol eder (hedef DEGIL). `decision_step`'ten once. Hata motoru dusurmez."""
@@ -1399,6 +1536,7 @@ class Engine:
             raise
         except Exception as e:  # noqa: BLE001
             log.error("gap15 kontrol hatasi: %r", e)
+            self._olc_say("eksik_dakika_stop", "hata")
             try:                                                # tx geri alindi: bellekteki broker'i son kayda dondur
                 snap = self.state.kv_get("broker_snapshot")
                 if snap:
@@ -1411,6 +1549,7 @@ class Engine:
     def _gap15_kontrol(self, D: datetime) -> None:
         from .state import parse_iso_z
         ADIM15 = timedelta(minutes=15)
+        sat: list[dict] = []                                    # olcum satirlari (tx sonunda yazilir)
         tetik: dict[str, str] = {}
         with self.state.tx():
             for key, g in sorted(self._gap15.items(), key=lambda kv: (kv[1]["pencere"], kv[0])):
@@ -1423,23 +1562,33 @@ class Engine:
                 pos = self.state.position_for_pair(pair)
                 if pos is None or pos.trade_id != g["trade_id"] or pos.status not in ("open", "closing"):
                     del self._gap15[key]
+                    self._olc_say("eksik_dakika_stop", "kapanmis")
                     continue
                 if g.get("stop_px") is None:
                     del self._gap15[key]
+                    self._olc_say("eksik_dakika_stop", "stop_yok")
                     continue
                 df = self.view.bars(pair, "15m", pen + ADIM15, 1, "last")
                 if len(df) == 0 or df.index[-1].to_pydatetime() != pen:
                     g["eklendi_karar"] = int(g.get("eklendi_karar", 0)) + 1
                     if g["eklendi_karar"] >= GAP15_BEKLE_KARAR:
                         del self._gap15[key]
+                        self._olc_say("eksik_dakika_stop", "veri_yok")
                     continue
                 r = df.iloc[-1]
                 o, h, l = float(r["open"]), float(r["high"]), float(r["low"])
                 giris_pencerede = pos.entry_ts is None or pos.entry_ts >= pen
                 gecerli = iso_z(pen) in g["dakikalar"] and not giris_pencerede
                 res = self.broker.gap_stop_kontrol(pair, o, h, l, float(g["stop_px"]), ts=D - timedelta(minutes=1), acilis_gecerli=gecerli)   # type: ignore[attr-defined]
+                self._olc_say("eksik_dakika_stop", "kontrol")
                 if res is not None:
+                    self._olc_say("eksik_dakika_stop", "stop")
+                    if res == "tasfiye":
+                        self._olc_say("eksik_dakika_stop", "tasfiye")
                     tetik[pair] = res
+                sat.append({"trade_id": int(g["trade_id"]), "pair": pair, "pencere": g["pencere"], "dakika_sayisi": len(g["dakikalar"]),
+                            "stop_px": float(g["stop_px"]), "o": o, "h": h, "l": l, "sonuc": res or "yok", "dolum": None,
+                            "giris_pencerede": bool(giris_pencerede)})
                 del self._gap15[key]
                 if res is not None:
                     for k2 in [k for k, v in self._gap15.items() if v["trade_id"] == g["trade_id"]]:
@@ -1449,6 +1598,15 @@ class Engine:
             self.state.kv_set("gap15", self._gap15)
             self._save_broker()
         self._post_commit()
+        fiyat = {e.pair: e.fill.price for e in evs if e.kind in ("fill", "liquidation") and e.fill is not None and e.fill.role != "entry"}
+        if self.olcum is not None:
+            for row in sat:
+                if row["sonuc"] != "yok":
+                    row["dolum"] = fiyat.get(row["pair"])
+                try:
+                    self.olcum.kaydet("eksik_dakika_stop", row, D)
+                except Exception as e:  # noqa: BLE001
+                    log.warning("eksik_dakika_stop satiri yazilamadi: %r", e)
 
     def _process_step_live(self, step, ts: datetime) -> None:
         """Canli dakika adimi (11 §6.2 madde 4): yalniz gun basi, MFE/MAE ve imlec. Olay/KILL live_tick'te."""
@@ -1763,7 +1921,66 @@ class Engine:
             if self.status is not None:
                 self.status.write(self, force=True)
             self._mtm_decision(D)                               # WP-3: karar adiminin butun isleri bittikten SONRA
-            self._karar_suresi_kaydet((t1 - t0).total_seconds(), f"kapi/sinyal {(t1 - t0).total_seconds():.0f} sn")
+            t2 = self.clock.now()
+            self._shadow_step(D)
+            t3 = self.clock.now()
+            self._ml1_ogren_step(D)
+            t4 = self.clock.now()
+            sn = lambda a, b: (b - a).total_seconds()  # noqa: E731
+            self._karar_suresi_kaydet(sn(t0, t4), f"kapi/sinyal {sn(t0, t1):.0f} sn, golge {sn(t2, t3):.0f} sn, ML1 ogrenici {sn(t3, t4):.0f} sn")
+
+    def _sanal_maliyet(self, pair: str, ts: datetime):
+        """ML1 golge ogrenme simulasyonu maliyeti: kagit brokerin `cost` modeli + `cost_overrides` (cift/seans kaymasi; stop_tabani ile ayni cozum)."""
+        from .ml1_sanal import Maliyet
+        c = self.cfg.cost
+        sl = None
+        ov = (self.cfg.cost_overrides or {}).get(pair)
+        if ov:
+            try:
+                sl = ov.get(session_tag(asset_class(pair, self.cfg.clusters), ts))
+            except Exception:  # noqa: BLE001
+                sl = None
+        sl = sl or {}
+        return Maliyet(float(c.taker_fee), float(sl.get("slip_entry_bps", c.slip_entry_bps)), float(sl.get("slip_exit_bps", c.slip_exit_bps)),
+                       float(sl.get("slip_stop_bps", c.slip_stop_bps)))
+
+    def _risk_bant_izni_guncelle(self) -> None:
+        """ML1 risk bantlari yalniz olcum `kalibrasyon` karnesi tutuyorsa acik (kapi `risk_bant_izni`). Olcum yoksa/hata = False. Firlatmaz."""
+        try:
+            if self.ml1 is not None:
+                v = (self.olcum.deger("kalibrasyon") or {}) if self.olcum is not None else {}
+                self.ml1.risk_bant_izni = bool(v.get("risk_bantlari_izin", False))
+        except Exception:  # noqa: BLE001
+            if self.ml1 is not None:
+                self.ml1.risk_bant_izni = False
+
+    def _ml1_ogren_step(self, D: datetime) -> None:
+        """ML1 aninda ogrenme adimi (`_shadow_step` kalibi): cozme + uydurma + guvenlik. Durum/broker/emir/kapi uzerinde YAZMA yok; istisna sizmaz."""
+        if (self.ogren is None and self.olcum is None) or self._stop:
+            return
+        rec = self._rec["ml1_ogren"]
+        t0 = self.clock.now()
+        try:
+            if self.ogren is not None:
+                acik = {p for p in self.cfg.pairs if self.state.position_for_pair(p) is not None}
+                r = self.ogren.adim(D, acik)
+                rec["sonuc"] += int(r.get("sonuc", 0))
+                rec["guncelleme"] += int(bool(r.get("guncelleme")))
+                rec["hata"] = int(self.ogren.sayac.get("hata", 0))
+        except Exception as e:  # noqa: BLE001
+            rec["hata"] += 1
+            log.warning("ML1 ogrenme adimi hatasi: %r", e)
+        try:
+            if self.olcum is not None:
+                self.olcum.adim(D)                             # P1-0: olcumler (kendi icinde firlatmaz)
+        except Exception as e:  # noqa: BLE001
+            log.warning("olcum adimi hatasi: %r", e)
+        finally:
+            self._risk_bant_izni_guncelle()
+            try:
+                rec["adim_ms"] = round((self.clock.now() - t0).total_seconds() * 1000.0, 1)
+            except Exception:  # noqa: BLE001
+                pass
 
     # ------------------------------------------------------------------ DD-6 D11: ayni bar icin yazilim cikislari yeniden denemesi
     def _schedule_exit_retry(self, D: datetime) -> None:
@@ -1800,6 +2017,7 @@ class Engine:
         log.warning("bar %s yazilim cikislari %d. denemede degerlendirildi", D, r["n"])
 
     def _decision_step(self, D: datetime) -> None:
+        self._shadow_ctx = None
         self._set_clock(D)
         now = self.clock.now()
         with self._outer_tx():
@@ -1809,6 +2027,7 @@ class Engine:
             if self.cfg.mode in FEED_MODES:
                 self._reconcile(now)
             self._refresh_params()
+            self._ml1_paket_engeli(D)
             self.veto.begin_step(now)
             params = self._frame_params()
             frames: dict[str, SignalFrame] = {}
@@ -1823,7 +2042,11 @@ class Engine:
                         self._last_candle_open = c
                     self._regime_mem[pair] = (D, fr.last.regime)          # WP-3 madde 16: yalniz kayit
             self._exits(D, frames)
-            self._entries(D, frames)
+            try:
+                self._entries(D, frames)
+            finally:
+                if self.ml1 is not None:
+                    self.ml1.end_step()                             # 25.11 ML1: mum pencere referanslari ve adim kararlari birakilir
             with self.state.tx():                                   # G4: imecler
                 for pair in self.cfg.pairs:
                     c = self.state.get_cursor(pair, "decision")
@@ -1831,6 +2054,7 @@ class Engine:
                         self.state.set_cursor(pair, "decision", D)
                 if self.is_paper:
                     self._save_broker()
+        self._shadow_ctx = (D, frames, params)
         self._last_decision = D
         self._c["decisions"] += 1
 
@@ -1852,6 +2076,72 @@ class Engine:
         except Exception as e:  # noqa: BLE001
             self.mtm.errors += 1
             log.warning("mtm karar isareti hatasi: %r", e)
+
+    def _shadow_step(self, D: datetime) -> None:
+        """5.2: golge karar satirlari. `state`/`broker`/`orders`/`gate`/`veto`/`kill`/`pause`/`ladder` uzerinde YAZMA ya da
+        cagri yok (yalniz `state.position_for_pair` okuma); istisna sizmaz; butce `SHADOW_BUDGET_S`."""
+        ctx, self._shadow_ctx = self._shadow_ctx, None
+        keys = set(self.cfg.shadow_blocks or ())
+        if not keys or self._stop or ctx is None or ctx[0] != D:
+            return
+        rec = self._rec["shadow"]
+        t0 = self.clock.now()
+        try:
+            _, frames, params = ctx
+            sp = params if isinstance(params, SignalParams) else None
+            blocks = {b for k in keys for b in SH.BLOCK_OF_KEY.get(k, ())}
+            code = getattr(self._last_pre, "code", None)
+            pairs = list(self.cfg.pairs)
+            if pairs:                                              # butce kuyrugu hep ayni ciftlere dusmesin: baslangic zamanla doner
+                k = int(D.timestamp() // 3600) % len(pairs)
+                pairs = pairs[k:] + pairs[:k]
+            for i, pair in enumerate(pairs):
+                if (self.clock.now() - t0).total_seconds() >= SHADOW_BUDGET_S:
+                    rec["budget_skips"] += len(pairs) - i
+                    break
+                try:
+                    self._shadow_pair(pair, D, frames.get(pair), sp, blocks, code)
+                except Exception as e:  # noqa: BLE001
+                    rec["errors"] += 1
+                    log.warning("golge adimi hatasi (%s): %r", pair, e)
+        except Exception as e:  # noqa: BLE001
+            rec["errors"] += 1
+            log.warning("golge adimi hatasi: %r", e)
+        finally:
+            try:
+                rec["last_step_ms"] = round((self.clock.now() - t0).total_seconds() * 1000.0, 1)
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _shadow_pair(self, pair: str, D: datetime, fr, sp, blocks: set, gate_code: str | None) -> None:
+        rec = self._rec["shadow"]
+        cands: list = []
+        tf = self.tf
+        if fr is not None and fr.status == "ok" and fr.last is not None:
+            rb = blocks & {"r1_disabled", "same_bar_reentry"}
+            if rb:
+                cands += SH.row_candidates(fr.last, rb, trigger_tf=tf)
+        if "tf_15m" in blocks and sp is not None and tf == "1h":
+            cands += SH.tf15_candidates(self.view, pair, D, sp, counters=rec)
+        if not cands:
+            return
+        info = self.strategy.info
+        strat = f"{info.name}@{info.version}"
+        pos_open = self.state.position_for_pair(pair) is not None
+        for c in cands:
+            if SH.in_holdout(c.bar_close_ts):
+                continue
+            try:
+                self.ledger.record_shadow(L.ShadowEvent(
+                    block=c.block, bar_close_ts=c.bar_close_ts, trigger_tf=c.trigger_tf, pair=c.pair, side=c.side,
+                    setup=c.setup, regime=c.regime, atr_ratio=c.atr_ratio, rh=c.rh, rl=c.rl,
+                    features=c.features, planned_entry=c.planned_entry, planned_stop=c.planned_stop,
+                    planned_target=c.planned_target, param_version_id=self._version_id, strategy=strat,
+                    reasons=c.reasons[:L.MAX_REASON], pos_open=pos_open, gate_code=gate_code))
+                rec["rows"] += 1
+            except Exception as e:  # noqa: BLE001 - golge yazimi hicbir seyi etkilemez
+                rec["errors"] += 1
+                log.warning("golge satiri yazilamadi (%s %s): %r", pair, c.block, e)
 
     # ------------------------------------------------------------------ cikislar (kapisiz)
     def _catchup_boundary(self, pos: Position, D: datetime) -> datetime | None:
@@ -1888,7 +2178,24 @@ class Engine:
             if pos.status != "open":
                 continue
             Dx = D
-            fr = frames.get(pos.pair)
+            if self._multi_tf and not arm_is_tf_close(D, pos.trigger_tf):
+                if resting:
+                    # 24.11 kullanici karari: basa-bas tasima ve kismi kar alma 15 dk karar adimi basina degerlendirilir (kendi tf
+                    # kapanisini beklemez). Iz suren stop, zaman durdurma, rejim cikisi yine yalniz kendi tf kapanisinda.
+                    self._modes_step_guarded(pos, D)
+                    pos = self.state.get_position(pos.trade_id)
+                    if pos is None or pos.status != "open":
+                        continue                                # basa-bas would_trigger / kismi sonrasi pozisyon kapandi: bu adimda iz/catchup yok
+                # WP-11: cikis yalniz pozisyonun KENDI zaman dilimi kapaninca degerlendirilir. 23.11 (canli): kacirilan sinir icin
+                # telafi: canlida kacan karar barlari yeniden oynatilmaz, bu yuzden o TF kapanisi hic gelmezse pozisyon yalniz borsa
+                # stopuyla kalirdi. Son kapanmis TF barinin siniri (D'den onceki) daha once degerlendirilmediyse simdi degerlendirilir.
+                Dx = self._catchup_boundary(pos, D)
+                if Dx is None:
+                    continue
+                self._c["exit_catchup"] += 1
+                fr = self.signals.frame(pos.pair, Dx, self._frame_params(), self._version_id)   # cikis baglami Dx icin kurulur (giris YOK)
+            else:
+                fr = frames.get(pos.pair)
             if fr is None or fr.status != "ok":
                 self._c["exit_data_gap"] += 1
                 continue
@@ -1898,6 +2205,9 @@ class Engine:
                     self._partial_recover(pos)              # canli: belirsiz/yarim kalmis kismi emri cozumle (yeniden baslatma dahil)
                     pos = self.state.get_position(pos.trade_id) or pos
                 ctx = self.signals.exit_context(pos.pair, pos, Dx)
+                if self._multi_tf and ctx is None:              # baglam yok (kendi tf verisi bosluklu): zorla cikis DEGIL, atla
+                    self._c["exit_data_gap"] += 1
+                    continue
                 pos_eval = pos
                 if resting and self._target_active(pos.trade_id):
                     pos_eval = replace(pos, planned_target=None)    # hedef bekleyen emirde: bar kapanisinda hedef kontrolu YOK (zaman durdurma kalir)
@@ -2307,7 +2617,7 @@ class Engine:
 
     def _pair_entries(self, pair: str, D: datetime, fr: SignalFrame, pre, attempted: bool) -> bool:
         """Bir ciftin adaylari (buyuk tf once, sonra oncelik; `fr` kazanan, `fr.extras` digerleri). 24.11: kazanan sonraki bir
-        kontrolde (risk/boyut ...) reddedilirse siradaki aday ayni adimda denenir; biri girince ya da
+        kontrolde (ML1 esigi, risk/boyut ...) reddedilirse siradaki aday ayni adimda denenir; biri girince ya da
         aday kalmayinca durur (cift basina en cok BIR islem). Reddedilen adaylar gercek red nedeniyle yazilir (`mark_decided`
         yalniz hicbiri girmediyse, ilk redle, bir kez); hic denenmemis / yalniz onceliginde kaybeden sinyal adaylari
         `arm_conflict` yazilir. Kagit/canli/geri test ayni yol. Doner: giris denemesi yapildi mi."""
@@ -2316,8 +2626,11 @@ class Engine:
         first_skip: EntryOutcome | None = None
         cands = (fr, *fr.extras)
         if pre.ok and self.state.position_for_pair(pair) is None and not self.state.is_decided(pair, D):
-            # 27.11 STOP TABANI: boyutlamadan ONCE (planned_stop tabana genisletilir / aday elenir). Sira: stop tabani -> kapi `decide` (risk/boyut son stopla).
-            cands = self.gate.stop_tabani_uygula(pair, D, cands, self._params_map)
+            # 27.11 STOP TABANI: ML1 puanlamasindan ve boyutlamadan ONCE (planned_stop tabana genisletilir / aday elenir; ML1 tamponu SON stopla
+            # guncellenir => ML1 nihai stopla puanlar). Sira: stop tabani -> ML1 puanla/sirala -> kapi `decide` (risk/boyut son stopla).
+            cands = self.gate.stop_tabani_uygula(pair, D, cands, self._params_map, self.ml1)
+            if self.ml1 is not None:
+                cands = self.ml1.prepare(pair, D, cands)           # 25.11 ML1: puanla + puana gore sirala (firlatmaz)
         try:
             for k, c in enumerate(cands):
                 if attempted or not self.is_paper:
@@ -2333,6 +2646,8 @@ class Engine:
                 if out.action == "enter":
                     tried = True
                     entered = c.last
+                    if self.ml1 is not None and self.gate.ml1 is not None and self.ml1.verdict(c.last) is not None:
+                        self.ml1.note_entry(pair, c.last.side, c.last.tf or self.tf, D, c.last.arm_id)       # 25.11 ML1: olay penceresi (bir olay = bir giris)
                     self._enter(pair, D, c, out)
                     self._kalan_adaylar(pair, D, cands[k + 1:], entered, pre)     # onceliginde kaybedenler: arm_conflict
                     break
@@ -2346,6 +2661,8 @@ class Engine:
                     continue
                 break                                              # ignore (position_exists / already_decided / ...): satir yazilmaz
         finally:
+            if self.ml1 is not None:
+                self.ml1.note_sanal(pair, D, cands, entered, float((self._params_map or {}).get("trail_atr", 0.0)))   # ML1 golge ogrenme (alinmayan adaylar)
             if entered is None and first_skip is not None and first_skip.mark_decided:
                 try:
                     with self.state.tx():
@@ -2452,6 +2769,8 @@ class Engine:
             self.state.mark_decided(pair, D, "entered")
             self.state.kv_set(f"eq:{tid}", equity)
         self._entry_events[tid] = out.event
+        if self.ml1 is not None:
+            self.ml1.note_taken(pair, row.arm_id, row.side, D, did, tid, trail_atr=float((self._params_map or {}).get("trail_atr", 0.0)) or None)     # ML1 ogrenme: yalniz GERCEKTEN alinan islem (trade_id + decision_id ile bagli)
         intent = Intent(kind="entry", bot=self.cfg.bot, pair=pair, side=row.side, signal_bar_close_ts=row.bar_close_ts,
                         setup=row.setup, qty=size.qty, leverage=out.leverage, planned_entry=row.planned_entry,
                         stop_price=row.planned_stop, target_price=row.planned_target, reason="entry", decision_id=did)
@@ -2833,11 +3152,12 @@ class Engine:
             self.state.block_remove("exchange_rate_limited")
         self._mirror_broker_blocks()
 
-    # ================================================================== simule surucu (testler / yeniden oynatim)
+    # ================================================================== backtest surucusu
     def run_range(self, start: datetime, end: datetime, *, active_only: bool = True) -> RunSummary:
         if self.cfg.mode == "backtest":
             check_holdout(start, end)      # kilitli donem: hicbir bar okunmadan once reddedilir
         tf = self.step_tf
+        step_s = self.view.step_seconds()
         D = floor_tf(start, tf)
         if D <= start:
             D += tf_delta(tf)
@@ -2944,8 +3264,9 @@ def _require_live_paths(cfg: EngineConfig) -> None:
 
 
 def signal_source_class(strategy):
-    """Kagit sinyal kaynagi sinifi (tek yer): strateji tek tetik zaman dilimli `WindowedSignalSource` ile calistirilir."""
-    return WindowedSignalSource
+    """Kagit sinyal kaynagi sinifi (tek yer): bilesik strateji (`decision_tf` var; WP-11) -> `MultiArmSignalSource`, aksi
+    halde `WindowedSignalSource`. `build_engine` ve geri testin `--env paper` yolu (tutarlilik raporu) ayni secimi kullanir."""
+    return MultiArmSignalSource if getattr(strategy, "decision_tf", None) else WindowedSignalSource
 
 
 def build_engine(cfg: EngineConfig, *, clock: Clock | None = None, view: MarketView | None = None,
@@ -2970,7 +3291,7 @@ def build_engine(cfg: EngineConfig, *, clock: Clock | None = None, view: MarketV
     if live_mode and broker is None:
         from .config import load_keys
         load_keys(env)                               # ConfigError("keys_missing: ...") aynen (11 §3.2)
-    strategy = get_strategy(cfg.strategy, mode=cfg.mode)
+    strategy = get_strategy(cfg.strategy, mode=cfg.mode, arms=cfg.arms or None)
     clock = clock or SystemClock()
     view = view or StoreSource(cfg.market_db)
     if live_mode:

@@ -3,15 +3,17 @@ AÇIK/KAPANAN/K-Z/ML1/GÖLGE/TEKNİK ayrintilari, kasa sifirlama bildirimi, "Bot
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import subprocess
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace as NS
 
 import pytest
 
-from panel_support import NOW, ROOT, Env, mkledger, z
+from panel_support import NOW, ROOT, Env, STD_LEARNER, mkledger, status_doc, z
 from test_telegram_sade import Clk, Fake, rig  # noqa: F401  (rig: fixture)
 from trader_core import health as H
 from trader_core import panel_pano as PP
@@ -126,6 +128,15 @@ def test_pano_px_ve_telegram_islem_mesaji_ayni_fiyat_dizgisi():
     assert f"Giriş {px_g} · Stop {px_s}" in t
 
 
+def test_zirveden_dusus_tek_fonksiyon_gunluk_ozet_pano_telegram(tmp_path):
+    from trader_core import gunluk_ozet as G
+    z_ = TS.zirveden_dusus(2050.98, 2076.55, 2000.0)
+    g = G.uret(G.Girdi(wallet_start=2000.0, equity=2050.98, equity_hwm=2076.55, kapanan=[], acik=[]), NOW)
+    assert g["kasa"]["zirveden_dusus_yuzde"] == round(-z_["yuzde"], 2)
+    s = PP.serit_view(NS(closed=[], open=[], decisions=[]), {"equity": 2050.98, "equity_hwm": 2076.55, "day_start_equity": 2055.71}, "live", False, 2000.0, NOW, None)
+    assert s["dusus_yuzde"] == pytest.approx(z_["yuzde"]) and s["dusus"] == pytest.approx(z_["mutlak"])
+    cfg = _cfg(tmp_path, tmp_path / "yok.sqlite")
+    assert TS.yuzde_isaretli(z_["yuzde"]) in T._kasa_satirlari(cfg, STATUS)[0]
 
 
 # ----------------------------------------------------------------------------- 3. bayat durum: son bilinen deger + yas etiketi (sari 120 sn, kirmizi 600 sn)
@@ -210,11 +221,46 @@ def test_kz_7g_30g_bugunle_ayniysa_gizli_ve_egri_son_nokta_kasa(env):
 
 
 # ----------------------------------------------------------------------------- ML1
+def test_ml1_sifirlama_notu_ve_asamaya_gore_aciklama(tmp_path):
+    from ml1_gorunum_destek import ml1_defter
+    e = Env(tmp_path, learner=False)
+    try:
+        ml1_defter(str(tmp_path / "var/learner/ledger.sqlite"))
+        (tmp_path / "config/engine.paper.json").write_text(json.dumps({"ml1": {"aktif": True}}))
+        e.write_status("learner", 5)
+        assert _pano(e)["ml1"]["sifirlama_notu"] is False
+        (tmp_path / "var/learner/pano_baslangic.json").write_text(json.dumps({"ts": "2000-01-01T00:00:00Z", "id": "k", "bakiye": 1000.0}))
+        m = _pano(e)["ml1"]
+        assert m["sifirlama_notu"] is True and "kasa sıfırlamadan önceki işlemleri de içerir" in m["sifirlama_satiri"]
+        assert m["aciklama_satiri"].startswith("Kurallar aday bulur; ML1 her adaya puan verir") and "puanlanmadan" in m["eleme_notu"]      # bu defter puanlama asamasinda
+    finally:
+        e.close()
+    assert "m.sifirlama_satiri" in JS and "m.aciklama_satiri" in JS and "m.eleme_notu" in JS and "ö" + "ğrenme" not in JS.lower()   # metinler sunucudan
 
 
+def test_ml1_cumleleri_sade_ve_hiz_gercek_hiz():
+    from trader_core import ml1_gorunum as MG
+    kosul = {"gercek_gerekli": 72, "tuttu": False}
+    d = {"asama": "ogrenme", "kapali_islem": 306, "min_islem": 200, "gercek": 28, "sanal": 278, "gunluk_hiz": 57.5, "gunluk_hiz_gercek": 1.4,
+         "tahmini_varis": "2026-12-10T00:00:00Z", "tahmini_varis_gercek": "2026-12-10T00:00:00Z", "gercek_kosulu": kosul, "son_sinama": None}
+    oz = {"ogr": MG.ogr_durumu(d, 0, {}, False)}
+    assert "gerçek işlem 28/72" in MG.durum_satiri(oz) and "henüz doğruluk testi" not in MG.durum_satiri(oz) and MG.durum_satiri(oz).endswith("doğruluk testi henüz yapılmadı")
+    h = MG.hiz_satiri(oz)
+    assert "1,4 gerçek işlem" in h and "57,5" not in h and "10.12" in h                  # gercek tahmin kullaniliyorsa gercek hiz gosterilir
+    assert MG.tf_satiri(oz).startswith("Zaman dilimine göre kapanan işlem sayısı:")
+    for t in (MG.durum_satiri(oz), h):
+        assert not any(w in t for w in ("sanal ", "sınav", "etiketli", "puanlama başlamadı"))
 
 
 # ----------------------------------------------------------------------------- GÖLGE / TEKNİK
+def test_golge_biten_gizli_beklemede_toplanir():
+    blok = {"durum": "veri_yok", "baslik": "Bekleyen", "aciklama": "a", "karar_noktasi": "k", "karar_kurali": "Kural.", "yarar_kurali": "Evet = x.", "ilerleme": None}
+    ozet = {"sema": 1, "guncellendi": NOW.isoformat(), "olcumler": {"a": blok, "b": {**blok, "durum": "ok", "baslik": "Calisan", "ilerleme": {"n": 5, "hedef": 10, "birim": "gercek"}}},
+            "sira": ["a", "b"], "cevrimdisi": [{"kimlik": "x", "baslik": "Bitti", "tamam": True, "sonuc": "sonuc"}]}
+    v = PP.golge_view(ozet, None, NOW)
+    r = {x["kimlik"]: x for x in v["satirlar"]}
+    assert set(r) == {"a", "b"} and r["a"]["beklemede"] is True and r["b"]["beklemede"] is False and v["ozet_satiri"].endswith("· 1 iş bitti")
+    assert "Veri bekleyenler (" in JS and "var kural = r.karar_kurali || r.yarar_kurali" in JS and "r.yarar_kurali));" not in JS.split("function golgeKart")[1].split("function tabGolge")[0].replace("var kural = r.karar_kurali || r.yarar_kurali", "")
 
 
 def test_teknik_son_dongu_mutabakat_eski_ve_dayaniklilik(env, tmp_path):
@@ -255,6 +301,13 @@ def test_saglik_panel_only_crit_genel_cumle_warn_sessiz_bilinmeyen_crit_genel():
     assert len({id(v) for v in TS.SAGLIK.values()}) >= 40 and not hasattr(TS, "_SADE") and not hasattr(TS, "_SAGLIK_EK")      # tek tablo
 
 
+def test_birim_metni_her_birim_icin_genel_mesaj():
+    for b, ad in (("trader-telegram-report.service", "Günlük özet"), ("trader-mutabakat.service", "İşlem kontrolü"), ("trader-weekly-summary.service", "Haftalık özet"),
+                  ("trader-health.service", "Sağlık kontrolü"), ("trader-bakim.service", "Haftalık bakım"), ("trader-yorumcu.service", "Yapay zekâ yorumu")):
+        t = TS.birim_metni(b)
+        assert t is not None and t.startswith(f"[ML] ⚠️ {ad} çalışmadı") and TS.kontrol(t) == [], (b, t)
+    assert TS.birim_metni("trader-engine-live.service").startswith("[ML] 🔴 Bot durdu")
+    assert TS.birim_metni("trader-xyz@learner.service").splitlines()[0] == "[ML] ⚠️ Arka plan görevi çalışmadı"
 
 
 def test_telegram_run_birim_basarisiz_gunluk_ozet_mesaji_gider(tmp_path, monkeypatch):
@@ -300,6 +353,18 @@ def test_dayaniklilik_null_onceki_durum_doluysa_duzeldi_ve_temizlik(rig):  # noq
     assert T.dayaniklilik_tick(rig.cfg, rig.n, NOW) == 0
 
 
+def test_bildirim_tick_her_cagri_ayri_try(rig, monkeypatch):  # noqa: F811
+    d = T.TelegramDaemon(rig.cfg, T.TelegramClient("1:tok", rig.fake, lambda s: None), now_fn=Clk(), sleep=lambda s: None)
+    cagrilan = []
+
+    def bozuk(cfg, n, now):
+        cagrilan.append("islem")
+        raise RuntimeError("sqlite busy")
+    monkeypatch.setattr(T, "islem_tick", bozuk)
+    for ad in ("dayaniklilik_tick", "ml1_kayma_bildir", "ml1_kapi_bildir"):
+        monkeypatch.setattr(T, ad, lambda cfg, n, now, ad=ad: cagrilan.append(ad))
+    d.bildirim_tick()
+    assert cagrilan == ["islem", "dayaniklilik_tick", "ml1_kayma_bildir", "ml1_kapi_bildir"]        # biri bozulunca digerleri yine calisir
 
 
 def test_kasa_sifirlama_bildirimi_her_kimlik_icin_bir_kez(rig):  # noqa: F811
@@ -359,3 +424,10 @@ def test_mutabakat_telegram_sayisi_panoyla_ayni():
     assert TS.islem_kontrolu_sorun({"sorunlar": ["a", "b"]}).splitlines()[0].endswith("2 uyuşmazlık bulundu")
 
 
+def test_gorev_adi_ve_sade_cumleler_jargon_yok():
+    from trader_core import ml1_gorunum as MG
+    kayma = MG.kayma_uyarisi({"uyari": True, "asan": ["a", "b"], "en_yuksek": [["a", 0.9], ["b", 0.5]]})
+    kapi = MG.kapi_uyarisi({"uyari": True, "kaynak": "sanal", "ret": {"n": 1, "ort_r": 0.1}, "kabul": {"n": 2, "ort_r": -0.1}})
+    for t in (kayma, kapi, TS.saatlik_ozet(1, 1, 0.0), TS.limit_doldu(1, 1)):
+        assert not any(w in t for w in ("PSI", "gölge", "ters çalışıyor", "Bu saat ayrıca", "03:00"))
+    assert "Önceki saatte ayrıca" in TS.saatlik_ozet(1, 1, 0.0)

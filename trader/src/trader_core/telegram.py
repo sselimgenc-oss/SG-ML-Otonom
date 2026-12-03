@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 
+from . import ml1_gorunum as MG
 from . import ortak as ORT
 from . import risk_ladder as RL
 from . import tg_sade as TS
@@ -85,8 +86,8 @@ INFO_MAX_AGE_S = 24 * 3600
 RATE_PER_MIN = 15
 CODE_RE = re.compile(r"^\d{4}$")
 # Ders sistemi kaldirildi (25.11): eski komutlar tek satirla yanitlanir, hicbir islem yapilmaz.
-KALDIRILAN_KOMUTLAR = ("/ders", "/onayla", "/reddet", "/karantina_kaldir", "/ml1", "/kurulumlar")
-KALDIRILDI_METNI = "Bu komut artık yok. Durum için /durum yaz."
+KALDIRILAN_KOMUTLAR = ("/ders", "/onayla", "/reddet", "/karantina_kaldir")
+KALDIRILDI_METNI = "Bu komut artık yok. Durum için /ml1 yaz."
 SEVERITIES = ("INFO", "WARN", "CRIT")
 _TOKEN_RE = re.compile(r"bot\d+:[A-Za-z0-9_\-]+")
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -598,7 +599,7 @@ BILINMEYEN_METNI = "Bu komutu tanımıyorum. /yardim yaz."
 def yardim_metni(kademe: bool = False) -> str:
     """/yardim: 3 satir (kademe komutlari yalniz kademe yapilandirilmissa listelenir)."""
     ek = " · /kademe · /kademe_devam" if kademe else ""
-    return ("Komutlar: /durum · /rapor · /durdur · /devam · /hepsini_kapat" + ek + "\n"
+    return ("Komutlar: /durum · /rapor · /ml1 · /durdur · /devam · /hepsini_kapat" + ek + "\n"
             "/durdur: yeni işlem açmayı durdurur; açık işlemler stoplarıyla açık kalır.\n"
             "/hepsini_kapat: tüm işlemleri kapatır ve botu durdurur (4 haneli kodla onay ister).")
 PAUSE_USER = "user_cmd"
@@ -826,7 +827,7 @@ class TelegramDaemon:
                 and frm.get("id") == chat.get("id") and not frm.get("is_bot"))
 
     def _reply(self, text: str, severity: str = "WARN", etiket: bool = False) -> None:
-        """`etiket=True`: bilgi yanitlari (/yardim, /durum, bilinmeyen/kaldirilan komut) `[ML] ` onekiyle gider; onay kodu akisinin
+        """`etiket=True`: bilgi yanitlari (/yardim, /durum, /ml1, bilinmeyen/kaldirilan komut) `[ML] ` onekiyle gider; onay kodu akisinin
         yanitlari eskisi gibi oneksiz (kod, red ve sonuc cumleleri)."""
         try:
             self.client.send_message(self.cfg.chat_id, fit_text(TS.etiketle(text) if etiket else text),
@@ -906,6 +907,8 @@ class TelegramDaemon:
                 return "unreadable"
             self._reply(rapor + "\n(elle istendi)", "INFO")
             return "ok"
+        if cmd in ("/ml1", "/kurulumlar"):                     # /kurulumlar eski ad: ayni yanit
+            return self._cmd_info(lambda: ml1_metni(self.cfg, self.now()))
         if cmd == "/hepsini_kapat":
             return self._cmd_kill_start()
         if cmd == "/devam":
@@ -923,7 +926,7 @@ class TelegramDaemon:
         return "unknown"
 
     def _cmd_info(self, fn) -> str:
-        """Salt okunur bilgi komutu: okunamayan veri tek satırla bildirilir."""
+        """Salt okunur bilgi komutu (/ml1): okunamayan veri tek satırla bildirilir."""
         try:
             text = fn()
         except SectionError as e:
@@ -1349,14 +1352,14 @@ class TelegramDaemon:
         return True
 
     def bildirim_tick(self) -> None:
-        """Dakikalik bildirimler (islem, sembol): HER biri kendi try'inda; biri (ornegin kilitli defter) bozulursa digerleri susmaz."""
+        """Dakikalik bildirimler (islem, sembol, ML1 kayma/kapi): HER biri kendi try'inda; biri (ornegin kilitli defter) bozulursa digerleri susmaz."""
         try:
             n = TelegramNotifier(self.client, self.cfg.chat_id, self.outbox, self.now, self.sleep)
             n.status_path = self.cfg.status_path or None
         except Exception as e:  # noqa: BLE001
             log.warning("islem bildirimi: %s", type(e).__name__)
             return
-        for fn in (islem_tick, dayaniklilik_tick):
+        for fn in (islem_tick, dayaniklilik_tick, ml1_kayma_bildir, ml1_kapi_bildir):
             try:
                 fn(self.cfg, n, self.now())
             except Exception as e:  # noqa: BLE001
@@ -1445,6 +1448,8 @@ NEDEN_TR = {
     "exchange_auth": "borsa erişim anahtarı sorunlu", "exchange_unreachable": "borsaya ulaşılamıyor",
     "exchange_rate_limited": "borsa istek sınırına takıldı", "exchange_unknown_code": "borsadan beklenmedik yanıt geldi",
     "working_type_unverified": "borsa stop ayarı doğrulanamadı", "params_unavailable": "strateji ayarları yüklenemedi",
+    "ml1_kapi_yok": "ML1 kapısı kurulamadı (yeni işlem açılmaz; açık işlemler yönetiliyor)",
+    "ml1_paket_bozuk": "ML1 paketi bozuk (yeni işlem açılmaz)",
     "trigger_tf_changed": "zaman dilimi ayarı değişmiş", "degraded": "kayıt sistemi sorunlu",
     "stale_data": "piyasa verisi eski", "day_start_missing": "gün başı bakiyesi bilinmiyor",
     "clock_skew": "sunucu saati kaymış", "order_unknown": "sonucu belirsiz bir emir var",
@@ -1484,6 +1489,12 @@ def neden_tr(kod: Any, params_kaynak: Any = None) -> str:
     k = str(kod or "")
     if k == "params_unavailable" and params_kaynak == "son_bilinen":
         return NEDEN_TR[k] + " (çıkışlar son bilinen ayarla sürüyor)"
+    if k == "ml_expired":
+        return "modelin süresi doldu"
+    if k == "ml_no_model":
+        return "model yüklenemedi"
+    if k.startswith("ml_"):
+        return "yapay zekâ filtresi hazır değil"
     return NEDEN_TR.get(k, "bir güvenlik kuralı devrede")
 
 
@@ -1603,10 +1614,68 @@ def _kz_sayim(closed: list) -> str:
     return f"{w} kâr, {z} zarar" + (f", {b} başa baş" if b else "")
 
 
+def _ml1_veri(cfg: TelegramConfig, now: datetime) -> tuple[dict | None, Any]:
+    """ML1 ozeti (pano ile ayni `ml1_gorunum.ml1_ozet`) ve motor ayarindaki `ml1.aktif`. Defter okunamazsa (None, aktif)."""
+    from . import ledger as L  # noqa: PLC0415
+    try:
+        aktif = (TS.motor_ayari(cfg.config_dir or None).get("ml1") or {}).get("aktif")
+    except (OSError, ValueError, TypeError, AttributeError):
+        aktif = None
+    if not cfg.ledger_path or not Path(cfg.ledger_path).exists():
+        return None, aktif
+    try:
+        led = L.open_ledger(cfg.ledger_path, "learner", create=False, read_only=True, migrate=False)
+        led.pano_filtresi_ac()
+        try:
+            dec = led.list_decisions()
+            closed = led.list_closed_trades(None, None, L.Ledger.LIST_CLOSED_MAX)
+            acik = led.list_open_trades()
+        finally:
+            led.close()
+    except Exception as e:  # noqa: BLE001
+        log.warning("ML1 verisi okunamadı: %s", type(e).__name__)
+        return None, aktif
+    durum = None
+    try:   # ogrenicinin durum dosyasi (var/learner/ml1_ogren/durum.json); okunamazsa sayilar yalniz defterden
+        durum = json.loads((Path(cfg.var_dir).parent / "learner" / "ml1_ogren" / "durum.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, AttributeError, TypeError):
+        durum = None
+    return MG.ml1_ozet(dec, closed, acik, now, durum), aktif
+
+
 _kapanis_kodu = TS.kapanis_kodu          # geriye uyum: ortak kural tg_sade.kapanis_kodu
 
 
+def _ml1_satirlari(oz: dict | None, aktif: Any) -> list[str]:
+    """Gunluk ozetin ML1 satiri (TEK satir; sayilar pano ile ayni): bugun aday geldiyse bugunku sayilar, yoksa ML1 durum satiri."""
+    if aktif is not True:
+        return ["ML1 kapalı."]
+    if oz is None:
+        return ["ML1: veri okunamadı"]
+    e = oz["eleme"]["bugun"]
+    og = (oz.get("ogrenme") or {}).get("bugun") or {}
+    if not e["puanlanan"] and og.get("aday"):
+        return [f"ML1 öğrenme aşamasında (bugün): {TS.sayi(og['aday'], 0)} aday puanlanmadan geçti, "
+                f"{og['islem']}{TS.iyelik_belirtme(og['islem'])} işleme çevirdi"]
+    if e["puanlanan"]:
+        return [f"ML1 bugün: {TS.sayi(e['puanlanan'], 0)} aday puanladı, {e['islem']}{TS.iyelik_belirtme(e['islem'])} işleme çevirdi"]
+    return [MG.durum_satiri(oz)]
 
+
+def ml1_metni(cfg: TelegramConfig, now: datetime) -> str:
+    """/ml1 (ve /kurulumlar): en cok 7 satir (7. satir yalniz kalibrasyon); sayilar panodaki ML1 sekmesiyle ayni."""
+    oz, aktif = _ml1_veri(cfg, now)
+    if oz is None:
+        raise SectionError("ML1 verisi okunamadı (kayıt defteri yok)")
+    e = oz["eleme"]
+    ogr = (oz.get("ogrenme") or {}).get("7g") or {}
+    esik = TS.sayi(oz["esik"], 2) if oz["esik"] is not None else ("öğrenme aşaması" if ogr.get("aday") else "okunamadı")
+    satirlar = [
+        f"ML1{'' if aktif is True else ' (kapalı)'} · eşik {esik}",
+        f"Bugün: {TS.sayi(e['bugun']['puanlanan'], 0)} aday, {TS.sayi(e['bugun']['gecen'], 0)} geçti, {e['bugun']['islem']} işlem",
+        f"7 gün: {TS.sayi(e['7g']['puanlanan'], 0)} aday, {TS.sayi(e['7g']['gecen'], 0)} geçti, {e['7g']['islem']} işlem",
+        MG.durum_satiri(oz), MG.tf_satiri(oz), MG.hiz_satiri(oz), MG.kalibrasyon_satiri(oz)]
+    return TS.etiketle("\n".join([x for x in satirlar if x][:TS.MAX_SATIR + 1]))      # kalibrasyon satiri eklenince en cok 7 satir
 
 
 def _saglik_sorunlari(health_state: str) -> list[str]:
@@ -1675,6 +1744,8 @@ def build_report(cfg: TelegramConfig, now: datetime, day: str, sections: Mapping
         ks = _kasa_satirlari(cfg, st, son_bilinen=sev != "taze")
         out += ks if ks else [_acik_satiri(st) + (" (son bilinen)" if sev != "taze" else "")]
         doldu = _zarar_doldu(cfg, st)
+    oz, aktif = _ml1_veri(cfg, now)
+    out += _ml1_satirlari(oz, aktif)
     if st is not None and _num_ok(dse) and dse > 0 and _num_ok(eq):
         kayip, lim = max(0.0, dse - eq), TS.limit_orani(cfg.config_dir, st.get("mode")) * dse
         out.append(f"Günlük zarar sınırı (bugün 00:00'dan beri): {TS.sayi(kayip, 0)} $ / {TS.sayi(lim, 0)} $" + (" (son bilinen)" if sev != "taze" else ""))
@@ -1992,14 +2063,15 @@ def islem_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime 
     try:
         acik = led.list_open_trades()
         kap = led.list_closed_trades(since=now - timedelta(days=2), until=now + timedelta(minutes=1), limit=500)
-        kararlar = {d.id: d.trigger_tf for d in led.list_decisions(since_ts=now - timedelta(days=3))}
+        kararlar = {d.id: (d.trigger_tf, MG.skor(d)) for d in led.list_decisions(since_ts=now - timedelta(days=3))}
     finally:
         led.close()
     kollar = _kol_haritasi(cfg.ledger_path)
 
-    def zd_of(t) -> str:
-        """Zaman dilimi: kararin kaydindan; karar 3 gunden eskiyse kol haritasindan."""
-        return kararlar.get(t.decision_id) or str(kollar.get(t.trade_id) or "").partition(" · ")[2]
+    def zd_puan(t) -> tuple[str, float | None]:
+        """Zaman dilimi ve ML1 puani: kararin kaydindan; karar 3 gunden eskiyse zaman dilimi kol haritasindan (puan yok)."""
+        tf, puan = kararlar.get(t.decision_id, (None, None))
+        return tf or str(kollar.get(t.trade_id) or "").partition(" · ")[2], puan
 
     kol = lambda t: TS.etiket(t.setup, t.side) if t.setup else ""  # noqa: E731
     try:                                                                  # kapanis mesajindaki "kasanin %x" tabani: durum dosyasindaki kasa
@@ -2016,14 +2088,14 @@ def islem_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime 
         acilan.add(t.trade_id)
         if ilk:
             continue
-        zd = zd_of(t)
+        zd, puan = zd_puan(t)
         yeni_acilan.setdefault(t.entry_ts.strftime("%Y-%m-%dT%H:%M"), []).append(
-            (t, (kol(t), t.pair, t.side, t.entry_price, (t.qty or 0.0) * (t.entry_price or 0.0), t.planned_stop, zd,
+            (t, (kol(t), t.pair, t.side, t.entry_price, (t.qty or 0.0) * (t.entry_price or 0.0), t.planned_stop, zd, puan,
                  t.planned_risk, t.leverage, t.planned_target)))
     for dk, grup in yeni_acilan.items():
         for t, sat in grup:                              # 27.11 sahip karari: ayni dakikadaki acilislar da TEK TEK (kurulum adiyla)
-            k, pr, sd, g, tu, st, zd, rk, kl, hd = sat
-            gitti = _saat_gonder(kayit, now, TS.islem_acildi(k, pr, sd, g, tu, st, zd=zd, risk=rk, kaldirac=kl, hedef=hd), notifier,
+            k, pr, sd, g, tu, st, zd, pu, rk, kl, hd = sat
+            gitti = _saat_gonder(kayit, now, TS.islem_acildi(k, pr, sd, g, tu, st, zd=zd, puan=pu, risk=rk, kaldirac=kl, hedef=hd), notifier,
                                  f"islem-ac:{t.trade_id}", {"acilan": 1})
             if gitti:
                 gonderildi_yaz(cfg.var_dir, now, "acildi", t)
@@ -2035,7 +2107,7 @@ def islem_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime 
         if ilk:
             continue
         pnl = float(t.realized_pnl or 0.0)
-        zd = zd_of(t)
+        zd, _puan = zd_puan(t)
         gitti = _saat_gonder(kayit, now, TS.islem_kapandi(kol(t), t.pair, t.side, pnl, (t.qty or 0.0) * (t.entry_price or 0.0),
                                                           _kapanis_kodu(t, pano_bas), kritik=(t.exit_reason == "liquidation"), r=t.r_multiple, zd=zd,
                                                           sure=TS.sure_metni(t.entry_ts, t.exit_ts), setup=t.setup,
@@ -2105,6 +2177,36 @@ def dayaniklilik_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: da
     if s_now != s_prev:
         kayit.durum_yaz("dayaniklilik", {"sembol": s_now})
     return sent
+
+
+def ml1_kayma_bildir(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime) -> int:
+    """`ozet.json` `girdi_kaymasi.uyari` True iken uyari gonderir; ayni paket sha'si icin en cok 24 saatte bir (`alarm_kaydi.json`, anahtar `ml1_kayma:<sha12>`)."""
+    try:
+        blk = json.loads((Path(cfg.var_dir).parent / "learner" / "olcum" / "ozet.json").read_text(encoding="utf-8"))["olcumler"]["girdi_kaymasi"]
+    except Exception:  # noqa: BLE001
+        return 0
+    metin = MG.kayma_uyarisi(blk)
+    if metin is None:
+        return 0
+    anahtar = f"ml1_kayma:{str(blk.get('sha') or '')[:12]}"
+    if not notifier.kayit.gonder_mi(anahtar, 24):
+        return 0
+    return int(bool(notifier.send_text(metin, "WARN", f"{anahtar}:{int(now.timestamp())}")))
+
+
+def ml1_kapi_bildir(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime) -> int:
+    """`ozet.json` `kapi_karnesi.uyari` True iken uyari gonderir; en cok 7 gunde bir (`alarm_kaydi.json`, anahtar `ml1_kapi_ters`). Yalniz uyari: otomatik islem yok."""
+    try:
+        blk = json.loads((Path(cfg.var_dir).parent / "learner" / "olcum" / "ozet.json").read_text(encoding="utf-8"))["olcumler"]["kapi_karnesi"]
+    except Exception:  # noqa: BLE001
+        return 0
+    metin = MG.kapi_uyarisi(blk)
+    if metin is None:
+        return 0
+    anahtar = "ml1_kapi_ters"
+    if not notifier.kayit.gonder_mi(anahtar, 168):
+        return 0
+    return int(bool(notifier.send_text(metin, "WARN", f"{anahtar}:{int(now.timestamp())}")))
 
 
 def zarar_tick(cfg: TelegramConfig, notifier: "TelegramNotifier", now: datetime) -> int:
