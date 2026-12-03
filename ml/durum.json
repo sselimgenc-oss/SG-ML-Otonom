@@ -4,10 +4,10 @@
  "mode": "paper",
  "pid": 312730,
  "started_at": "2026-12-03T08:40:56Z",
- "loop_at": "2026-12-03T14:35:32Z",
- "last_minute_ts": "2026-12-03T14:34:00Z",
- "last_decision_bar_close": "2026-12-03T14:00:00Z",
- "last_candle_open": "2026-12-03T13:00:00Z",
+ "loop_at": "2026-12-03T15:15:03Z",
+ "last_minute_ts": "2026-12-03T15:13:00Z",
+ "last_decision_bar_close": "2026-12-03T15:00:00Z",
+ "last_candle_open": "2026-12-03T14:00:00Z",
  "trigger_tf": "1h",
  "param_version_id": 1,
  "ayar_surumu": "a9b135867153a88e01fe3a4bcc46a7655774551c3f5d18994d36f92c858ea0c4",
@@ -42,18 +42,18 @@
   "ledger_errors": 0,
   "outbox_failed": 0,
   "unknown_orders": 0,
-  "mark_fallbacks": 14,
+  "mark_fallbacks": 15,
   "minute_gaps": 0,
   "funding_missing": 0,
   "exit_data_gap": 0,
   "optional_waiting": 0,
-  "reconciles": 355,
-  "steps": 355,
-  "decisions": 6,
-  "ignore:no_signal": 488,
-  "ignore:no_history": 30,
+  "reconciles": 395,
+  "steps": 394,
+  "decisions": 7,
+  "ignore:no_signal": 590,
+  "ignore:no_history": 35,
   "ignore:data_gap": 124,
-  "no_history": 30,
+  "no_history": 35,
   "data_gap": 124,
   "rejects": 0,
   "duplicates": 0,
@@ -65,10 +65,10 @@
    "errors": 0,
    "budget_skips": 0,
    "tf15_holdout_wait": 0,
-   "last_step_ms": 0.5
+   "last_step_ms": 0.7
   },
   "mtm": {
-   "rows": 6,
+   "rows": 7,
    "errors": 0
   },
   "exec": {
@@ -204,6 +204,6 @@
    "kasa_yuzde": 20.0,
    "usd": 400.0
   },
-  "ts": "2026-12-03T14:35:32Z"
+  "ts": "2026-12-03T15:15:03Z"
  }
 }
