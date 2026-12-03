@@ -21,3 +21,9 @@ Alanlar kitaptaki haliyle; yorum eklenmedi.
   `stil` sütunu: breakout 583, pullback 220, ortalamaya_donus 220, trend_takip 191, momentum 62, sahte_kirilim 15.
   `stil_yontemi`: anahtar_kelime (766) ya da ajan (belirsiz kalan 802'den 525'i; 277'si kurtarılamaz diye atıldı).
 - Atılanlar `price_action_birlesik.csv` içinde duruyor (silinmedi).
+
+## Giriş mantığına göre tekilleştirme (03.12)
+- Her stil kendi içinde, yalnız giriş mantığına göre gruplandı (Sonnet ajanları; emin olunmayan ayrı bırakıldı).
+- `price_action_gruplu.csv`: 1.291 stratejinin hepsi + `grup`, `temsilci`, `grup_boyu`.
+- `price_action_tekil.csv`: her gruptan bir temsilci = 637 farklı giriş (temsilci: grupta stop+hedefi yazılı olan varsa o). 91'inde stop+hedef de var.
+  breakout 283, ortalamaya_donus 105, pullback 99, trend_takip 85, momentum 51, sahte_kirilim 14.
