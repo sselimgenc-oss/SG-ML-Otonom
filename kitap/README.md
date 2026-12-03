@@ -27,3 +27,7 @@ Alanlar kitaptaki haliyle; yorum eklenmedi.
 - `price_action_gruplu.csv`: 1.291 stratejinin hepsi + `grup`, `temsilci`, `grup_boyu`.
 - `price_action_tekil.csv`: her gruptan bir temsilci = 637 farklı giriş (temsilci: grupta stop+hedefi yazılı olan varsa o). 91'inde stop+hedef de var.
   breakout 283, ortalamaya_donus 105, pullback 99, trend_takip 85, momentum 51, sahte_kirilim 14.
+
+## Kodlanabilirlik (Fable, 03.12)
+- `price_action_kodlanabilirlik.csv`: 637 tekil giriş; `kodlanabilir` A (olduğu gibi) 34, B (küçük kriterle) 199, C (kodlanamaz) 404.
+  `fable_not`: B için eklenmesi gereken kriterler (sayılar "öneri"), C için sebep. Girişi olmayan katalog filtre satırları C sayıldı.
