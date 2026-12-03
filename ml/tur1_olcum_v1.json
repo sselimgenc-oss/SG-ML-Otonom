@@ -2,61 +2,63 @@
  "bolumler": {
   "canli_sartlari": {
    "dsr_pbo": {
-    "dsr": null,
-    "dsr_not": "hesaplanamadı (en az 3 işlem ve sıfırdan farklı dağılım gerekir)",
+    "deneme_sharpe_sayisi": 2,
+    "dsr": 3.219639156366132e-06,
     "etiket": "yetersiz örnek",
-    "n": 1,
+    "kol_sayisi": 7,
+    "n": 13,
     "pbo": null,
-    "pbo_not": "hesaplanamadı (en az 2 kol gerekir)"
+    "pbo_not": "hesaplanamadı (2 gün < 32)",
+    "sr_islem_basina": -0.35171610157326133
    },
    "etiket": "yetersiz örnek",
    "hepsi_gecti": false,
    "maddeler": [
     {
      "ad": "En az 300 kapanmış işlem",
-     "deger": "n = 1",
+     "deger": "n = 13",
      "gecti": false,
      "sonuc": "FAIL"
     },
     {
      "ad": "Masraf sonrası net > 0 ve güven alt sınırı > 0",
-     "deger": "net = -0.18 R; ort = -0.182 R; alt sınır = hesaplanamadı (gün sayısı 1 < 8)",
+     "deger": "net = -1.51 R; ort = -0.116 R; alt sınır = hesaplanamadı (gün sayısı 2 < 8)",
      "gecti": false,
      "sonuc": "FAIL"
     },
     {
      "ad": "En az 2 rejimde pozitif (rejim başına >= 30 işlem ve gün kümeli güven alt sınırı > 0)",
-     "deger": "0 rejim pozitif []; rejim n: trend_down=1; alt sınır: ",
+     "deger": "0 rejim pozitif []; rejim n: trend_down=5, trend_up=1, unclear=7; alt sınır: ",
      "gecti": false,
      "sonuc": "FAIL"
     },
     {
      "ad": "Rastgele giriş yüzdeliği >= 90",
-     "deger": "yüzdelik = 41.6",
+     "deger": "yüzdelik = 72.8",
      "gecti": false,
      "sonuc": "FAIL"
     },
     {
      "ad": "Masraf x1.5 altında net > 0",
-     "deger": "net = -0.19 R",
+     "deger": "net = -1.74 R",
      "gecti": false,
      "sonuc": "FAIL"
     },
     {
      "ad": "Monte Carlo %95 maks düşüş <= %15 (sermaye mandalı oranından türetilir: 1 - 0.85; karıştırma ve blok örneklemenin kötüsü)",
-     "deger": "p95 = %0.4 (n=1)",
+     "deger": "p95 = %7.3 (n=13)",
      "gecti": true,
      "sonuc": "PASS"
     },
     {
      "ad": "Çoklu deneme: deflated Sharpe ve PBO (BİLGİ, geçme şartı değil)",
      "bilgi": true,
-     "deger": "hesaplanamadı (en az 3 işlem ve sıfırdan farklı dağılım gerekir); hesaplanamadı (en az 2 kol gerekir); n=1",
+     "deger": "DSR = 0.00 (kol sayısı 7); hesaplanamadı (2 gün < 32); n=13",
      "gecti": true,
      "sonuc": "BİLGİ"
     }
    ],
-   "n": 1,
+   "n": 13,
    "uyari": "Bu liste karar vermez; yalnız ölçer. Örnek küçükken PASS bile kanıt sayılmaz."
   },
   "dayaniklilik": {
@@ -64,59 +66,105 @@
    "gecikme": {
     "1_mum": {
      "alt": null,
-     "ayni_islemlerde_gercek_net": -0.1817462849491693,
+     "ayni_islemlerde_gercek_net": -1.512671603223738,
      "durum": {
-      "ok": 1
+      "kacirildi": 1,
+      "ok": 12
      },
      "etiket": "yetersiz örnek",
      "kalan_oran": null,
-     "n": 1,
-     "ort": -0.2736958375798178,
-     "toplam": -0.2736958375798178,
+     "n": 13,
+     "ort": -0.3309692392081344,
+     "toplam": -4.302600109705748,
      "ust": null,
      "veri_yok_tf": {}
     },
     "2_mum": {
      "alt": null,
-     "ayni_islemlerde_gercek_net": -0.1817462849491693,
+     "ayni_islemlerde_gercek_net": -1.512671603223738,
      "durum": {
-      "ok": 1
+      "kacirildi": 1,
+      "ok": 12
      },
      "etiket": "yetersiz örnek",
      "kalan_oran": null,
-     "n": 1,
-     "ort": -0.17032771305385916,
-     "toplam": -0.17032771305385916,
+     "n": 13,
+     "ort": -0.371679168419866,
+     "toplam": -4.831829189458258,
      "ust": null,
      "veri_yok_tf": {}
     }
    },
-   "gercek_net_r": -0.1817462849491693,
+   "gercek_net_r": -1.512671603223738,
    "masraf": {
     "x1.5": {
      "alt": null,
      "etiket": "yetersiz örnek",
      "kalan_oran": null,
-     "n": 1,
-     "ort": -0.18636135951430993,
-     "toplam": -0.18636135951430993,
+     "n": 13,
+     "ort": -0.1335361154333019,
+     "toplam": -1.7359695006329248,
      "ust": null
     },
     "x2.0": {
      "alt": null,
      "etiket": "yetersiz örnek",
      "kalan_oran": null,
-     "n": 1,
-     "ort": -0.19097643407945053,
-     "toplam": -0.19097643407945053,
+     "n": 13,
+     "ort": -0.1507128767724701,
+     "toplam": -1.9592673980421116,
      "ust": null
     }
    },
-   "n": 1
+   "n": 13
   },
   "kayip_kumeleri": {
    "etiket": "yetersiz örnek",
    "kayba_gore": [
+    {
+     "kayip_sayisi": 1,
+     "kol": "S1@1h",
+     "not": "az örnek",
+     "rejim": "unclear",
+     "saat": "20-24 UTC",
+     "toplam_islem": 2,
+     "toplam_kayip_r": -0.9965951165737673,
+     "varlik_sinifi": "kripto",
+     "yon": "short"
+    },
+    {
+     "kayip_sayisi": 1,
+     "kol": "IN1-KUMO@4h",
+     "not": "az örnek",
+     "rejim": "unclear",
+     "saat": "04-08 UTC",
+     "toplam_islem": 1,
+     "toplam_kayip_r": -0.35418253553804185,
+     "varlik_sinifi": "kripto",
+     "yon": "long"
+    },
+    {
+     "kayip_sayisi": 1,
+     "kol": "GF1-UCGEN@1h",
+     "not": "az örnek",
+     "rejim": "trend_down",
+     "saat": "20-24 UTC",
+     "toplam_islem": 1,
+     "toplam_kayip_r": -0.32349067907435913,
+     "varlik_sinifi": "kripto",
+     "yon": "short"
+    },
+    {
+     "kayip_sayisi": 1,
+     "kol": "GF1-IKILI@1h",
+     "not": "az örnek",
+     "rejim": "trend_up",
+     "saat": "08-12 UTC",
+     "toplam_islem": 1,
+     "toplam_kayip_r": -0.2622157494931744,
+     "varlik_sinifi": "kripto",
+     "yon": "long"
+    },
     {
      "kayip_sayisi": 1,
      "kol": "IN1-KUMO@1h",
@@ -127,12 +175,67 @@
      "toplam_kayip_r": -0.1817462849491693,
      "varlik_sinifi": "kripto",
      "yon": "short"
+    },
+    {
+     "kayip_sayisi": 1,
+     "kol": "GF1-KAMA@1h",
+     "not": "az örnek",
+     "rejim": "trend_down",
+     "saat": "20-24 UTC",
+     "toplam_islem": 2,
+     "toplam_kayip_r": -0.10969316192195065,
+     "varlik_sinifi": "kripto",
+     "yon": "short"
     }
    ],
-   "kume_sayisi": 1,
-   "n_islem": 1,
-   "n_kayip": 1,
+   "kume_sayisi": 6,
+   "n_islem": 13,
+   "n_kayip": 6,
    "sayiya_gore": [
+    {
+     "kayip_sayisi": 1,
+     "kol": "S1@1h",
+     "not": "az örnek",
+     "rejim": "unclear",
+     "saat": "20-24 UTC",
+     "toplam_islem": 2,
+     "toplam_kayip_r": -0.9965951165737673,
+     "varlik_sinifi": "kripto",
+     "yon": "short"
+    },
+    {
+     "kayip_sayisi": 1,
+     "kol": "IN1-KUMO@4h",
+     "not": "az örnek",
+     "rejim": "unclear",
+     "saat": "04-08 UTC",
+     "toplam_islem": 1,
+     "toplam_kayip_r": -0.35418253553804185,
+     "varlik_sinifi": "kripto",
+     "yon": "long"
+    },
+    {
+     "kayip_sayisi": 1,
+     "kol": "GF1-UCGEN@1h",
+     "not": "az örnek",
+     "rejim": "trend_down",
+     "saat": "20-24 UTC",
+     "toplam_islem": 1,
+     "toplam_kayip_r": -0.32349067907435913,
+     "varlik_sinifi": "kripto",
+     "yon": "short"
+    },
+    {
+     "kayip_sayisi": 1,
+     "kol": "GF1-IKILI@1h",
+     "not": "az örnek",
+     "rejim": "trend_up",
+     "saat": "08-12 UTC",
+     "toplam_islem": 1,
+     "toplam_kayip_r": -0.2622157494931744,
+     "varlik_sinifi": "kripto",
+     "yon": "long"
+    },
     {
      "kayip_sayisi": 1,
      "kol": "IN1-KUMO@1h",
@@ -141,6 +244,17 @@
      "saat": "20-24 UTC",
      "toplam_islem": 1,
      "toplam_kayip_r": -0.1817462849491693,
+     "varlik_sinifi": "kripto",
+     "yon": "short"
+    },
+    {
+     "kayip_sayisi": 1,
+     "kol": "GF1-KAMA@1h",
+     "not": "az örnek",
+     "rejim": "trend_down",
+     "saat": "20-24 UTC",
+     "toplam_islem": 2,
+     "toplam_kayip_r": -0.10969316192195065,
      "varlik_sinifi": "kripto",
      "yon": "short"
     }
@@ -148,30 +262,41 @@
   },
   "rakip_kiyasi": {
    "al_tut": {
-    "bizim_getiri": -0.003634311805469405,
+    "bizim_getiri": -0.030278212244210165,
     "donem": [
      "2026-12-01T22:00:00Z",
-     "2026-12-02T02:00:00Z"
+     "2026-12-02T13:00:00Z"
     ],
     "durum": "ok",
     "enstruman_getirisi": {
-     "XMR/USDT": 0.006810266993422021
+     "1000PEPE/USDT": -0.013394511100344841,
+     "ADA/USDT": -0.006671114076050699,
+     "AVAX/USDT": -0.006851400730816026,
+     "DOGE/USDT": 0.002882332994235348,
+     "ETH/USDT": 0.0018151628587921298,
+     "LINK/USDT": -0.009389152767038667,
+     "LTC/USDT": -0.018005540166205036,
+     "PIEVERSE/USDT": 0.020661868521643312,
+     "SOL/USDT": -0.01174221736755865,
+     "XMR/USDT": -0.0037146910873210315,
+     "XPT/USDT": 0.007331478870555852,
+     "XRP/USDT": -0.018272945598830526
     },
     "etiket": "yetersiz örnek",
     "kilitli_aralik_disarida": false,
     "masraf": "yok (al-tut masrafsız; bizimki masraflı)",
-    "n": 1,
-    "n_enstruman": 1,
-    "n_veri_var": 1,
-    "ort_getiri": 0.006810266993422021,
+    "n": 13,
+    "n_enstruman": 12,
+    "n_veri_var": 12,
+    "ort_getiri": -0.004612560804078236,
     "veri_yok_enstruman": []
    },
    "bizim": {
     "alt": null,
     "etiket": "yetersiz örnek",
-    "n": 1,
-    "ort": -0.1817462849491693,
-    "toplam": -0.1817462849491693,
+    "n": 13,
+    "ort": -0.11635935409413369,
+    "toplam": -1.512671603223738,
     "ust": null
    },
    "etiket": "yetersiz örnek",
@@ -179,55 +304,56 @@
     "alt": null,
     "etiket": "yetersiz örnek",
     "mfe_yok_sayisi": 0,
-    "n": 1,
-    "ort": 0.16328598668860686,
-    "toplam": 0.16328598668860686,
+    "n": 13,
+    "ort": -0.18197510352209356,
+    "toplam": -2.3656763457872163,
     "ust": null
    },
    "hep_short": {
     "alt": null,
     "etiket": "yetersiz örnek",
     "mfe_yok_sayisi": 0,
-    "n": 1,
-    "ort": -0.1817462849491693,
-    "toplam": -0.1817462849491693,
+    "n": 13,
+    "ort": -0.030543589980767408,
+    "toplam": -0.3970666697499763,
     "ust": null
    },
    "hicbir_sey": {
-    "n": 1,
+    "n": 13,
     "ort": 0.0,
     "toplam": 0.0
    },
-   "n": 1,
+   "n": 13,
    "rastgele_giris": {
     "asama": 1,
     "atlanan": 0,
     "atlanan_neden": {},
     "atlanan_tf": {},
-    "bizim_ort_r": -0.1817462849491693,
-    "bizim_toplam_r": -0.1817462849491693,
+    "bizim_ort_r": -0.11635935409413369,
+    "bizim_toplam_r": -1.512671603223738,
     "durum": "ok",
     "eski_masraf": {
      "masraf": "k2 varsayılanı: kayma 2bp, stop kayması 5bp, taker 5bp",
-     "p": 0.5848303393213573,
-     "rastgele_ort_toplam_r": 0.3240963182541958,
-     "yuzdelik": 41.6
+     "p": 0.2774451097804391,
+     "rastgele_ort_toplam_r": -3.553606459174215,
+     "yuzdelik": 72.39999999999999
     },
     "etiket": "yetersiz örnek",
     "kapsanan_tf": [
-     "1h"
+     "1h",
+     "4h"
     ],
     "masraf_modeli": "kagit_config",
-    "n": 1,
+    "n": 13,
     "not": "Rastgele giriş kâğıt masraf modeliyle (config kayma/komisyon; hisse/emtia 'open' seans kayması) fiyatlanır; FONLAMA dahil değildir (k2 simülasyonu taşımaz), yani rakip bizden biraz ucuza çıkar. Eski sabit masrafla sonuç yan yanadır.",
-    "p": 0.5848303393213573,
-    "rastgele_ort_r": 0.3240963182541958,
-    "rastgele_ort_toplam_r": 0.3240963182541958,
-    "rastgele_p5": -1.0501279342012084,
-    "rastgele_p50": -0.019802703459323674,
-    "rastgele_p95": 4.574235448923705,
+    "p": 0.27345309381237526,
+    "rastgele_ort_r": -0.274899698808647,
+    "rastgele_ort_toplam_r": -3.5736960845124113,
+    "rastgele_p5": -8.881526934073952,
+    "rastgele_p50": -3.909659182282876,
+    "rastgele_p95": 2.389735165352673,
     "simulasyon_sayisi": 500,
-    "yuzdelik": 41.6
+    "yuzdelik": 72.8
    }
   },
   "sans_kuyruk": {
@@ -236,60 +362,117 @@
    "blok": {
     "batis_olasiligi": 0.0,
     "maks_dusus": {
-     "p5": 0.0036343118054694514,
-     "p50": 0.0036343118054694514,
-     "p95": 0.0036343118054694514,
-     "p99": 0.0036343118054694514
+     "p5": 0.009437460213070547,
+     "p50": 0.0339405862262965,
+     "p95": 0.07294289227084373,
+     "p99": 0.09169707947145139
     },
     "ornekleme": 10000,
     "ort_blok_uzunlugu": 1.0
    },
    "en_iyi_cikar": {
     "1": {
-     "net_r": null,
-     "net_usd": null
+     "net_r": -1.8229182903788164,
+     "net_usd": -36.44299480421004
     },
     "2": {
-     "net_r": null,
-     "net_usd": null
+     "net_r": -1.9929635960450172,
+     "net_usd": -39.84346695203844
     },
     "5": {
-     "net_r": null,
-     "net_usd": null
+     "net_r": -2.2275039011538595,
+     "net_usd": -44.5303575978232
     }
    },
    "etiket": "yetersiz örnek",
    "gercek_sira": {
-    "maks_dusus": 0.0036343118054694514,
-    "min_kasa_orani": 0.9963656881945305
+    "maks_dusus": 0.038870184361863264,
+    "min_kasa_orani": 0.9611298156381367
    },
    "karistirma": 10000,
    "kasa_baslangic": 1000.0,
    "maks_dusus": {
-    "p5": 0.0036343118054694514,
-    "p50": 0.0036343118054694514,
-    "p95": 0.0036343118054694514,
-    "p99": 0.0036343118054694514
+    "p5": 0.030278212244210182,
+    "p50": 0.03495068936598145,
+    "p95": 0.04233977588684196,
+    "p99": 0.04408070597186338
    },
-   "n": 1,
-   "toplam_net_r": -0.1817462849491693,
-   "toplam_net_usd": -3.6343118054694052
+   "n": 13,
+   "toplam_net_r": -1.512671603223738,
+   "toplam_net_usd": -30.278212244210163
   },
   "yon_denetimi": {
    "etiket": "yetersiz örnek",
-   "n": 1,
+   "n": 13,
    "yon": [
+    {
+     "alt": null,
+     "anahtar": "long",
+     "etiket": "yetersiz örnek",
+     "n": 2,
+     "ort": -0.3081991425156081,
+     "toplam": -0.6163982850312162,
+     "ust": null
+    },
     {
      "alt": null,
      "anahtar": "short",
      "etiket": "yetersiz örnek",
-     "n": 1,
-     "ort": -0.1817462849491693,
-     "toplam": -0.1817462849491693,
+     "n": 11,
+     "ort": -0.08147939256295651,
+     "toplam": -0.8962733181925217,
      "ust": null
     }
    ],
    "yon_kol": [
+    {
+     "alt": null,
+     "anahtar": [
+      "long",
+      "GF1-IKILI@1h"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 1,
+     "ort": -0.2622157494931744,
+     "toplam": -0.2622157494931744,
+     "ust": null
+    },
+    {
+     "alt": null,
+     "anahtar": [
+      "long",
+      "IN1-KUMO@4h"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 1,
+     "ort": -0.35418253553804185,
+     "toplam": -0.35418253553804185,
+     "ust": null
+    },
+    {
+     "alt": null,
+     "anahtar": [
+      "short",
+      "GF1-KAMA@1h"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 5,
+     "ort": 0.025003454105926144,
+     "toplam": 0.12501727052963071,
+     "ust": null
+    },
+    {
+     "alt": null,
+     "anahtar": [
+      "short",
+      "GF1-UCGEN@1h"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 1,
+     "ort": -0.32349067907435913,
+     "toplam": -0.32349067907435913,
+     "ust": null
+    },
     {
      "alt": null,
      "anahtar": [
@@ -301,9 +484,57 @@
      "ort": -0.1817462849491693,
      "toplam": -0.1817462849491693,
      "ust": null
+    },
+    {
+     "alt": null,
+     "anahtar": [
+      "short",
+      "MF1-PINBAR@1h"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 1,
+     "ort": 0.3102466871550784,
+     "toplam": 0.3102466871550784,
+     "ust": null
+    },
+    {
+     "alt": null,
+     "anahtar": [
+      "short",
+      "S1@1h"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 3,
+     "ort": -0.27543343728456743,
+     "toplam": -0.8263003118537023,
+     "ust": null
     }
    ],
    "yon_rejim": [
+    {
+     "alt": null,
+     "anahtar": [
+      "long",
+      "trend_up"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 1,
+     "ort": -0.2622157494931744,
+     "toplam": -0.2622157494931744,
+     "ust": null
+    },
+    {
+     "alt": null,
+     "anahtar": [
+      "long",
+      "unclear"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 1,
+     "ort": -0.35418253553804185,
+     "toplam": -0.35418253553804185,
+     "ust": null
+    },
     {
      "alt": null,
      "anahtar": [
@@ -311,9 +542,21 @@
       "trend_down"
      ],
      "etiket": "yetersiz örnek",
-     "n": 1,
-     "ort": -0.1817462849491693,
-     "toplam": -0.1817462849491693,
+     "n": 5,
+     "ort": -0.0926018298138809,
+     "toplam": -0.4630091490694045,
+     "ust": null
+    },
+    {
+     "alt": null,
+     "anahtar": [
+      "short",
+      "unclear"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 6,
+     "ort": -0.07221069485385286,
+     "toplam": -0.43326416912311716,
      "ust": null
     }
    ],
@@ -321,13 +564,25 @@
     {
      "alt": null,
      "anahtar": [
+      "long",
+      "kripto"
+     ],
+     "etiket": "yetersiz örnek",
+     "n": 2,
+     "ort": -0.3081991425156081,
+     "toplam": -0.6163982850312162,
+     "ust": null
+    },
+    {
+     "alt": null,
+     "anahtar": [
       "short",
       "kripto"
      ],
      "etiket": "yetersiz örnek",
-     "n": 1,
-     "ort": -0.1817462849491693,
-     "toplam": -0.1817462849491693,
+     "n": 11,
+     "ort": -0.08147939256295651,
+     "toplam": -0.8962733181925217,
      "ust": null
     }
    ]
@@ -335,38 +590,47 @@
  },
  "ek_bolumler": {
   "baslangic_dusus": {
-   "baslangic_sayisi": 1,
+   "baslangic_sayisi": 13,
    "durum": "ok",
-   "en_iyi": 0.0036343118054694514,
-   "en_kotu": 0.0036343118054694514,
+   "en_iyi": 0.0,
+   "en_kotu": 0.038870184361863264,
    "en_kotu_baslangic": {
     "trade_id": 59,
     "zaman": "2026-12-01T22:00:00.000Z"
    },
    "etiket": "yetersiz örnek",
-   "gercek_ilk_islemden": 0.0036343118054694514,
-   "medyan": 0.0036343118054694514,
-   "n": 1
+   "gercek_ilk_islemden": 0.038870184361863264,
+   "medyan": 0.005210521610000001,
+   "n": 13
   },
   "kosu_testi": {
    "durum": "yetersiz_ornek",
    "etiket": "yetersiz örnek",
-   "kayip": 1,
-   "kazanc": 0,
-   "n": 1
+   "kayip": 6,
+   "kazanc": 7,
+   "n": 13
   },
   "tf_masraf": {
    "etiket": "yetersiz örnek",
-   "n": 1,
+   "n": 13,
    "satirlar": [
     {
-     "brut_r": -0.17251613581888808,
+     "brut_r": -0.7342082235717113,
      "etiket": "yetersiz örnek",
      "masraf_brut_orani": null,
-     "masraf_r": 0.00923014913028123,
-     "n": 1,
-     "net_r": -0.1817462849491693,
+     "masraf_r": 0.4242808441139847,
+     "n": 12,
+     "net_r": -1.158489067685696,
      "tf": "1h"
+    },
+    {
+     "brut_r": -0.33186758483365286,
+     "etiket": "yetersiz örnek",
+     "masraf_brut_orani": null,
+     "masraf_r": 0.022314950704388967,
+     "n": 1,
+     "net_r": -0.35418253553804185,
+     "tf": "4h"
     }
    ]
   },
@@ -374,39 +638,39 @@
    "durum": "ok",
    "en_uzun": {
     "bitti": false,
-    "gun": 0.125,
-    "islem": 1
+    "gun": 0.60625,
+    "islem": 13
    },
    "etiket": "yetersiz örnek",
-   "kasa_son": 996.3656881945305,
+   "kasa_son": 969.7217877557899,
    "kasa_zirve": 1000.0,
-   "n": 1,
+   "n": 13,
    "simdi": {
     "bitti": false,
-    "gun": 0.125,
-    "islem": 1
+    "gun": 0.60625,
+    "islem": 13
    },
    "su_an_dususte": true
   },
   "verimlilik": {
-   "cikis_verimi": 0.07047988910564526,
-   "cikis_verimi_n": 1,
+   "cikis_verimi": 0.25131519156511817,
+   "cikis_verimi_n": 13,
    "etiket": "yetersiz örnek",
-   "giris_verimi": 0.6363636363636364,
-   "giris_verimi_n": 1,
-   "kazanan_n": 0,
-   "kazananlarda_gerceklesen_mfe_orani": null,
-   "n": 1,
-   "n_mfe_mae_var": 1,
+   "giris_verimi": 0.6524426376203887,
+   "giris_verimi_n": 13,
+   "kazanan_n": 7,
+   "kazananlarda_gerceklesen_mfe_orani": 0.19599498769148474,
+   "n": 13,
+   "n_mfe_mae_var": 13,
    "n_mfe_mae_yok": 0,
-   "ort_geri_verme_r": 0.5470021358188881
+   "ort_geri_verme_r": 0.6496099852619511
   }
  },
  "kasa_baslangic_kaynagi": "varsayim 1000 (wallet_start okunamadi)",
  "kilitli_donem_atilan_islem": 0,
  "market_verisi": true,
- "n_islem": 1,
+ "n_islem": 13,
  "sema": "ml.tur1_olcum.v1",
  "tohum": 20261123,
- "uretim": "2026-12-02T05:10:16Z"
+ "uretim": "2026-12-03T05:10:29Z"
 }
