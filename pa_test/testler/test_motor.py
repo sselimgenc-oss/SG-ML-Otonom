@@ -75,3 +75,35 @@ def test_ters_dolumda_once_stop():
     s.loc[df.index[1], ["short", "seviye_short"]] = [True, 95]
     eq, r, y, *_ = motor.kos(df, s, giris_tipi="limit", isinma=0, maliyet=0.0, max_birim=1)
     assert abs(r[0] + 0.10) < 1e-9
+
+
+# ---- fonlama / stop kaymasi (TEST_PROTOKOL sec.1) ----
+def _bar(n, ilk=(100, 100, 100, 100)):
+    return _df([ilk] * n)
+
+def test_fonlama_long():
+    df = _bar(4); s = bos_sinyal(df); s.loc[df.index[0], "long"] = True
+    fon = np.zeros(4); fon[2] = 0.0001
+    mal = 0.001
+    eq, r, *_ = motor.kos(df, s, isinma=0, maliyet=mal, max_birim=1, fon=fon)
+    assert len(r) == 1 and abs(r[0] - (-2 * mal - 0.0001)) < 1e-12
+
+def test_fonlama_short():
+    df = _bar(4); s = bos_sinyal(df); s.loc[df.index[0], "short"] = True
+    fon = np.zeros(4); fon[2] = 0.0001
+    mal = 0.001
+    eq, r, *_ = motor.kos(df, s, isinma=0, maliyet=mal, max_birim=1, fon=fon)
+    assert len(r) == 1 and abs(r[0] - (-2 * mal + 0.0001)) < 1e-12
+
+def test_stop_kayma_market_ve_stop_girisi():
+    df = _df([(100, 100, 100, 100), (100, 100, 89, 95)])
+    s = bos_sinyal(df); s.loc[df.index[0], "long"] = True; s.loc[df.index[0], "stop_long"] = 90
+    _, r0, *_ = motor.kos(df, s, isinma=0, maliyet=0.0, max_birim=1)
+    _, r1, *_ = motor.kos(df, s, isinma=0, maliyet=0.0, max_birim=1, stop_kayma=0.001)
+    assert abs((r0[0] - r1[0]) - 0.001) < 1e-12
+    # stop emriyle giris + stop cikisi: 2*sk
+    df2 = _df([(100, 100, 100, 100), (100, 106, 99, 105), (105, 105, 89, 90)])
+    s2 = bos_sinyal(df2); s2.loc[df2.index[0], ["long", "seviye_long", "stop_long"]] = [True, 105, 95]
+    _, q0, *_ = motor.kos(df2, s2, isinma=0, giris_tipi="stop", gecerlilik=2, maliyet=0.0, max_birim=1)
+    _, q1, *_ = motor.kos(df2, s2, isinma=0, giris_tipi="stop", gecerlilik=2, maliyet=0.0, max_birim=1, stop_kayma=0.001)
+    assert len(q0) == 1 and abs((q0[0] - q1[0]) - 0.002) < 1e-12
