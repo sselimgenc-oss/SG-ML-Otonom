@@ -1,6 +1,7 @@
 import io, zipfile, urllib.request, pandas as pd, datetime as dt, sys, os
 OUT=sys.argv[1]
-SYMS=["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","BNBUSDT","TRXUSDT"]
+import os
+SYMS=os.environ.get("SYMS","BTCUSDT,ETHUSDT,SOLUSDT,XRPUSDT,BNBUSDT,TRXUSDT").split(",")
 B="https://data.binance.vision/data/futures/um"
 def get(url):
     try:
