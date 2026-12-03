@@ -13,7 +13,6 @@ import ast
 import dataclasses
 import importlib
 import json
-import math
 import os
 import random
 import re
@@ -27,7 +26,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trader_core import risk, signals
+from trader_core import signals
 from trader_engine.gates import VetoLookup
 from trader_core import ledger as L
 from trader_engine.brokers.paper import PaperBroker, PaperConfig
@@ -538,19 +537,7 @@ def only(decs, **match):
 # 1. Strateji kayit defteri (§13.2, §10.10)
 # =====================================================================================================
 class TestRegistry:
-    def test_list_and_info_v1b(self):
-        reg = mod("strategies.registry")
-        assert tuple(reg.list_strategies()) == ("price_action_v1", "price_action_v1_full", "price_action_lab_ml")
-        s = reg.get_strategy("price_action_v1")
-        assert s.info.name == "price_action_v1" and s.info.version == "1b.0"
-        assert tuple(s.info.setups) == ("T1",) and tuple(s.info.allowed_trigger_tfs) == ("1h",)
-        assert s.info.paper_allowed is True and s.exit_policy() is None
-        assert dict(s.info.min_contiguous) == {"trigger": 20, "4h": 150}
 
-    def test_info_full(self):
-        s = mod("strategies.registry").get_strategy("price_action_v1_full")
-        assert s.info.version == "1.0" and tuple(s.info.setups) == ("T1", "R1")
-        assert tuple(s.info.allowed_trigger_tfs) == ("1h", "15m") and s.info.paper_allowed is False
 
     @pytest.mark.parametrize("bad", ["../../evil", "a.b", "", "PriceAction", "a b", "x" * 41, "1abc", "a/b"])
     def test_bad_name_no_import(self, bad):
@@ -561,16 +548,7 @@ class TestRegistry:
         assert ei.value.code == "bad_name"
         assert set(sys.modules) == before
 
-    def test_unknown_lists_allowed(self):
-        reg = mod("strategies.registry")
-        with pytest.raises(reg.StrategyError) as ei:
-            reg.get_strategy("price_action_v2")
-        assert ei.value.code == "unknown_strategy"
-        assert "price_action_v1" in str(ei.value) and "price_action_v1_full" in str(ei.value)
 
-    def test_fresh_instance_each_call(self):
-        reg = mod("strategies.registry")
-        assert reg.get_strategy("price_action_v1") is not reg.get_strategy("price_action_v1")
 
     def test_names_match_regex_and_keys(self):
         reg = mod("strategies.registry")
@@ -599,43 +577,8 @@ class TestRegistry:
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "getattr":
                 pytest.fail("registry.py getattr kullanir")
 
-    def test_param_specs_equal_ledger(self):
-        reg = mod("strategies.registry")
-        for n in ("price_action_v1", "price_action_v1_full"):
-            specs = {p.name: p for p in reg.get_strategy(n).info.param_specs}
-            assert set(specs) == set(L.PARAM_SPECS)
-            for k, v in L.PARAM_SPECS.items():
-                p = specs[k]
-                assert p.lesson_adjustable == (k in L.LESSON_PARAMS)
-                assert p.kind == v["kind"]
-                if v["kind"] == "float":
-                    assert (p.lo, p.hi) == (v["lo"], v["hi"])
-                else:
-                    assert tuple(p.choices) == tuple(v["choices"])
-                if k in L.LESSON_PARAMS:
-                    assert tuple(p.lesson_bounds) == tuple(L.LESSON_BOUNDS_DEFAULT[k])
-                    assert p.step == L.LESSON_STEP[k]
-                    assert tuple(p.scope) == tuple(L.LESSON_SCOPE[k])
-                assert p.default == getattr(signals.DEFAULT_SIGNAL_PARAMS, k)
 
-    def test_paper_not_allowed_for_full(self, tmp_path):
-        reg = mod("strategies.registry")
-        raw = json.loads((ROOT / "config" / "engine.base.json").read_text())
-        raw.update(var_dir=str(tmp_path), strategy="price_action_v1_full", bot="learner")
-        p = tmp_path / "c.json"
-        p.write_text(json.dumps(raw))
-        try:
-            cfg = load_engine_config(p)
-        except Exception:
-            pytest.skip("EngineConfig.strategy (02, §13.9) henuz yok")
-        with pytest.raises(reg.StrategyError) as ei:
-            mod("engine").build_engine(cfg, clock=SimClock(T0), env={})
-        assert ei.value.code == "paper_not_allowed"
 
-    def test_protocol_members_present(self):
-        s = mod("strategies.registry").get_strategy("price_action_v1")
-        for m in ("validate_params", "compute", "post_filter", "exit_policy"):
-            assert callable(getattr(s, m))
 
 
 # =====================================================================================================
@@ -660,40 +603,7 @@ def _raw_row(**kw):
 
 
 class TestPriceActionAdapter:
-    def test_full_equals_direct_compute_signals(self):
-        s = mod("strategies.registry").get_strategy("price_action_v1_full")
-        v = BarsOnlyView()
-        D = v.D
-        ctx = _ctx(s, D, view=v)
-        got = s.compute(ctx)
-        trig, h4 = ctx.bars["1h"], ctx.bars["4h"]
-        p = signals.DEFAULT_SIGNAL_PARAMS
-        reg = importlib.import_module("trader_core.regime")
-        ref = signals.compute_signals(trig[["open", "high", "low", "close"]],
-                                      reg.align_to_base(reg.classify_series(h4[["open", "high", "low", "close"]],
-                                                                            p.regime_params()), trig.index, 4), p)
-        assert list(got.columns) == list(signals.SIGNAL_COLUMNS) and len(got) == len(trig)
-        a, b = got.iloc[-60:], ref.iloc[-60:]
-        for c in signals.SIGNAL_COLUMNS:
-            if b[c].dtype.kind == "f":
-                x, y = a[c].to_numpy(float), b[c].to_numpy(float)
-                assert np.array_equal(np.isnan(x), np.isnan(y)), c
-                m = ~np.isnan(x)
-                assert np.all(np.abs(x[m] - y[m]) <= 1e-9 * np.maximum(1, np.abs(y[m]))), c
-            else:
-                assert list(a[c]) == list(b[c]), c
 
-    def test_validate_params(self):
-        reg = mod("strategies.registry")
-        m = dataclasses.asdict(signals.DEFAULT_SIGNAL_PARAMS)
-        m15 = dict(m, trigger_tf="15m")
-        v1b, full = reg.get_strategy("price_action_v1"), reg.get_strategy("price_action_v1_full")
-        v1b.validate_params(m)
-        with pytest.raises(ValueError):
-            v1b.validate_params(m15)
-        full.validate_params(m15)
-        with pytest.raises(ValueError):
-            full.validate_params(dict(m, vol_ratio_max=9.0))
 
     def _patched(self, monkeypatch, row_kw):
         calls = []
@@ -713,66 +623,9 @@ class TestPriceActionAdapter:
         row = t.iloc[-1]
         return s.post_filter(row, ctx)
 
-    def test_t1_passes_unchanged(self, monkeypatch):
-        s = mod("strategies.registry").get_strategy("price_action_v1")
-        v = BarsOnlyView()
-        kw = dict(setup="T1", side="long", signal=True, skip_reason=None, planned_entry=100.0, planned_stop=98.0,
-                  planned_target=np.nan, regime="trend_up", reasons="raw")
-        calls = self._patched(monkeypatch, kw)
-        ctx = _ctx(s, v.D, view=v)
-        out = self._last(s, v.D, ctx)
-        if not calls:
-            pytest.skip("compute_signals yamasi etkisiz (adaptor farkli ice aktarma kullaniyor)")
-        assert bool(out["signal"]) is True and out["setup"] == "T1"
-        assert out["planned_entry"] == 100.0 and out["planned_stop"] == 98.0 and out["reasons"] == "raw"
 
-    @pytest.mark.parametrize("skip", [None, "stop_width"])
-    def test_r1_neutralised(self, monkeypatch, skip):
-        s = mod("strategies.registry").get_strategy("price_action_v1")
-        v = BarsOnlyView()
-        kw = dict(setup="R1", side="short", signal=(skip is None), skip_reason=skip, planned_entry=105.0,
-                  planned_stop=106.5, planned_target=101.0, regime="range", reasons="raw")
-        calls = self._patched(monkeypatch, kw)
-        out = self._last(s, v.D, _ctx(s, v.D, view=v))
-        if not calls:
-            pytest.skip("compute_signals yamasi etkisiz")
-        assert bool(out["signal"]) is False and out["skip_reason"] is None
-        assert out["setup"] == "R1" and out["side"] == "short"
-        assert out["planned_entry"] == 105.0 and out["planned_stop"] == 106.5 and out["planned_target"] == 101.0
-        assert str(out["reasons"]).startswith("v1b:r1_disabled|")
 
-    def test_full_keeps_r1(self, monkeypatch):
-        s = mod("strategies.registry").get_strategy("price_action_v1_full")
-        v = BarsOnlyView()
-        kw = dict(setup="R1", side="short", signal=True, skip_reason=None, planned_entry=105.0, planned_stop=106.5,
-                  planned_target=101.0, regime="range", reasons="raw")
-        calls = self._patched(monkeypatch, kw)
-        out = self._last(s, v.D, _ctx(s, v.D, view=v))
-        if not calls:
-            pytest.skip("compute_signals yamasi etkisiz")
-        assert bool(out["signal"]) is True and out["reasons"] == "raw"
 
-    @pytest.mark.parametrize("last_exit,neutral", [
-        ((datetime(2026, 12, 1, 10, 20, tzinfo=UTC), "stop"), True),
-        ((datetime(2026, 12, 1, 10, 20, tzinfo=UTC), "trail_stop"), True),
-        ((datetime(2026, 12, 1, 9, 55, tzinfo=UTC), "stop"), False),
-        ((datetime(2026, 12, 1, 10, 20, tzinfo=UTC), "target"), False),
-        (None, False)])
-    def test_same_bar_reentry(self, last_exit, neutral):
-        """§10.11e: sinyal bari [10:00, 11:00)."""
-        reg = mod("strategies.registry")
-        D = datetime(2026, 12, 1, 11, 0, tzinfo=UTC)
-        ctx = _ctx(None, D, last_exit=last_exit)
-        row = _raw_row(setup="T1", side="long", planned_entry=100.0, planned_stop=98.0)
-        out = reg.get_strategy("price_action_v1").post_filter(row, ctx)
-        if neutral:
-            assert bool(out["signal"]) is False and out["skip_reason"] is None
-            assert str(out["reasons"]).startswith("v1b:same_bar_reentry|")
-            assert out["setup"] == "T1" and out["planned_stop"] == 98.0
-        else:
-            assert bool(out["signal"]) is True and out["reasons"] == "raw"
-        full_out = reg.get_strategy("price_action_v1_full").post_filter(row, ctx)
-        assert bool(full_out["signal"]) is True
 
 
 # =====================================================================================================
@@ -1212,18 +1065,6 @@ class TestGateChain:
         e2.close()
         e3.close()
 
-    @pytest.mark.parametrize("name", ["price_action_v1", "other_fake"])
-    def test_gate_results_independent_of_strategy(self, tmp_path, name):
-        reg = mod("strategies.registry")
-        st = reg.get_strategy("price_action_v1") if name == "price_action_v1" else FakeStrategy(name=name)
-        e = Env(tmp_path, strategy=st)
-        e.start()
-        e.signal(T0, (BTC, ETH, SOL))
-        e.decide(T0)
-        got = [(d.pair, d.final_action, d.skip_reason, d.risk_allowed, d.size_qty, d.leverage) for d in e.decisions()]
-        assert got == [(BTC, "entered", None, True, 6.369, 3), (ETH, "entered", None, True, 6.369, 3),
-                       (SOL, "skipped", "risk_denied", False, None, None)]
-        e.close()
 
 
 # =====================================================================================================

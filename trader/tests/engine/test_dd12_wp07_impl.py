@@ -60,10 +60,3 @@ def test_panel_config_has_no_twin_and_panel_is_single_bot():
     assert "twin" not in js and "ikiz" not in js and "twin" not in html and "ikiz" not in html
 
 
-def test_telegram_config_and_scripts_have_no_twin():
-    from trader_core import telegram as T
-    assert not hasattr(T.TelegramConfig("t", 1, "/tmp/x"), "twin_ledger_path")
-    assert "ikiz" not in T.BOT_TR.values().__repr__()
-    for rel in ("scripts/telegram_run.py", "scripts/drift_run.py", "scripts/report_run.py",
-                "scripts/counterfactual_run.py", "scripts/engine_retry.py"):
-        assert "twin" not in _t(rel), rel

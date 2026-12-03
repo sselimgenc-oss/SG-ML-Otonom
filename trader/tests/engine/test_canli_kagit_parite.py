@@ -25,8 +25,8 @@ PARITE_ISTISNA = {
     "kill_file": "canli KILL dosyasi",
     "pause_file": "canli PAUSE dosyasi",
     "live": "borsa blogu (yalniz testnet/canli)",
-    "ml1": "25.11 ML1 kapisi yalniz kagit (canlida aktif degil; config yalniz paper/live modunda okunur, canli motor uygulamaz)",
     "kasa_sifirla": "01.12 aksam: tek seferlik KAGIT kasa sifirlama isareti; canli desteklemez (config reddeder)",
+    "tam_sifirla": "03.12: tek seferlik KAGIT tam sifirlama isareti; canli desteklemez (config reddeder)",
     "bot": "kagit dosyasi bot adini acik yazar; canli bot adini engine.learner.json'dan alir (ayni: learner)",
 }
 
@@ -63,14 +63,13 @@ def test_parite_canliya_ozgu_anahtarlar_canlida_kalir():
     assert live["live"]["expected_wallet_max"] == 2000.0 and live["live"]["account_tag"] == "canli-alt1"
 
 
-def test_canli_ml_stratejisi_ve_107_cift_yuklenir():
+def test_canli_varsayilan_strateji_ve_107_cift_yuklenir():
     live, paper = load_cli_config(CONFIG, "learner", "live"), load_cli_config(CONFIG, "learner", "paper")
-    assert live.mode == "live" and live.strategy == "price_action_lab_ml"
+    assert live.mode == "live" and live.strategy == "bos"
     assert len(live.pairs) == 107 and "INJ/USDT" in live.pairs and list(live.pairs) == list(paper.pairs)
     assert len(live.optional_pairs) == 88 and set(live.optional_pairs) <= set(live.pairs)   # eski hisse verisi acilisi bloklamaz
     assert live.contract_types == ("PERPETUAL", "TRADIFI_PERPETUAL")
     assert live.max_positions == 50 and live.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36 -> 14 (kagit = canli)
-    assert live.arms == paper.arms
     assert live.clusters == paper.clusters and live.cost_overrides == paper.cost_overrides
     assert live.etiket_kurallari == paper.etiket_kurallari
     assert live.exit_modes == paper.exit_modes          # canli kagitla ayni cikis kiplerini kullanir (istisna yok)
@@ -202,9 +201,9 @@ def test_cli_capital_init_canlida_k2_testnette_k0(tmp_path):
 # ----------------------------------------------------------------------------------------------- motor kablolamasi
 def _live_engine(tmp_path, **over):
     paper = load_cli_config(CONFIG, "learner", "paper")
-    base_over = dict(strategy="price_action_lab_ml", target_trade_risk=0.01,
+    base_over = dict(target_trade_risk=0.01,
                      risk={"max_open_risk": 0.24, "max_same_dir_risk": 0.16, "daily_max_loss": 0.08},
-                     arms=list(paper.arms), max_positions=24,
+                     max_positions=24,
                      flat_bar_guard=True, contract_types=["PERPETUAL", "TRADIFI_PERPETUAL"],
                      etiket_kurallari={"rejim": {"acik": True}},
                      exit_modes={"default": {"breakeven": True, "partial": True}})
@@ -218,8 +217,7 @@ def _live_engine(tmp_path, **over):
 def test_canli_motor_kagit_yollarini_kurar_ve_exit_modes_uygulanir(tmp_path):
     cfg, eng = _live_engine(tmp_path)
     try:
-        assert eng.strategy.info.name == "price_action_lab_ml"
-        assert callable(eng.gate.arms_off)
+        assert eng.strategy.info.name == "bos"
         assert eng.gate.etiket_cfg                                         # rejim etiketi kurali baglandi
         assert eng.cluster_counts() is None or "clusters" in eng.cluster_counts()
         # exit_modes: canlida kagitla ayni cozumlenir (istisna yok)

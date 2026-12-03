@@ -19,12 +19,12 @@ from trader_engine.brokers.paper import PaperBroker, PaperConfig
 from trader_engine.clock import SimClock
 from trader_engine.config import apply_overrides, load_engine_config
 from trader_engine.engine import Engine
-from trader_engine.gates import EntryGate, GateVerdict, NoVeto, build_decision_event
+from trader_engine.gates import EntryGate, NoVeto
 from trader_engine.killswitch import Killswitch
 from trader_engine.state import StateStore
 from trader_engine.status import StatusWriter
 from trader_engine.strategies import base as B
-from trader_engine.strategies.registry import StrategyError, get_strategy, list_strategies
+from trader_engine.strategies.registry import get_strategy
 from trader_engine.strategy_runner import SignalFrame, SignalRow, WindowedSignalSource
 from trader_engine.types import Position, SymbolRules
 
@@ -36,31 +36,8 @@ H = timedelta(hours=1)
 
 
 # ----------------------------------------------------------------------------------------- strateji kayit defteri
-def test_registry_examples():
-    s = get_strategy("price_action_v1")
-    assert (s.info.name, s.info.version, s.info.setups) == ("price_action_v1", "1b.0", ("T1",))
-    assert s.info.paper_allowed is True and s.exit_policy() is None
-    assert list_strategies() == ("price_action_v1", "price_action_v1_full", "price_action_lab_ml")
-    for bad in ("../../evil", "a.b", "", "PriceAction"):
-        with pytest.raises(StrategyError) as e:
-            get_strategy(bad)
-        assert e.value.code == "bad_name"
-    with pytest.raises(StrategyError) as e:
-        get_strategy("price_action_v2")
-    assert e.value.code == "unknown_strategy" and "price_action_v1_full" in str(e.value)
-    with pytest.raises(StrategyError) as e:
-        get_strategy("price_action_v1_full", mode="paper")
-    assert e.value.code == "paper_not_allowed"
-    assert get_strategy("price_action_v1_full").info.setups == ("T1", "R1")
-    assert get_strategy("price_action_v1") is not get_strategy("price_action_v1")
 
 
-def test_param_specs_follow_ledger():
-    specs = {p.name: p for p in get_strategy("price_action_v1").info.param_specs}
-    assert set(specs) == set(L.PARAM_SPECS)
-    assert {n for n, p in specs.items() if p.lesson_adjustable} == set(L.CORE_LESSON_PARAMS)
-    assert specs["trail_atr"].lesson_bounds == tuple(L.LESSON_BOUNDS_DEFAULT["trail_atr"])
-    assert specs["trail_atr"].step == L.LESSON_STEP["trail_atr"] and specs["trail_atr"].scope == tuple(L.LESSON_SCOPE["trail_atr"])   # 24.11: kapsam ledger.LESSON_SCOPE tek yerden
 
 
 def test_no_dynamic_import_in_strategies_and_runner():
@@ -77,12 +54,6 @@ def _params(**over):
     return d
 
 
-def test_v1b_validate_params_rejects_15m():
-    s = get_strategy("price_action_v1")
-    s.validate_params(_params())
-    with pytest.raises(ValueError):
-        s.validate_params(_params(trigger_tf="15m"))
-    get_strategy("price_action_v1_full").validate_params(_params(trigger_tf="15m"))
 
 
 def _table_row(**over) -> pd.Series:
@@ -97,38 +68,8 @@ def _ctx(D, last_exit, tf="1h"):
     return B.StrategyContext(pair="BTC/USDT", D=D, tf=tf, params=_params(), bars={}, last_exit=last_exit)
 
 
-def test_v1b_same_bar_reentry_neutralization():
-    s = get_strategy("price_action_v1")
-    row = _table_row()
-    D = T0 + H                                                   # sinyal bari [10:00, 11:00) -> D=11:00? D = bar kapanisi
-    D = datetime(2026, 12, 1, 11, 0, tzinfo=UTC)
-    out = s.post_filter(row, _ctx(D, (datetime(2026, 12, 1, 10, 20, tzinfo=UTC), "stop")))
-    assert out["signal"] is False or not bool(out["signal"])
-    assert out["reasons"].startswith("v1b:same_bar_reentry|") and out["skip_reason"] is None
-    assert s.counters["shadow_reentry"] == 1
-    for le in ((datetime(2026, 12, 1, 9, 55, tzinfo=UTC), "stop"), (datetime(2026, 12, 1, 10, 20, tzinfo=UTC), "target"), None):
-        assert bool(s.post_filter(row, _ctx(D, le))["signal"]) is True
-    assert bool(get_strategy("price_action_v1_full").post_filter(
-        row, _ctx(D, (datetime(2026, 12, 1, 10, 20, tzinfo=UTC), "stop")))["signal"]) is True
 
 
-def test_validate_table_violations():
-    info = get_strategy("price_action_v1").info
-    idx = pd.DatetimeIndex([pd.Timestamp(T0)])
-
-    def tbl(**over):
-        return pd.DataFrame([_table_row(**over)], index=idx)
-    B.validate_table(tbl(), info, idx)
-    bad = [dict(side="up"), dict(setup="R1"), dict(planned_stop=101.0), dict(planned_entry=float("nan")),
-           dict(skip_reason="veto_blocked"), dict(planned_target=99.0)]
-    for over in bad:
-        with pytest.raises(StrategyError) as e:
-            B.validate_table(tbl(**over), info, idx)
-        assert e.value.code == "bad_table", over
-    with pytest.raises(StrategyError):
-        B.validate_table(tbl().assign(qty=1.0), info, idx)
-    with pytest.raises(StrategyError):
-        B.validate_table(tbl().drop(columns=["reasons"]), info, idx)
 
 
 # ----------------------------------------------------------------------------------------- kill
@@ -285,13 +226,6 @@ def test_gate_rules_veto_and_risk_rows(gate_env):
     e.ledger.record_decision(out.event)
 
 
-def test_build_decision_event_features_only_finite():
-    ev = build_decision_event(_row(ema_value=float("nan"), body_ratio=None), "1h")
-    assert "ema_value" not in ev.features and "body_ratio" not in ev.features
-    assert ev.features["pullback_ema"] == 50 and isinstance(ev.features["rh_touches"], int)
-    assert ev.rh is None and ev.final_action == "skipped"
-    rng = build_decision_event(_row(regime="range", rh=105.0, rl=95.0), "1h")
-    assert (rng.rh, rng.rl) == (105.0, 95.0)
 
 
 # ----------------------------------------------------------------------------------------- uc uca (gercek veri)
@@ -435,23 +369,6 @@ def test_paper_replay_and_kill(tmp_path):
     eng.shutdown("test")
 
 
-def test_config_strategy_field():
-    cfg = load_engine_config(ROOT / "config" / "engine.base.json", ROOT / "config" / "engine.learner.json")
-    assert cfg.strategy == "price_action_v1"
-    raw = json.loads((ROOT / "config" / "engine.base.json").read_text())
-    raw.pop("strategy")
-    raw["bot"] = "learner"
-    p = Path(__file__).parent / "_tmp_cfg.json"
-    try:
-        p.write_text(json.dumps(raw))
-        assert load_engine_config(p).strategy == "price_action_v1"
-        raw["strategy"] = "Bad-Name"
-        p.write_text(json.dumps(raw))
-        from trader_engine.errors import ConfigError
-        with pytest.raises(ConfigError):
-            load_engine_config(p)
-    finally:
-        p.unlink(missing_ok=True)
 
 
 def test_position_frozen_strategy_fields_roundtrip():

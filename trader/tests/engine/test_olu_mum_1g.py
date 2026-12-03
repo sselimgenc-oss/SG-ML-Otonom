@@ -4,15 +4,13 @@ Tamlik kurali AYNI (6 x 4s satirli UTC gunu; olu satirlar da sayilir); OHLC yaln
 Olu mumu olmayan seride (kripto) sonuc eski fonksiyonla bit bit ayni."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import timezone
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from trader_core import arm_time as AT
 from trader_engine import bars as B
-from trader_engine import strategy_runner as SR
 
 UTC = timezone.utc
 COLS = ["open", "high", "low", "close", "volume"]
@@ -93,15 +91,3 @@ class _GoruntuSahte:
         return self.df[self.df.index < D].iloc[-n:]
 
 
-def test_cevrimdisi_data_ile_canli_bars_1d_ayni_gunlerde_ayni_ohlc(tmp_path):
-    pytest.importorskip("pyarrow")
-    df = _seri(40, 2)
-    D = datetime(2026, 4, 20, tzinfo=UTC)
-    canli = SR._bars_1d(_GoruntuSahte(df), "NVDA/USDT", D, 20)
-    ref = B.aggregate_4h_to_1d(df[df.index < D])
-    ref = ref[ref["volume"] > 0].iloc[-20:] if len(ref) else ref
-    pd.testing.assert_frame_equal(canli[COLS], ref[COLS])
-    assert (canli["low"] >= 103.0).all()
-    # trader_ml.ml1.data ayni toplayiciyi cagirir
-    from trader_ml.ml1 import data as DT
-    assert DT.aggregate_4h_to_1d is B.aggregate_4h_to_1d

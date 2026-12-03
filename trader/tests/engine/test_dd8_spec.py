@@ -960,23 +960,6 @@ def test_o8_14_ledger_set_meta_once_semantics(tmp_path):
         lg.close()
 
 
-def test_o8_15_backtest_never_imports_or_calls_stamp_golden_unchanged(tmp_path, monkeypatch):
-    import trader_engine.stamp as S
-    calls = []
-    monkeypatch.setattr(S, "verify_or_init_stamp", lambda *a, **k: calls.append(a))
-    monkeypatch.setattr(E, "verify_or_init_stamp", lambda *a, **k: calls.append(a), raising=False)
-    import test_engine_05_spec as E5
-    cfg = E5.make_cfg(tmp_path, "learner", "backtest", (E5.BTC,), 1000.0)
-    view = E5.SynthView((E5.BTC,), T.BOOT - timedelta(days=1), T.BOOT + timedelta(days=1), clock=None)
-    eng = E.build_engine(cfg, clock=SimClock(T.BOOT), view=view, env={})
-    eng.state.close()
-    eng.ledger.close()
-    assert calls == [], "backtest yolunda damga denetimi cagrildi"
-    bt = (SRC / "trader_engine" / "backtest.py").read_text(encoding="utf-8")
-    assert not any(w in bt for w in ("account_stamp", "verify_or_init_stamp", ".stamp import", "import stamp")), \
-        "backtest.py damga modulunu iceri aliyor/cagiriyor"
-    assert not Path(cfg.state_path).exists() or "account_stamp" not in kv_keys(cfg.state_path)
-    _golden_when_enabled()
 
 
 # ====================================================================================== O6: anahtar izin denetimi (beyan yolu kaldirildi)

@@ -1,6 +1,5 @@
 """Günlük rapor bölümleri (Defter/Bütçe): salt okunur, her biri bağımsız hata verir."""
 import json
-import shutil
 
 import pytest
 from datetime import datetime, timedelta, timezone
@@ -119,7 +118,7 @@ def test_rapor_bolumlerinde_ders_yok(tmp_path):
     assert len(out) <= 3500 and "ders" not in out.lower() and "karne" not in out.lower() and "alınmayan" not in out.lower()
     mkledger(tmp_path / "l.sqlite", "learner", [(True, True)])
     _status(tmp_path)
-    for metin in (T.build_report(cfg, NOW, DAY, {"Duraklatma": lambda: "x"}), T.haftalik_metni(cfg, NOW), T.ml1_metni(cfg, NOW)):
+    for metin in (T.build_report(cfg, NOW, DAY, {"Duraklatma": lambda: "x"}), T.haftalik_metni(cfg, NOW)):
         assert "ders" not in metin.lower() and "M1 " not in metin.replace("ML1 ", "")
 
 def _status(tmp_path, now=NOW, **kw):
@@ -144,7 +143,7 @@ def test_report_paper_is_plain_turkish(tmp_path):
     out = T.build_report(cfg, NOW, DAY, T.default_sections(cfg, NOW, DAY))
     lines = out.splitlines()
     assert lines[0] == "[ML] 🌙 Günlük özet · 16 Kasım"
-    for want in ("Bugün kapanan işlem yok.", "Kasa 1.000,00 $ · toplam 0,00 $", "Açık işlem yok.", "ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 0/200; doğruluk testi henüz yapılmadı",
+    for want in ("Bugün kapanan işlem yok.", "Kasa 1.000,00 $ · toplam 0,00 $", "Açık işlem yok.",
                  f"Günlük zarar sınırı (bugün 00:00'dan beri): 0 $ / {limit_orani() * 1000:.0f} $", "Yeni işlemler açık."):
         assert want in out, want
     assert "Dersler:" not in out and len(lines) <= 10 and lines[-1].startswith("Sürüm ")

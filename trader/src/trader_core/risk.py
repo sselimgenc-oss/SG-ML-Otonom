@@ -217,7 +217,7 @@ class Candidate:
     leverage: float
     qty_step: float | None = None
     min_notional: float = 0.0
-    risk_override: float | None = None   # ML1 güven bandı (yalnız kağıt): işlem başı risk oranı; None = cfg.target_trade_risk
+    risk_override: float | None = None   # işlem başı risk oranı (yalnız daha sıkı); None = cfg.target_trade_risk
 
 
 @dataclass(frozen=True)
@@ -287,8 +287,8 @@ def size_position(equity: float, entry: float, stop: float, side: str,
                   leverage: float, cfg: RiskConfig = LOCKED_CFG,
                   qty_step: float | None = None, min_notional: float = 0.0,
                   trade_risk: float | None = None) -> SizeResult:
-    """loss_at_stop(qty) = target_trade_risk*equity denklemini çözer; notional ve adım sınırlı. `trade_risk` (ML1 güven bandı,
-    26.11): verilirse hedef risk yerine bu oran kullanılır; (0, max_trade_risk] dışı reddedilir."""
+    """loss_at_stop(qty) = target_trade_risk*equity denklemini çözer; notional ve adım sınırlı. `trade_risk`:
+    verilirse hedef risk yerine bu oran kullanılır; (0, max_trade_risk] dışı reddedilir."""
     side = _norm_side(side)
     equity, entry, stop = _num(equity, "equity"), _num(entry, "entry"), _num(stop, "stop")
     leverage = _num(leverage, "leverage")

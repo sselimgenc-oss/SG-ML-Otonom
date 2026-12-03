@@ -1,5 +1,5 @@
 [Unit]
-Description=Trader gunluk yedek (defterler, motor state veritabanlari ve ML1 ogrenme verisi/model arsivi)
+Description=Trader gunluk yedek (defterler ve motor state veritabanlari)
 Documentation=file:///opt/trader/docs/saglik-spec.md
 OnFailure=trader-health-fail@%n.service
 

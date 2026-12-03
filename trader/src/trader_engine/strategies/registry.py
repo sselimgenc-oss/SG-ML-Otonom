@@ -5,37 +5,38 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
-from .base import ParamSpec, Strategy, StrategyError
-from .lab import make_lab_ml
-from .price_action_v1 import make_v1_full, make_v1b
+from .base import Strategy, StrategyError
+from .bos import NAME as _BOS_NAME, make_bos
 
-__all__ = ["StrategyError", "list_strategies", "get_strategy", "parse_label", "make_label"]
+__all__ = ["StrategyError", "list_strategies", "get_strategy", "parse_label", "make_label", "register"]
 
-_FACTORIES = {
-    "price_action_v1": make_v1b,
-    "price_action_v1_full": make_v1_full,
-    "price_action_lab_ml": make_lab_ml,                    # DD-12 WP-11: cok kurulumlu bilesik strateji (kurulumlar arms/ paketinde)
-}
+# Sifirdan baslangic: yalniz `bos` (sinyal uretmeyen varsayilan) kayitlidir. Yeni stratejiler `register(ad, fabrika)` ile eklenir.
+_FACTORIES: dict = {_BOS_NAME: make_bos}
 _NAME_RE = re.compile(r"[a-z][a-z0-9_]{0,39}")
 _LABEL_RE = re.compile(r"strategy:([a-z][a-z0-9_]{0,39})@(\S+)")
-DEFAULT_NAME = "price_action_v1"
+DEFAULT_NAME = _BOS_NAME
+
+
+def register(name: str, factory) -> None:
+    """Yeni strateji fabrikasi ekler (kod icinde, acikca; dinamik modul yuklemesi yoktur)."""
+    if not isinstance(name, str) or not _NAME_RE.fullmatch(name):
+        raise StrategyError("bad_name", f"gecersiz strateji adi: {name!r}")
+    if name in _FACTORIES:
+        raise StrategyError("duplicate_strategy", f"strateji zaten kayitli: {name!r}")
+    _FACTORIES[name] = factory
 
 
 def list_strategies() -> tuple[str, ...]:
     return tuple(_FACTORIES)
 
 
-def get_strategy(name: str, *, mode: str | None = None, arms=None) -> Strategy:
+def get_strategy(name: str, *, mode: str | None = None) -> Strategy:
     if not isinstance(name, str) or not _NAME_RE.fullmatch(name):
         raise StrategyError("bad_name", f"gecersiz strateji adi: {name!r}")
     f = _FACTORIES.get(name)
     if f is None:
         raise StrategyError("unknown_strategy", f"bilinmeyen strateji {name!r}; izinli: {list_strategies()}")
     s = f()
-    if arms:
-        if not hasattr(s, "set_arms"):
-            raise StrategyError("arms_not_supported", f"{name} cok kurulumlu degil (arms={list(arms)!r})")
-        s.set_arms(arms)
     if mode == "paper" and not s.info.paper_allowed:
         raise StrategyError("paper_not_allowed", f"{name} yalniz backtest/capraz dogrulama icindir")
     return s

@@ -8,10 +8,10 @@
   'use strict';
   var YENILE_S = 300;                                         // sayfa yenileme: 5 dk
   var SAYFA = 20;                                             // tablo: 20 satir + daha fazla
-  var TABS = [['ozet', 'ÖZET'], ['acik', 'AÇIK'], ['kapanan', 'KAPANAN'], ['kollar', 'KOLLAR'], ['kz', 'K/Z'], ['ml1', 'ML1'], ['teknik', 'TEKNİK'], ['golge', 'GÖLGE']];
+  var TABS = [['ozet', 'ÖZET'], ['acik', 'AÇIK'], ['kapanan', 'KAPANAN'], ['kz', 'K/Z'], ['teknik', 'TEKNİK']];
   var DONEMLER = [['bugun', 'Bugün'], ['7g', '7 gün'], ['30g', '30 gün'], ['tumu', 'Tümü']];
   var BOT = 'learner';
-  var S = {tab: 'ozet', pano: null, kapanan: {}, donem: 'bugun', t0: Date.now(), gen: null, sirala: {}, grup: 'ml1'};
+  var S = {tab: 'ozet', pano: null, kapanan: {}, donem: 'bugun', t0: Date.now(), gen: null, sirala: {}};
   var $ = function (i) { return document.getElementById(i); };
 
   /* ---------- DOM yardimcilari (yalniz textContent) ---------- */
@@ -372,7 +372,6 @@
       add(s3, d);
     });
     add(ig, s3);
-    if (p.ml1) add(ig, ml1OzetKart(p.ml1));
     if (p.isik.renk !== 'kirmizi') add(ig, isikKart(p));
     add(root, ig);
   }
@@ -397,11 +396,10 @@
         detail: [['Stop', px(r.stop)], ['Stopa uzaklık', num(r.stop_uzaklik_yuzde) ? '%' + trn(r.stop_uzaklik_yuzde, 2) : ''], ['Hedef', px(r.hedef)],
           ['Risk', num(r.risk) ? usd(r.risk) + (num(r.r_simdi) ? ' · şu an ' + sgn(r.r_simdi) + '\u00a0R' : '') : ''],
           ['Büyüklük', usd(r.buyukluk)], ['Kaldıraç', r.kaldirac ? r.kaldirac + 'x' : ''],
-          ['Kol', r.kol_ad || r.kol], ['Zaman dilimi', r.zd], ['ML1 puanı', num(r.ml1_puan) ? trn(r.ml1_puan, 2) : ''], ['Keşif', r.kesif ? 'evet' : ''],
+          ['Kol', r.kol_ad || r.kol], ['Zaman dilimi', r.zd],
           ['Açılış', r.acilis], ['Piyasa rejimi', r.rejim, 1]]};
     });
     add(k, tablo(['Sembol', 'Giriş → şimdi', 'K/Z', 'Süre'], rows, [2, 3], 'acik'));
-    if (!a.rows.some(function (r) { return num(r.ml1_puan) || r.kesif; })) add(k, el('div', 'yok gri', 'ML1 henüz puan vermiyor: işlemlerde puan yok.'));
     add(root, k);
   }
 
@@ -429,7 +427,7 @@
           v: [r.coin, r.kapanis_ts, r.kz, num(r.r) ? r.r : null, r.neden_kisa || r.neden],
           detail: [['Neden', r.neden], ['Giriş', px(r.giris)], ['Çıkış', px(r.cikis)], ['Süre', r.sure], ['Büyüklük', usd(r.buyukluk)], ['Kaldıraç', r.kaldirac ? r.kaldirac + 'x' : ''],
             ['Marj', num(r.marj) ? usd(r.marj) : ''], ['Komisyon', usd(r.komisyon)], ['Kol', r.kol], ['Zaman dilimi', r.zd],
-            ['Sonuç (R)', num(r.r) ? sgn(r.r) + '\u00a0R' : ''], ['ML1 puanı', num(r.ml1_puan) ? trn(r.ml1_puan, 2) : ''], ['Keşif', r.kesif ? 'evet' : ''],
+            ['Sonuç (R)', num(r.r) ? sgn(r.r) + '\u00a0R' : ''],
             ['Açılış', r.acilis], ['Kapanış açıklaması', r.neden_aciklama, 1]]};
       });
       var kt = tablo(['Sembol', 'Kapanış', 'K/Z', 'R', 'Neden'], rows, [2, 3, 4], 'kapanan');
@@ -440,57 +438,6 @@
     }
     if (S.kapanan[d]) { ciz(S.kapanan[d]); return; }
     get('/api/kapanan?bot=' + BOT + '&period=' + d).then(function (v) { S.kapanan[d] = v; if (S.donem === d) ciz(v); });
-  }
-
-  /* KOLLAR: aileye göre üç bölüm (geçmiş / açılmayan sanal / gerçek). Metinler ve sayılar sunucudan hazır gelir; burada yalnız yerleşim ve renk. */
-  function kolSatir(k, yd) {
-    var tr = el('tr', k.az_veri ? 'azv' : '');
-    var ad = add(el('td'), el('b', '', k.ad));
-    if (k.alt) add(ad, el('div', 'u', k.alt));
-    if (k.az_veri) add(ad, el('div', 'u', 'az veri'));
-    var renk = k.az_veri ? '' : cls(k.ort_r);
-    add(tr, ad, el('td', 'sg', k.n_txt), el('td', 'sg ' + renk, k.ort_r_txt === null ? '—' : k.ort_r_txt),
-      el('td', 'sg', k.kazanma_txt === null ? '—' : k.kazanma_txt));
-    if (yd) add(tr, el('td', 'sg ' + renk, k.yuz_dolar || '—'));
-    return tr;
-  }
-  function kolTablo(ilkBaslik, yd) {
-    var t = el('table', 'kt'), th = el('thead'), hr = el('tr');
-    [ilkBaslik, 'İşlem', 'Ort. R', 'Kazanan %'].concat(yd ? ['100 işlemde'] : []).forEach(function (h, i) { add(hr, el('th', i ? 'sg' : '', h)); });
-    add(t, add(th, hr));
-    return t;
-  }
-  function kolBolum(root, baslik, b, yd, not) {
-    var k = kart(baslik);
-    if (!b) { add(k, yok('veri yok')); add(root, k); return; }
-    if (not) add(k, el('div', 'yok', not));
-    if (!b.aileler.length) { add(k, yok('Henüz işlem yok.')); add(root, k); return; }
-    var t = kolTablo('Aile', yd), tb = el('tbody');
-    b.aileler.forEach(function (a) {
-      var alt = a.arm_sayisi + ' kol' + (typeof a.pozitif === 'number' ? ' · ' + a.pozitif + ' artıda' : '');
-      add(tb, kolSatir({ad: a.ad, alt: alt, n_txt: a.n_txt, ort_r: a.ort_r, ort_r_txt: a.ort_r_txt, kazanma_txt: a.kazanma_txt, az_veri: a.az_veri, yuz_dolar: a.yuz_dolar}, yd));
-    });
-    add(t, tb);
-    add(k, t);
-    b.aileler.forEach(function (a) {
-      var d = el('details'), sm = el('summary');
-      add(sm, el('span', '', a.ad + ' · kollar (' + a.kollar.length + ')'));
-      var t2 = kolTablo('Kol', false), tb2 = el('tbody');
-      a.kollar.forEach(function (x) { add(tb2, kolSatir(x, false)); });
-      add(t2, tb2);
-      add(d, sm, add(el('div'), t2));
-      add(k, d);
-    });
-    add(root, k);
-  }
-  function tabKollar(root, p) {
-    clear(root);
-    var v = p.kollar;
-    if (!v) { add(root, yokKart('Kol verisi şu an okunamıyor.')); return; }
-    add(root, add(kart('Nasıl okunur?'), el('div', 'yok', v.aciklama)));
-    kolBolum(root, 'Geçmiş (2021’den bugüne, sanal)', v.gecmis, v.yuz_dolar_var, v.gecmis ? v.gecmis.not : null);
-    kolBolum(root, 'Açılmayan işlemler (sanal, son 30 gün)', v.sanal, v.yuz_dolar_var, null);
-    kolBolum(root, 'Gerçek işlemler (kasa sıfırlamadan beri)', v.gercek, v.yuz_dolar_var, null);
   }
 
   /* K/Z */
@@ -531,7 +478,7 @@
     add(root, ig);
   }
 
-  /* ML1 */
+  /* kucuk tablo yardimcilari */
   function netR(x) { return num(x) ? sgn(x) + '\u00a0R' : '—'; }
   function kaz(x) { return num(x) ? '%' + trn(x, 0) : '—'; }
   function basit(head, rows) {                                 // kucuk sabit tablo (siralama/ayrinti yok)
@@ -544,104 +491,6 @@
     });
     return add(t, add(th, hr), tb);
   }
-  function ml1OzetKart(m) {
-    var k = kart('ML1', link('Ayrıntı', 'ml1')), b = m.eleme.bugun, og = (m.ogrenme && m.ogrenme.bugun) || {};
-    var bugun = b.puanlanan ? b.puanlanan + ' aday puanlandı, ' + b.islem + ek(b.islem) + ' işleme döndü'
-      : (og.aday > 0 ? og.aday + ' aday geldi, ' + og.islem + ek(og.islem) + ' işleme döndü (puanlama henüz başlamadı)' : 'bugün aday çıkmadı');
-    add(k, satir('Durum', m.durum.metin, m.durum.renk === 'kirmizi' ? 'kotu' : ''));
-    add(k, satir('Bugün', bugun));
-    return k;
-  }
-  function ml1Aciklama(m) {
-    var k = kart('ML1 ne yapıyor?');
-    add(k, add(el('div'), rozetRenk(m.durum.metin, m.durum.renk)));
-    add(k, el('div', 'ml1-not', m.aciklama_satiri));                  // aşamaya göre açıklama (sunucudan)
-    add(k, el('div', 'ml1-not', m.durum_satiri));
-    if (m.hiz_satiri) add(k, el('div', 'yok', m.hiz_satiri));
-    if (m.kalibrasyon_satiri) add(k, el('div', 'yok', m.kalibrasyon_satiri));
-    if (m.sanal_notu) add(k, el('div', 'yok', m.sanal_notu));       // simülasyon işlemlerinin gerçekle kıyası (sayılar durum satırında; tekrar yok)
-    if (m.sifirlama_satiri) add(k, el('div', 'yok gri', m.sifirlama_satiri));
-    return k;
-  }
-  function ml1Eleme(m) {
-    var k = kart('Aday eleme'), e = m.eleme;
-    if (!e['7g'].puanlanan && !e.bugun.puanlanan) {
-      var og = m.ogrenme || {}, ob = og.bugun, o7 = og['7g'];
-      if (ob && o7 && (ob.aday || o7.aday)) {                      // puanlama yok: aday ve işlem sayıları gösterilir
-        add(k, yok(m.eleme_notu));
-        add(k, basit(['', 'Aday', 'İşleme dönen'], [['Bugün', String(ob.aday), String(ob.islem)], ['7 gün', String(o7.aday), String(o7.islem)]]));
-      } else add(k, yok('Bu dönemde aday çıkmadı.'));
-      return k;
-    }
-    function sat(ad, x) {
-      return [ad, num(x.puanlanan) ? String(x.puanlanan) : '—', x.gecen + (num(x.gecme_yuzde) ? ' (%' + trn(x.gecme_yuzde, 0) + ')' : ''), String(x.islem)];
-    }
-    add(k, basit(['', 'Puanlanan aday', 'Eşiği geçen', 'İşleme dönen'], [sat('Bugün', e.bugun), sat('7 gün', e['7g'])]));
-    var a = e['7g'].alinmayan;
-    if (a.ayni_olay + a.limit + a.diger > 0)
-      add(k, el('div', 'yok', 'Geçtiği halde alınmayan (7 gün): ' + a.ayni_olay + ' aynı fırsat, ' + a.limit + ' risk sınırı, ' + a.diger + ' diğer.'));
-    return k;
-  }
-  function ml1Zd(m) {
-    var k = kart('ML1’in aldığı işlemler · zaman dilimine göre');
-    if (!m.toplam.n && !m.zd.some(function (r) { return r.acik; })) add(k, yok('ML1’in aldığı ve kapanan işlem henüz yok.'));
-    var rows = m.zd.map(function (r) {
-      var ad = add(el('div'), el('div', 'n', r.ad));
-      return {cells: [ad, el('div', 'n', String(r.n)), el('div', 'n', kaz(r.kazanma)), el('div', 'n ' + cls(r.net_r), netR(r.net_r)),
-          el('div', 'n ' + cls(r.kz), num(r.kz) ? usdS(r.kz) : '—')],
-        v: [r.ad, r.n, num(r.kazanma) ? r.kazanma : null, num(r.net_r) ? r.net_r : null, num(r.kz) ? r.kz : null],
-        detail: [['İşlem başına ortalama', num(r.ort_r) ? netR(r.ort_r) : ''], ['Açık işlem', String(r.acik)]]};
-    });
-    var w = tablo(['Zaman dilimi', 'Adet', 'Kazanma', 'Net R', 'K/Z'], rows, [1, 2, 3, 4], 'ml1_zd');
-    w.className = 'zdt';
-    add(k, w);
-    add(k, el('div', 'yok', m.risk_metni || 'R = bir işlemde riske atılan tutar (kasanın küçük bir yüzdesi).'));
-    return k;
-  }
-  function ml1Gruplar(m) {
-    var k = kart('Fikir grubuna göre'), bar = el('div', 'donem');
-    var la = (m.gruplar && m.gruplar.ml1) || [], lb = (m.gruplar && m.gruplar.tumu) || [];
-    var ayni = la.length === lb.length && la.every(function (g, i) {
-      return g.grup === lb[i].grup && g.n === lb[i].n && g.net_r === lb[i].net_r;
-    });
-    if (!ayni) {                       /* iki liste ayni ise anahtar gizlenir; ayrisinca kendiliginden gelir */
-      [['ml1', 'ML1 işlemleri'], ['tumu', 'Tüm işlemler']].forEach(function (x) {
-        var b = el('button', x[0] === S.grup ? 'on' : '', x[1]);
-        b.type = 'button';
-        b.addEventListener('click', function () { S.grup = x[0]; ml1Sekme(); });
-        add(bar, b);
-      });
-      add(k, bar);
-    }
-    var liste = (ayni ? la : m.gruplar[S.grup]) || [];
-    if (!liste.length) add(k, yok('Bu görünümde kapanan işlem yok.'));
-    else {
-      var rows = liste.map(function (g) {
-        return {cells: [el('div', 'n', g.grup), el('div', 'n', String(g.n)), el('div', 'n', kaz(g.kazanma)), el('div', 'n ' + cls(g.net_r), netR(g.net_r)),
-            el('div', 'n ' + cls(g.kz), num(g.kz) ? usdS(g.kz) : '—')],
-          v: [g.grup, g.n, num(g.kazanma) ? g.kazanma : null, num(g.net_r) ? g.net_r : null, num(g.kz) ? g.kz : null],
-          detail: g.kollar.map(function (c) {
-            return [c.kol + ' · ' + c.zd, c.n + ' işlem · ' + kaz(c.kazanma) + ' · ' + netR(c.net_r) + ' · ' + usdS(c.kz), 1];
-          })};
-      });
-      var w = tablo(['Fikir grubu', 'Adet', 'Kazanma', 'Net R', 'K/Z'], rows, [1, 2, 3, 4], 'ml1_grup');
-      w.className = 'og';
-      add(k, w);
-    }
-    if (m.eski) add(k, el('div', 'yok', 'ML1 öncesi dönemden ' + m.eski.n + ' kapanan işlem var (K/Z ' + usdS(m.eski.kz) + '); “Tüm işlemler” görünümünde sayılır.'));
-    return k;
-  }
-  function ml1Sekme() {
-    var root = $('sek-ml1'), m = S.pano && S.pano.ml1;
-    clear(root);
-    if (!m) { add(root, yokKart('ML1 verisi şu an okunamıyor.')); return; }
-    var ig = el('div', 'ig');
-    add(ig, ml1Aciklama(m), ml1Eleme(m), ml1Zd(m), ml1Gruplar(m));
-    add(root, ig);
-  }
-  function tabMl1(root, p) { ml1Sekme(); }
-
-  /* TEKNİK (katlı) */
   function katli(baslik, renk, bodyFn, ac) {
     var d = el('details'), s = el('summary');
     if (ac) d.setAttribute('open', '');
@@ -686,83 +535,12 @@
     if (!root.firstChild) add(root, yokKart('Teknik veri yok.'));
   }
 
-  /* GÖLGE: ölçüm kayıt defterinin kartları (tablo yok; her metin sunucudan gelir, burada yalnız yerleşim). Karar kuralı üç yerde aynıdır: kayıt, belge, kart. */
-  function golgeKart(r) {
-    var rozet = el('span', 'rt ' + ({iyi: 'yesil', uyar: 'sari', kotu: 'kirmizi', notr: 'gri'}[r.durum_renk] || 'gri'), r.durum);
-    var k = kart(r.baslik, rozet, 'golge');
-    if (r.aciklama) add(k, el('div', 'yok', r.aciklama));
-    (r.gosterim || []).forEach(function (g) { add(k, satir(g[0], g[1])); });
-    if (r.tamam && r.sonuc) add(k, satir('Sonuç', r.sonuc));
-    add(k, satir('İşe yarıyor mu?', r.yarar));
-    if (r.ilerleme) {
-      var il = r.ilerleme, w = el('div', 'lim'), c = el('div', 'cub'), i = el('i', il.yuzde >= 100 ? '' : 's');
-      i.style.width = Math.min(Math.max(il.yuzde, 0), 100) + '%';
-      add(w, el('div', 'r', null), add(c, i));
-      w.firstChild.appendChild(el('span', '', 'İlerleme'));
-      w.firstChild.appendChild(el('b', '', il.n + ' / ' + il.hedef + ' (%' + il.yuzde + ')'));
-      add(k, w, el('div', 'yok gri', 'hedef veriye göre güncellenir'));
-      add(k, satir('Tahmini kalan', num(r.kalan_gun) ? (r.kalan_gun === 0 ? 'şimdi' : '≈ ' + r.kalan_gun + ' gün') : '—'));
-    }
-    add(k, satir('Karar', (r.karar_tarihi ? r.karar_tarihi + ' · ' : '') + (r.karar_noktasi || '—')));
-    var kural = r.karar_kurali || r.yarar_kurali;                  // TEK kural metni
-    if (kural) add(k, katli('Karar kuralı', '', function (b) { return add(b, el('div', 'yok', kural)); }));
-    return k;
-  }
-  function tabGolge(root, p) {
-    clear(root);
-    var g = p.golge;
-    if (!g) { add(root, yokKart('Ölçüm verisi şu an okunamıyor.')); return; }
-    var ust = kart('Gölge ölçümler');
-    add(ust, el('div', 'yok', g.ozet_satiri), el('div', 'yok gri', 'Buradaki hiçbir şey işlem kararını etkilemez; yalnız ölçer.'));
-    if (g.bayat) add(ust, el('div', 'yok kotu', g.guncellendi ? 'Ölçüm özeti eski (son güncelleme ' + g.guncellendi + ').' : 'Ölçüm özeti bulunamadı.'));
-    add(root, ust);
-    var by = {};
-    (g.satirlar || []).forEach(function (r) { by[r.kimlik] = r; });
-    var acik = grupOku();
-    (g.gruplar || []).forEach(function (gr) { add(root, golgeGrup(gr, by, acik)); });
-  }
-  /* Ana baslik kartlari: varsayilan kapali; acik/kapali durumu try/catch'li localStorage'da (panel_golge_grup). */
-  function grupOku() {
-    try { var x = JSON.parse(localStorage.getItem('panel_golge_grup') || '{}'); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; }
-  }
-  function grupYaz(ad, v) {
-    try { var x = grupOku(); x[ad] = v ? 1 : 0; localStorage.setItem('panel_golge_grup', JSON.stringify(x)); } catch (e) { /* yok say */ }
-  }
-  function golgeGrup(gr, by, acik) {
-    var k = el('div', 'kart gg'), h = el('button', 'gg-b');
-    h.type = 'button';
-    var parca = [];
-    if (gr.calisan) parca.push(gr.calisan + ' çalışıyor');
-    if (gr.bekleyen) parca.push(gr.bekleyen + ' veri bekliyor');
-    if (gr.hata) parca.push(gr.hata + ' hata');
-    if (gr.biten) parca.push(gr.biten + ' bitti');
-    add(h, el('span', 'gg-a', gr.ad), el('span', 'gg-n', String(gr.sayi)));
-    add(h, el('span', 'gg-s', parca.join(' · ') || '—'));
-    add(h, el('span', 'gg-s gri', gr.en_yakin ? 'En yakın karar: ' + gr.en_yakin.ad + ' · ' + gr.en_yakin.tarih : 'En yakın karar: tarih yok'));
-    var ig = el('div', 'ig gg-i'), bek = [];
-    (gr.kimlikler || []).forEach(function (id) {
-      if (!by[id]) return;
-      if (by[id].beklemede) bek.push(by[id]); else add(ig, golgeKart(by[id]));
-    });
-    if (bek.length) {                                              // 'veri bekliyor' işler tek katlı listede
-      var kb = kart('Veri bekleyenler (' + bek.length + ')', null, 'golge');
-      bek.forEach(function (r) { add(kb, satir(r.baslik, r.karar_noktasi || '—')); });
-      add(ig, kb);
-    }
-    var ac = !!acik[gr.ad];
-    function goster() { ig.style.display = ac ? '' : 'none'; h.setAttribute('aria-expanded', ac ? 'true' : 'false'); k.className = 'kart gg' + (ac ? ' acik' : ''); }
-    h.addEventListener('click', function () { ac = !ac; grupYaz(gr.ad, ac); goster(); });
-    goster();
-    add(k, h, ig);
-    return k;
-  }
-
   function ciz(p) {
     renderTop(p);
-    ['ozet', 'acik', 'kollar', 'kz', 'ml1', 'teknik', 'golge'].forEach(function (k) { clear($('sek-' + k)); });
+    ['ozet', 'acik', 'kz', 'teknik'].forEach(function (k) { clear($('sek-' + k)); });
     if (!p || !p.ok) { add($('sek-ozet'), yokKart('Veri şu an okunamıyor.')); return; }
     S.gen = p.generated_at;
-    tabOzet($('sek-ozet'), p); tabAcik($('sek-acik'), p); tabKollar($('sek-kollar'), p); tabKz($('sek-kz'), p); tabMl1($('sek-ml1'), p); tabTeknik($('sek-teknik'), p); tabGolge($('sek-golge'), p);
+    tabOzet($('sek-ozet'), p); tabAcik($('sek-acik'), p); tabKz($('sek-kz'), p); tabTeknik($('sek-teknik'), p);
   }
 
   /* ---------- baslat ---------- */
@@ -800,7 +578,6 @@
     kurTabs();
     var son = null;
     try { son = localStorage.getItem('pano_sekme'); } catch (e) { son = null; }
-    if (son === 'ogr' + 'enme') son = 'ml1';                 // eski sekme kimligi ML1'e yonlenir
     sec(TABS.some(function (x) { return x[0] === son; }) ? son : 'ozet');
     if (SNAP) $('damga').style.display = 'none';
     get('/api/pano?bot=' + BOT).then(function (p) { S.pano = p; ciz(p); sekmeSayilari(p); guncellemeEtiketi(); if (S.tab === 'kapanan') yukleKapanan(); });

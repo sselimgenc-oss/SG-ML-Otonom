@@ -384,49 +384,8 @@ def test_trader_slice_installed_and_removed():
     assert "Slice=trader.slice" in i          # trader-fetch (systemd-run) de ayni slice'ta
 
 
-def test_counterfactual_units_and_install():
-    """Alinmayan sinyal gece isi (25a): sablon birim, 23:10 UTC (02:10 TSI), defter/market salt okunur, yalniz var/<bot> yazilabilir."""
-    s = (DEPLOY / "trader-counterfactual@.service").read_text(encoding="utf-8")
-    tm = (DEPLOY / "trader-counterfactual@.timer").read_text(encoding="utf-8")
-    assert "Type=oneshot" in s and "Slice=trader.slice" in s and "User=trader" in s
-    assert "counterfactual_run.py --bot %i --once" in s and "OnFailure=trader-health-fail@%n.service" in s
-    assert re.search(r"^MemoryMax=128M$", s, re.M) and re.search(r"^Nice=\d+", s, re.M) and "NoNewPrivileges=true" in s
-    assert "ProtectSystem=strict" in s and "ProtectHome=read-only" in s and "PrivateTmp=true" in s
-    assert "EnvironmentFile" not in re.sub(r"#.*", "", s)                      # anahtar/token yok: ag ve API kullanmaz
-    rw = re.search(r"^ReadWritePaths=(.*)$", s, re.M).group(1).split()
-    assert rw == ["-/opt/trader/var/%i", "-/opt/trader/var/durum"]             # kendi bot dizini + alinmayan_sonuc_v1.json (var/durum)
-    ro = re.search(r"^ReadOnlyPaths=(.*)$", s, re.M).group(1).split()
-    assert "-/opt/trader/var/%i/ledger.sqlite" in ro and "-/opt/trader/var/market.sqlite" in ro
-    assert "OnCalendar=*-*-* 23:10:00 UTC" in tm and "Persistent=true" in tm
-    t = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert "enable_now trader-counterfactual@learner.timer" in t
-    assert "enable_now trader-counterfactual@twin" not in t
-    assert (ROOT / "scripts/counterfactual_run.py").exists() and (ROOT / "docs/alinmayan-sinyal-spec.md").exists()
 
 
-def test_exit_counterfactual_units_and_install():
-    """Cikis karsi-olgusu gece isi (25c; docs/cikis-karsi-olgu-spec.md 8): 23:40 UTC, alinmayan-sinyal 23:10'dan sonra, ders servisinden once;
-    MemoryMax=256M (pandas ~70 MB), defter/market salt okunur, backtest yolu yok, ag/anahtar yok."""
-    s = (DEPLOY / "trader-exit-counterfactual@.service").read_text(encoding="utf-8")
-    tm = (DEPLOY / "trader-exit-counterfactual@.timer").read_text(encoding="utf-8")
-    code = re.sub(r"#.*", "", s)
-    assert "Type=oneshot" in s and "Slice=trader.slice" in s and "User=trader" in s
-    assert "exit_counterfactual_run.py --bot %i --once --registry-id exitcf-v1" in s and "OnFailure=trader-health-fail@%n.service" in s
-    for k, v in (("MemoryMax", "256M"), ("MemoryHigh", "192M"), ("CPUQuota", "30%"), ("Nice", "15"), ("IOSchedulingClass", "idle"),
-                 ("TimeoutStartSec", "900"), ("ProtectSystem", "strict")):
-        assert re.search(rf"^{k}={re.escape(v)}$", s, re.M), k
-    assert "NoNewPrivileges=true" in s and "ProtectHome=read-only" in s and "PrivateTmp=true" in s and "PrivateNetwork=true" in s
-    assert "EnvironmentFile" not in code and "backtests" not in code and "history" not in code      # anahtar yok; backtest yolu yok
-    assert re.search(r"^ReadWritePaths=(.*)$", s, re.M).group(1).split() == ["-/opt/trader/var/%i"]
-    ro = re.search(r"^ReadOnlyPaths=(.*)$", s, re.M).group(1).split()
-    assert ro == ["-/opt/trader/var/%i/ledger.sqlite", "-/opt/trader/var/market.sqlite"]
-    assert "OnCalendar=*-*-* 23:40:00 UTC" in tm and "Persistent=true" in tm and "RandomizedDelaySec=600" in tm
-    cf = (DEPLOY / "trader-counterfactual@.timer").read_text(encoding="utf-8")
-    assert "23:10:00 UTC" in cf and "RandomizedDelaySec=900" in cf and "23:10" < "23:40"            # 23:10 isi (+15 dk) 23:40'tan once biter
-    t = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert "enable_now trader-exit-counterfactual@learner.timer" in t and "enable_now trader-exit-counterfactual@twin" not in t
-    assert (ROOT / "scripts/exit_counterfactual_run.py").exists() and (ROOT / "docs/cikis-karsi-olgu-spec.md").exists()
-    assert "trader-exit-counterfactual@twin.timer" in t                                            # ikiz birimi (varsa) kapatilir
 
 
 def test_ct_kadro_and_c1_units_removed_and_cleaned_on_install():
@@ -459,23 +418,20 @@ def test_uzun_omurlu_daemonlar_reboot_sonrasi_acilir():
         assert "[Install]" in t and "WantedBy=multi-user.target" in t, n
 
 
-def test_tutarlilik_birimi_ml1_modelleri_salt_okunur_ve_eski_olcum_yok():
-    """P6-01 ikinci kilit: geri test kagit ML1 paketine yazamasin; 14 cifte gecildi (44 cift olcumleri kalmasin)."""
-    t = (DEPLOY / "trader-tutarlilik.service").read_text(encoding="utf-8")
-    ro = [ln for ln in t.splitlines() if ln.startswith("ReadOnlyPaths=")]
-    assert ro and "var/learner/models" in ro[0]
-    assert "44 cift" not in t
 
 
 def test_strateji_veri_kaldirildi_birimler_yok_install_devre_disi_birakir():
     """Sahip karari (Paket 2): 'strateji verisi' ozelligi tamamen kaldirildi; birim dosyalari yok, install.sh durdurur/devre disi birakir/siler, enable_now YOK."""
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
+    for u in ("trader-counterfactual@.timer", "trader-exit-counterfactual@.timer", "trader-drift@.timer", "trader-tutarlilik.timer", "trader-tur1-olcum.timer",
+              "trader-weekly-summary.timer", "trader-yorumcu.timer", "trader-ml-retrain.timer"):
+        assert not (root / "deploy" / u).exists() and u in (root / "deploy/install.sh").read_text(encoding="utf-8"), u
     for f in ("deploy/trader-strateji-veri.service", "deploy/trader-strateji-veri.timer", "scripts/strateji_veri_run.py", "src/trader_core/strateji_veri.py"):
         assert not (root / f).exists(), f
     t = (root / "deploy/install.sh").read_text(encoding="utf-8")
     i = t.index("trader-strateji-veri.timer trader-strateji-veri.service \\")
-    blok = t[i:i + 900]
+    blok = t[i:i + 2500]
     assert 'systemctl disable --now "$u"' in blok and 'rm -f "${UNIT_DIR}/$u"' in blok
     assert "enable_now trader-strateji-veri" not in t and "systemctl start --no-block trader-strateji-veri" not in t
     assert "strateji-veri-ml.md" not in (root / "deploy/durum_yayinla.sh").read_text(encoding="utf-8")

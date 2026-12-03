@@ -15,7 +15,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from trader_core import kollar_gorunum as KG
 from trader_core import ledger as L
 from trader_core import panel_data as P
 from trader_core import panel_pano as PP
@@ -24,7 +23,7 @@ from trader_core import tg_sade as TS
 BOTS = ("learner",)
 DEFAULT_PORT = 8787
 _PATH_KEYS = ("status_path", "ledger_path", "budget_config",
-              "health_state", "kill_file", "engine_config", "tutarlilik_path", "pbo_path", "muhur_path", "exitcf_path", "alinmayan_sonuc_path")
+              "health_state", "kill_file", "engine_config")
 _NUM_KEYS = {"health_stale_s": (60, 86400), "cache_s": (0, 60), "request_timeout_s": (0.5, 30),
              "max_concurrent": (1, 16), "max_response_bytes": (1024, 4 * 1024 * 1024),
              "closed_limit": (1, P.CLOSED_MAX), "curve_limit": (1, P.CLOSED_MAX)}
@@ -196,31 +195,6 @@ class PanelData:
         except (OSError, ValueError, TypeError):
             return {}
 
-    def _ogr_durum(self, bot: str) -> dict | None:
-        """ML1 ogrenicinin durum.json'u (defterin yanindaki ml1_ogren/); okunamazsa None (sayilar yalniz defterden)."""
-        try:
-            d = json.loads((Path(self._ledger_path(bot)).parent / "ml1_ogren" / "durum.json").read_text(encoding="utf-8"))
-            return d if isinstance(d, dict) else None
-        except (OSError, ValueError, TypeError):
-            return None
-
-    def _olcum_ozet(self, bot: str) -> dict | None:
-        """Olcum kayit defterinin ozeti (`olcum/ozet.json`, defterin yaninda); okunamazsa None. YALNIZ GOLGE sekmesi okur."""
-        try:
-            d = json.loads((Path(self._ledger_path(bot)).parent / "olcum" / "ozet.json").read_text(encoding="utf-8"))
-            return d if isinstance(d, dict) else None
-        except (OSError, ValueError, TypeError):
-            return None
-
-    def _efektif_risk(self, bot: str) -> float | None:
-        """status.json `risk_ladder.effective_risk` (islem basi risk orani); okunamazsa None. YALNIZ KOLLAR sekmesi ($ karsiligi) okur."""
-        try:
-            d = json.loads(Path(self._status_path(bot)).read_text(encoding="utf-8"))
-            v = d["risk_ladder"]["effective_risk"]
-            return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
-        except (OSError, ValueError, TypeError, KeyError, AttributeError):
-            return None
-
     def _max_positions(self, mode: Any = "paper") -> int | None:
         v = self._motor_ayari(mode).get("max_positions")
         return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else None
@@ -258,7 +232,7 @@ class PanelData:
             return None
 
     def pano(self, bot: str | None) -> dict:
-        """Pano govdesi: serit, ozet parcalari, acik, k/z, ml1, teknik (hepsi sade Turkce; gosterim)."""
+        """Pano govdesi: serit, ozet parcalari, acik, k/z, teknik (hepsi sade Turkce; gosterim)."""
         def fn() -> dict:
             b = self._bot(bot)
             now = self.now()
@@ -279,11 +253,6 @@ class PanelData:
             kz = PP.kz_view(ctx, start, now, curve, tk, (status or {}).get("day_start_equity"),
                             (status or {}).get("equity") if sd == "live" else None)
             mode = (status or {}).get("mode") or "paper"
-            try:
-                ml1 = PP.ml1_view(ctx, now, aktif=((self._motor_ayari(mode).get("ml1") or {}).get("aktif")), ogr_durum=self._ogr_durum(b),
-                                ml1_cfg=self._motor_ayari(mode).get("ml1"))
-            except Exception:  # noqa: BLE001 - ML1 gorunumu istege bagli; okunamazsa gizlenir
-                ml1 = None
             safe = {}
             for k, f in (("health", lambda: P.health_view(self.cfg.health_state, now, self.cfg.health_stale_s)),
                          ("budget", lambda: P.budget_view(self.cfg.budget_config)),
@@ -297,19 +266,11 @@ class PanelData:
             teknik = PP.teknik_view(health=safe["health"], risk_rows=safe["risk"], budget=safe["budget"], tut=None,
                                     pbo=None, ctx=ctx, mutabakat=safe["mut"],
                                     dayaniklilik=(status or {}).get("dayaniklilik"), loop_at=s.get("loop_at"), age_s=s.get("age_s"))
-            try:
-                golge = PP.golge_view(self._olcum_ozet(b), self._ogr_durum(b), now)
-            except Exception:  # noqa: BLE001 - GOLGE sekmesi istege bagli
-                golge = None
-            try:
-                kollar = KG.kollar_view(ctx, {"day_start_equity": (status or {}).get("day_start_equity"), "risk_ladder": {"effective_risk": self._efektif_risk(b)}}, sorted((Path(lp).parent / "ml1_ogren").glob("sanallar-*.jsonl")), now)
-            except Exception:  # noqa: BLE001 - KOLLAR sekmesi istege bagli
-                kollar = None
             son = PP.tsi_kisa(P.parse_z(s.get("loop_at"))).split(" ")[-1] + " TSİ" if s.get("loop_at") else None
-            isik = PP._problem(teknik.get("saglik"), s["state"], serit["risk"], safe["budget"], ml1, seviye, son)
+            isik = PP._problem(teknik.get("saglik"), s["state"], serit["risk"], safe["budget"], seviye, son)
             return {"bot_durum": s["state"], "seviye": seviye, "son_guncelleme": son, "durum_yasi_s": s.get("age_s"), "mod": (status or {}).get("mode"),
                     "surum": TS.surum_damgasi(now), "serit": serit, "acik": acik, "kz": kz,
-                    "son3": PP.closed_view(lp, b, "tumu", now, 3)["rows"], "ml1": ml1, "teknik": teknik, "golge": golge, "kollar": kollar,
+                    "son3": PP.closed_view(lp, b, "tumu", now, 3)["rows"], "teknik": teknik,
                     "isik": isik, "yapmali": PP.ne_yapmali(s["state"], serit["risk"], acik["n"], None, teknik.get("saglik"))}
         return self._wrap(fn)
 
@@ -328,33 +289,5 @@ class PanelData:
     def system(self) -> dict:
         return self._wrap(lambda: P.system_view(os.path.dirname(self.cfg.ledger_path) or "/"))
 
-    # -- tutarlilik / PBO (bos yol: veri koku = defter dizininin ustu; PBO/muhur = kod agaci research/holdout)
-    def _tut_path(self) -> str:
-        c = self.cfg.tutarlilik_path
-        return c or (str(Path(self.cfg.ledger_path).parent.parent / "durum" / "tutarlilik_v1.json") if self.cfg.ledger_path else "")
-
     def _mut_path(self) -> str:
         return str(Path(self.cfg.ledger_path).parent.parent / "durum" / "mutabakat_v1.json") if self.cfg.ledger_path else ""
-
-    def _holdout_path(self, key: str, name: str) -> str:
-        return getattr(self.cfg, key) or str(self.cfg.base / "research" / "holdout" / name)
-
-    def tutarlilik(self) -> dict:
-        return self._wrap(lambda: P.tutarlilik_view(self._tut_path(), self.now()))
-
-    def pbo(self) -> dict:
-        return self._wrap(lambda: P.pbo_view(self._holdout_path("pbo_path", "pbo_ozet.json"),
-                                             self._holdout_path("muhur_path", "muhur.json")))
-
-    # -- cikis kaniti (bos yol: exitcf = defter dizini)
-    def _exitcf_path(self) -> str:
-        c = self.cfg.exitcf_path
-        return c or (str(Path(self.cfg.ledger_path).parent / "exit_counterfactual.sqlite") if self.cfg.ledger_path else "")
-
-    def ciktikaniti(self) -> dict:
-        return self._wrap(lambda: P.exitcf_view(self._exitcf_path(), self.now()))
-
-    def alinmayansonuc(self) -> dict:
-        c = self.cfg.alinmayan_sonuc_path
-        return self._wrap(lambda: P.alinmayan_sonuc_view(
-            c or (str(Path(self.cfg.ledger_path).parent.parent / "durum" / "alinmayan_sonuc_v1.json") if self.cfg.ledger_path else "")))

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 CONFIG = Path(__file__).resolve().parents[2] / "config"
-ORTAK = ("arms", "clusters", "risk", "exit_modes", "cost_overrides", "max_positions")
+ORTAK = ("clusters", "risk", "exit_modes", "cost_overrides", "max_positions")
 
 
 def _oku(ad):

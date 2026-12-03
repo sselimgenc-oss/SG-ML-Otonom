@@ -23,14 +23,9 @@ ENTRIES = {
                                                 "health_backup", "requests"]),
     "telegram": ("script:scripts/telegram_run.py", ["trader_core.telegram", "requests"]),
     "telegram-report": ("script:scripts/telegram_run.py", ["trader_core.telegram"]),
-    "counterfactual": ("script:scripts/counterfactual_run.py", ["trader_core.counterfactual", "trader_core.ledger"]),
-    "exit-counterfactual": ("script:scripts/exit_counterfactual_run.py", ["trader_core.exit_counterfactual", "trader_core.ledger", "trader_core.signals",
-                                                                         "trader_core.regime", "trader_engine.holdout"]),
     "backup": ("script:scripts/health_backup.py", []),
     "mutabakat": ("script:scripts/mutabakat_run.py", ["trader_core.mutabakat", "trader_core.ledger", "trader_core.panel_pano",
                                                        "trader_panel.data", "trader_core.telegram"]),
-    "tutarlilik": ("script:scripts/tutarlilik_run.py", ["trader_engine.backtest", "trader_engine.config", "trader_engine.holdout",
-                                                         "trader_engine.marketdata.store", "trader_core.ledger"]),
 }
 FORBIDDEN = ["scipy", "sklearn", "lightgbm", "yaml", "pytest", "matplotlib", "joblib", "numba", "websockets", "ccxt",
              "freqtrade", "trader_ml", "torch"]
@@ -71,6 +66,8 @@ PROBE = textwrap.dedent("""
     for top, dists in metadata.packages_distributions().items():
         if any(x.lower().replace("_", "-") in seen for x in dists):
             allowed.add(top)
+    if "pyarrow" in seen:
+        allowed.add("cloudpickle")                # pyarrow, mevcutsa cloudpickle'i kendisi ice aktarir (kendi opsiyonel bagimliligi; Requires-Dist'te yok)
     std = set(sys.stdlib_module_names)
     third = sorted({{n.split(".")[0] for n in sys.modules}} - std - {{"__main__", "__mp_main__", "cython_runtime", "sitecustomize", "usercustomize"}})
     local = ("trader_core", "trader_engine", "trader_panel", "trader_ml", "health_backup", "health_run")

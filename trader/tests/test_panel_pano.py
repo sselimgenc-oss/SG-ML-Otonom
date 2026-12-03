@@ -1,12 +1,10 @@
 """Yeni pano: sade Turkce veri katmani, risk durumu, TSI gunu, bos kart gizleme, kol adi, yasak metin taramasi."""
-import json
 import re
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
-from panel_support import NOW, ROOT, Env, status_doc
+from panel_support import NOW, ROOT, Env
 from trader_core import panel_data as P
 from trader_core import panel_pano as PP
 from trader_core import tg_sade as TS
@@ -160,14 +158,6 @@ def test_panel_js_free_of_forbidden_text():
     assert not re.search(r"['\"][\w/-]+\.(json|py|sqlite)['\"]", js)
 
 
-def test_panel_js_new_structure():
-    js = (STATIC / "panel.js").read_text(encoding="utf-8")
-    for t in ("ÖZET", "AÇIK", "KAPANAN", "K/Z", "ML1", "TEKNİK", "GÖLGE", "Risk durumu", "Zirveden düşüş", "Toplam K/Z", "Kasa = gerçekleşen (başlangıç + kapanan K/Z) + açık K/Z (giriş komisyonu düşülmüş)", "'açık K/Z ' + usdS(s.acik_kz)", "Bugün (kapanan)", "Açık işlem",
-              "window.self !== window.top", "data-theme", "YENILE_S = 300", "son güncelleme"):
-        assert t in js, t
-    assert "TAB_MS" not in js and "setInterval" in js and "location.reload" in js
-    css = (STATIC / "panel.css").read_text(encoding="utf-8")
-    assert "repeat(3,minmax(0,1fr))" in css and "repeat(6,minmax(0,1fr))" in css and ".gomulu .ust{display:none}" in css
 
 
 # ---------------- Turkce bicim, ek yardimcisi, ML durumlari
@@ -264,7 +254,6 @@ def test_telegram_silent_for_testnet_ladder_alert():
 
 
 def test_stale_status_strip_grey_no_live_numbers(env, tmp_path):
-    import shutil
     d = PanelData(load_config(env.cfg_path), clock=lambda: NOW + timedelta(hours=2)).pano("learner")      # durum dosyasi 2 saat eski
     r = d["serit"]["risk"]
     assert d["bot_durum"] == "stale" and r["renk"] == "gri" and r["limit"] is None and r["kalan"] is None
@@ -330,13 +319,6 @@ def test_closed_row_neden_kisa(env):
     assert other == "Bot kendi kuralıyla kapattı" and other.partition(" (")[0] == other                                                  # kisa metin parantez onceki kisim
 
 
-def test_ml1_tablolari_basliklar_kisa_ve_acik_sutunu_yok():
-    js = (STATIC / "panel.js").read_text(encoding="utf-8")
-    assert "tablo(['Zaman dilimi', 'Adet', 'Kazanma', 'Net R', 'K/Z']" in js and "tablo(['Fikir grubu', 'Adet', 'Kazanma', 'Net R', 'K/Z']" in js
-    assert "'Kazanan'" not in js and "'İşlem', 'Kazanan'" not in js and "'Açık']" not in js                                           # G-01
-    css = (STATIC / "panel.css").read_text(encoding="utf-8")
-    th = re.search(r"(?m)^th\{[^}]*\}", css).group(0)
-    assert "white-space:nowrap" in th and "overflow-wrap:anywhere" not in re.search(r"th\.sirali\{[^}]*\}", css).group(0)
 
 
 def test_telefon_css_yazi_boyu_dokunma_hedefi_ve_olu_kod():
@@ -368,14 +350,3 @@ def test_teknik_payload_kaldirilan_kartlarin_verisini_hala_tasir(env):
     assert "kayitlar" not in t and "butce" not in t and "dogrulama" not in t       # #14: panoda cizilmeyen payload uretilmez
 
 
-def test_sayfa_yasi_bir_kez_ve_ml1_aciklama_yer_tutucusuz():
-    js = (STATIC / "panel.js").read_text(encoding="utf-8")
-    snap = js.split("function snapBanner")[1].split("function get(")[0]
-    assert "u.style.display = 'none'" in snap and "u.style.display = ''" in snap and "son güncelleme" in js                           # M-03
-    acik = js.split("function ml1Aciklama")[1].split("function ml1Eleme")[0]
-    assert "henüz okunamadı" not in acik and "m.aciklama_satiri" in acik and "m.tf_satiri" not in acik and "m.durum_satiri" in acik     # K-02, M-02: metin sunucudan (asamaya gore)
-    from trader_core import ml1_gorunum as MGV
-    assert MGV.aciklama_satiri({"ogr": {"asama": "suzme"}, "esik": 0.6}).startswith("Kurallar aday bulur; ML1 her adaya puan verir, puanı 0,60 ve üstü olanlar")      # K-02
-    assert "yeterince yüksek olanlar" in MGV.aciklama_satiri({"ogr": {"asama": "suzme"}, "esik": None})                                                               # M-02
-    assert MGV.aciklama_satiri({"ogr": {"asama": "ogrenme"}}).startswith("Şu an öğrenme aşaması: kurallar aday bulur, ML1 henüz puan vermez")                         # asamaya gore
-    assert "Bu dönemde aday çıkmadı." in js and "m.eleme_notu" in js

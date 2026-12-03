@@ -1744,10 +1744,6 @@ class Ledger:
         req = ["stop_dist_atr", "atr_4h"]
         if "atr_1h" not in features and "atr_tf" not in features:
             raise LedgerValidationError("features: atr_1h (veya atr_tf) eksik")
-        if setup == "T1":
-            req += ["pullback_ema", "ema_value", "body_ratio"]
-        elif setup == "R1":
-            req += ["wick_ratio", "rr", "edge_dist_atr"]
         for k in req:
             if k not in features:
                 raise LedgerValidationError(f"features: {k} eksik")

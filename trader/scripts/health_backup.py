@@ -28,7 +28,6 @@ MIN_FREE_BYTES = 1 * GIB
 KEEP_MIN, KEEP_MAX, KEEP_DEFAULT = 3, 60, 14
 MIN_OK_AFTER_ROTATION = 3
 BOTS = ("learner",)   # varsayilan; HEALTH_BOTS ile degistirilir
-ML1_YEDEK_MAKS = 300 * 1024 ** 2   # ML1 ogrenme verisi yedegi icin toplam bayt tavani (asilirsa jsonl'lerin en eski aylari atlanir)
 
 
 def bots_from_env(env) -> tuple:
@@ -261,45 +260,6 @@ def _copy_file(src: Path, dst: Path) -> int:
     return dst.stat().st_size
 
 
-_AY_RE = re.compile(r"-(\d{4}-\d{2})\.jsonl$")
-
-
-def _copy_ml1(var_dir, bot: str, day_dir) -> dict | None:
-    """ML1 ogrenme verisi + model arsivi + etkin paket + tohum paket + olcum ozeti yedegi (docs/saglik-spec.md Bolum 6). Hedef `day_dir/ml1_<bot>/` altinda
-    ayni goreli yol. Olmayan kaynak sessizce atlanir; `ml1_ogren/` hic yoksa None. Toplam > `ML1_YEDEK_MAKS` ise 2. grup jsonl'lerinin en eski aylari atlanir
-    (girdide `atlanan`); arsiv ve paketler her zaman kopyalanir. Hata YUKSELIR (cagiran girdiyi ok=false yapar)."""
-    root = Path(var_dir) / bot
-    ogr = root / "ml1_ogren"
-    if not ogr.is_dir():
-        return None
-    hedef = Path(day_dir) / f"ml1_{bot}"
-    sabit: list[Path] = []
-    arsiv = ogr / "arsiv"
-    if arsiv.is_dir() and not arsiv.is_symlink():
-        sabit += sorted(p for p in arsiv.rglob("*") if p.is_file() and not p.is_symlink())
-    sabit += [ogr / "durum.json", ogr / "guncellemeler.jsonl", root / "models" / "ml1" / "ml1_package.json", root / "ml1_tohum" / "ml1_tohum_package.json",
-              root / "olcum" / "ozet.json"]
-    sabit = [p for p in sabit if p.is_file() and not p.is_symlink()]
-    jsonl = sorted(p for pat in ("alinanlar-*.jsonl", "sonuclar-*.jsonl", "sanallar-*.jsonl") for p in ogr.glob(pat) if p.is_file() and not p.is_symlink())
-    toplam = sum(p.stat().st_size for p in (*sabit, *jsonl))
-    atlanan: list[str] = []
-    if toplam > ML1_YEDEK_MAKS:
-        for p in sorted(jsonl, key=lambda q: (_AY_RE.search(q.name).group(1) if _AY_RE.search(q.name) else "", q.name)):    # en eski ay once
-            if toplam <= ML1_YEDEK_MAKS:
-                break
-            toplam -= p.stat().st_size
-            atlanan.append(p.name)
-        jsonl = [p for p in jsonl if p.name not in atlanan]
-    n = 0
-    for p in (*sabit, *jsonl):
-        n += _copy_file(p, hedef / p.relative_to(root))
-    dizin = arsiv / "dizin.jsonl"
-    out: dict = {"ok": True, "dosya": f"ml1_{bot}", "bytes": int(n), "sha256_dizin": _sha256(dizin) if dizin.is_file() and not dizin.is_symlink() else None}
-    if atlanan:
-        out["atlanan"] = atlanan
-    return out
-
-
 def read_manifest(day_dir) -> dict | None:
     try:
         with open(os.path.join(str(day_dir), "MANIFEST.json"), encoding="utf-8") as f:
@@ -432,14 +392,6 @@ def run_backup(backup_dir, var_dir, keep_days=KEEP_DEFAULT, *, now: datetime | N
                     files[name]["spool_corrupt_bytes"] = cb
         except Exception:  # noqa: BLE001 - tek dosya digerlerini durdurmaz
             files[name] = _fail(name, "unexpected")
-    for b in paper_bots:                                              # ML1 ogrenme verisi: yalniz kagit botlar (canli bot icin cagrilmaz)
-        name = f"ml1_{b}"
-        try:
-            ent = _copy_ml1(var_dir, b, day_dir)
-            if ent is not None:
-                files[name] = ent
-        except Exception:  # noqa: BLE001 - kopyalama hatasi: girdi ok=false (veritabani yedekleri zaten alindi)
-            files[name] = _fail(name, "ml1_copy")
     ok = all(v["ok"] for v in files.values())
     manifest = {"schema": 1, "created_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "host": socket.gethostname(),
                 "ok": ok, "files": files}

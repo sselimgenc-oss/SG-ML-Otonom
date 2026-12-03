@@ -27,6 +27,7 @@ def _engine(mode: str) -> Engine:
     e = object.__new__(Engine)
     e.cfg = SimpleNamespace(mode=mode)
     e.view = _FailingView()
+    e.state = _FailingView()
     e.tf = "1h"
     e.step_tf = "1h"                       # DD-12 WP-11: karar adimi tf (tekli stratejide tf ile ayni)
     return e
@@ -72,12 +73,3 @@ def test_kapali_kilitte_eski_davranis(monkeypatch):
             _engine("backtest").run_range(s, e)
 
 
-def test_kilit_bayragi_kopyalari_esit():
-    """Tek anahtar: trader_engine.holdout.KILIT_ACIK ile katman geregi kopya bayraklar (core, ml) ayni degerde."""
-    from trader_core import counterfactual, exit_counterfactual
-    from trader_ml import config
-    from trader_ml import guards as mlg
-    v = H.KILIT_ACIK
-    assert counterfactual.KILIT_ACIK is v and exit_counterfactual.KILIT_ACIK is v
-    assert config.KILIT_ACIK is v and mlg.KILIT_ACIK is v
-    assert (config.HOLDOUT_START.to_pydatetime(), config.HOLDOUT_END.to_pydatetime()) == H.HOLDOUT

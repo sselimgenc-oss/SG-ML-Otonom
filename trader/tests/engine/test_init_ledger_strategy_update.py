@@ -1,13 +1,37 @@
 """ML golge deneyi: `init-ledger --reason strategy_update` yalniz strateji etiketini tasir (params ayni)."""
+import dataclasses
 import json
 import shutil
 from pathlib import Path
 
+import pytest
+
 from trader_core import ledger as L
 from trader_engine import cli
+from trader_engine.strategies import registry as R
+from trader_engine.strategies.bos import make_bos
 from trader_engine.strategies.registry import parse_label
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _bos2():
+    s = make_bos()
+    s.info = dataclasses.replace(s.info, name="bos2")
+    return s
+
+
+@pytest.fixture(autouse=True)
+def _ikinci_strateji(monkeypatch):
+    """Sifirdan baslangicta yalniz `bos` kayitli: etiketin tasinmasini sinamak icin ikinci (bos) bir strateji gecici kaydedilir."""
+    monkeypatch.setitem(R._FACTORIES, "bos2", _bos2)
+
+
+def _paper_strateji(d, ad):
+    p = d / "engine.paper.json"
+    t = p.read_text(encoding="utf-8")
+    import re
+    p.write_text(re.sub(r'"strategy":\s*"[a-z0-9_]+"', f'"strategy": "{ad}"', t), encoding="utf-8")
 
 
 def _cfgdir(tmp_path):
@@ -16,6 +40,10 @@ def _cfgdir(tmp_path):
     base = json.loads((d / "engine.base.json").read_text())
     base["var_dir"] = str(tmp_path / "var")
     (d / "engine.base.json").write_text(json.dumps(base))
+    pp = d / "engine.paper.json"                           # tek seferlik tam_sifirla bu testin defterini silmesin
+    pj = json.loads(pp.read_text())
+    pj.pop("tam_sifirla", None)
+    pp.write_text(json.dumps(pj))
     return d
 
 
@@ -36,13 +64,14 @@ def test_strategy_update_moves_label_keeps_params_hash(tmp_path, capsys):
     d = _cfgdir(tmp_path)
     assert _run(d) == 0
     a0, r0 = _active(tmp_path)
-    assert parse_label(r0)[0] == "price_action_v1"
+    assert parse_label(r0)[0] == "bos"
     assert _run(d, "--env", "paper") == 0                 # strategy_update degil: dokunulmaz
     a1, r1 = _active(tmp_path)
     assert a1.version_id == a0.version_id
+    _paper_strateji(d, "bos2")
     assert _run(d, "--env", "paper", "--reason", "strategy_update") == 0
     a2, r2 = _active(tmp_path)
-    assert parse_label(r2)[0] == "price_action_lab_ml"   # DD-12 WP-11: engine.paper.json strategy
+    assert parse_label(r2)[0] == "bos2"                  # engine.paper.json strategy
     assert a2.version_id != a0.version_id and a2.params_hash == a0.params_hash
     assert _run(d, "--env", "paper", "--reason", "strategy_update") == 0   # tekrar: degisiklik yok
     a3, _ = _active(tmp_path)
@@ -50,7 +79,7 @@ def test_strategy_update_moves_label_keeps_params_hash(tmp_path, capsys):
     assert "zaten" in capsys.readouterr().out
     assert _run(d, "--reason", "strategy_update") == 0       # geri donus de mumkun
     a4, r4 = _active(tmp_path)
-    assert parse_label(r4)[0] == "price_action_v1" and a4.params_hash == a0.params_hash
+    assert parse_label(r4)[0] == "bos" and a4.params_hash == a0.params_hash
 
 
 def test_create_user_version_same_params_still_rejected_by_default(tmp_path):
@@ -58,7 +87,7 @@ def test_create_user_version_same_params_still_rejected_by_default(tmp_path):
     try:
         from trader_core.signals import DEFAULT_SIGNAL_PARAMS
         p = {k: getattr(DEFAULT_SIGNAL_PARAMS, k) for k in L.PARAM_KEYS}
-        led.init_params(p, reason="strategy:price_action_v1@1b.0 ilk")
+        led.init_params(p, reason="strategy:bos@0 ilk")
         try:
             led.create_user_version(p, reason="x")
             raise AssertionError("no_change bekleniyordu")
@@ -86,8 +115,9 @@ def test_strategy_update_keeps_active_params_not_defaults(tmp_path):
         assert cur.params_hash != L._hash_params(base)
     finally:
         led.close()
+    _paper_strateji(d, "bos2")
     assert _run(d, "--env", "paper", "--reason", "strategy_update") == 0
     a, r = _active(tmp_path)
-    assert parse_label(r)[0] == "price_action_lab_ml"
+    assert parse_label(r)[0] == "bos2"
     assert a.params_hash == cur.params_hash and a.params_hash != L._hash_params(base)
     assert float(a.params[key]) == float(changed[key])

@@ -3,7 +3,6 @@
 `bars.window_missing`: son `son_n` satirda eksik izgara adimi; olu (hacim 0) satirlar indekste durdugu icin delik DEGILDIR."""
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -53,14 +52,3 @@ def _runner_sinifi():
     pytest.fail("_delik_say sahibi sinif yok")
 
 
-def test_say_kipinde_sayac_artar_sonuc_degismez():
-    C = _runner_sinifi()
-    r = _Runner()
-    r._delik_say = C._delik_say.__get__(r)
-    assert SR.PENCERE_DELIK_KIPI == "say"
-    deliksiz = _idx(1300)
-    delikli = _idx(1300, atla=(1250,))
-    assert r._delik_say("1h", deliksiz) == 0 and not r.counters
-    assert r._delik_say("1h", delikli) == 1 and r.counters["pencere_delik:1h"] == 1 and r._delik_tf["1h"] == 1
-    # `_tail_ok` (karar kapisi) delikli pencerede DEGISMEZ: son 20 mum kesintisiz => gecer (say kipi kapi degildir)
-    assert C._tail_ok(delikli, "1h", B.MIN_CONTIG_ARM["trigger"]) is True

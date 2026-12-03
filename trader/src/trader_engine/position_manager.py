@@ -64,10 +64,33 @@ def _fin(x) -> bool:
     return x is not None and isinstance(x, (int, float, np.floating, np.integer)) and math.isfinite(float(x))
 
 
+# Sifirdan baslangic: kurulum -> cikis kurali kaydi. Strateji kayit edilirken `register_exit` ile eklenir; kayitsiz/bilinmeyen kurulum
+# `force_exit` olur (guvenli taraf). Kipe bakilir, kurulum adina degil (trail | target).
+EXIT_MODES = ("trail", "target")
+DEFAULT_TIME_STOP = 48
+_EXIT_REGISTRY: dict[str, tuple[str, int]] = {}
+
+
+def register_exit(setup: str, mode: str, time_stop: int = DEFAULT_TIME_STOP) -> None:
+    """Kurulumun cikis kipini (`trail` | `target`) ve zaman stopunu (mum) kaydeder."""
+    if not isinstance(setup, str) or not setup:
+        raise ValueError(f"gecersiz kurulum adi: {setup!r}")
+    if mode not in EXIT_MODES:
+        raise ValueError(f"EXIT_MODE gecersiz: {mode!r} (trail | target)")
+    if isinstance(time_stop, bool) or not isinstance(time_stop, int) or time_stop < 1:
+        raise ValueError(f"time_stop pozitif tamsayi olmali: {time_stop!r}")
+    _EXIT_REGISTRY[setup] = (mode, int(time_stop))
+
+
 def exit_mode_of(setup: str | None) -> str | None:
-    """Kurulumun cikis kipi (`trail` | `target`) ya da None (bilinmeyen). Kurulum adina degil kipe bakilir (WP-12a)."""
-    from .strategies import arms as _arms          # gecikmeli: strategies -> base -> position_manager dongusunu onler
-    return _arms.exit_mode(setup)
+    """Kurulumun cikis kipi (`trail` | `target`) ya da None (kayitsiz/bilinmeyen)."""
+    e = _EXIT_REGISTRY.get(setup) if isinstance(setup, str) else None
+    return None if e is None else e[0]
+
+
+def time_stop_of(setup: str | None) -> int:
+    e = _EXIT_REGISTRY.get(setup) if isinstance(setup, str) else None
+    return DEFAULT_TIME_STOP if e is None else e[1]
 
 
 def trail_stop_value(pos: Position, ctx: ExitContext) -> tuple[float, bool]:
@@ -98,8 +121,7 @@ def evaluate_exit(pos: Position, ctx: ExitContext | None) -> ExitDecision:
         # trail kipinde zaman stopu YOKTUR (sahip karari #13): bu dal yalniz target kipi icin
         if ctx.rule_exit:                           # 24.11: kutuphane kural cikisi (neden `other`; defter CHECK kisiti)
             return ExitDecision("exit", "other", None, None)
-        from .strategies import arms as _arms
-        if signals.time_stop_due(ctx.n_closed, _arms.time_stop_of(pos.setup, getattr(pos, "trigger_tf", None))):
+        if signals.time_stop_due(ctx.n_closed, time_stop_of(pos.setup)):
             return ExitDecision("exit", "time_stop", None, None)
         return _NONE
     # trail (T1 yolu): rejim cikisi + iz suren stop (TF1, S1, H2 de burada)

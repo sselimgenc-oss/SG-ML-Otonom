@@ -28,7 +28,6 @@ import sqlite3
 import stat
 import subprocess
 import sys
-import textwrap
 import types
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -187,7 +186,6 @@ def load_live(cdir=None):
 
 
 def test_k_01_live_layer_loads_with_fixed_contract_values():
-    from trader_core.risk import LOCKED_CFG
     cfg = load_live()
     r = str(ROOT)
     assert cfg.mode == "live"
@@ -205,8 +203,8 @@ def test_k_02_live_json_exact_key_sets():
     live = json.loads(read(CONFIG / "engine.live.json"))
     testnet = json.loads(read(CONFIG / "engine.testnet.json"))
     # 23.11 kullanici karari: canli = kagit (kagit sistem anahtarlari eklendi; ayrinti: test_canli_kagit_parite.py)
-    assert set(live) == {"mode", "var_dir", "kill_file", "pause_file", "live", "pairs", "optional_pairs", "strategy", "arms",
-                         "shadow_blocks", "exit_modes", "max_positions", "target_trade_risk", "risk", "leverage",
+    assert set(live) == {"mode", "var_dir", "kill_file", "pause_file", "live", "pairs", "optional_pairs", "strategy",
+                         "exit_modes", "max_positions", "target_trade_risk", "risk", "leverage",
                          "clusters", "kume_risk", "etiket_kurallari", "retired_pairs", "flat_bar_guard", "stop_tabani", "contract_types", "cost_overrides",
                          "target_mode"}   # 24.11 kullanici karari: hedef bekleyen emir (kagitla ayni "resting")
     assert set(live["live"]) == set(testnet["live"])
@@ -431,17 +429,6 @@ def _git_base(rel: str) -> str | None:
     return None
 
 
-def test_u_09_paper_engine_unit_differs_from_base_commit_only_by_dd12_changes():
-    """DD-12 WP-07: kagit motor birimi yalniz `--env paper` ve bellek tavanlari (600M/750M) ile tabandan ayrilir (yorum satirlari haric)."""
-    base = _git_base("deploy/trader-engine@.service")
-    if base is None:
-        pytest.skip("git/taban commit yok")
-    want = (base.replace("--bot %i --config-dir config", "--bot %i --env paper --config-dir config")
-            .replace("MemoryHigh=280M", "MemoryHigh=600M").replace("MemoryMax=350M", "MemoryMax=750M")
-            .replace("EnvironmentFile=/etc/trader-veto-hmac.env\n", "")      # DD-12 WP-06a: kagitta veto yok
-            .replace("PYTHONPATH=/opt/trader/src\n", "PYTHONPATH=/opt/trader/src:/opt/trader/paket\n"))      # 19.11: ML filtresi ortak paketi
-    strip = lambda t: [ln for ln in t.splitlines() if not ln.lstrip().startswith("#")]  # noqa: E731
-    assert strip((DEPLOY / "trader-engine@.service").read_text(encoding="utf-8")) == strip(want)
 
 
 class _Ctl:
@@ -2097,25 +2084,6 @@ def test_d4_04_peek_meta_is_read_only_and_total(tmp_path):
     assert _sha(bad) == sha
 
 
-def test_d4_05_paper_engine_never_calls_peek_meta_and_golden_backtest_unchanged(tmp_path, monkeypatch):
-    from trader_core import ledger as L
-    from trader_engine import engine as E
-    from trader_engine.clock import SimClock
-    calls: list = []
-    real = L.peek_meta
-    monkeypatch.setattr(L, "peek_meta", lambda *a, **k: calls.append(a) or real(*a, **k))
-    monkeypatch.setattr(E, "peek_meta", lambda *a, **k: calls.append(a) or real(*a, **k), raising=False)
-    clock = SimClock(D8.T.BOOT)
-    cfg, view = D8._paper_engine_pieces(tmp_path, clock)
-    eng = E.build_engine(cfg, clock=clock, view=view, env={})
-    try:
-        eng.start()
-    finally:
-        eng.state.close()
-        eng.ledger.close()
-    assert calls == []
-    monkeypatch.undo()
-    run_pytest("tests/test_wp3_golden.py")
 
 
 # ====================================================================================== belirsizlikler (SPEC-AMBIGUOUS ozeti)
