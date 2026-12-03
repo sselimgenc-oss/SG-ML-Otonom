@@ -2,18 +2,18 @@
  "schema": "engine-status/1",
  "bot": "learner",
  "mode": "paper",
- "pid": 238654,
- "started_at": "2026-12-02T11:55:55Z",
- "loop_at": "2026-12-03T05:36:09Z",
- "last_minute_ts": "2026-12-03T05:34:00Z",
- "last_decision_bar_close": "2026-12-03T05:30:00Z",
- "last_candle_open": "2026-12-03T04:00:00Z",
+ "pid": 297910,
+ "started_at": "2026-12-03T05:43:59Z",
+ "loop_at": "2026-12-03T06:35:08Z",
+ "last_minute_ts": "2026-12-03T06:33:00Z",
+ "last_decision_bar_close": "2026-12-03T06:00:00Z",
+ "last_candle_open": "2026-12-03T05:00:00Z",
  "trigger_tf": "1h",
  "param_version_id": 1,
- "ayar_surumu": "9023f2a560f92965dedd870926526542feae119c14ef9f1c37b38dafeffebf44",
+ "ayar_surumu": "f416afd989b61090f6533b3a6ea33c05c90e347671add63b3661a596cd31741c",
  "strategy": {
-  "name": "price_action_lab_ml",
-  "version": "1.0-lab1"
+  "name": "bos",
+  "version": "0"
  },
  "entries_open": false,
  "gate": {
@@ -25,11 +25,11 @@
  "entries_blocked_reason": null,
  "entries_blocked_reasons": [],
  "dry_run": true,
- "wallet": 1969.7217877557903,
- "equity": 1969.7217877557903,
+ "wallet": 2000.0,
+ "equity": 2000.0,
  "account_stale": false,
- "equity_hwm": 2030.9329557599665,
- "day_start_equity": 1969.7217877557903,
+ "equity_hwm": 2000.0,
+ "day_start_equity": 2000.0,
  "open_positions": [],
  "unrealized_pnl_usd": 0.0,
  "mark_ts": null,
@@ -38,56 +38,30 @@
   "rules_missing": 0,
   "data_stale": 0,
   "callback_errors": 0,
-  "data_gaps": 0,
+  "data_gaps": 2,
   "ledger_errors": 0,
   "outbox_failed": 0,
   "unknown_orders": 0,
-  "mark_fallbacks": 2059,
-  "minute_gaps": 7366,
+  "mark_fallbacks": 0,
+  "minute_gaps": 0,
   "funding_missing": 0,
   "exit_data_gap": 0,
   "optional_waiting": 0,
-  "reconciles": 1143,
-  "steps": 1060,
-  "decisions": 71,
-  "karar_adimi_yavas": 18,
-  "trades_closed": 8,
-  "stop_tabani_degismedi": 102,
-  "stop_tabani_genisletildi": 38,
-  "stop_tabani_stop_width": 68,
-  "etiket_atladi:etiket_rejim": 24,
-  "skip:etiket_rejim": 24,
-  "skip:arm_conflict": 1757,
-  "skip:stop_width": 132,
-  "skip:risk_denied": 35,
-  "ignore:position_exists": 6,
-  "stop_tabani_rr_below_min": 1,
-  "skip:rr_below_min": 30,
-  "arm_would_close": 14,
-  "ignore:no_signal": 494,
-  "ignore:no_history": 90,
-  "ignore:no_arm_closed": 5671,
-  "skip:kill": 1252,
-  "no_history": 90,
-  "shadow_reentry": 3,
-  "ml1_aday_tampon": 2545,
-  "ml1_stop_guncel": 38,
-  "ml1_ogrenme": 140,
-  "ml1_gecti": 140,
-  "rejects": 4,
+  "reconciles": 52,
+  "steps": 54,
+  "decisions": 1,
+  "ignore:no_signal": 100,
+  "ignore:data_gap": 2,
+  "ignore:no_history": 5,
+  "no_history": 5,
+  "data_gap": 2,
+  "rejects": 0,
   "duplicates": 0,
   "anomalies": 0
  },
  "records": {
-  "shadow": {
-   "rows": 0,
-   "errors": 0,
-   "budget_skips": 0,
-   "tf15_holdout_wait": 0,
-   "last_step_ms": 0.3
-  },
   "mtm": {
-   "rows": 71,
+   "rows": 1,
    "errors": 0
   },
   "exec": {
@@ -122,7 +96,7 @@
  "etiket_kurallari": {
   "kurallar": {
    "etiket_rejim": {
-    "atladi": 24,
+    "atladi": 0,
     "veri_yok": 0
    }
   }
@@ -138,21 +112,21 @@
   "step_name": "K2",
   "step_risk": 0.01,
   "lowest_step": -1,
-  "step_since": "2026-12-01T21:41:00Z",
-  "started_at": "2026-12-01T21:41:00Z",
+  "step_since": "2026-12-03T05:43:59Z",
+  "started_at": "2026-12-03T05:43:59Z",
   "dep_net": 2000.0,
   "base": 2000.0,
-  "peak": 2055.71401690217,
-  "equity": 1969.7217877557903,
-  "dd_base_pct": 1.5139106122104864,
-  "dd_peak_pct": 4.183083271279364,
+  "peak": 2000.0,
+  "equity": 2000.0,
+  "dd_base_pct": 0.0,
+  "dd_peak_pct": 0.0,
   "stop_at": 1600.0,
   "floor_at": 1200.0,
   "near": false,
   "stopped_at": null,
   "last_down_at": null,
-  "log_seq": 2,
-  "log_hash": "600cdfce",
+  "log_seq": 1,
+  "log_hash": "869d3a71",
   "effective_risk": 0.01,
   "gate_code": null,
   "gate_since": null,
@@ -161,12 +135,12 @@
   "would": null,
   "follow": null,
   "counters": {
-   "total_trades": 13,
-   "step_trades": 13,
-   "step_days": 1,
-   "step_mean_r": -0.11635935409413369,
+   "total_trades": 0,
+   "step_trades": 0,
+   "step_days": 0,
+   "step_mean_r": null,
    "consec_losses": 0,
-   "last30_sum_r": -1.512671603223738
+   "last30_sum_r": 0.0
   }
  },
  "toplu_sok": {
@@ -221,8 +195,8 @@
   "gunluk_limit": {
    "oran": 0.2,
    "kasa_yuzde": 20.0,
-   "usd": 393.94
+   "usd": 400.0
   },
-  "ts": "2026-12-03T05:36:09Z"
+  "ts": "2026-12-03T06:35:08Z"
  }
 }
