@@ -16,6 +16,7 @@ import os
 import shutil
 import sqlite3
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -28,8 +29,12 @@ VACUUM_BOS_YER_CARPAN = 2.0                                          # VACUUM ge
 SILME_IZIN = (
     ("rapor/**/*.md", "dosya"), ("rapor/**/*.json", "dosya"), ("rapor/**/*.csv", "dosya"),
     ("rapor/**/*.txt", "dosya"), ("rapor/**/*.html", "dosya"), ("rapor/**/*.png", "dosya"),
+    ("rapor/tutarlilik/.work/*", "dizin"),                    # tutarlilik geri test calisma dizinleri
+    ("*/weekly_summaries/*.md", "dosya"), ("weekly_summaries/*.md", "dosya"),
+    ("**/exitcf_bt_*", "dizin"),                              # exit_counterfactual gecici gocurulmus defter kopyasi
     ("snapshots/*", "dosya"), ("*/snapshots/*", "dosya"),
 )
+GECICI_DIZIN_AD = "exitcf_bt_*"                              # sistem gecici dizininde (tempfile.gettempdir) de aranir
 # Asla silinmez: ad (fnmatch) ve var'a gore yol onekleri
 KORUNAN_AD = ("ledger.sqlite*", "counterfactual.sqlite*", "exit_counterfactual.sqlite*", "market.sqlite*", "state.sqlite*",
               "*.sqlite", "*.sqlite-wal", "*.sqlite-shm", "*.feather", "PAUSE.*", "status.json", "pause_audit.jsonl")
@@ -50,11 +55,13 @@ def _yas_gun(p: Path, now: float) -> float:
     return (now - p.stat().st_mtime) / 86400.0
 
 
-def silme_adaylari(var: Path, now: float, saklama_gun: int = SAKLAMA_GUN) -> list[tuple[Path, str]]:
+def silme_adaylari(var: Path, now: float, saklama_gun: int = SAKLAMA_GUN, gecici_kok: Path | None = None) -> list[tuple[Path, str]]:
     """Saf (yan etkisiz): silinecek (yol, tur) listesi. Her dizindeki en yeni .md/.json dosya (pano 'son rapor') korunur."""
     out: dict[Path, str] = {}
     var = var.resolve()
     kokler = [(var, SILME_IZIN)]
+    if gecici_kok is not None:
+        kokler.append((gecici_kok, ((GECICI_DIZIN_AD, "dizin"),)))
     for kok, izin in kokler:
         if not kok.is_dir():
             continue
@@ -159,7 +166,7 @@ def sqlite_bakim(p: Path, bos_yer_fn=None, vacuum_izin: bool = True) -> str:
             pass
 
 
-def kos(var: Path, now: float | None = None, saklama_gun: int = SAKLAMA_GUN,
+def kos(var: Path, now: float | None = None, saklama_gun: int = SAKLAMA_GUN, gecici_kok: Path | None = None,
         dry_run: bool = False, bos_yer_fn=None) -> dict:
     now = time.time() if now is None else now
     ozet = {"sqlite": {}, "silinen": {}}
@@ -170,7 +177,7 @@ def kos(var: Path, now: float | None = None, saklama_gun: int = SAKLAMA_GUN,
             ozet["sqlite"][str(p)] = f"atlandi:{type(e).__name__}"
         log.info("sqlite %s -> %s", p, ozet["sqlite"][str(p)])
     try:
-        ozet["silinen"] = sil(silme_adaylari(var, now, saklama_gun), var, dry_run)
+        ozet["silinen"] = sil(silme_adaylari(var, now, saklama_gun, gecici_kok), var, dry_run)
     except Exception as e:  # noqa: BLE001
         log.warning("temizlik hatasi: %s", e)
     log.info("ozet: sqlite=%d dosya, silinen=%s", len(ozet["sqlite"]), ozet["silinen"])
@@ -185,7 +192,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, stream=sys.stdout, format="%(levelname)s %(message)s")
     try:
-        kos(Path(a.var_dir), saklama_gun=a.saklama_gun, dry_run=a.dry_run)
+        kos(Path(a.var_dir), saklama_gun=a.saklama_gun, gecici_kok=Path(tempfile.gettempdir()), dry_run=a.dry_run)
     except Exception as e:  # noqa: BLE001
         log.warning("bakim beklenmeyen hata (yutuldu): %s", e)
     return 0

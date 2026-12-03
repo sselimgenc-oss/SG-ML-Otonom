@@ -6,6 +6,7 @@
   "optional_pairs": ["NVDA/USDT", "MSFT/USDT", "AAPL/USDT", "GOOGL/USDT", "AMZN/USDT", "META/USDT", "AVGO/USDT", "TSLA/USDT", "BRKB/USDT", "JPM/USDT", "LLY/USDT", "WMT/USDT", "V/USDT", "ORCL/USDT", "XOM/USDT", "NFLX/USDT", "PLTR/USDT", "COST/USDT", "AMD/USDT", "HD/USDT", "XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "ZEC/USDT", "NEAR/USDT", "UNI/USDT", "INJ/USDT", "TAO/USDT", "QNT/USDT", "AAVE/USDT", "1000PEPE/USDT", "ENA/USDT", "ONDO/USDT", "ASTER/USDT", "PUMP/USDT", "SKY/USDT", "ICP/USDT", "MORPHO/USDT", "WLD/USDT", "ETC/USDT", "JUP/USDT", "ARB/USDT", "POL/USDT", "KAS/USDT", "RENDER/USDT", "ALGO/USDT", "ATOM/USDT", "CC/USDT", "M/USDT", "JST/USDT", "VVV/USDT", "PIEVERSE/USDT", "NIGHT/USDT", "LIT/USDT", "SPCX/USDT", "ANT/USDT", "MU/USDT", "JNJ/USDT", "ABBV/USDT", "KO/USDT", "CSCO/USDT", "MRK/USDT", "BAC/USDT", "PANW/USDT", "UNH/USDT", "INTC/USDT", "AMAT/USDT", "CAT/USDT", "TXN/USDT", "AMGN/USDT", "LRCX/USDT", "CRWD/USDT", "GS/USDT", "IBM/USDT", "ANET/USDT", "BABA/USDT", "DIS/USDT", "DELL/USDT", "GEV/USDT", "MCD/USDT", "C/USDT", "KLAC/USDT", "ARM/USDT", "QCOM/USDT", "XPT/USDT", "XPD/USDT", "NATGAS/USDT"],
   "retired_pairs": [],
   "strategy": "bos",
+  "shadow_blocks": ["regime", "r1_disabled", "same_bar_reentry"],
   "exit_modes": {"default": {"breakeven": true, "partial": true}},
   "max_positions": 50,
   "leverage": 3,

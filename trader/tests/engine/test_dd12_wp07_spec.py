@@ -223,6 +223,14 @@ def test_engine_retry_ikiz_birimini_tanimaz():
     assert er.UNIT_RE.match("trader-engine-live.service")
 
 
+@pytest.mark.parametrize("script", ["drift_run", "counterfactual_run", "report_run"])
+def test_betikler_bot_twin_reddeder(script, capsys):
+    m = _load(script)
+    argv = ["--bot", "twin", "--once"] if script != "report_run" else ["--bot", "twin"]
+    with pytest.raises(SystemExit) as e:
+        m.main(argv)
+    assert e.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------- telegram (ikiz satiri yok, var/twin yokken cokmez)
@@ -252,6 +260,17 @@ def _cfg(tmp_path, twin_dir: bool):
     return cfg
 
 
+@pytest.mark.parametrize("twin_dir", [True, False])
+def test_telegram_rapor_ikiz_satiri_yok(tmp_path, twin_dir):
+    from trader_core import telegram as T
+    _twin_fixture(tmp_path)
+    if not twin_dir:
+        import shutil
+        shutil.rmtree(tmp_path / "var/twin")
+    cfg = _cfg(tmp_path, twin_dir)
+    for out in (T.section_ledger(cfg, DAY), T.haftalik_metni(cfg, NOW), T.ml1_metni(cfg, NOW)):
+        low = out.lower()
+        assert "ikiz" not in low and "twin" not in low and "👥" not in out, out
 
 
 def test_telegram_bot_tr_ikizsiz():
@@ -320,6 +339,13 @@ _SRC = ["src/trader_core/telegram.py", "src/trader_core/health.py", "src/trader_
         "scripts/drift_run.py", "scripts/counterfactual_run.py", "scripts/health_backup.py", "scripts/engine_retry.py"]
 
 
+@pytest.mark.parametrize("rel", _SRC)
+def test_kaynakta_ikiz_bot_kalintisi_yok(rel):
+    t = _read(ROOT / rel)
+    kod = [ln for ln in t.splitlines() if not ln.lstrip().startswith("#")]
+    kotu = [ln.strip() for ln in kod if re.search(r"twin_ledger|twin_status|TWIN_LEDGER|ikiz bot",
+                                                  ln, re.I)]
+    assert not kotu, kotu
 
 
 def test_panel_paketi_ikizsiz():

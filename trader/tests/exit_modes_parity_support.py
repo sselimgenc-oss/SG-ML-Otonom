@@ -15,7 +15,8 @@ import pyarrow.feather as pf  # noqa: E402
 
 from trader_core import exit_counterfactual as EC  # noqa: E402
 from trader_core import signals as S  # noqa: E402
-from trader_engine.strategies.price_action_v1 import PriceActionV1  # noqa: E402
+import dataclasses  # noqa: E402
+from trader_engine.strategies.bos import BosStrateji  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 PAIR = "BTC/USDT"
@@ -56,13 +57,13 @@ def make_history(hist: Path, seed: int = 5) -> None:
     _wf(hist / f"{stem}-1h-funding_rate.feather", fidx, {"funding_rate": [0.0001] * len(fidx)})
 
 
-class EveryNth(PriceActionV1):
+class EveryNth(BosStrateji):
     """Gercek strateji tablosu (ATR ve rejim motorunkiyle ayni) + sabit aralikli sentetik T1 girisleri (rejimle ayni yon: trend_up long, trend_down short)."""
     EVERY = 3
 
     def __init__(self, name: str = "parity_nth") -> None:
-        super().__init__(name=name, version="0.1", setups_enabled=("T1",), allowed_trigger_tfs=("1h",),
-                         block_same_bar_reentry=False, paper_allowed=False)
+        super().__init__()
+        self.info = dataclasses.replace(self.info, name=name, version="0.1", setups=("T1",), paper_allowed=False)
 
     def compute(self, ctx):
         df = super().compute(ctx).copy()

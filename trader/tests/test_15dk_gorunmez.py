@@ -11,12 +11,13 @@ DESEN = re.compile(r"15m|15 ?dk|15 ?dakika|15dk|15 min", re.IGNORECASE)
 KAPSAM = (
     sorted((ROOT / "src/trader_panel").rglob("*.py")) + sorted((ROOT / "src/trader_panel/static").glob("*"))
     + sorted((ROOT / "src/trader_reports").glob("*.py"))
-    + [ROOT / "src/trader_core" / n for n in ("telegram.py", "tg_sade.py", "panel_pano.py", "panel_data.py", "mutabakat.py")]
-    + [ROOT / "scripts" / n for n in ("mutabakat_run.py", "telegram_run.py")]
+    + [ROOT / "src/trader_core" / n for n in ("telegram.py", "tg_sade.py", "ml1_gorunum.py", "panel_pano.py", "panel_data.py", "mutabakat.py")]
+    + [ROOT / "scripts" / n for n in ("mutabakat_run.py", "tur1_olcum_run.py", "tur1_haftalik_yorum_run.py", "gunluk_ozet.py", "telegram_run.py")]
     + [ROOT / "deploy" / n for n in ("panel_worker.js", "durum_yayinla.sh")]
 )
 # GOSTERIM DISI veri kodu: motorun 15 dk cikis/veri izgarasini okuyan raporlama girdileri (ekrana/rapora metin olarak CIKMAZ)
-IZIN: dict[str, str] = {}
+IZIN = {"src/trader_reports/inputs.py": "15m mum okuyucu (karar/cikis izgarasi verisi)",
+        "src/trader_reports/exits.py": "cikis benzetimi 15m adim verisi"}
 
 
 def test_kullanici_yuzunde_15dk_yok():
@@ -33,8 +34,13 @@ def test_kullanici_yuzunde_15dk_yok():
     assert not bulunan, "\n".join(bulunan)
 
 
+def test_izin_listesi_dosyalari_var():
+    for rel in IZIN:
+        assert (ROOT / rel).is_file(), rel
 
 
-def test_tg_zd_adi_15m_icermez():
+def test_ml1_zd_sirasi_ve_tg_zd_adi_15m_icermez():
+    from trader_core import ml1_gorunum as MG
     from trader_core import tg_sade as TG
+    assert MG.ZD_SIRA == ("1h", "4h", "1d")
     assert "15m" not in TG._TF_TR

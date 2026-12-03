@@ -336,6 +336,7 @@ def test_limit_orani_ayardan_okunur(tmp_path, monkeypatch):
 
 
 def test_kagitta_yuzde_80_uyarisi_ayardaki_limite_gore(rig, monkeypatch):
+    from trader_core import risk as R
     cd = rig.tmp / "cfg"
     cd.mkdir()
     (cd / "engine.paper.json").write_text(json.dumps({"risk": {"daily_max_loss": 0.08}}))
@@ -402,6 +403,23 @@ def test_islem_mesajlari_sessiz_gider(rig):
     assert sessiz and all(sessiz)
 
 
+def test_gunluk_ozet_ml1_satiri_var_eski_model_satiri_yok(tmp_path):
+    sp = tmp_path / "status.json"
+    mkledger(tmp_path / "l.sqlite", "learner", [])
+    sp.write_text(json.dumps({"mode": "paper", "equity": 1000.0, "day_start_equity": 1000.0, "entries_open": True,
+                              "open_positions": [], "loop_at": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                              "ml": {"mode": "active", "state": "ok", "expires_at": "2026-12-30T00:00:00Z"}}))   # eski blok: gorunmez
+    cfg = T.TelegramConfig("1:t", 5, str(tmp_path), "", str(sp), ledger_path=str(tmp_path / "l.sqlite"))
+    r = T.build_report(cfg, NOW, DAY)
+    assert "Dersler:" not in r and "Model:" not in r and "model süresi" not in r.lower() and "ders" not in r.lower()
+    assert [x for x in r.splitlines() if x.startswith("ML1")] == ["ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 0/200; doğruluk testi henüz yapılmadı"]   # D-3: tek ML1 satiri (aday yok: durum)
+    ok_form(r, TS.MAX_SATIR_OZET)
+    cd = tmp_path / "cfg"
+    cd.mkdir()
+    (cd / "engine.base.json").write_text(json.dumps({"wallet_start": 1000.0}))
+    cfg.config_dir = str(cd)                                   # ayarda ml1.aktif yok -> tek satir
+    r = T.build_report(cfg, NOW, DAY)
+    assert "ML1 kapalı." in r and "ML1 bugün" not in r and "toplam 0,00 $" in r
 
 
 def test_ornek_render_acildi_ve_kapandi(rig):
@@ -413,14 +431,6 @@ def test_ornek_render_acildi_ve_kapandi(rig):
     ok_form(kp, 4)
     assert ac.splitlines()[0].startswith("[ML] 🟩 ") and " açıldı" in ac.splitlines()[0] and "Stop " in ac
     assert kp.splitlines()[0].startswith("[ML] 🟢 ") and "kapandı · +" in kp
-
-
-def _etkin_kurulumlar():
-    import pathlib
-    cfg = json.loads((pathlib.Path(__file__).resolve().parent.parent / "config" / "engine.paper.json").read_text(encoding="utf-8"))
-    return sorted({a.partition("@")[0] for a in cfg["arms"]})
-
-
 
 
 def test_etiket_yon_duyarli_long_degismedi():

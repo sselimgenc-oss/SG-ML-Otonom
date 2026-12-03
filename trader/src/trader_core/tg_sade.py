@@ -387,6 +387,15 @@ def iyelik_belirtme(n: int) -> str:
     return "'unu"                           # milyon
 
 
+def puan_metni(puan: Any) -> str | None:
+    """ML1 puani 2 ondalik ('0,63'); sayi degilse None."""
+    try:
+        v = float(puan)
+    except (TypeError, ValueError):
+        return None
+    return sayi(v, 2) if math.isfinite(v) else None
+
+
 def _tutar(x: Any, kucuk_nd: int = 2) -> str:
     """Dolar tutari: 10 $ ve ustu tam sayi, 10 $ alti 2 ondalik (0,40 $ '0 $' gorunmez)."""
     v = abs(float(x))
@@ -691,6 +700,8 @@ SAGLIK: dict[str, Saglik] = {
     "capital_latch": Saglik("Ana para kilidi devrede: kasa ana paranın %15 altına indi.",
                             "Yeni işlem açılmıyor; açık işlemler stoplarıyla izleniyor.", "Açmak için /devam yaz.",
                             "ana para kilidi kaldırıldı"),
+    "ml_no_model": Saglik("ML1 modeli yüklenemedi.", "Kural adayları atlanıyor; açık işlemler stoplarıyla izleniyor.", None,
+                          "ML1 modeli yüklendi"),
     "exchange_ban_open_positions": Saglik("Borsa geçici engel koydu, açık pozisyon var.",
                                           "Borsadaki stoplar yerinde; engel bitince bot emir göndermeye devam eder.",
                                           "Gerekirse pozisyonu Binance uygulamasından elle kapat.", "borsa engeli kalktı"),
@@ -844,11 +855,12 @@ def birim_adi(birim: str) -> str:
 
 
 BIRIM_AD = {
-    "telegram-report": "günlük özet", "telegram": "Telegram botu", "mutabakat": "işlem kontrolü",
-    "health": "sağlık kontrolü", "bakim": "haftalık bakım",
+    "telegram-report": "günlük özet", "telegram": "Telegram botu", "mutabakat": "işlem kontrolü", "weekly-summary": "haftalık özet",
+    "weekly-collect": "haftalık veri toplama", "health": "sağlık kontrolü", "bakim": "haftalık bakım", "yorumcu": "yapay zekâ yorumu",
     "oi": "açık pozisyon verisi toplama", "haber": "haber toplama", "piyasa-veri": "piyasa verisi toplama", "durum-yayin": "durum yayını",
-    "panel-publish": "pano yayını", "backup": "yedekleme",
-        "oto-guncelle": "otomatik güncelleme", "kurulum-gozcu": "kurulum denetimi", "health-fail": "hata bildirimi",
+    "panel-publish": "pano yayını", "backup": "yedekleme", "tutarlilik": "tutarlılık kontrolü", "tur1-olcum": "ölçüm", "tur1-haftalik": "haftalık ölçüm",
+    "counterfactual": "alınmayan fırsat ölçümü", "exit-counterfactual": "çıkış ölçümü", "drift": "model kayması ölçümü",
+    "oto-guncelle": "otomatik güncelleme", "kurulum-gozcu": "kurulum denetimi", "health-fail": "hata bildirimi",
 }
 
 
