@@ -4,10 +4,10 @@
  "mode": "paper",
  "pid": 297910,
  "started_at": "2026-12-03T05:43:59Z",
- "loop_at": "2026-12-03T06:35:08Z",
- "last_minute_ts": "2026-12-03T06:33:00Z",
- "last_decision_bar_close": "2026-12-03T06:00:00Z",
- "last_candle_open": "2026-12-03T05:00:00Z",
+ "loop_at": "2026-12-03T07:35:26Z",
+ "last_minute_ts": "2026-12-03T07:34:00Z",
+ "last_decision_bar_close": "2026-12-03T07:00:00Z",
+ "last_candle_open": "2026-12-03T06:00:00Z",
  "trigger_tf": "1h",
  "param_version_id": 1,
  "ayar_surumu": "f416afd989b61090f6533b3a6ea33c05c90e347671add63b3661a596cd31741c",
@@ -38,7 +38,7 @@
   "rules_missing": 0,
   "data_stale": 0,
   "callback_errors": 0,
-  "data_gaps": 2,
+  "data_gaps": 22,
   "ledger_errors": 0,
   "outbox_failed": 0,
   "unknown_orders": 0,
@@ -47,21 +47,21 @@
   "funding_missing": 0,
   "exit_data_gap": 0,
   "optional_waiting": 0,
-  "reconciles": 52,
-  "steps": 54,
-  "decisions": 1,
-  "ignore:no_signal": 100,
-  "ignore:data_gap": 2,
-  "ignore:no_history": 5,
-  "no_history": 5,
-  "data_gap": 2,
+  "reconciles": 112,
+  "steps": 115,
+  "decisions": 2,
+  "ignore:no_signal": 182,
+  "ignore:data_gap": 22,
+  "ignore:no_history": 10,
+  "no_history": 10,
+  "data_gap": 22,
   "rejects": 0,
   "duplicates": 0,
   "anomalies": 0
  },
  "records": {
   "mtm": {
-   "rows": 1,
+   "rows": 2,
    "errors": 0
   },
   "exec": {
@@ -197,6 +197,6 @@
    "kasa_yuzde": 20.0,
    "usd": 400.0
   },
-  "ts": "2026-12-03T06:35:08Z"
+  "ts": "2026-12-03T07:35:26Z"
  }
 }
