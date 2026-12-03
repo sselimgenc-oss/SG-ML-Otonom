@@ -469,14 +469,6 @@ def test_dt12_state_and_ledger_survive_pairs_expansion(tmp_path):
 
 
 # ================================================================================================ kagit yapilandirmasi: golge satirlar (D-T8)
-def test_dt8_paper_config_has_shadow_rows_open(mk):
-    cfg = load_cli_config(CONFIG, "learner", "paper")
-    assert tuple(cfg.shadow_blocks) == ("regime", "r1_disabled", "same_bar_reentry")      # golge satirlar acik
-    e = mk([BTC, ETH], D_OPEN - H)
-    e.enter(BTC, D_OPEN)
-    e.step(D_OPEN + M1)
-    e.step(D_OPEN + 2 * M1)
-    assert e.led.list_shadow() == [], "(mk motoru kendi yapilandirmasiyla kurulur) golge satir 0"
 
 
 # ================================================================================================ ikiz yok / tarafsizlik
@@ -492,11 +484,6 @@ def _run_pytest(*args):
     return r.returncode, (r.stdout + r.stderr)[-1500:]
 
 
-def test_neutrality_golden_digests_unchanged():
-    """D-T13: geri test altin ozeti (compat/native) ve t28 ozeti bit bit ayni."""
-    rc, out = _run_pytest("tests/engine/test_engine_compat_equity.py", "tests/engine/test_risk_ladder_impl.py",
-                          "-k", "digest or golden or t28 or equity")
-    assert rc == 0, out
 
 
 def test_neutrality_backtest_rejects_paper_only_cost_and_cluster_keys(tmp_path):

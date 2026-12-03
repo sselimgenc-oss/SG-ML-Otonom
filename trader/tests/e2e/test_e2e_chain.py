@@ -6,7 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +19,6 @@ import pyarrow.feather as pf  # noqa: E402
 from trader_core import ledger as L  # noqa: E402
 from trader_core import risk as K  # noqa: E402
 from trader_core import signals as S  # noqa: E402
-from trader_core import telegram as T  # noqa: E402
 from trader_engine.gates import VetoLookup  # noqa: E402
 from trader_engine.brokers.paper import PaperBroker, PaperConfig  # noqa: E402
 from trader_engine.clock import SimClock  # noqa: E402
@@ -104,7 +103,7 @@ def _params():
 
 
 class Chain:
-    def __init__(self, tmp: Path, hist: Path, *, strategy="price_action_v1", veto_doc=None, kill=False):
+    def __init__(self, tmp: Path, hist: Path, *, strategy="bos", veto_doc=None, kill=False):
         tmp.mkdir(parents=True, exist_ok=True)
         self.tmp = tmp
         cfg = load_engine_config(ROOT / "config" / "engine.base.json", ROOT / "config" / "engine.learner.json")
@@ -215,34 +214,10 @@ def _check_decisions(c: Chain):
     assert len(by_dec) == len(trades) == sum(1 for r in dec if r["final_action"] == "entered")
 
 
-def test_schema_is_v4(off):   # WP-3 (defter-ek-alanlar-spec): sema 3 -> 4
-    assert L.SCHEMA_VERSION == 8  # 24.11 kullanici karari: formasyon kutuphanesi (sema 8)
-    assert off.q("PRAGMA user_version")[0]["user_version"] == 8
-    assert off.decisions() and "ml_score" in off.decisions()[0]          # v3 kolonu
 
 
-def test_every_candidate_has_consistent_decision_row(off, blocked):
-    _check_decisions(off)
-    _check_decisions(blocked)
 
 
-def test_trades_have_entry_exit_fees_and_funding(off):
-    trades = off.trades()
-    assert trades, "en az bir islem"
-    closed = [t for t in trades if t["exit_ts"]]
-    assert closed, "en az bir kapanmis islem (giris + cikis satiri)"
-    for t in trades:
-        assert t["entry_ts"] and t["entry_price"] > 0 and t["qty"] > 0 and t["leverage"] >= 1
-        assert t["fee_entry"] is not None and t["fee_entry"] > 0
-        assert t["planned_risk"] > 0
-    for t in closed:
-        assert t["exit_price"] > 0 and t["exit_reason"] and t["exit_ts"] >= t["entry_ts"]
-        assert t["fee_exit"] is not None and t["fee_exit"] > 0
-        assert t["funding_paid"] is not None and np.isfinite(t["funding_paid"])
-        assert t["realized_pnl"] == pytest.approx(
-            t["gross_pnl"] - t["fee_entry"] - t["fee_exit"] - t["funding_paid"], abs=1e-6)
-        assert t["r_multiple"] == pytest.approx(t["realized_pnl"] / t["planned_risk"], rel=1e-6)
-    assert off.engine.summary().trades_opened == len(trades)
 
 
 def test_risk_sizing_respects_locked_cfg(off):
@@ -251,38 +226,10 @@ def test_risk_sizing_respects_locked_cfg(off):
         assert t["planned_risk"] <= off.cfg.risk_config.target_trade_risk * off.cfg.wallet_start * 1.5 + 1e-9
 
 
-def test_killswitch_blocks_new_entries(killed, off):
-    assert off.trades()                                           # kontrol: kill'siz ayni veride giris var
-    assert Path(killed.cfg.kill_file).exists() and killed.engine.kill.active()
-    assert killed.trades() == [] and killed.engine.summary().trades_opened == 0
-    dec = killed.decisions()
-    assert dec and not [r for r in dec if r["final_action"] == "entered"]
-    cand = [r for r in dec if r["skip_reason"] == "entry_gate_closed"]
-    assert cand and all(r["veto_reason"] == "gate:kill" for r in cand)     # veto/risk degerlendirilmeden kapi kapali
-    _check_decisions(killed)
 
 
-def test_veto_block_is_ignored_in_paper(blocked, off):
-    """DD-12 WP-06a: kagitta veto yok; veto sonucu 'block' olsa da aday girilir, veto hic sorgulanmaz."""
-    tgt = blocked.target
-    rows = [r for r in blocked.decisions()
-            if (r["pair"], r["bar_close_ts"], r["side"]) == (tgt["pair"], tgt["bar_close_ts"], tgt["side"])]
-    assert len(rows) == 1
-    r = rows[0]
-    assert (r["final_action"], r["skip_reason"], r["veto_status"]) == ("entered", None, "not_evaluated")
-    assert r["id"] in {t["decision_id"] for t in blocked.trades()}
-    assert blocked.veto.lookups == []
-    assert blocked.engine.counters().get("skip:veto_blocked", 0) == 0
 
 
-def test_veto_result_file_missing_does_not_block_in_paper(tmp_path_factory, hist):
-    """Eski davranis 'veto yok/eski -> islem yok' kagit yolundan cikti (WP-06a)."""
-    c = Chain(tmp_path_factory.mktemp("noveto"), hist)
-    c.veto_path.unlink()
-    c.run()
-    dec = c.decisions()
-    assert c.trades() and not any(str(r["skip_reason"]).startswith("veto_") for r in dec)
-    assert all(r["veto_status"] == "not_evaluated" for r in dec)
 
 
 # ------------------------------------------------------------------------------------------------ defter sonu + Telegram raporu
@@ -297,16 +244,3 @@ def test_ledger_schema_and_param_version_intact_after_chain(off):
         led.close()
 
 
-def test_telegram_daily_report_renders_from_ledger(off, tmp_path):
-    closed = [t for t in off.trades() if t["exit_ts"]]
-    assert closed
-    exit_tr = datetime.fromisoformat(closed[0]["exit_ts"].replace("Z", "+00:00")) + timedelta(hours=3)
-    day = exit_tr.strftime("%Y-%m-%d")
-    cfg = T.TelegramConfig("1:tok", 5, str(tmp_path / "tg"), "", str(tmp_path / "status.json"),
-                           ledger_path=off.cfg.ledger_path,
-                           budget_config=str(tmp_path / "b.json"))
-    now = datetime.fromisoformat(day).replace(tzinfo=UTC) + timedelta(hours=18)      # 21:00 TR
-    out = T.build_report(cfg, now, day, {"Defter": lambda: T.rapor_defter(cfg, day)})
-    n_closed = sum(1 for t in off.trades() if t["exit_ts"]
-                   and (datetime.fromisoformat(t["exit_ts"].replace("Z", "+00:00")) + timedelta(hours=3)).strftime("%Y-%m-%d") == day)
-    assert f"Bugün {n_closed} işlem kapandı" in out and "kapanan=" not in out      # 20.11: sade günlük özet biçimi

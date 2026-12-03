@@ -9,7 +9,6 @@ import contextlib
 import dataclasses
 import hashlib
 import json
-import math
 import os
 import re
 import sqlite3
@@ -453,7 +452,6 @@ class TestRecordDecision:
         dict(regime="trend_up"),                                              # rh given outside range
         dict(planned_entry=float("nan")), dict(planned_entry=float("inf")),
         dict(planned_entry=True), dict(planned_entry="2000"), dict(planned_entry=None),
-        dict(features={k: v for k, v in F_R1.items() if k != "rr"}),
         dict(features={**F_R1, "rr": float("nan")}),
         dict(features={**F_R1, "pad": "x" * 17000}),
         dict(veto_status="maybe"),

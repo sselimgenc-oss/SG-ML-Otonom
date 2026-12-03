@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Canli durum yayini (CT'nin canli-durum duzeninden uyarlandi; kullanicinin kendi kodu): sunucu 5 dakikada bir ozet verisini
 # repo icindeki AYRI bir dala (canli-durum, klasor ml/) yazar; orkestrator ve gelistirici Telegram iletimine gerek kalmadan okur.
-# Icerik IZIN LISTESIYLE sinirli: rejim etiketi, gunluk ozet, mutabakat (acik/kapanan islemler, kasa), strateji verisi, tutarlilik,
-# etiket kurallari, motor durum dosyasi (acik pozisyonlar, kasa), pano anlik goruntusu (ogrenme kartlari), model paketi listesi
-# (yalniz ad/boyut/zaman) ve gece egitimi ozetinin son satirlari. Anahtar, ortam dosyasi,
+# Icerik IZIN LISTESIYLE sinirli: mutabakat (acik/kapanan islemler, kasa),
+# motor durum dosyasi (acik pozisyonlar, kasa) ve pano anlik goruntusu. Anahtar, ortam dosyasi,
 # defter (sqlite) ya da kisisel veri YAYIMLANMAZ.
 # Kimlik: yalniz sunucudaki SSH deploy anahtari ($HOME/.ssh/id_ed25519; repoda ve ortam dosyalarinda sir YOK). Anahtar yoksa
 # sessizce atlanir (cikis 0): kullanici kurulum adimlarini yapana kadar uyari uretmez. Yalniz canli-durum dalina yazar.
 # KIPLER (zamanlayici 5 dakikada bir calisir): TAM = tum dosyalar (saatte bir: son TAM yayindan 55 dk gectiyse ya da DURUM_TAM=1);
-# HIZLI = yalniz pano.html + durum.json + ml1_durum.json + uretim.txt (digerleri uzaktaki son halinden aynen korunur). Dal sinirsiz buyumesin diye bir onceki HIZLI
+# HIZLI = yalniz pano.html + durum.json + uretim.txt (digerleri uzaktaki son halinden aynen korunur). Dal sinirsiz buyumesin diye bir onceki HIZLI
 # commit yerine yenisi konur (zorla-itme, --force-with-lease): gecmiste saatte en cok bir commit kalir. Son TAM yayin zamani $HOME/son_tam dosyasinda.
 # (Zorla-itme reddedilirse HIZLI tur ust uste commit'e doner; yayin kesilmez, dal o saat icin buyur.)
 # Istege bagli: DURUM_TAM (1: bu turu TAM yap), DURUM_TAM_ARALIK_S (varsayilan 3300), TRADER_DIR, TRADER_PY, DURUM_REPO (varsayilan GitHub SSH adresi), DURUM_DALI (yalniz canli-durum),
@@ -48,20 +47,57 @@ fi
 # 1) Uretilen dosyalar (pano yayiniyla ayni komutlar). Biri basarisizsa yalniz uyari; o dosya bu turda olmaz.
 PYTHONPATH="$trader_dir/src" "$py" -m trader_panel --config "$trader_dir/config/panel.json" snapshot --out "$cikti/pano.html" >/dev/null || uyari "pano.html uretilemedi"
 if [ "$tam" -eq 1 ]; then
-  PYTHONPATH="$trader_dir/src" "$py" -m trader_core.rejim_yayini --config-dir "$trader_dir/config" --env paper --out "$cikti/rejim.json" >/dev/null || uyari "rejim.json uretilemedi"
-  PYTHONPATH="$trader_dir/src" "$py" -m trader_core.gunluk_ozet --config-dir "$trader_dir/config" --env paper --out "$cikti/gunluk_ozet_v1.json" >/dev/null || uyari "gunluk_ozet_v1.json uretilemedi"
-  PYTHONPATH="$trader_dir/src" "$py" -m trader_core.islem_kaydi --config-dir "$trader_dir/config" --env paper --out "$cikti/islemler_v1.jsonl" >/dev/null || uyari "islemler_v1.jsonl uretilemedi"   # yalniz kayit (karar etkilenmez)
   # 2) Hazir dosyalar (izin listesi; baska hicbir sey kopyalanmaz)
-  for f in mutabakat_v1.json mutabakat.md tutarlilik_v1.json tur1_olcum_v1.json tur1_olcum.md; do
+  for f in mutabakat_v1.json mutabakat.md; do
     if [ -s "$trader_dir/var/durum/$f" ]; then cp "$trader_dir/var/durum/$f" "$cikti/$f"; fi
   done
-  # YZ yorumcu: en son gunluk rapor (yalniz kendi dizininden; yorumcu_son.md). Yalniz metin; anahtar/sir kalibi son kapida taranir
-  yorumcu_son="$(ls -1 "$trader_dir"/var/durum/yorumcu/????-??-??.md 2>/dev/null | sort | tail -n 1 || true)"
-  if [ -n "$yorumcu_son" ] && [ -s "$yorumcu_son" ]; then cp "$yorumcu_son" "$cikti/yorumcu_son.md"; fi
 fi
 if [ -s "$trader_dir/var/learner/status.json" ]; then cp "$trader_dir/var/learner/status.json" "$cikti/durum.json"; fi
-# 01.12: ML1 ogrenici durumu (aday_binance: Binance listesi; ledger_hata: defter hatasi sebebi)
-if [ -s "$trader_dir/var/learner/ml1_ogren/durum.json" ]; then cp "$trader_dir/var/learner/ml1_ogren/durum.json" "$cikti/ml1_durum.json"; fi
+# commit yerine yenisi konur (zorla-itme, --force-with-lease): gecmiste saatte en cok bir commit kalir. Son TAM yayin zamani $HOME/son_tam dosyasinda.
+# (Zorla-itme reddedilirse HIZLI tur ust uste commit'e doner; yayin kesilmez, dal o saat icin buyur.)
+# Istege bagli: DURUM_TAM (1: bu turu TAM yap), DURUM_TAM_ARALIK_S (varsayilan 3300), TRADER_DIR, TRADER_PY, DURUM_REPO (varsayilan GitHub SSH adresi), DURUM_DALI (yalniz canli-durum),
+# DURUM_ANAHTAR (anahtar yolu), DURUM_YEREL=1 (test: anahtarsiz yerel depo).
+set -euo pipefail
+dal="${DURUM_DALI:-canli-durum}"
+case "$dal" in canli-durum) ;; *) echo "HATA: yalniz canli-durum dalina yazilir (verilen: $dal)" >&2; exit 1 ;; esac
+betik_dizin="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+trader_dir="${TRADER_DIR:-$(cd "$betik_dizin/.." && pwd)}"
+py="${TRADER_PY:-$trader_dir/.venv/bin/python}"
+repo="${DURUM_REPO:-git@github.com:sselimgenc-oss/SG-ML-Otonom.git}"
+anahtar="${DURUM_ANAHTAR:-${HOME:-/nonexistent}/.ssh/id_ed25519}"
+if [ "${DURUM_YEREL:-0}" != "1" ]; then
+  if [ ! -s "$anahtar" ]; then
+    echo "durum-yayin: deploy anahtari yok ($anahtar); atlandi (kurulum: docs/sunucu-kurulum.md 'Canli durum dali')"
+    exit 0
+  fi
+  anahtar_dizin="$(dirname "$anahtar")"
+  GIT_SSH_COMMAND="ssh -i $anahtar -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$anahtar_dizin/known_hosts"
+  export GIT_SSH_COMMAND
+fi
+gecici="$(mktemp -d)"
+trap 'rm -rf "$gecici"' EXIT
+cikti="$gecici/ml"
+mkdir -p "$cikti"
+cd "$trader_dir"
+uyari() { echo "UYARI: $1 $(date -u +%FT%TZ); yayin devam ediyor" >&2; }
+# Kip: TAM saatte bir (son TAM yayindan 55 dk gectiyse), aradaki 5 dk'lik turlar HIZLI
+son_tam="${HOME:-/nonexistent}/son_tam"
+tam=1
+if [ "${DURUM_TAM:-0}" != "1" ] && [ -r "$son_tam" ]; then
+  son="$(cat "$son_tam" 2>/dev/null || echo 0)"
+  case "$son" in ''|*[!0-9]*) son=0 ;; esac            # okunamayan isaret -> TAM
+  simdi_s="$(date +%s)"
+  if [ "$((simdi_s - son))" -ge 0 ] && [ "$((simdi_s - son))" -lt "${DURUM_TAM_ARALIK_S:-3300}" ]; then tam=0; fi
+fi
+# 1) Uretilen dosyalar (pano yayiniyla ayni komutlar). Biri basarisizsa yalniz uyari; o dosya bu turda olmaz.
+PYTHONPATH="$trader_dir/src" "$py" -m trader_panel --config "$trader_dir/config/panel.json" snapshot --out "$cikti/pano.html" >/dev/null || uyari "pano.html uretilemedi"
+if [ "$tam" -eq 1 ]; then
+  # 2) Hazir dosyalar (izin listesi; baska hicbir sey kopyalanmaz)
+  for f in mutabakat_v1.json mutabakat.md; do
+    if [ -s "$trader_dir/var/durum/$f" ]; then cp "$trader_dir/var/durum/$f" "$cikti/$f"; fi
+  done
+fi
+if [ -s "$trader_dir/var/learner/status.json" ]; then cp "$trader_dir/var/learner/status.json" "$cikti/durum.json"; fi
 if [ "$tam" -eq 1 ]; then
   # Model paketleri (yalniz ad/boyut/zaman; icerik yok) ve gece egitimi ozet satirlari: M1/filtre paketi var mi, ne zaman uretildi
   if [ -d "$trader_dir/var/learner/models" ]; then

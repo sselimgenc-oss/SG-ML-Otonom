@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import sys
 from datetime import datetime, timedelta, timezone
@@ -574,7 +573,7 @@ def test_durdur_without_pause_config_does_not_kill(env):
 def test_kaldirilan_komutlar_tek_satir_yanit_islem_yok(env, cmd):
     env.send(cmd)
     out = env.fake.of("sendMessage")
-    assert len(out) == 1 and "artık yok" in out[0]["text"] and "/ml1" in out[0]["text"] and out[0]["text"].startswith("[ML] ")
+    assert len(out) == 1 and "artık yok" in out[0]["text"] and "/durum" in out[0]["text"] and out[0]["text"].startswith("[ML] ")
     assert not kill_active(env)
     names = [p.name for p in env.tmp.rglob("*")]
     assert not any(n.startswith("lesson.sqlite") or n == "lesson.lock" for n in names)

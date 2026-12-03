@@ -1,9 +1,7 @@
 """P1-a: kagit brokerde eksik 1 dk mumda 15 dk mumla temkinli stop (broker `gap_stop_kontrol` + motor `_gap15_*`)."""
 from __future__ import annotations
 
-import json
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
@@ -152,12 +150,6 @@ def _mum15(e, *, low):
     e.view._tf.clear()
 
 
-def _olcum(e):
-    e.engine.olcum.adim(D)
-    ozet = json.loads((Path(e.cfg.path("olcum")) / "ozet.json").read_text())
-    return ozet["olcumler"]["eksik_dakika_stop"], list(Path(e.cfg.path("olcum")).glob("satirlar-*.jsonl"))
-
-
 def test_eksik_dakika_stop_kapanir(tmp_path):
     e = _ac(tmp_path)
     try:
@@ -170,10 +162,6 @@ def test_eksik_dakika_stop_kapanir(tmp_path):
         assert e.pos(BTC) is None and e.engine._gap15 == {}
         tr = e.real_ledger.list_closed_trades()
         assert len(tr) == 1 and tr[0].exit_reason == "stop"
-        blok, dosyalar = _olcum(e)
-        assert blok["sayac"]["stop"] == 1 and blok["sayac"]["kontrol"] == 1 and blok["stop_orani"] == 1.0
-        satir = [json.loads(x) for f in dosyalar for x in f.read_text().splitlines()]
-        assert len(satir) == 1 and satir[0]["olcum"] == "eksik_dakika_stop" and satir[0]["sonuc"] == "stop" and satir[0]["dolum"] is not None
     finally:
         e.close()
 
@@ -185,8 +173,6 @@ def test_eksik_dakika_stop_degmiyor(tmp_path):
         e.set_clock(D + timedelta(seconds=5))
         e.engine._gap15_step(D)
         assert e.pos(BTC) is not None and e.engine._gap15 == {}
-        blok, _ = _olcum(e)
-        assert blok["sayac"]["kontrol"] == 1 and blok["sayac"].get("stop", 0) == 0
     finally:
         e.close()
 
@@ -201,8 +187,6 @@ def test_eksik_dakika_15dk_mum_gelmiyor(tmp_path):
             e.set_clock(D + timedelta(seconds=5))
             e.engine._gap15_step(D)
         assert e.engine._gap15 == {} and e.pos(BTC) is not None
-        blok, _ = _olcum(e)
-        assert blok["sayac"]["veri_yok"] == 1
     finally:
         e.close()
 
@@ -218,8 +202,6 @@ def test_eksik_dakikadan_sonra_baska_yolla_kapanmis(tmp_path):
         e.set_clock(D + timedelta(seconds=5))
         e.engine._gap15_step(D)
         assert e.engine._gap15 == {} and len(e.real_ledger.list_closed_trades()) == 1
-        blok, _ = _olcum(e)
-        assert blok["sayac"]["kapanmis"] == 1 and blok["sayac"].get("stop", 0) == 0
     finally:
         e.close()
 
@@ -243,12 +225,10 @@ def test_yeniden_baslatma_kv_geri_gelir(tmp_path):
 def test_backtest_motorunda_gap15_dolmaz(tmp_path):
     e = Env(tmp_path, mode="backtest", pairs=(BTC, ETH, SOL))
     try:
-        assert e.engine.olcum is None
         e.engine.start()
         e.open_pos(BTC, T0)
         e.step(T0 + M1, pairs=(ETH, SOL))
-        assert e.engine._gap15 == {} and e.engine.olcum is None
-        assert not (Path(e.cfg.path("olcum"))).exists()
+        assert e.engine._gap15 == {}
     finally:
         e.close()
 

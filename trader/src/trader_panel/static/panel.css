@@ -113,7 +113,6 @@ details>div{padding-bottom:12px}
   .ks .b{font-size:16.5px}.ks.risk .b{font-size:13.5px}.ks .e{font-size:11px;letter-spacing:.02em;white-space:normal;line-height:1.2;overflow:visible}
 }
 @media print{.tabs,.un{display:none}.sek{display:block}}
-.kart.golge{overflow-wrap:break-word}.kart.golge .satir>span{flex:0 0 auto;white-space:nowrap}.kart.golge .satir>b{min-width:0}.kart.golge h2 span:first-child{text-transform:none;letter-spacing:0;font-size:13.5px}
 @media (max-width:420px){.tabs button{font-size:11px;padding:9px 0;letter-spacing:-.4px}}
 
 /* ML1 tablolari: grup tablosu 5 sutun, zaman dilimi tablosu 5 sutun; ilk sutun genis, dar ekranda satir atlar */
@@ -123,7 +122,6 @@ details>div{padding-bottom:12px}
 .zdt table.n5 col.c1{width:28%}.zdt table.n5 col.c2{width:14%}.zdt table.n5 col.c3{width:18%}.zdt table.n5 col.c4{width:18%}.zdt table.n5 col.c5{width:22%}
 .zdt{overflow-x:auto;max-width:100%}
 .zdt .rt{margin-top:3px;font-size:11px;padding:0 6px;white-space:normal}
-.ml1-not{font-size:14px;line-height:1.5;margin:8px 0}
 table.bas{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px}
 table.bas th{padding:4px 4px 6px}table.bas td{padding:8px 4px;border-top:1px solid var(--cizgi)}
 table.bas th.sg,table.bas td.sg{text-align:right}
@@ -131,9 +129,6 @@ table.bas th.sg,table.bas td.sg{text-align:right}
 .d3 .ks .b{font-size:17px}
 .uyar{color:var(--uyar)}
 @media (max-width:420px){.zdt table{font-size:12px}.zdt td .n{overflow-wrap:anywhere}.og table{font-size:12.5px}.d3 .ks .b{font-size:15px}}
-.kart.gg{padding:0;overflow:hidden}.gg-b{display:block;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:12px 14px;cursor:pointer;position:relative;overflow-wrap:anywhere}
-.gg-a{font-weight:600;font-size:15px}.gg-n{float:right;opacity:.7}.gg-s{display:block;font-size:12.5px;margin-top:3px}.gg-b::after{content:"▸";position:absolute;right:14px;bottom:10px;opacity:.6}.kart.gg.acik .gg-b::after{content:"▾"}
-.gg-i{padding:0 8px 8px}
 table.kt{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}
 table.kt th{font-weight:600;color:var(--sol);text-align:left;padding:4px 4px;font-size:12px}
 table.kt td{padding:6px 4px;border-top:1px solid var(--cizgi);vertical-align:top}

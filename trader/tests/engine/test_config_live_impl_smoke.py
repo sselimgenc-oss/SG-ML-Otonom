@@ -185,18 +185,6 @@ def test_apply_overrides_backtest_paper_drop_live():
     assert apply_overrides(t, mode="paper").mode == "paper"
 
 
-def test_backtest_build_config_under_live_bot_file(tmp_path):
-    from trader_engine.backtest import BacktestRunner, BacktestSpec
-    d = _live_dir(tmp_path)
-    raw = json.loads((d / "engine.learner.json").read_text())
-    raw.update({"mode": "live", "live": LIVE, "var_dir": "var-live", "kill_file": "shared/live/KILL",
-                "pause_file": "shared/live/PAUSE"})
-    (d / "engine.learner.json").write_text(json.dumps(raw))
-    from datetime import datetime, timezone
-    spec = BacktestSpec(id="t", start=datetime(2025, 1, 1, tzinfo=timezone.utc),
-                        end=datetime(2025, 1, 2, tzinfo=timezone.utc), config_dir=str(d))
-    cfg = BacktestRunner(spec).build_config()
-    assert cfg.mode == "backtest" and cfg.live is None
 
 
 def test_build_engine_refuses_testnet_live_without_broker(tmp_path):

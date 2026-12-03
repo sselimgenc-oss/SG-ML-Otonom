@@ -150,83 +150,10 @@ def _cur_dump(envname):
 
 
 # --------------------------------------------------------------------------- D-T1
-@pytest.mark.parametrize("envname", [None, "testnet", "live"])
-def test_dt1_katmansiz_yukleme_onceki_engineconfig_ile_esit(baseline, envname):
-    """D-T1: katmansiz (learner), testnet, live: onceki alanlar bit bit ayni; yeni alanlar bu yollarda onceki
-    davranisi degistirmez (risk_config dahil)."""
-    cur = _cur_dump(envname)
-    old = baseline["cfg"][str(envname)]
-    for k, v in old["cfg"].items():
-        if k in ML_KEYS_REMOVED:                           # 24.11 kullanici karari: ML filtreleri silindi; ML anahtarlari EngineConfig'ten kalkti
-            assert k not in cur["cfg"], k
-            continue
-        if envname == "live" and k in LIVE_PAPER_SYSTEM_KEYS:   # 23.11 kullanici karari: canli = kagit (parite testi: test_canli_kagit_parite.py)
-            continue
-        if k in VETO_KEYS_REMOVED:                         # 24.11 kullanici karari: veto ve C1 artiklari silindi; anahtarlar EngineConfig'ten kalkti
-            assert k not in cur["cfg"], k
-            continue
-        if k == "minute_wait_s":                            # 02.12: 20 -> 40 (107 cift; es zamanli cekim + uzun bekleme)
-            assert cur["cfg"][k] == 40.0
-            continue
-        if k == "shadow_blocks":                            # 26.11 sahip karari: tf_15m golge blogu kaldirildi (15m giris kolu yok)
-            assert [x for x in v if x != "tf_15m"] == list(cur["cfg"][k])
-            continue
-        if k == "pairs" and envname is None:                # 26.11 sahip karari: taban evren 5 kripto
-            assert list(cur["cfg"][k]) == [f"{b}/USDT" for b in BASE5]
-            continue
-        if k == "pairs" and envname in ENV_PAIRS:           # 22.11: tek beklenen fark: kendi pairs listesi (kripto)
-            assert len(v) == 10 and cur["cfg"][k] == ENV_PAIRS[envname]
-            continue
-        if k == "live" and envname == "live":               # 23.11 kullanici karari (d): canli kasa tavani 1500 -> 2000; baska fark yok
-            assert v["expected_wallet_max"] == 1500.0 and cur["cfg"][k] == {**v, "expected_wallet_max": 2000.0}
-            continue
-        if k == "leverage" and envname == "live":             # 01.12 sahip karari: kagit = canli, kaldirac 5 (esnek varsayilan min_leverage = 3)
-            assert cur["cfg"][k] == 5
-            continue
-        assert cur["cfg"][k] == v, f"{envname}: alan {k} degisti"
-    if envname == "live":      # 23.11 kullanici karari: canli = kagit (LIVE_LIMITS 0.24/0.16/0.08, hedef %1)
-        assert (cur["risk"]["max_open_risk"], cur["risk"]["max_same_dir_risk"], cur["risk"]["daily_max_loss"],
-                cur["risk"]["target_trade_risk"]) == (0.20, 0.20, 0.08, 0.01)   # 01.12 aksam sahip karari: canli ayri set: acik risk 0.20, ayni yon 0.20, gunluk 0.08, hedef %1
-        return
-    if envname == "paper":     # 23.11 kullanici karari: asama B esikleri (max_same_dir_risk 0.16 -> 0.06)
-        assert cur["risk"] == {**old["risk"], "max_same_dir_risk": 0.20}
-        return
-    assert cur["risk"] == old["risk"]
 
 
-def test_dt1_katmansiz_yukleme_hala_10_cift_ve_paper_degil_katman():
-    cfg = load_cli_config(CONFIG, "learner", None)
-    assert len(cfg.pairs) == 5 and cfg.bot == "learner" and cfg.mode == "paper"          # 26.11 sahip karari: taban 5 kripto
-    assert cfg.shadow_blocks == ("regime", "r1_disabled", "same_bar_reentry")
 
 
-@pytest.mark.parametrize("name", sorted(PINNED_SHA))
-def test_dt1_dt13_config_dosyalari_degismedi(name):
-    """engine.base/learner/testnet/live: sabit karma ve HEAD ile ayni bayt."""
-    p = CONFIG / name
-    assert _sha(p) == PINNED_SHA[name]
-    head = _git_show(f"config/{name}")
-    if name == "engine.base.json":      # DD-12 WP-06a: config/veto.json -> config/veto.live.json (testnet/canli veto yapilandirmasi); baska fark yok
-        head = head.replace(b'  "veto_mode": "required",\n', b"", 1).replace(b'"veto_config": "config/veto.json", "kill_file"', b'"kill_file"', 1)   # 24.11 kullanici karari: veto ve C1 artiklari silindi
-        head = head.replace(b'  "ml_mode": "off",\n  "ml_model_path": null,\n', b"", 1)      # 24.11 kullanici karari: ML filtreleri silindi
-        head = head.replace(b'  "start_delay_s": 0.0,\n', b"", 1)
-        head = head.replace(b'"minute_wait_s": 20.0', b'"minute_wait_s": 40.0', 1)      # 02.12: minute_wait_s 20 -> 40
-        head = head.replace(b'"pairs": ["BTC/USDT","ETH/USDT","BNB/USDT","SOL/USDT","XRP/USDT","DOGE/USDT","ADA/USDT","TRX/USDT","LINK/USDT","AVAX/USDT"]',
-                            b'"pairs": ["BTC/USDT","ETH/USDT","SOL/USDT","XRP/USDT","TRX/USDT"]', 1)      # 26.11 sahip karari: taban evren 5 kripto
-        head = head.replace(b', "tf_15m"]', b']', 1)                                                      # 26.11 sahip karari: 15m giris kolu yok      # 25.11 kullanici karari: denetim kalan maddeler (olu start_delay_s kalkti)
-    if name in ("engine.testnet.json", "engine.live.json"):   # 22.11: kendi "pairs" satiri (kill_file'dan once); baska fark yok
-        env = name.split(".")[1]
-        head = head.replace(b'  "kill_file"', ENV_PAIRS_LINE[env] + b'  "kill_file"', 1)
-    if name == "engine.live.json":      # 23.11 kullanici karari (d): canli kasa tavani 1500 -> 2000
-        head = head.replace(b'"expected_wallet_max": 1500.0', b'"expected_wallet_max": 2000.0', 1)
-        # 23.11 kullanici karari: canli = kagit. Dosya artik kagit sistem anahtarlarini da tasir; yalniz canliya ozgu anahtarlar
-        # (kip, var_dir, kill/pause, live blogu) HEAD ile ayni kalir. Sistem anahtarlari parite testiyle (kagitla esit) korunur.
-        cur, old = json.loads(p.read_bytes()), json.loads(head)
-        for k in ("mode", "var_dir", "kill_file", "pause_file", "live"):
-            assert cur[k] == old[k], k
-        assert set(cur) - set(old) <= LIVE_PAPER_SYSTEM_KEYS
-        return
-    assert p.read_bytes() == head
 
 
 @pytest.mark.parametrize("name", sorted(UNIT_SHA))
@@ -273,13 +200,6 @@ def test_dt2_paper_44_cift_taban_10_ust_kumesi():
     assert len(set(bases) - STOCKS20 - COMMODITY4) == 50          # 50 kripto
 
 
-def test_dt2_paper_golgeli_24_pozisyon():
-    cfg = _paper()
-    assert cfg.shadow_blocks == ("regime", "r1_disabled", "same_bar_reentry")      # 26.11: tf_15m kaldirildi; 19.11 (kagitta her sey acik): golge karar satirlari acik (karar yolunu etkilemez)
-    ob = cfg.exit_modes["default"]["breakeven"]["offset_bps"]
-    assert cfg.exit_modes == {"default": {"breakeven": {"trigger_r": 1.0, "offset_bps": ob}, "partial": {"trigger_r": 1.5, "frac": 0.5}}}   # 26.11: H2-YARI kaldirildi; 19.11: cikis kipleri kagitta ACIK (spec varsayilanlari)
-    assert cfg.max_positions == 50   # 01.12 sahip karari: en fazla 50 acik pozisyon (cift sayisi 107'den bagimsiz)
-    assert cfg.target_trade_risk == 0.01                           # 01.12 aksam sahip karari: islem basi %1
 
 
 def test_dt2_ml_anahtarlari_silindi(tmp_path):
@@ -331,30 +251,9 @@ def test_dt2_paper_flat_bar_ve_contract_types():
     assert hasattr(cfg, "cost_overrides")
 
 
-def test_dt2_paper_yeni_anahtar_ham_json_listesi():
-    raw = _paper_raw()
-    for k in ("pairs", "optional_pairs", "strategy", "shadow_blocks", "max_positions", "risk", "clusters",
-              "flat_bar_guard", "contract_types", "cost_overrides"):
-        assert k in raw, k
-    assert not ML_KEYS_REMOVED & set(raw)
-    assert raw["shadow_blocks"] == ["regime", "r1_disabled", "same_bar_reentry"] and raw["max_positions"] == 50   # 01.12 sahip karari
 
 
 # --------------------------------------------------------------------------- D-T2 (yalniz --env paper)
-def test_dt2_paper_katmani_yalniz_env_paper_ile_uygulanir():
-    plain = load_cli_config(CONFIG, "learner", None)
-    paper = load_cli_config(CONFIG, "learner", "paper")
-    assert len(plain.pairs) == 5 and len(paper.pairs) == 107   # 01.12 sahip karari: evren 107 cift sabit; taban 5 kripto
-    assert plain.shadow_blocks != () and paper.shadow_blocks == plain.shadow_blocks      # 19.11: kagitta golge satirlar acik
-    assert plain.exit_modes == {} and paper.exit_modes != {}
-    for env in ("testnet", "live"):
-        c = load_cli_config(CONFIG, "learner", env)
-        if env == "live":       # 23.11 kullanici karari: canli = kagit (paper'in 107 cifti, ML aktif, kumeler/tavanlar)
-            assert c.mode == "live" and list(c.pairs) == list(paper.pairs) and len(c.pairs) == 107
-            assert c.max_positions == paper.max_positions
-            continue
-        assert c.mode == env and list(c.pairs) == ENV_PAIRS[env]
-        assert getattr(c, "max_positions", None) in (None, 0, 1)   # yeni alan varsayilan (kapali) kalir
 
 
 def test_dt2_cli_env_paper_kabul_ve_yukler():

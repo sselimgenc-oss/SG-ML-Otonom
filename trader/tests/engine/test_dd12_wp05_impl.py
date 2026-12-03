@@ -2,7 +2,6 @@
 sicrama, status kume sayilari ve sentetik veriyle uctan uca kagit motoru (4 cift, 1 hisse isteğe bagli + bosluklu)."""
 from __future__ import annotations
 
-import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,14 +10,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trader_core import ledger as L
-from trader_core import signals as S
 from trader_engine import engine as E
 from trader_engine.brokers.paper import PaperBroker, PaperConfig
 from trader_engine.clock import SimClock
 from trader_engine.config import CostModel, apply_overrides, load_cli_config
 from trader_engine.errors import EngineExit
-from trader_engine.marketdata.sources import HistoricalSource
 from trader_engine.types import MinuteBar, OrderRequest, SymbolRules
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -217,44 +213,3 @@ def _cfg(tmp: Path, pairs):
         cost=dict(fill_model="native", granularity="15m", trigger_source="last"))
 
 
-def test_end_to_end_paper(tmp_path, hist):
-    cfg0 = _cfg(tmp_path, PAIRS)
-    clock = SimClock(START)
-    view = HistoricalSource(str(hist), granularity="15m", synthetic_rules=True)
-    eng = E.build_engine(cfg0, clock=clock, view=view, env={})
-    s = eng.strategy
-    eng.ledger.init_params({k: getattr(S.DEFAULT_SIGNAL_PARAMS, k) for k in L.PARAM_KEYS},
-                           reason=f"strategy:{s.info.name}@{s.info.version} wp05")
-    eng.start()                                                  # NVDA bosluklu/istege bagli: kapi bekletmez
-    eng.run_range(START, END)
-    c = eng.counters()
-    assert c["decisions"] > 50 and c.get("callback_errors", 0) == 0
-    # 23.11.2026 kilit acik: 15 dk golge adaylari artik kilit bitisini beklemez -> kagit kosusunda golge satir yazilabilir (eskiden 0); hata olmamali
-    assert eng._rec["shadow"]["rows"] >= 0 and eng._rec["shadow"]["errors"] == 0 and eng._rec["shadow"]["tf15_holdout_wait"] == 0
-    # defter: session_tag her karar satirinda gecerli; kripto 'open'
-    import sqlite3
-    con = sqlite3.connect(eng.cfg.ledger_path)
-    con.row_factory = sqlite3.Row
-    rows = [dict(r) for r in con.execute("SELECT pair, session_tag, final_action, skip_reason FROM v_decisions")]
-    con.close()
-    assert rows, "en az bir aday karari bekleniyor"
-    assert all(r["session_tag"] in ("open", "closed", "weekend") for r in rows)
-    assert all(r["session_tag"] == "open" for r in rows if r["pair"] != "NVDA/USDT")
-    # status.json: kume sayilari
-    eng.status.write(eng, force=True)
-    st = json.loads(Path(eng.cfg.status_path).read_text())
-    cc = st["cluster_counts"]
-    assert cc["account"]["max"] == 50 and set(cc["clusters"]) >= {"kripto_buyuk", "hisse"}
-    assert cc["account"]["open"] == len(eng.state.open_positions())
-    assert st["gate"]["ok"]
-    # D-T12: ayni durum/defter yeni cift (XRP) ile yeniden acilir; pozisyon, imlec ve parametre surumu korunur
-    before = {"pos": [p.trade_id for p in eng.state.open_positions()], "ver": eng._version_id,
-              "cur": eng.state.get_cursor("BTC/USDT", "minute")}
-    eng.state.close()
-    eng.ledger.close()
-    eng2 = E.build_engine(_cfg(tmp_path, PAIRS + [EXTRA]), clock=SimClock(END), view=view, env={})
-    eng2.start()
-    assert [p.trade_id for p in eng2.state.open_positions()] == before["pos"]
-    assert eng2._version_id == before["ver"]
-    assert eng2.state.get_cursor(EXTRA, "minute") is not None
-    assert eng2.state.get_cursor(EXTRA, "minute") <= before["cur"] + timedelta(minutes=15)

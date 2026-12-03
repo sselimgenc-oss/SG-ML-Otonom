@@ -43,7 +43,7 @@ def test_korunan_dosyalar_cok_eski_olsa_da_silinmez(tmp_path):
     v = tmp_path / "var"
     korunan = [_f(v / "learner" / "ledger.sqlite", 999), _f(v / "learner" / "counterfactual.sqlite", 999),
                _f(v / "market.sqlite", 999), _f(v / "history" / "BTC.feather", 999), _f(v / "history_x" / "a.json", 999),
-               _f(v / "durum" / "haber_v1.json", 999), _f(v / "durum" / "tutarlilik_v1.json", 999),
+               _f(v / "durum" / "haber_v1.json", 999), _f(v / "durum" / "haber_v2.json", 999),
                _f(v / "learner" / "state.sqlite", 999), _f(v / "learner" / "status.json", 999),
                _f(v / "vision_raw" / "z.zip", 999)]
     B.kos(v, now=NOW, bos_yer_fn=lambda p: 0)
@@ -52,9 +52,9 @@ def test_korunan_dosyalar_cok_eski_olsa_da_silinmez(tmp_path):
 
 def test_izin_listesi_eski_siler_yeniyi_ve_izin_disini_birakir(tmp_path):
     v = tmp_path / "var"
-    eski = [_f(v / "rapor" / "tutarlilik" / "2020-01-01.md", 120), _f(v / "rapor" / "x" / "y" / "a.json", 120),
-            _f(v / "learner" / "weekly_summaries" / "2020-W01.md", 120), _f(v / "snapshots" / "s1.json", 120)]
-    yeni_ve_disi = [_f(v / "rapor" / "tutarlilik" / "2026-11-10.md", 10), _f(v / "learner" / "weekly_summaries" / "2026-W45.md", 3),
+    eski = [_f(v / "rapor" / "gunluk" / "2020-01-01.md", 120), _f(v / "rapor" / "x" / "y" / "a.json", 120),
+            _f(v / "rapor" / "haftalik" / "2020-W01.md", 120), _f(v / "snapshots" / "s1.json", 120)]
+    yeni_ve_disi = [_f(v / "rapor" / "gunluk" / "2026-11-10.md", 10), _f(v / "rapor" / "haftalik" / "2026-W45.md", 3),
                     _f(v / "baska" / "eski.txt", 500), _f(v / "learner" / "notlar.md", 500), _f(v / "rapor" / "ham.bin", 500)]
     # her dizinde en yeni dosya korunur: eski.md tek basina kalan dosya olmamali -> yanlarina yeni dosya konuldu (yukarida)
     # snapshots ve rapor/x/y tek dosyali: en yeni oldugu icin KALIR
@@ -77,23 +77,6 @@ def test_saklama_suresi_sinirda(tmp_path):
     assert not d.exists() and not a.exists() and c.exists()
 
 
-def test_gecici_dizinler_ve_calisma_dizini(tmp_path):
-    v = tmp_path / "var"
-    work = v / "rapor" / "tutarlilik" / ".work" / "run1"
-    _db(work / "ledger.sqlite", 10, False)                       # gocurulmus kopya: atilabilir
-    _eski_yap(work)
-    _eski_yap(work.parent)
-    tmp = tmp_path / "tmp"
-    eski_t = tmp / "exitcf_bt_abc"
-    yeni_t = tmp / "exitcf_bt_new"
-    diger = tmp / "baska_dizin"
-    for d in (eski_t, yeni_t, diger):
-        _f(d / "ledger.sqlite", 0)
-    _eski_yap(eski_t)
-    _eski_yap(diger)
-    B.kos(v, now=NOW, gecici_kok=tmp, bos_yer_fn=lambda p: 0)
-    assert not work.exists() and not eski_t.exists()
-    assert yeni_t.exists() and diger.exists()
 
 
 def test_var_disina_ve_symlink_dokunulmaz(tmp_path):

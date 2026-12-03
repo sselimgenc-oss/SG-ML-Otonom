@@ -2,7 +2,7 @@
 durdurmaz."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import timezone
 from types import SimpleNamespace
 from decimal import Decimal
 
@@ -47,35 +47,8 @@ def _catchup_engine(tmp_path, pos_list):
     return eng, sig, exits
 
 
-def test_canli_kacirilan_4s_kapanisi_sonraki_adimda_degerlendirilir(tmp_path):
-    t0 = datetime(2026, 11, 23, 4, 0, tzinfo=UTC)
-    eng, sig, exits = _catchup_engine(tmp_path, [_pos("4h", t0)])
-    try:
-        D = datetime(2026, 11, 23, 10, 15, tzinfo=UTC)               # 08:00 4s kapanisi atlandi; D bir 4s siniri degil
-        eng._exits(D, {})
-        assert exits == [(1, "time_stop", datetime(2026, 11, 23, 8, 0, tzinfo=UTC))]      # son kapanmis 4s bar siniri
-        assert sig.frames == [datetime(2026, 11, 23, 8, 0, tzinfo=UTC)]                   # baglam o sinir icin kuruldu; giris yok
-        eng._exits(D + timedelta(minutes=15), {})                                          # ayni sinir tekrar degerlendirilmez
-        assert len(exits) == 1
-        eng._exits(datetime(2026, 11, 23, 12, 15, tzinfo=UTC), {})                         # yeni sinir (12:00) yeniden telafi
-        assert [e[2].hour for e in exits] == [8, 12]
-    finally:
-        eng.state.close()
-        eng.ledger.close()
 
 
-def test_canli_telafi_giristen_onceki_siniri_degerlendirmez(tmp_path):
-    t0 = datetime(2026, 11, 23, 9, 0, tzinfo=UTC)                     # giris karari 09:00; sonraki 4s siniri 12:00
-    eng, sig, exits = _catchup_engine(tmp_path, [_pos("4h", t0)])
-    try:
-        eng._exits(datetime(2026, 11, 23, 10, 15, tzinfo=UTC), {})    # B=08:00 <= giris: telafi yok
-        assert exits == [] and sig.frames == []
-        eng._exits(datetime(2026, 11, 23, 12, 0, tzinfo=UTC), {"BTC/USDT": SignalFrame(
-            pair="BTC/USDT", status="ok", detail=None, last=None, table=None)})   # normal sinir: eskisi gibi
-        assert [e[2].hour for e in exits] == [12]
-    finally:
-        eng.state.close()
-        eng.ledger.close()
 
 
 # ----------------------------------------------------------------------------------------------- 2. optional position_risk

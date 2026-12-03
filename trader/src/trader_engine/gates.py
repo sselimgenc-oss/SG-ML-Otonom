@@ -27,7 +27,6 @@ from .pause import EntryPause
 from . import seans_disi as SD
 from . import stop_tabani as ST
 from .state import StateStore, parse_iso_z
-from .strategies import arms as AR
 from .strategy_runner import SignalFrame, SignalRow
 from .types import SymbolRules
 
@@ -95,26 +94,8 @@ def _fin(x) -> bool:
 _INT_CARRIERS = ("pullback_ema", "rh_touches", "rl_touches")
 
 
-def ml1_risk_orani(ml1_cfg: Mapping | None, skor: object, izin: bool = False, kesif: bool = False) -> float | None:
-    """26.11 ML1 guven bandi riski (yalniz kagit). `izin` (olcum `kalibrasyon` karnesi tuttu mu) False ise HER ZAMAN None (duz target_trade_risk).
-    Ogrenme asamasi (puan yok), ozellik kapali/yok ya da puan ilk bandin altinda -> None. Aksi halde puani en yuksek saglayan bandin riski, `tavan` ile sinirli.
-    28.11 D1: `kesif` True (yayin sonrasi esik alti kesif islemi) -> `izin`den bagimsiz `ogrenme.kesif_risk` (varsayilan %0,5 = en dusuk bant)."""
-    if kesif:
-        v = ((ml1_cfg or {}).get("ogrenme") or {}).get("kesif_risk", 0.005)
-        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else 0.005
-    rb = (ml1_cfg or {}).get("risk_bantlari")
-    if not izin or not rb or not rb.get("aktif") or isinstance(skor, bool) or not isinstance(skor, (int, float)) or not math.isfinite(skor):
-        return None
-    r = None
-    for esik, risk in rb["bantlar"]:
-        if skor >= esik:
-            r = float(risk)
-    return None if r is None else min(r, float(rb["tavan"]))
-
-
 def _features(row: SignalRow) -> dict:
-    """Defter ozellikleri: ortak anahtarlar + kurulumun `FEATURES` eslemesi (DD-12 WP-12a, K-7 madde 2). Tasiyici sutun
-    adi tamsayiysa (pullback_ema) defterde tamsayi yazilir. T1/R1 eslemesi eski anahtar kumesiyle ayni sirada."""
+    """Defter ozellikleri: ortak anahtarlar. Tasiyici sutun adi tamsayiysa (pullback_ema) defterde tamsayi yazilir."""
     out: dict = {}
 
     def put(key: str, carrier: str) -> None:
@@ -124,24 +105,18 @@ def _features(row: SignalRow) -> dict:
 
     for k in ("atr_tf", "stop_dist_atr", "atr_4h"):
         put(k, k)
-    for key, carrier in AR.features_of(row.setup).items():
-        put(key, carrier)
     for k in ("rh_touches", "rl_touches"):
         put(k, k)
     if getattr(row, "stop_dogal", None) is not None:          # 27.11 stop tabani: dogal stop fiyati + genisletildi mi (kayit)
         out["stop_dogal"] = float(row.stop_dogal)
         out["stop_genisletildi"] = bool(row.stop_genisletildi)
-    for k in ("vol_tahmin", "vol_asim"):                     # fikir 10: yalniz gece suzgecinin ek girdisi (f_vol_*); eksikse yazilmaz
-        v = getattr(row, k, None)
-        if _fin(v):
-            out[k] = float(v)
     return out
 
 
 # 24.11 (cift ici yedek aday): bir adayin reddi YALNIZ aday-ozgu nedenlerle ise siradaki aday denenir; cift/hesap duzeyindeki
 # nedenlerde (kapi kapali, hesap tavani, etiket_*, gunluk zarar, ...) ayni cift icin durulur ve kalan sinyal adaylari
 # `arm_conflict` yazilir. TEK TANIM: bilinmeyen kod cift duzeyi sayilir (guvenli taraf: ek satir/deneme yok).
-ADAY_OZGU_RED_KODLARI = frozenset({"flat_bar", "ml1_esik_alti", "ml1_ayni_olay", "ml1_paket_yok",
+ADAY_OZGU_RED_KODLARI = frozenset({"flat_bar",
                                    "tasfiye_mesafesi", "tasfiye_okunamadi"})
 _HESAP_RISK_IZLERI = ("günlük", "toplam açık risk", "toplam teminat", "zaten açık pozisyon", "iç hata")
 
@@ -192,8 +167,6 @@ def build_decision_event(row: SignalRow, tf: str, **override) -> L.DecisionEvent
 
 
 class EntryGate:
-    ml1 = None                                    # 25.11 ML1 kapisi (ml1_gate.Ml1Gate | None; yalniz paper'da motor baglar); None = onceki davranis
-
     def __init__(self, cfg: EngineConfig, ledger: L.Ledger, state: StateStore, kill: Killswitch, veto: VetoSource,
                  clock: Clock, broker: Broker, rules_fn: Callable[[str], SymbolRules],
                  entry_ref_fn: Callable[[str, datetime, SignalRow], float] | None = None,
@@ -217,7 +190,6 @@ class EntryGate:
         self.seans_takvimi_yolu: str | None = None             # None = config/seans_takvimi.json (varsayilan); testler yol verir
         self._takvim = _YUKLENMEDI
         self.seans_disi_aktif: bool = True                     # uretimde hep True; yalniz eski testler hafta sonu girisi icin kapatir
-        self.arms_off: Collection[str] | Callable[[], Collection[str]] | None = None  # DD-12 WP-13: ders kapattigi kurulumlar (arm_id); yok = hepsi acik
         self.memory_lock: str | None = None       # DD-8 O4: dosya tutusu yazilamadiysa bellek kilidi (kapi kodu); None = yok
 
     # ------------------------------------------------------------------ cift-bagimsiz kapilar (4-8)
@@ -346,12 +318,12 @@ class EntryGate:
             return self._skip(row, tf, "tasfiye_okunamadi", skip_reason="risk_denied", veto_status=vs, veto_reason="gate:tasfiye_mesafesi",
                               risk_allowed=False, risk_reason="tasfiye mesafesi hesaplanamadi: giris yok", **tk)
 
-    def stop_tabani_uygula(self, pair: str, D: datetime, cands: tuple, params: Mapping | None, ml1=None) -> tuple:
-        """27.11 sahip karari: STOP TABANI (stop_tabani.py). Adaylari (`SignalFrame` demeti) puanlamadan (ML1) VE boyutlamadan ONCE
+    def stop_tabani_uygula(self, pair: str, D: datetime, cands: tuple, params: Mapping | None) -> tuple:
+        """27.11 sahip karari: STOP TABANI (stop_tabani.py). Adaylari (`SignalFrame` demeti) boyutlamadan ONCE
         gecirir: sinyal satirlarinin `planned_stop`u (genisletildiyse), `stop_dist_atr`, `rr` ve `stop_dogal`/`stop_genisletildi`
         yeni haliyle SignalRow'a yazilir; elenen aday `signal=False` + `skip_reason` (stop_width | rr_below_min) olur (mevcut
-        'filtrelenmis aday' yolu: karar satiri `decide` 1b'de yazilir). ML1 tamponu (`ml1`) genisletilen adayin SON stopuyla guncellenir
-        (elenen aday tamponda KALIR: konfluans baglami egitim/cevrimdisi tarama ile ayni; puanlanmaz, cunku signal=False). Sira: sinyal > elenmis > diger (kararli; tf sirasi korunur) - elenen aday kalan sinyalleri engellemesin.
+        'filtrelenmis aday' yolu: karar satiri `decide` 1b'de yazilir).
+        Sira: sinyal > elenmis > diger (kararli; tf sirasi korunur) - elenen aday kalan sinyalleri engellemesin.
         Kapali (bos/aktif=false) => ayni demet doner (eski davranis). Hata => o aday degismez (fail-open degil: satir ayni kalir,
         sayac `stop_tabani_hata`)."""
         cfg = self.cfg.stop_tabani
@@ -375,11 +347,6 @@ class EntryGate:
                 out.append(c)
                 continue
             self.counters["stop_tabani_" + (kod or ("genisletildi" if nr.stop_genisletildi else "degismedi"))] += 1
-            if ml1 is not None and r.arm_id and kod is None and nr.stop_genisletildi:
-                try:
-                    ml1.stop_guncelle(pair, D, r.arm_id, r.side, nr.planned_stop, nr.stop_dist_atr)
-                except Exception:  # noqa: BLE001 - ML1 yardimi karari etkilemez
-                    self.counters["stop_tabani_ml1_hata"] += 1
             out.append(dataclasses.replace(c, last=nr))
             changed = True
         if not changed:
@@ -388,10 +355,6 @@ class EntryGate:
             1 if (f.last is not None and f.last.setup and f.last.side and f.last.skip_reason in _FILTERED_SKIPS) else 2)
         return tuple(sorted(out, key=rank))
 
-    def _arms_off(self) -> Collection[str]:
-        ao = self.arms_off
-        return (ao() if callable(ao) else ao) or ()
-
     def conflict(self, frame: SignalFrame, winner: SignalRow) -> EntryOutcome:
         """DD-12 WP-11 (D-T16): ayni cift/adimda birden cok kurulum sinyal verdi; buyuk zaman dilimi kazandi, kaybeden
         `arm_conflict` ile yazilir (kagit; veto yok; `mark_decided` yok - kazananin karari isaretler)."""
@@ -399,9 +362,6 @@ class EntryGate:
         tk: dict = {}
         if self.cfg.mode in ("paper", "live"):                                          # 23.11 kullanici karari: canli = kagit
             tk = {"session_tag": AG.session_tag(AG.asset_class(row.pair, self.cfg.clusters), frame.last.bar_close_ts)}
-        mv = self.ml1.verdict(row) if self.ml1 is not None else None                    # 25.11 ML1: puanlanmis aday kaybederse de puani kayitta
-        if mv is not None:
-            tk["features"] = {**_features(row), **mv.features}
         return self._skip(row, _tf_of(row), "arm_conflict", mark=False, skip_reason="arm_conflict",
                           veto_reason=f"gate:arm_conflict:{winner.arm_id or winner.setup}", **tk)
 
@@ -417,9 +377,6 @@ class EntryGate:
         if paper:
             cls = AG.asset_class(pair, self.cfg.clusters)
             tk = {"session_tag": AG.session_tag(cls, D)}                                # etiket yasak degil, kayit
-        mv = self.ml1.verdict(row) if (paper and self.ml1 is not None) else None        # 25.11 ML1 (yalniz paper): bu adimda puanlanmis aday karari
-        if mv is not None:
-            tk["features"] = {**_features(row), **mv.features}                          # puan/sha/grup: girilen ya da atlanan HER puanlanmis adayda
         if not row.signal:                                                              # 1 / 1b
             if (row.setup and row.side and row.skip_reason in _FILTERED_SKIPS
                     and self.cfg.record_filtered_candidates and row.param_version_id >= 1):
@@ -443,13 +400,7 @@ class EntryGate:
                 log.error("rules_fn beklenmeyen hata %s: %r", pair, e)
             return self._skip(row, tf, "rules_missing", skip_reason="other", veto_reason="gate:rules_missing", **tk)
         now = self.clock.now()
-        if mv is not None and mv.code is not None:                                      # 25.11 ML1: esik alti / ayni olay / paket yok (aday-ozgu red)
-            return self._skip(row, tf, mv.code, skip_reason=mv.ledger_reason, veto_reason="gate:" + mv.code, **tk)
         if paper:                                                                       # 9a-9c (DD-12 WP-04); veto adimi YOK
-            aid = row.arm_id or AG.arm_id_of(row.setup, tf)
-            # 19 Kasim (sahip karari): ders kurulum KAPATMAZ; arms_off yalniz karne/rapor bilgisidir, giris engellenmez.
-            if aid in self._arms_off():
-                self.counters["arm_would_close"] += 1
             if pair in self.cfg.retired_pairs:                                           # WP-18: evrenden cikmis, yeni giris yok
                 return self._skip(row, tf, "arm_disabled", skip_reason="arm_disabled",
                                   veto_reason=f"gate:universe_retired:{pair}", **tk)
@@ -484,12 +435,6 @@ class EntryGate:
         ref = self.entry_ref_fn(pair, D, row) if self.entry_ref_fn is not None else row.planned_entry
         src = self.ladder if self.ladder is not None else self.cfg
         rk = None
-        if paper and mv is not None:                                                    # 26.11 ML1 guven bandi riski (puansiz/ogrenme: sabit)
-            rk = ml1_risk_orani(self.cfg.ml1, mv.features.get("ml1_skor"), izin=bool(getattr(self.ml1, "risk_bant_izni", False)),
-                                kesif=bool(mv.features.get("ml1_kesif")))
-            if rk is not None:
-                rk = min(rk, src.risk_config.target_trade_risk) if src.risk_config.target_trade_risk < self.cfg.risk_config.target_trade_risk else rk
-                tk["features"] = {**tk["features"], "ml1_risk": rk}
         cand = K.Candidate(pair, row.side, float(ref), float(row.planned_stop), float(lev),
                            rules.step, rules.min_notional, rk)
         dec = K.check_entry(acct, cand, src.risk_config)

@@ -1,5 +1,4 @@
-"""27.11 sahip karari: STOP TABANI (tek kural, tum kurulumlar). Giris kararinda (EntryGate.stop_tabani_uygula, boyuttan ve ML1
-puanlamasindan ONCE) uygulanir; kagit/canli/geri test ayni yol. Saf hesap (G/C yok).
+"""27.11 sahip karari: STOP TABANI (tek kural, tum kurulumlar). Giris kararinda (EntryGate.stop_tabani_uygula, boyuttan ONCE) uygulanir; kagit/canli/geri test ayni yol. Saf hesap (G/C yok).
 
   c_rt     = 2 x (fee_rate + slippage_rate)   (boyutlamayla ayni maliyet: risk_config; `cost_overrides`'li cift/seans icin kayma =
              max(slippage_rate, (slip_entry_bps + slip_stop_bps) / 2 / 1e4): giris + stop cikisi kaymasi)
@@ -9,7 +8,7 @@ puanlamasindan ONCE) uygulanir; kagit/canli/geri test ayni yol. Saf hesap (G/C y
   genislet_esik x taban <= d < taban : stop AYNI tarafta tam taban mesafesine GENISLETILIR (hedef fiyati ayni; risk % ayni, boyut kuculur);
                                     hedefli kurulumda rr yeniden hesaplanir: rr < rr_min (yoksa 1.0) => `rr_below_min`
   d < genislet_esik x taban       : `stop_width`
-Kurulumun ust siniri (cekirdek 2.0 ATR, TF1/S1 3.0, B1/H2 2.5, F1 2.0; kutuphane: yok) KORUNUR: genisletilmis mesafe bu siniri asarsa `stop_width`."""
+Kurulumun ust siniri (`MAX_ATR`, varsa) KORUNUR: genisletilmis mesafe bu siniri asarsa `stop_width`."""
 from __future__ import annotations
 
 import dataclasses
@@ -20,19 +19,13 @@ from typing import Any
 EPS = 1e-9
 _REL = 1e-12
 RR_MIN_VARSAYILAN = 1.0
-RR_MIN_PARAMLI = ("R1", "B1", "F1")       # arm kendi `rr_min` parametresini kullanan kurulumlar (signals.SignalParams.rr_min)
-_MAX_ATR: dict[str, float] | None = None
+RR_MIN_PARAMLI: tuple[str, ...] = ()       # kendi `rr_min` parametresini kullanan kurulumlar (yeni stratejiler ekler)
+MAX_ATR: dict[str, float] = {}             # kurulum -> stop ust siniri (ATR kati); kayit yoksa ust sinir yok (yeni stratejiler ekler)
 
 
 def max_atr_of(setup: str | None) -> float | None:
-    """Kurulumun bugunku stop ust siniri (ATR kati); kutuphane/varyant kurulumlarinda ust sinir yok (None)."""
-    global _MAX_ATR
-    if _MAX_ATR is None:
-        from trader_core import signals as S
-        from .strategies.arms import b1, f1, h2, s1, tf1
-        _MAX_ATR = {"T1": S.STOP_DIST_MAX_ATR, "R1": S.STOP_DIST_MAX_ATR, "TF1": tf1.SDA_MAX, "B1": b1.SDA_MAX,
-                    "H2": h2.SDA_MAX, "S1": s1.SDA_MAX, "F1": f1.SDA_MAX}
-    return _MAX_ATR.get(setup or "")
+    """Kurulumun stop ust siniri (ATR kati); kayitli degilse ust sinir yok (None)."""
+    return MAX_ATR.get(setup or "")
 
 
 def rr_min_of(setup: str | None, params: Mapping[str, Any] | None) -> float:

@@ -352,9 +352,9 @@ install -d -m 2770 -o "$TRADER_USER" -g "$TG_GROUP" "$TRADER_DIR/var/telegram/ou
 find "$TRADER_DIR/var/telegram/outbox" -mindepth 1 -xdev -exec chown -h "$TRADER_USER:$TG_GROUP" {} +
 find "$TRADER_DIR/var/telegram/outbox" -mindepth 1 -xdev -type d -exec chmod 2770 {} +
 find "$TRADER_DIR/var/telegram/outbox" -mindepth 1 -xdev -type f -exec chmod 0660 {} +
-# model paketi calisma zamani dizini (git-izli models/ yazilmaz): var/learner/models
-safe_tree_path "$TRADER_DIR/var/learner" "$TRADER_DIR/var/learner/models"
-install -d -m 0750 -o "$TRADER_USER" -g "$TRADER_USER" "$TRADER_DIR/var/learner" "$TRADER_DIR/var/learner/models"
+# kagit bot calisma dizini: var/learner
+safe_tree_path "$TRADER_DIR/var/learner"
+install -d -m 0750 -o "$TRADER_USER" -g "$TRADER_USER" "$TRADER_DIR/var/learner"
 install -d -m 0750 -o root -g root /var/backups/trader
 # user_data trader sahibi olmali (onceden root yazdiysa duzelt)
 chown -hR "$TRADER_USER:$TRADER_USER" "$TRADER_DIR/user_data"
@@ -497,18 +497,27 @@ fi
 # 25.11 sahip karari: ders sistemi (trader-lesson.*) ve gece islem notu (trader-notes.*) kaldirildi, ogrenme ML1'e tasindi. Eski kurulumdaki birimler/dosyalar burada temizlenir
 # (her adim varlik kontrollu ve idempotent; defter/state dosyalarina DOKUNULMAZ, shared/veto/ okunmaz ve silinmez).
 # Strateji verisi (Telegram belgesi, trader-strateji-veri.*) sahip karariyla kaldirildi: ayni dongude durdurulur/devre disi birakilir/silinir, enable_now YOK.
+# Sifirdan baslangic: kol (arm), ML, karsi-olgu (counterfactual/exit-counterfactual), sapma izleyici (drift), tutarlilik, tur 1 olcum, haftalik ozet ve YZ yorumcu
+# birimleri durdurulur, devre disi birakilir ve birim dosyalari silinir (yukaridaki liste); enable_now YOK.
 # Sahip karari: evren 14 cift SABIT; aylik evren kaplamasi (trader-universe.*) kaldirildi: durdurulur, devre disi birakilir, silinir.
 for u in trader-veto.timer trader-veto.service trader-ct-kadro.timer trader-ct-kadro.service trader-c1-goc.service \
          trader-haber-sinyal.timer trader-haber-sinyal.service \
          trader-lesson.timer trader-lesson.service trader-notes.timer trader-notes.service \
          trader-ml-retrain.timer trader-ml-retrain.service \
          trader-strateji-veri.timer trader-strateji-veri.service \
-         trader-universe.timer trader-universe.service; do
+         trader-universe.timer trader-universe.service \
+         trader-counterfactual@learner.timer trader-counterfactual@learner.service trader-counterfactual@.timer trader-counterfactual@.service \
+         trader-exit-counterfactual@learner.timer trader-exit-counterfactual@learner.service trader-exit-counterfactual@.timer trader-exit-counterfactual@.service \
+         trader-drift@learner.timer trader-drift@learner.service trader-drift@.timer trader-drift@.service \
+         trader-weekly-summary.timer trader-weekly-summary.service trader-weekly-collect.timer trader-weekly-collect.service \
+         trader-yorumcu.timer trader-yorumcu.service trader-tur1-olcum.timer trader-tur1-olcum.service \
+         trader-tur1-haftalik.timer trader-tur1-haftalik.service trader-tutarlilik.timer trader-tutarlilik.service; do
   if [ -e "${UNIT_DIR}/$u" ] || systemctl is-enabled --quiet "$u" 2>/dev/null || systemctl is-active --quiet "$u" 2>/dev/null; then
     systemctl disable --now "$u" >/dev/null 2>&1 || true
   fi
   rm -f "${UNIT_DIR}/$u"
 done
+systemctl daemon-reload                       # silinen birim dosyalari (kollar/ML/karsi-olgu isleri) bellekten de dussun
 for f in /etc/trader-veto.env /etc/trader-veto-hmac.env; do
   if [ -e "$f" ] || [ -L "$f" ]; then rm -f "$f" && echo "Silindi (AI veto kaldirildi): $f"; fi
 done
@@ -534,14 +543,6 @@ enable_now trader-health.timer
 if [ "$LIVE" -eq 0 ]; then enable_now trader-engine-retry@learner.timer; fi   # acilis kapisi (cikis 7) yeniden deneme: besleme saglikliyse, saatte en fazla 6
 enable_now trader-backup.timer
 enable_now trader-oi.timer   # ML-G7: OI/long-short orani toplayici (5 dk; salt okunur Binance uclari, anahtar yok); var/market.sqlite positioning_5m
-drift_first_run() { # var/<bot> dizinini hazirla ve ilk olcumu hemen al (yoksa saglik 20:20'ye kadar yanlis drift_missing der)
-  safe_tree_path "$TRADER_DIR/var/$1"
-  install -d -o "$TRADER_USER" -g "$TRADER_USER" "$TRADER_DIR/var/$1"
-  systemctl start "trader-drift@$1.service" || true
-}
-enable_now trader-drift@learner.timer; drift_first_run learner   # gunluk sapma izleyicisi (WP-2; 20:20 TSI, salt okunur; var/<bot>/drift.json tek yazar; Telegram'a mesaj atmaz)
-enable_now trader-counterfactual@learner.timer   # alinmayan sinyal gece isi (23:10 UTC); defter/market salt okunur, var/<bot>/counterfactual.sqlite tek yazar
-enable_now trader-exit-counterfactual@learner.timer   # cikis karsi-olgusu gece isi (23:40 UTC; plan 25c); defter/market salt okunur, var/<bot>/exit_counterfactual.sqlite tek yazar; yalniz kanit (panel/rapor bilgisi)
 enable_now trader-panel.service   # salt okunur pano: yalniz 127.0.0.1:8787, anahtar gerekmez
 
 # Kurulum isareti (docs/sunucu-kurulum.md 'Kurulum sonrasi koruma'): kod degistiyse motorlar yeniden baslamadan ONCE yazilir.
@@ -597,25 +598,9 @@ safe_tree_path "$TRADER_DIR/var/durum"
 install -d -m 0750 -o "$TRADER_USER" -g "$TRADER_USER" "$TRADER_DIR/var/durum"
 enable_now trader-haber.timer          # veri toplama: ham haber + Fear&Greed (saatlik; var/veri/haber; yalniz https okuma)
 enable_now trader-piyasa-veri.timer    # veri toplama: OI/funding/long-short/taker (saatlik; var/veri/piyasa; herkese acik GET, anahtar yok)
-enable_now trader-weekly-summary.timer
-enable_now trader-weekly-collect.timer   # haftalik ozet + tur 1 yorumu batch sonuclarini toplar (3 saatte bir; bekleyen yoksa no-op; 24.11 Batch karari)
-# Faz 2a: kagit-geri test tutarlilik raporu (haftalik; yalniz bilgi). unit ReadWritePaths (namespace) icin dizinler ilk kurulumda olussun
-safe_tree_path "$TRADER_DIR/var/rapor" "$TRADER_DIR/var/rapor/tutarlilik" "$TRADER_DIR/var/durum"
-install -d -m 0750 -o "$TRADER_USER" -g "$TRADER_USER" "$TRADER_DIR/var/rapor" "$TRADER_DIR/var/rapor/tutarlilik" "$TRADER_DIR/var/durum"
-enable_now trader-tutarlilik.timer
 # Islem mutabakati (motor = panel = Telegram; gunluk 04:40 UTC + her kurulum sonrasi; yalniz bilgi). Cikti var/durum (yukarida olusur);
 # outbox yazimi icin var/telegram da unit ReadWritePaths'inde (yoksa '-' ile atlanir)
 enable_now trader-mutabakat.timer
-# Tur 1 olcum raporu (gunluk 05:10 UTC, gece islerinden sonra; yalniz bilgi, botu degistirmez). Cikti var/durum; durum-yayin ml/ altina yayimlar
-enable_now trader-tur1-olcum.timer
-# Tur 1 haftalik YZ yorumu (pazar 06:00 UTC; YETKISI YOK, yalniz Telegram). Butce payi haftalik_ozet; anahtar ANTHROPIC_API_KEY_HAFTALIK_OZET yoksa sessizce atlar
-enable_now trader-tur1-haftalik.timer
-# YZ yorumcu (ust lig §3; gunluk 05:40 UTC; YETKISI YOK). unit ReadWritePaths (namespace) icin var/durum/yorumcu ilk kurulumda olussun.
-# Anahtar ANTHROPIC_API_KEY_YORUMCU (/etc/trader-lesson.env) yoksa servis "bugun rapor yok" dosyasi yazar (zarari yok); yine de bildir
-safe_tree_path "$TRADER_DIR/var/durum" "$TRADER_DIR/var/durum/yorumcu"
-install -d -m 0750 -o "$TRADER_USER" -g "$TRADER_USER" "$TRADER_DIR/var/durum/yorumcu"
-enable_now trader-yorumcu.timer
-if ! has_value /etc/trader-lesson.env ANTHROPIC_API_KEY_YORUMCU; then MISSING+=("/etc/trader-lesson.env  -> ANTHROPIC_API_KEY_YORUMCU (YZ yorumcu; yoksa gunluk rapor 'bugun rapor yok' yazar)"); fi
 # Canli durum yayini (saatlik; repo dali canli-durum, klasor ml/): yalniz SSH deploy anahtariyla; anahtar yoksa birim sessizce atlar.
 # Anahtar/known_hosts yeri: /var/lib/trader-durum-yayin/.ssh (StateDirectory). Kurulum adimlari: docs/sunucu-kurulum.md 'Canli durum dali'
 enable_now trader-durum-yayin.timer
@@ -685,11 +670,10 @@ else echo "Bilgi: testnet kapali (sahip karari): acmak icin once engine.testnet.
 # DD-12 WP-18: kâgit kapanis denetimi (yalniz UYARI; kurulumu durdurmaz). DD-12 zamanlayicilari etkin olmali; veto, C1 ve ikiz
 # birimleri kalmamali (kaldirma yukarida yapildi; eski bir kopya kaldiysa burada gorunur).
 say "DD-12 zamanlayici denetimi"
-for t in trader-weekly-summary.timer \
-         trader-counterfactual@learner.timer trader-exit-counterfactual@learner.timer trader-tutarlilik.timer trader-mutabakat.timer trader-tur1-olcum.timer trader-tur1-haftalik.timer trader-weekly-collect.timer trader-yorumcu.timer trader-durum-yayin.timer trader-haber.timer trader-piyasa-veri.timer trader-bakim.timer; do
+for t in trader-mutabakat.timer trader-durum-yayin.timer trader-haber.timer trader-piyasa-veri.timer trader-bakim.timer; do
   if systemctl is-enabled --quiet "$t" 2>/dev/null; then echo "  etkin: $t"; else echo "UYARI: $t etkin degil (systemctl enable --now $t)"; fi
 done
-for u in trader-veto.service trader-veto.timer trader-c1-goc.service trader-haber-sinyal.timer trader-haber-sinyal.service trader-lesson.timer trader-lesson.service trader-notes.timer trader-notes.service trader-ml-retrain.timer trader-ml-retrain.service trader-universe.timer trader-universe.service trader-strateji-veri.timer trader-strateji-veri.service trader-strateji-veri.service trader-engine@twin.service trader-engine-retry@twin.timer; do
+for u in trader-counterfactual@.service trader-counterfactual@.timer trader-exit-counterfactual@.service trader-exit-counterfactual@.timer trader-drift@.service trader-drift@.timer trader-weekly-summary.timer trader-weekly-summary.service trader-weekly-collect.timer trader-weekly-collect.service trader-yorumcu.timer trader-yorumcu.service trader-tur1-olcum.timer trader-tur1-olcum.service trader-tur1-haftalik.timer trader-tur1-haftalik.service trader-tutarlilik.timer trader-tutarlilik.service trader-veto.service trader-veto.timer trader-c1-goc.service trader-haber-sinyal.timer trader-haber-sinyal.service trader-lesson.timer trader-lesson.service trader-notes.timer trader-notes.service trader-ml-retrain.timer trader-ml-retrain.service trader-universe.timer trader-universe.service trader-strateji-veri.timer trader-strateji-veri.service trader-strateji-veri.service trader-engine@twin.service trader-engine-retry@twin.timer; do
   if [ -e "${UNIT_DIR}/$u" ]; then echo "UYARI: eski birim duruyor: $u (install.sh'i yeniden calistirin veya elle kaldirin)"; fi
 done
 say "OZET"

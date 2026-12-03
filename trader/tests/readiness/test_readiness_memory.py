@@ -23,7 +23,6 @@ def test_every_long_running_and_heavy_unit_has_memory_max():
     for n in DAEMONS + ONESHOTS:
         assert _mem(n) is not None, n
     # sinirsiz kalanlar yalniz kisa omurlu, hafif tek seferlik birimler
-    assert _mem("trader-counterfactual@.service") is not None
     unlimited = {p.name for p in DEPLOY.glob("trader-*.service") if _mem(p.name) is None}
     assert unlimited == {"trader-health-fail@.service", "trader-telegram-report.service"}, unlimited
 
@@ -31,11 +30,9 @@ def test_every_long_running_and_heavy_unit_has_memory_max():
 def test_memory_budget_sums():
     always = _mem("trader-feed.service") + _mem("trader-engine@.service") + _mem("trader-panel.service") + _mem("trader-telegram.service")
     transient = sum(_mem(n) for n in ONESHOTS)
-    cf = _mem("trader-counterfactual@.service")          # gece isi: yalniz ogrenen (DD-12: ikiz kaldirildi)
-    worst = always + transient + cf
+    worst = always + transient                          # karsi-olgu gece isleri kaldirildi (sifirdan baslangic)
     assert always == 260 + 750 + 64 + 96 == 1170        # DD-12 §8: feed 260, ogrenen 750
-    assert _mem("trader-counterfactual@.service") == 128
-    assert worst == 1170 + 64 + 96 + 400 + 128 == 1858   # DD-12 WP-06a: veto birimi kalkti; 25.11: ders birimi (256 MB) kalkti
+    assert worst == 1170 + 64 + 96 + 400 == 1730         # DD-12 WP-06a: veto birimi kalkti; 25.11: ders birimi kalkti; karsi-olgu isleri kalkti
     # her zaman acik birimlerin SERT tavan toplami RAM'in %60'ini gecmez; boylece baska proje icin >= 800 MB kalir (OS ~150 MB dahil degil)
     assert always <= 0.6 * RAM_MB
     # en kotu ust uste binme bile RAM + takas icinde (OOM yerine takas); RAM'i asar -> swappiness=10 ve takas 4 GB sart
@@ -46,18 +43,6 @@ def test_memory_budget_sums():
     assert 'SWAP_SIZE="4G"' in t and "vm.swappiness=10" in t
 
 
-def test_tutarlilik_weekly_oneshot_is_bounded_and_fits_slice():
-    """Faz 2a: haftalik kagit-geri test tutarlilik birimi (pazartesi 00:30 UTC; kisa omurlu, `backtest --env paper`). Tavan olcume dayanir
-    (docs/motor/tutarlilik-raporu-spec.md notu); gece isleri (counterfactual 23:10) ile cakismaz; toplam butceye girer."""
-    m = _mem("trader-tutarlilik.service")
-    assert m == 300                                                      # olculen tepe ~135 MB (44 cift, 7 gun, store) x ~2,2
-    kv = _kv("trader-tutarlilik.service")
-    assert kv["Slice"] == "trader.slice" and kv["Nice"] == "10"
-    assert m <= int(_kv("trader.slice")["MemoryMax"][:-1]) // 2          # slice tavaninin yarisini asmaz
-    worst = 1170 + 64 + 96 + 400 + 128 + m
-    assert worst < RAM_MB + SWAP_MB
-    tm = (DEPLOY / "trader-tutarlilik.timer").read_text(encoding="utf-8")
-    assert "OnCalendar=Mon *-*-* 00:30:00 UTC" in tm and "Persistent=true" in tm
 
 
 def test_veri_toplama_oneshots_are_bounded_and_fit_slice():
@@ -191,15 +176,3 @@ def test_install_uninstall_handle_slice_and_publish_stays_gated():
     assert "Bellek ölçümü" in doc and "systemd-cgtop" in doc and "MemoryCurrent" in doc and "900 MB" in doc
 
 
-def test_exit_counterfactual_oneshot_is_bounded_and_fits_slice():
-    """Cikis karsi-olgusu (25c): gece isi 23:40 UTC; pandas/numpy ice aktarilir (kacinilmaz) -> 256 MB (soft 192 MB). Alinmayan-sinyal isi (23:10, 128 MB)
-    ile cakismaz (kisa omurlu, siradan biter); toplam butceye
-    bir 'gece isi' payi olarak girer (ONESHOTS listesinde degil: counterfactual gibi gece isleri sirayla calisir)."""
-    m = _mem("trader-exit-counterfactual@.service")
-    kv = dict(unit_kv((DEPLOY / "trader-exit-counterfactual@.service").read_text(encoding="utf-8")))
-    assert m == 256 and kv["MemoryHigh"] == "192M" and int(kv["MemoryHigh"][:-1]) < m
-    assert kv["Slice"] == "trader.slice" and kv["Nice"] == "15" and kv["CPUQuota"] == "30%"
-    slice_max = int(dict(unit_kv((DEPLOY / "trader.slice").read_text(encoding="utf-8")))["MemoryMax"][:-1])
-    assert m <= slice_max // 2                                                  # slice tavaninin yarisini asmaz
-    worst = 1170 + 64 + 96 + 400 + 128 + m                                # en kotu ust uste binme bile RAM + takas icinde
-    assert worst < RAM_MB + SWAP_MB

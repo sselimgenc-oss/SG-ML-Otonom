@@ -9,14 +9,12 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from collections.abc import Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from . import ledger as L
-from . import ml1_gorunum as MG
 from . import panel_data as P
 from . import tg_sade as TS
 
@@ -34,7 +32,7 @@ NEDEN_KISA = {
     "exchange_rate_limited": "borsa istek sınırı", "stale_data": "piyasa verisi eski", "day_start_missing": "gün başı bakiyesi yok",
     "clock_skew": "saat kayması", "order_unknown": "belirsiz emir", "exit_unknown": "belirsiz kapanış",
     "reconcile": "borsayla kayıtlar uyuşmuyor", "degraded": "kayıt sorunu", "equity_unreadable": "bakiye okunamadı",
-    "ml_no_model": "ML1 modeli yok", "daily_loss": "günlük zarar limiti doldu",
+    "daily_loss": "günlük zarar limiti doldu",
 }
 GENEL_NEDEN = "güvenlik kuralı devrede"
 SAGLIK_TR = {"OK": "Sistem sağlıklı", "WARN": "Dikkat", "CRIT": "Sorun var", "UNKNOWN": "Bilinmiyor", "SKIPPED": "Atlandı"}
@@ -123,18 +121,6 @@ class Ctx:
 
 
 
-def _puan(ctx: Any, t: L.TradeRecord) -> float | None:
-    """ML1 puani (kararin `features.ml1_skor`); ML1 oncesi/yoksa None."""
-    d = ctx.dec.get(t.decision_id)
-    return MG.skor(d) if d is not None else None
-
-
-def _kesif(ctx: Any, t: L.TradeRecord) -> bool:
-    """Yayin sonrasi KESIF islemi mi (kararin `features.ml1_kesif`): gercek kagit islem; ayrintida tek alan."""
-    d = ctx.dec.get(t.decision_id)
-    return d is not None and MG.kesif_mi(d)
-
-
 def _zd(ctx: Any, t: L.TradeRecord) -> str:
     d = ctx.dec.get(t.decision_id)
     return TS.zd_adi((d.trigger_tf if d is not None else None) or str(t.setup or "").partition("@")[2])
@@ -165,7 +151,7 @@ def closed_row(t: L.TradeRecord, ctx: Ctx) -> dict:
             "neden": (neden := TS.ilk_buyuk(TS.kapanis_neden(kod, pnl, t.setup, t.planned_target))),
             "neden_kisa": neden.partition(" (")[0],
             "neden_aciklama": TS.kapanis_aciklama(kod, pnl, t.setup, t.planned_target) + _kural_eki(t),
-            "r": _f(t.r_multiple), "ml1_puan": _puan(ctx, t), "zd": _zd(ctx, t), "kesif": _kesif(ctx, t),
+            "r": _f(t.r_multiple), "zd": _zd(ctx, t),
             "giris": _px(t.entry_price), "cikis": _px(t.exit_price), "sure": sure_metni(t.entry_ts, t.exit_ts),
             "komisyon": (t.fee_entry or 0.0) + (t.fee_exit or 0.0), "fonlama": t.funding_paid or 0.0,
             "buyukluk": notional, "kaldirac": t.leverage,
@@ -217,7 +203,7 @@ def open_view(ctx: Ctx, status: Mapping | None, now: datetime) -> dict:
                      "stop_uzaklik_yuzde": (abs(ref - stop) / ref * 100.0) if (ref and stop) else None,
                      "risk": risk if risk and risk > 0 else None, "r_simdi": (kz / risk) if (kz is not None and risk and risk > 0) else None,
                      "hedef": _px(t.planned_target), "buyukluk": notional, "kaldirac": t.leverage,
-                     "ml1_puan": _puan(ctx, t), "zd": _zd(ctx, t), "kesif": _kesif(ctx, t),
+                     "zd": _zd(ctx, t),
                      "acilis": tsi_kisa(t.entry_ts), "acilis_ts": t.entry_ts.timestamp() if t.entry_ts else None,
                      "rejim": reg or "",
                      "neden": f"{TS.etiket(t.setup, t.side)} sinyali" + (f", {reg}" if reg else ""),
@@ -392,148 +378,7 @@ def kz_view(ctx: Ctx, start: float | None, now: datetime, curve: Mapping | None,
             "masraf": {"30g": maliyet(d30), "tumu": maliyet(None)} if cl else None}
 
 
-# ----------------------------------------------------------------------------- ML1
-def risk_metni(ml1_cfg: Any) -> str:
-    """#18: 'R' aciklamasi ayardan (ml1.risk_bantlari bantlar/tavan + kesif_risk); okunamazsa genel metin (sayi uydurulmaz)."""
-    try:
-        bant = ml1_cfg["risk_bantlari"]["bantlar"]
-        oranlar = [float(b[1]) for b in bant]
-        if ml1_cfg["risk_bantlari"].get("aktif") and oranlar:
-            a, b = min(oranlar), max(oranlar)
-            return f"R = bir işlemde riske atılan tutar (kasanın %{tr_sayi(a * 100, 1)} – %{tr_sayi(b * 100, 1)}’i; puana göre)."
-    except (KeyError, TypeError, ValueError, IndexError):
-        pass
-    return "R = bir işlemde riske atılan tutar (kasanın küçük bir yüzdesi)."
-
-
-def ml1_view(ctx: Ctx, now: datetime, *, aktif: Any = None, ogr_durum: Any = None, ml1_cfg: Any = None) -> dict:
-    """ML1 sekmesi ve OZET karti. Sayilar `ml1_gorunum.ml1_ozet` (Telegram ile ayni); eski kol kapanis kaydi OKUNMAZ. `aktif` = motor ayarindaki
-    `ml1.aktif`. Islemi olmayan kol/grup hicbir yerde listelenmez."""
-    oz = MG.ml1_ozet(ctx.decisions, ctx.closed, ctx.open, now, ogr_durum)
-    return {"durum": MG.durum(ctx.decisions, now, aktif), **oz, "gruplar": MG.gruplar(ctx.decisions, ctx.closed), "durum_satiri": MG.durum_satiri(oz), "tf_satiri": MG.tf_satiri(oz), "hiz_satiri": MG.hiz_satiri(oz),
-            "sanal_notu": MG.sanal_notu(oz), "risk_metni": risk_metni(ml1_cfg), "kalibrasyon_satiri": MG.kalibrasyon_satiri(oz),
-            "sifirlama_notu": getattr(ctx, "bas", None) is not None,
-            "aciklama_satiri": MG.aciklama_satiri(oz),
-            "eleme_notu": MG.eleme_notu(oz),
-            "sifirlama_satiri": ("Öğrenme sayıları kasa sıfırlamadan önceki işlemleri de içerir; aşağıdaki tablolar yalnız yeni dönemi gösterir."
-                                 if getattr(ctx, "bas", None) is not None else None)}
-
-
 # ----------------------------------------------------------------------------- teknik
-# ----------------------------------------------------------------------------- GOLGE sekmesi (olcum ozeti; karar/ISIK/OZET/ACIK/KAPANAN/KZ/TEKNIK bu veriyi OKUMAZ)
-GOLGE_BAYAT_S = 2 * 3600
-GOLGE_DURUM = {"ok": ("çalışıyor", "iyi"), "veri_yok": ("veri bekliyor", "uyar"), "hata": ("hata", "kotu")}
-GOLGE_YARAR = {"evet": "evet", "hayir": "hayır", "bilinmiyor": "henüz bilinmiyor"}
-GOLGE_YIL_GUN = 365
-GOLGE_DIGER = "Diğer"
-GOLGE_GRUP_SIRA = ("Veri doğruluğu", "ML1 sağlığı", "Alternatif modeller", "Kurulum havuzu", "Kural soruları")   # olcumler.GRUPLAR ile AYNI (test pinler)
-
-
-def _golge_kalan(il: Mapping | None, ogr: Mapping | None) -> int | None:
-    if not isinstance(il, Mapping) or not il.get("hedef"):
-        return None
-    n, hedef = il.get("n"), il.get("hedef")
-    if not (isinstance(n, (int, float)) and isinstance(hedef, (int, float))):
-        return None
-    if n >= hedef:
-        return 0
-    anahtar = {"etiketli": "gunluk_hiz", "gercek": "gunluk_hiz_gercek"}.get(str(il.get("birim")))
-    hiz = _f((ogr or {}).get(anahtar)) if anahtar else None
-    if not hiz or hiz <= 0:
-        return None
-    return int(math.ceil((hedef - n) / hiz))
-
-
-_GRUP_KOD = re.compile(r"\b(" + "|".join(sorted([*MG.GRUP_AD, "DIGER"], key=len, reverse=True)) + r")\b")
-
-
-def _grup_tr(x: Any) -> str:
-    """#17: ham fikir grubu kodlarini (PULLBACK_1LEG, DIGER ...) Turkce adlara cevirir; baska metne dokunmaz."""
-    return _GRUP_KOD.sub(lambda m: MG.GRUP_AD.get(m.group(1), MG.DIGER_AD), str(x))
-
-
-def _golge_satir(kimlik: str, b: Mapping, ogr: Mapping | None, now: datetime, *, cevrimdisi: bool = False) -> dict:
-    tamam = bool(cevrimdisi and b.get("tamam"))
-    if tamam:
-        durum, renk = "bitti", "iyi"
-        yarar, il = "bilinmiyor", None
-    elif cevrimdisi:
-        durum, renk = "sırada / çevrimdışı", "notr"
-        yarar, il = "bilinmiyor", None
-    else:
-        durum, renk = GOLGE_DURUM.get(str(b.get("durum")), ("veri bekliyor", "uyar"))
-        yarar = b.get("yarar") if b.get("yarar") in GOLGE_YARAR else "bilinmiyor"
-        raw = b.get("ilerleme") if isinstance(b.get("ilerleme"), Mapping) else None
-        il = None
-        if raw is not None and _f(raw.get("n")) is not None and _f(raw.get("hedef")):
-            n, h = int(raw["n"]), int(raw["hedef"])
-            il = {"n": n, "hedef": h, "yuzde": min(100, int(math.floor(100.0 * n / h))), "birim": raw.get("birim")}
-    kalan = _golge_kalan(il, ogr)
-    if il is None or kalan is None:
-        tarih = None
-    elif kalan == 0:
-        tarih = "şimdi bakılır"
-    elif kalan > GOLGE_YIL_GUN:
-        tarih = "1 yıldan uzun"
-    else:
-        tarih = tsi_gun(now + timedelta(days=kalan))
-    gos = [[_grup_tr(x[0]), _grup_tr(x[1])] for x in b["gosterim"] if isinstance(x, (list, tuple)) and len(x) == 2] if isinstance(b.get("gosterim"), list) else []
-    return {"kimlik": kimlik, "baslik": str(b.get("baslik") or kimlik), "aciklama": str(b.get("aciklama") or ""), "durum": durum, "durum_renk": renk,
-            "yarar": GOLGE_YARAR[yarar], "yarar_kurali": str(b.get("yarar_kurali") or ""), "ilerleme": None if il is None else {k: il[k] for k in ("n", "hedef", "yuzde")},
-            "kalan_gun": kalan, "karar_tarihi": tarih, "karar_noktasi": str(b.get("karar_noktasi") or ""),
-            "karar_kurali": str(b.get("karar_kurali") or ""),
-            "gosterim": gos, "grup": str(b.get("grup") or GOLGE_DIGER), "tamam": tamam, "sonuc": str(b.get("sonuc") or "") if tamam else "",
-            "beklemede": (not tamam) and il is None and renk == "uyar"}
-
-
-def _golge_gruplar(satirlar: list[dict], durumlar: Mapping) -> list[dict]:
-    """Ana basliklar: sirayi ilk gorulme belirler; her baslikta calisan / veri bekleyen / hatali / biten sayisi ve en yakin karar (ad + tahmini tarih)."""
-    var = {r["grup"] for r in satirlar}
-    sira = [g for g in GOLGE_GRUP_SIRA if g in var] + sorted(var - set(GOLGE_GRUP_SIRA), key=lambda g: (g == GOLGE_DIGER, g))
-    out = []
-    for ad in sira:
-        rs = [r for r in satirlar if r["grup"] == ad]
-        d = [durumlar.get(r["kimlik"]) for r in rs if not r["tamam"]]
-        aday = [r for r in rs if not r["tamam"] and isinstance(r["kalan_gun"], int) and r["karar_tarihi"]]
-        en = min(aday, key=lambda r: r["kalan_gun"]) if aday else None
-        out.append({"ad": ad, "kimlikler": [r["kimlik"] for r in rs], "sayi": len(rs), "calisan": d.count("ok"), "hata": d.count("hata"),
-                    "bekleyen": len(d) - d.count("ok") - d.count("hata"), "biten": sum(1 for r in rs if r["tamam"]),
-                    "en_yakin": None if en is None else {"ad": en["baslik"], "tarih": en["karar_tarihi"]}})
-    return out
-
-
-def golge_view(ozet: Mapping | None, ogr: Mapping | None, now: datetime) -> dict:
-    """GOLGE sekmesi: `olcum/ozet.json` blogundan sade kartlar (tum metin ozetten; `trader_engine` ice aktarilmaz). Yalniz olcer, islem kararini etkilemez.
-    `ozet` yoksa bos liste + `bayat`. Ust verisiz eski blok: `baslik` = kimlik; firlatmaz."""
-    if not isinstance(ozet, Mapping) or not isinstance(ozet.get("olcumler"), Mapping):
-        return {"guncellendi": None, "bayat": True, "ozet_satiri": "Ölçüm özeti yok.", "satirlar": [], "gruplar": []}
-    bloklar = {k: v for k, v in ozet["olcumler"].items() if isinstance(v, Mapping)}
-    sira = [k for k in (ozet.get("sira") or []) if k in bloklar] + [k for k in bloklar if k not in (ozet.get("sira") or [])]
-    satirlar = [_golge_satir(k, bloklar[k], ogr, now) for k in sira]
-    n_ok = sum(1 for k in sira if bloklar[k].get("durum") == "ok")
-    n_hata = sum(1 for k in sira if bloklar[k].get("durum") == "hata")
-    n_bek = len(sira) - n_ok - n_hata
-    biten = 0
-    for c in ozet.get("cevrimdisi") or []:
-        if not isinstance(c, Mapping):
-            continue
-        if c.get("tamam"):                                   # biten isler kart olarak gosterilmez (yalniz ozet satirinda sayilir)
-            biten += 1
-            continue
-        satirlar.append(_golge_satir(str(c.get("kimlik") or "cevrimdisi"), c, ogr, now, cevrimdisi=True))
-    g = None
-    try:
-        g = datetime.fromisoformat(str(ozet.get("guncellendi")))
-        g = g if g.tzinfo else g.replace(tzinfo=timezone.utc)
-    except (TypeError, ValueError):
-        g = None
-    bayat = g is None or (now - g).total_seconds() > GOLGE_BAYAT_S
-    return {"guncellendi": None if g is None else tsi_kisa(g), "bayat": bool(bayat),
-            "ozet_satiri": f"{len(sira)} gölge iş: {n_ok} çalışıyor, {n_bek} veri bekliyor, {n_hata} hata" + (f" · {biten} iş bitti" if biten else ""),
-            "satirlar": satirlar,
-            "gruplar": _golge_gruplar(satirlar, {k: bloklar[k].get("durum") for k in sira})}
-
-
 def _testnet_alarmi(a: Mapping) -> bool:
     """Testnet golge botuna ait kontrol (ad ':<bot>' ekinde 'testnet'): kagit botu etkilemez; yalniz TEKNIK'te gri bilgi."""
     return "testnet" in str(a.get("name") or "").partition(":")[2].lower()
@@ -628,7 +473,7 @@ def _ilk_sorun(saglik: Mapping) -> str:
     return (str(uy[0]) + (f" (+{len(uy) - 1} uyarı daha)" if len(uy) > 1 else "")) if uy else "ayrıntı TEKNİK sekmesinde"
 
 
-def _problem(saglik: Mapping | None, state: str, risk: Mapping, budget: Mapping | None, ml1: Mapping | None = None,
+def _problem(saglik: Mapping | None, state: str, risk: Mapping, budget: Mapping | None,
              seviye: str = "taze", son: str | None = None) -> dict:
     sebepler = []
     if state != "live":
@@ -639,8 +484,6 @@ def _problem(saglik: Mapping | None, state: str, risk: Mapping, budget: Mapping 
         sebepler.append("Sağlık kontrolü güncel değil")
     if budget and str(budget.get("month_state") or "") in ("exhausted", "blocked"):
         sebepler.append("Yapay zekâ bütçesi doldu")
-    if ml1 and (ml1.get("durum") or {}).get("renk") == "kirmizi":
-        sebepler.append("ML1 modeli yüklenemedi")
     if sebepler:
         return {"renk": "kirmizi", "metin": "; ".join(sebepler[:2])}
     if seviye == "sari":

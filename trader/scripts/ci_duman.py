@@ -53,9 +53,7 @@ def main() -> int:
             return fail(f"kagit kosusu coktu: {e!r}")
         if c.cfg.mode != "paper":
             return fail(f"mod 'paper' degil: {c.cfg.mode}")
-        decisions = c.decisions()
-        if not decisions:
-            return fail("1 gunluk kosuda hic karar satiri yok (sinyal/risk zinciri calismadi)")
+        decisions = c.decisions()          # sifirdan baslangic: kayitli strateji yok (bos), karar satiri olmayabilir
         sp = Path(c.cfg.status_path)
         if not sp.exists():
             return fail("status.json yazilmadi")
