@@ -80,7 +80,7 @@ def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_
             # bayatlık: veri kullanılabilirliğine göre (en son kapalı bar, şimdiye göre)
             lag_h = (now_ms * 10**6 - (ts[-1] + NS15)) / 3.6e12 if ts else float("inf")
             s["lag_h"] = round(lag_h, 2)
-            if s["halted"] == "stale":
+            if s["halted"] in ("stale", "errors"):  # teknik durdurmalar kalıcı değil (Fable K1); err_consec>=3 işi kırmızı yapar
                 s["halted"] = None
             if lag_h > _lag_limit(cfg, src) and s["halted"] is None:
                 s["halted"] = "stale"

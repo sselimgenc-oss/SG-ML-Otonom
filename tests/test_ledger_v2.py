@@ -1,3 +1,4 @@
+import pytest
 """PLAN §14.1: defter sürümü 2 (kilitsiz kanıt defteri, fund'suz model anahtarı, kilitli değerlendirme, registry)."""
 import csv
 from pathlib import Path
@@ -102,6 +103,7 @@ def test_look_and_verdict_and_determinism(tmp_path):
 def test_current_look_rules():
     assert eval14.current_look(299, 100) is None and eval14.current_look(300, 25) is None
     assert eval14.current_look(300, 26) == 300 and eval14.current_look(650, 40) == 600
+    assert eval14.reached_looks(650, 40) == [300, 600] and eval14.reached_looks(650, 25) == []   # K3
     assert eval14.current_look(1500, 200) == 1500
     assert eval14.LEVEL == 1 - 0.00625
 
@@ -162,3 +164,24 @@ def test_arms_cfg_and_random_predict():
     X = pd.DataFrame({"hsin": np.linspace(0, 1, 200), "hcos": 0.3, "dow": 2, "atr_pct": 0.01})
     p = arms.random_predict(X)
     assert (p == arms.random_predict(X)).all() and 0.3 < p.mean() < 0.7
+
+
+def test_cutoff_and_look_log(tmp_path):  # Fable K2 + K4
+    import json
+    cfg = _ledger(tmp_path, 25, 13)
+    log = tmp_path / "log.jsonl"
+    out = eval14.evaluate([cfg], now=pd.Timestamp("2027-07-01"), log=str(log))
+    assert "BAKIŞ: n=300" in out
+    recs = [json.loads(x) for x in log.read_text().splitlines()]
+    assert len(recs) == 1 and recs[0]["look"] == 300
+    eval14.evaluate([cfg], now=pd.Timestamp("2027-08-01"), log=str(log))   # aynı örneklem: tekrar yazılmaz, hata yok
+    assert len(log.read_text().splitlines()) == 1
+    recs[0]["hash"] = "x"
+    log.write_text(json.dumps(recs[0]) + "\n")
+    with pytest.raises(SystemExit):
+        eval14.evaluate([cfg], now=pd.Timestamp("2027-07-01"), log=str(log))
+    # funding kesimi: funding dosyası ilk 2 aya kısalırsa sonrası sayılmaz -> bakış yok
+    fp = Path(cfg["data_dir"]) / "BTCUSDT_funding.parquet"
+    f = pd.read_parquet(fp)
+    f[f["time"] < pd.Timestamp("2027-02-01").value // 10**6].to_parquet(fp)
+    assert "bakış değil" in eval14.evaluate([cfg], now=pd.Timestamp("2027-07-01"))

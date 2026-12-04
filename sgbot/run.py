@@ -133,7 +133,8 @@ def main(argv=None):
     cfgs = [inst_cfg(base, n) for n in names]
     if a.cmd == "evaluate":  # PLAN §14.1: kilitli tek komut, defter başına havuzlanmış (tüm enstrümanlar; --inst yok sayılır)
         from .eval14 import evaluate
-        print(evaluate([inst_cfg(base, n) for n in base.get("instruments", {"BTC": 0})]))
+        ec = [inst_cfg(base, n) for n in base.get("instruments", {"BTC": 0})]
+        print(evaluate(ec, log=str(Path(base["state_dir"]) / "bakis_log.jsonl")))
         return 0
     if a.cmd == "arms":  # PLAN §14.1: BTC ek kolları (A/B/C), karar dışı; hata iş durumunu etkilemez (çıkış her zaman 0)
         from .arms import run_arms

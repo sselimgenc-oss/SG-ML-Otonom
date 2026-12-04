@@ -55,7 +55,10 @@ jobs:
           set +e
           python -m sgbot.run catchup --inst all --config config_v2.yaml; r1=$?   # D1 (PLAN §14)
           python -m sgbot.run catchup --inst all --config config_v4.yaml; r2=$?   # D2 (PLAN §14)
-          echo "rc=$((r1 || r2))" >> "$GITHUB_OUTPUT"
+          # PLAN §14.1/§14.2 kilitli değerlendirme; bakış kaydı state/bakis_log.jsonl (yalnız ekleme), çakışma -> kırmızı
+          python -m sgbot.run evaluate --config config_v2.yaml > state/DEGERLENDIRME.md; r3=$?
+          python -m sgbot.run evaluate --config config_v4.yaml > state_v4/DEGERLENDIRME.md; r4=$?
+          echo "rc=$((r1 || r2 || r3 || r4))" >> "$GITHUB_OUTPUT"
           # PLAN §14.1 ek kollar (BTC, D1; karar dışı): hata işi kırmızı yapmaz
           python -m sgbot.run arms --config config_v2.yaml || echo "arms hata (yok sayıldı)" >&2
           # göç sonrası v1/v2 karşılaştırması (arşiv varsa ve DIFF.md yoksa bir kez)

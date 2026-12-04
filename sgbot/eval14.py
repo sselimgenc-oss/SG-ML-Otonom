@@ -1,5 +1,9 @@
 """PLAN §14.1 kilitli değerlendirme: defter başına, enstrümanlar havuzlanmış, TEK komut (`run.py evaluate --config <cfg>`).
 Parametre yok: bakışlar, eşikler, düzey, tohum ve tekrar sayısı sabit. Bakış değilse karar/verdict basılmaz."""
+import hashlib
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -41,20 +45,29 @@ def finalize(cfg: dict, tr: pd.DataFrame, fund: dict) -> pd.DataFrame:
 
 def load_ledger(cfgs: list[dict]) -> pd.DataFrame:
     """Defterdeki tüm enstrümanların trades.csv'si (funding kesinleştirilmiş), exit_t sıralı."""
-    parts = []
+    parts, cut = [], None
     for c in cfgs:
+        try:
+            fdf = load_funding(c)
+            last = int(pd.Timestamp(fdf.index.max()).value) if len(fdf) else None
+        except FileNotFoundError:
+            last = None
+        cut = -1 if last is None else (last if cut is None else min(cut, last))
         _, tp = state.paths(c)
         if not tp.exists() or not tp.stat().st_size:
             continue
         tr = pd.read_csv(tp)
         if len(tr) == 0:
             continue
-        f = finalize(c, tr, fund_dict(load_funding(c)))
+        f = finalize(c, tr, fund_dict(fdf))
         f["inst"] = c.get("inst", "BTC")
         parts.append(f)
     if not parts:
-        return pd.DataFrame(columns=["entry_t", "exit_t", "r_final", "r_x2", "final", "inst"])
-    return pd.concat(parts).sort_values(["exit_t", "entry_t"]).reset_index(drop=True)
+        out = pd.DataFrame(columns=["entry_t", "exit_t", "r_final", "r_x2", "final", "inst"])
+    else:
+        out = pd.concat(parts).sort_values(["exit_t", "entry_t", "inst"], kind="stable").reset_index(drop=True)
+    out.attrs["cutoff"] = -1 if cut is None else cut  # ortak kesim: enstrümanların son funding kaydının en küçüğü (Fable K2)
+    return out
 
 
 def block_boot_lower(r: np.ndarray, month: np.ndarray, level: float = LEVEL, boot: int = BOOT, seed: int = SEED) -> float:
@@ -69,13 +82,14 @@ def block_boot_lower(r: np.ndarray, month: np.ndarray, level: float = LEVEL, boo
     return float(np.percentile(means, 100 * (1 - level)))
 
 
+def reached_looks(n: int, weeks: float) -> list[int]:
+    """Ulaşılmış tüm bakışlar (n >= L), sırayla; 26 hafta hepsine ön şart (Fable K3)."""
+    return [L for L in LOOKS if n >= L] if weeks >= FIRST_LOOK_WEEKS else []
+
+
 def current_look(n: int, weeks: float) -> int | None:
-    """Ulaşılmış en yüksek bakış (n >= L; ilk bakış ayrıca >= 26 hafta). Yoksa None."""
-    best = None
-    for i, L in enumerate(LOOKS):
-        if n >= L and (i > 0 or weeks >= FIRST_LOOK_WEEKS):
-            best = L
-    return best
+    r = reached_looks(n, weeks)
+    return r[-1] if r else None
 
 
 def stats(df: pd.DataFrame) -> dict:
@@ -87,30 +101,61 @@ def stats(df: pd.DataFrame) -> dict:
                 exp_x2=float(r2.mean()) if len(r) else float("nan"), ci_lo=block_boot_lower(r, month))
 
 
-def evaluate(cfgs: list[dict], now: pd.Timestamp | None = None) -> str:
+def _hash(df: pd.DataFrame) -> str:
+    cols = ["inst", "entry_t", "exit_t", "r_final", "r_x2"]
+    return hashlib.sha256(df[cols].round(10).to_csv(index=False).encode()).hexdigest()[:16]
+
+
+def _check_log(log: Path, rec: dict) -> None:
+    """Bakış kaydı yalnız eklemeli; aynı bakış farklı sonuçla yeniden hesaplanırsa hata (Fable K4)."""
+    old = [json.loads(x) for x in log.read_text().splitlines() if x.strip()] if log.exists() else []
+    same = [o for o in old if o["ledger"] == rec["ledger"] and o["look"] == rec["look"]]
+    if same:
+        if any(o["hash"] != rec["hash"] or o["verdict"] != rec["verdict"] for o in same):
+            raise SystemExit(f"bakış {rec['look']} daha önce farklı örneklem/sonuçla kaydedildi: {log}")
+        return
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a") as f:
+        f.write(json.dumps(rec, sort_keys=True) + "\n")
+
+
+def evaluate(cfgs: list[dict], now: pd.Timestamp | None = None, log: str | None = None) -> str:
     now = now or pd.Timestamp.now("UTC").tz_localize(None)
     now = pd.Timestamp(now).tz_localize(None) if pd.Timestamp(now).tzinfo else pd.Timestamp(now)
     start = pd.Timestamp(cfgs[0]["paper"]["start"])
     led = load_ledger(cfgs)
-    nfin = int((~led["final"].astype(bool)).sum()) if len(led) else 0
-    df = led[led["final"].astype(bool)] if len(led) else led  # funding'i kesinleşmemiş işlem sayılmaz (sonraki koşuda girer)
+    cut = led.attrs.get("cutoff", -1)
+    # yalnız ortak kesime kadar çıkan işlemler sayılır: bu küme kesim ilerledikçe yalnız sona eklenir (ilk-L kararlı)
+    df = led[led["exit_t"].astype("int64") <= cut] if len(led) else led
+    nout = len(led) - len(df)
     weeks = (now - start).days / 7
-    look = current_look(len(df), weeks)
-    if look is not None:  # bakış L: çıkış zamanına göre İLK L işlem (sonraki işlemler sonraki bakışa kadar karara girmez)
-        df = df.sort_values("exit_t", kind="stable").head(look)
+    looks = reached_looks(len(df), weeks)
     s = stats(df)
-    out = [f"## Değerlendirme (PLAN §14.1) defter sürümü {cfgs[0].get('ledger_version', '?')}, enstrümanlar: {', '.join(c.get('inst', 'BTC') for c in cfgs)}",
-           f"- kapalı işlem (funding kesin): n={s['n']} (funding kesinleşmemiş, hariç: {nfin}); paper.start'tan {weeks:.1f} hafta",
-           f"- net beklenti {s['exp']:+.3f}R | PF {s['pf']:.2f} | maliyet×2 beklenti {s['exp_x2']:+.3f}R | "
-           f"aylık blok bootstrap ({BOOT}, tohum {SEED}) tek yönlü alt sınır (düzey {LEVEL:.5f}) {s['ci_lo']:+.3f}R"]
-    if look is None:
-        out.append(NOT_LOOK + f" (bakışlar: n={'/'.join(map(str, LOOKS))}; ilk bakış ≥{FIRST_LOOK_WEEKS} hafta)")
-    else:
-        chk = {f"net beklenti >= +{MIN_EXP:.2f}R": s["exp"] >= MIN_EXP, f"PF >= {MIN_PF:.2f}": s["pf"] >= MIN_PF,
-               "maliyet×2 beklenti >= 0": s["exp_x2"] >= 0, "bootstrap alt sınır > 0": s["ci_lo"] > 0}
-        out.append(f"BAKIŞ: n={look} (çıkışa göre ilk {look} işlem; toplam kesin işlem {len(led) - nfin})")
+    ledger = f"{cfgs[0].get('state_dir', '?')}@v{cfgs[0].get('ledger_version', '?')}"
+    out = [f"## Değerlendirme (PLAN §14.1) defter {ledger}, enstrümanlar: {', '.join(c.get('inst', 'BTC') for c in cfgs)}",
+           f"- ortak funding kesimi: {pd.Timestamp(cut) if cut > 0 else 'yok'}; sayılan kapalı işlem n={s['n']} (kesim sonrası, hariç: {nout}); "
+           f"paper.start'tan {weeks:.1f} hafta",
+           f"- tüm sayılan işlemler (bilgi, karar değil): net beklenti {s['exp']:+.3f}R | PF {s['pf']:.2f} | maliyet×2 {s['exp_x2']:+.3f}R"]
+    if not looks:
+        out.append(NOT_LOOK + f" (bakışlar: n={'/'.join(map(str, LOOKS))}; hepsi ≥{FIRST_LOOK_WEEKS} hafta)")
+    for L in looks:  # ulaşılmış tüm bakışlar sırayla; bakış L = çıkışa göre ilk L işlem
+        d = df.head(L)
+        b = stats(d)
+        chk = {f"net beklenti >= +{MIN_EXP:.2f}R": b["exp"] >= MIN_EXP, f"PF >= {MIN_PF:.2f}": b["pf"] >= MIN_PF,
+               "maliyet×2 beklenti >= 0": b["exp_x2"] >= 0, "bootstrap alt sınır > 0": b["ci_lo"] > 0}
+        ok = all(chk.values())
+        verdict = "GEÇTİ" if ok else ("GEÇMEDİ_KESİN" if L == LOOKS[-1] else "GEÇMEDİ")
+        out.append(f"BAKIŞ: n={L} (çıkışa göre ilk {L} işlem)")
+        out.append(f"- net beklenti {b['exp']:+.3f}R | PF {b['pf']:.2f} | maliyet×2 {b['exp_x2']:+.3f}R | "
+                   f"aylık blok bootstrap ({BOOT}, tohum {SEED}) tek yönlü alt sınır (düzey {LEVEL:.5f}) {b['ci_lo']:+.3f}R")
         out += [f"- {k}: {'GEÇTİ' if v else 'GEÇMEDİ'}" for k, v in chk.items()]
-        out.append("SONUÇ: " + ("GEÇTİ (canlı açılmaz; sonraki dev denemesi, tek atış holdout, §13 gölge aşaması gerekir)" if all(chk.values())
-                                 else ("GEÇMEDİ — n=1500'de: kenar kanıtlanmadı (kesin)" if look == LOOKS[-1] else "GEÇMEDİ")))
+        out.append("SONUÇ: " + ("GEÇTİ (canlı açılmaz; sonraki dev denemesi, tek atış holdout, §13 gölge aşaması gerekir)" if ok
+                                 else ("GEÇMEDİ — n=1500'de: kenar kanıtlanmadı (kesin)" if L == LOOKS[-1] else "GEÇMEDİ")))
+        if log:
+            _check_log(Path(log), dict(ledger=ledger, look=L, hash=_hash(d), verdict=verdict, exp=round(b["exp"], 6),
+                                       pf=round(b["pf"], 6), exp_x2=round(b["exp_x2"], 6), ci_lo=round(b["ci_lo"], 6),
+                                       last_exit=str(pd.Timestamp(int(d["exit_t"].iloc[-1]))), computed=str(now)))
+        if ok:
+            break  # geçilen bakıştan sonra karar verilmiş olur
     out += ["", POWER_NOTE, "", POWER_TABLE]
     return "\n".join(out)

@@ -170,3 +170,14 @@ def test_consecutive_errors_counter_and_cli_red(tmp_path, monkeypatch):
 def test_config_required():
     with pytest.raises(SystemExit):
         main(["catchup", "--inst", "all"])
+
+
+def test_errors_halt_not_sticky(tmp_path):  # Fable K1: Actions'ta reset yok -> errors durdurması sonraki başarılı koşuda kalkar
+    c = mk(tmp_path)
+    p = state.paths(c)[0]
+    p.parent.mkdir(parents=True, exist_ok=True)
+    s = state.load(p)
+    s.update(halted="errors", errors=c["risk"]["max_errors"])
+    state.save(p, s)
+    go([c], DF)
+    assert state.load(p)["halted"] is None

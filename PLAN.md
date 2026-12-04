@@ -107,7 +107,7 @@ Sonuç olumsuzsa `docs/SONUC.md` bunu açıkça yazar; parametre kurcalayıp tek
   Yeniden başlatmada açık pozisyon state'ten yüklenir.
 
 ## 6. Canlıya geçiş kapısı (hepsi birden)
-1. Dev WF OOS: net beklenti >= +0.10R, işlem >= 300, PF >= 1.20, max DD <= 15R, bootstrap %95 alt sınır > 0.
+1. Dev WF OOS: net beklenti >= +0.10R, işlem >= 300, PF >= 1.20, max DD <= 15R, bootstrap alt sınır > 0 (düzey 1−0.05/K; şu an K=7, sonraki deneme /8).
 2. Seçilen kol (A veya B) C'nin 95. yüzdeliğini geçer; B seçildiyse D'nin 95. yüzdeliğini de geçer.
 3. Maliyet x2 stresinde beklenti >= 0.
 4. Holdout (tek atış): net beklenti >= +0.05R, işlem >= 60, max DD <= 10R.
@@ -232,7 +232,7 @@ Paper v2 ile altyapı doğrulaması olarak sürer.
 
 ## 14.2 Uygulama netleştirmeleri (2026-12-04, ileri sonuç görülmeden)
 
-- Bakış L, çıkış zamanına göre ilk L kesin-funding'li işlemle değerlendirilir; L'den sonraki işlemler bir sonraki bakışa kadar karara girmez. Komut: `python -m sgbot.run evaluate --config <cfg>`.
-- Teknik hata durdurması (ardışık hata) kanıt defterinde de kalır (KILL/feed/stale gibi teknik durdurma sayılır).
+- Bakış L, çıkış zamanına göre ilk L işlemle değerlendirilir; yalnız ortak funding kesimine (enstrümanların son funding kaydının en küçüğü) kadar çıkan işlemler sayılır. Ulaşılmış tüm bakışlar sırayla raporlanır; 26 hafta her bakışa ön şarttır. Her bakış sonucu `<state_dir>/bakis_log.jsonl` dosyasına yalnız eklenerek yazılır; aynı bakış farklı örneklem/sonuçla yeniden hesaplanırsa komut hata verir. Komut: `python -m sgbot.run evaluate --config <cfg>`.
+- Teknik hata durdurması (ardışık hata) kanıt defterinde de kalır ama kalıcı değildir: stale gibi sonraki başarılı koşuda kalkar; 3 ardışık hata işi kırmızı yapar.
 - Ek kollar (`state_arms/`, yalnız BTC, D1 ayarları): A = ML yok, B = ML, C = adaylara sabit tohumlu deterministik rastgele filtre, tutma oranı %50. Karara girmez.
 - XAU/SPX/OIL kendi modeli: o enstrümanın ≥ 24 ay verisi olunca (XAU en erken 2027-12, SPX/OIL en erken 2028-04) ve yalnız yeni defter sürümü + ön-kayıtla. O zamana kadar BTC kaynaklı gölge model.
