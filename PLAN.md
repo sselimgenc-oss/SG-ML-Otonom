@@ -154,3 +154,18 @@ v2 yalnız yapısal değişiklik içerir, sonuç görüldükten sonra **hiçbir 
 Her iki durumda adım 7-8 (state, kill switch, PaperBroker, feed, `paper --replay`, aylık yeniden
 eğitim, live stub kilitli, README) yapılır; paper v2 config + B filtresiyle çalışır, canlı kilitli kalır.
 `docs/arsiv/trial_registry.csv`'ye v1 ve v2 satırı eklenir.
+
+## 10. v3 ön-kayıtlı deneme (2026-12-04, sonuç görülmeden sabitlendi)
+
+Gerekçe: `docs/TESHIS.md` — XAU/SPX'te adayların çoğu maliyet/stop > 0.15R filtresine takılıyor (medyan maliyet 0.454R / 0.580R).
+
+Tek kural değişikliği (v2 üzerine, `config_v3.yaml`):
+- stop mesafesi = max(yapısal, 2.0*ATR14(1h), gidiş-dönüş maliyet% / 0.10)  → maliyet tanım gereği <= 0.10R.
+- 0.15R maliyet filtresi kaldırılır.
+- Hedef 2R aynı. Zaman çıkışı = 96 saat * (yeni_stop / v2_stop)^2, üst sınır 240 saat (10 gün).
+- Sinyaller, özellikler, ML (logreg/hgb seçimi aynı yöntem), eşik 0.40, tek pozisyon kuralı, maliyetler (XAU taker %0.1) aynı.
+
+Değerlendirme: yalnız dev, tek koşu, enstrüman başına A/B/C/D, aynı kapı (madde 1-3). Holdout'a dokunulmaz.
+Geçmezse v3 reddedilir; 0.08/0.12 gibi varyantlar denenmez. SPX/OIL'de WF yok (veri kısa), arm A "yetersiz veri" etiketiyle raporlanır.
+Ön beklenti (ölçülmedi, danışman): maliyet sürtünmesini çözer, kenar üretmesi beklenmez; XAU maliyetsiz de negatifti.
+Duyarlılık (karar metriği değil): XAU pullback girişlerinde maker ücreti, limit fiyatı en az bir tick geçilirse dolum; ayrı etiketli raporlanır.
