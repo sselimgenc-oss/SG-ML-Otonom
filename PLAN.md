@@ -169,3 +169,24 @@ Değerlendirme: yalnız dev, tek koşu, enstrüman başına A/B/C/D, aynı kapı
 Geçmezse v3 reddedilir; 0.08/0.12 gibi varyantlar denenmez. SPX/OIL'de WF yok (veri kısa), arm A "yetersiz veri" etiketiyle raporlanır.
 Ön beklenti (ölçülmedi, danışman): maliyet sürtünmesini çözer, kenar üretmesi beklenmez; XAU maliyetsiz de negatifti.
 Duyarlılık (karar metriği değil): XAU pullback girişlerinde maker ücreti, limit fiyatı en az bir tick geçilirse dolum; ayrı etiketli raporlanır.
+
+## 11. Yöntem kararları (Fable denetimi, 2026-12-04)
+
+1. Günlük zarar kilidi gün değişince sıfırlanır (önceden kalıcıydı: risk.py).
+2. Spot enstrümanda (XAU=PAXG) yalnız long; spot'ta short taşıma maliyeti modellenemez.
+3. Tek küresel takvim: dev <= 2025-11, 2025-12 sonrası her enstrümanda holdout. SPX/OIL'in dev'i yok: yalnız ileri paper, kapı kararı verilmez.
+4. WF'de model önceden sabit: logreg (OOS'ta model seçimi yok). Kapı GA düzeyi 1-0.05/K, K = kayıtlı deneme sayısı; en çok K=5, sonrası yalnız ileri paper kanıt sayılır.
+5. v3 reddedildi (stop maliyeti izliyordu; XAU'da çıkışların çoğu zaman çıkışı). Sonraki denemelerde stop yalnız yapısal.
+
+## 12. v4 ön-kayıtlı deneme (2026-12-04, sonuç görülmeden; Fable metni)
+
+Gerekçe: v1-v3 trend-devam girişiydi. Ortogonal ilke: destek/dirençte başarısız kırılım (Wyckoff spring/upthrust).
+- Seviye: önceki UTC gününün high/low'u (PDH/PDL), kapalı 15m barlardan.
+- Bağlam: 4h trend tanımı aynı. UP -> yalnız PDL long; DOWN -> yalnız PDH short (spot'ta yok).
+- Tetik (15m ve 1h, kapalı bar; long, short ayna): son 3 barın min low'u < PDL, tetik barında close > PDL ve close > open. Gün başına, seviye başına, TF başına ilk tetik.
+- Giriş: sonraki 15m open. Stop = süpürme dibi - 0.1*ATR14; taban yok. Gidiş-dönüş maliyet/stop > 0.15R ise atla.
+- Hedef 2R, zaman çıkışı 96 saat, tek pozisyon, 1h > 15m.
+- Maliyetler, özellikler, eşik 0.40, aylık WF ve purge aynı; model logreg.
+- Değerlendirme: yalnız dev (<= 2025-11), tek koşu, BTC+XAU havuzlanmış A/B/C/D (C: aynı trend yönünde rastgele giriş, aynı stop dağılımı). Kapı madde 1-3, GA %98.75 (K=4).
+- Varyant yok; holdout'a dokunulmaz. Ön beklenti: geçme olasılığı düşük; ölçülmedi.
+Paper v2 ile altyapı doğrulaması olarak sürer.
