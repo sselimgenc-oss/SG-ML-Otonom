@@ -31,15 +31,21 @@ def plan_trade(cfg, tf, side, entry, atr, stop, stop_mult, floor=0.0, hold_bars=
     risk = side * (entry - stop)
     if risk <= 0:
         return None
-    v2 = cfg.get("v2")
+    v2, v3 = cfg.get("v2"), cfg.get("v3")
+    hours = None
     if v2:  # stop mesafesi tabanı + gidiş-dönüş maliyet filtresi (taban maliyetlerle; stres çarpanından bağımsız)
         risk = max(risk, floor)
-        stop = entry - side * risk
         c = cfg["costs"]
-        if (2 * c["taker"] + 2 * c["slip"]) * entry / risk > v2["max_cost_r"]:
+        if v3:  # PLAN §10: stop >= stop-çıkışlı gidiş-dönüş maliyet% / max_cost_r; filtre yok; zaman çıkışı kare ölçekli
+            v2_risk = risk
+            rt = 2 * c["taker"] + c["slip"] + c["slip_stop"]  # costs.net_r'nin stop çıkışında aldığı: fee giriş+çıkış, slip giriş, slip_stop çıkış
+            risk = max(v2_risk, rt * entry / v3["max_cost_r"])
+            hours = min(v2["hold_hours"] * (risk / v2_risk) ** 2, v3["hold_cap_hours"])
+        stop = entry - side * risk
+        if not v3 and (2 * c["taker"] + 2 * c["slip"]) * entry / risk > v2["max_cost_r"]:
             return None
     tgt = entry + side * (target_r or cfg["trade"]["target_r"]) * risk
-    n = (v2["hold_hours"] * 4) if v2 else (hold_bars or cfg["trade"]["time_exit_bars"]) * TFBARS[tf]
+    n = (round((hours or v2["hold_hours"]) * 4)) if v2 else (hold_bars or cfg["trade"]["time_exit_bars"]) * TFBARS[tf]
     return stop, risk, tgt, n
 
 

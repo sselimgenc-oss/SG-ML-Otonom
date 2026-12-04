@@ -1,0 +1,6 @@
+GATE: FAIL — kenar kanıtlanmadı; paper sonuçları kanıt değildir
+örneklem çok kısa, kanıt değildir
+[OIL] {'exp': -0.005787072269477275, 'n': 58, 'pf': 0.9914033679508052, 'dd': 8.19404594157441, 'ci_lo': -0.3489055967547142, 'ci_hi': 0.3801869251279123}
+       n    exp    sum
+time                  
+2026  58 -0.006 -0.336

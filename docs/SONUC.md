@@ -1,3 +1,22 @@
+# v3 sonucu (2026-12-04, config_v3.yaml, PLAN §10; yalnız dev, holdout dokunulmadı)
+
+**GATE: FAIL — v3 reddedildi** (hiçbir enstrümanda madde 1-3 geçmedi; varyant denenmez). Ham çıktılar: `docs/v3_raw/`.
+Uygulama: stop = max(yapısal, 2·ATR14(1h), (2·taker + slip + slip_stop)·giriş / 0.10); bu, `costs.net_r`'nin stop çıkışında aldığı fee (giriş+çıkış) + giriş slip + stop slip'idir, funding hariç.
+0.15R filtresi kapalı; zaman çıkışı 96h·(v3_stop/v2_stop)², üst sınır 240h; C kolu aynı kuralla. Testler: `tests/test_v3.py`.
+
+| enstrüman | arm | exp R | n | PF | %95 GA | gate |
+|--|--|--|--|--|--|--|
+| BTC (OOS 2022-01..2025-11, hgb) | A | -0.046 | 581 | 0.93 | [-0.156, +0.068] | FAIL (exp, PF, DD 41.8, GA, C p32, cost2x -0.130) |
+| BTC | B | +0.022 | 47 | 1.03 | [-0.390, +0.428] | FAIL (exp, n, PF, GA, C p57, D p85, cost2x -0.072) |
+| XAU (OOS 2022-09..2025-11, hgb) | A | -0.021 | 118 | 0.94 | [-0.163, +0.125] | FAIL (exp, n, PF, GA, C p54, cost2x -0.106) |
+| XAU | B | +0.030 | 110 | 1.10 | [-0.119, +0.188] | FAIL (exp, n, PF, GA, C p84, cost2x -0.055; D p95 OK) |
+| SPX (2026-04..2026-11, WF yok) | A | -0.235 | 21 | 0.54 | [-0.568, +0.156] | yetersiz veri; kanıt değildir |
+| OIL (2026-04..2026-11, WF yok) | A | -0.006 | 58 | 0.99 | [-0.349, +0.380] | yetersiz veri; kanıt değildir |
+
+Maliyetsiz beklenti (OOS A): BTC +0.039R, XAU +0.064R. Karşılaştırma (tüm dev A): XAU v2 -0.282R n=48 -> v3 -0.049R n=186; BTC v2 -0.037R(OOS) -> -0.046R.
+XAU maker duyarlılığı: atlandı: spot maker/taker ücret farkı doğrulanamadı (repoda maker ücreti belgesi yok).
+
+---
 # SONUC — Çoklu enstrüman (2026-12-04, config_v2.yaml, sgbot)
 
 **GATE: FAIL — hiçbir enstrümanda kenar kanıtlanmadı; paper sonuçları kanıt değildir.** Holdout'a dokunulmadı.

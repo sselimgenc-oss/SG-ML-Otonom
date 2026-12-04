@@ -1,0 +1,6 @@
+GATE: FAIL — kenar kanıtlanmadı; paper sonuçları kanıt değildir
+örneklem çok kısa, kanıt değildir
+[SPX] {'exp': -0.23543103095092338, 'n': 21, 'pf': 0.5447250863417465, 'dd': 6.570746829591602, 'ci_lo': -0.5681052316828251, 'ci_hi': 0.1555139088401387}
+       n    exp    sum
+time                  
+2026  21 -0.235 -4.944
