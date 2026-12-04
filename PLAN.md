@@ -173,8 +173,8 @@ Duyarlılık (karar metriği değil): XAU pullback girişlerinde maker ücreti, 
 ## 11. Yöntem kararları (Fable denetimi, 2026-12-04)
 
 1. Günlük zarar kilidi gün değişince sıfırlanır (önceden kalıcıydı: risk.py).
-2. Spot enstrümanda (XAU=PAXG) yalnız long; spot'ta short taşıma maliyeti modellenemez.
-3. Tek küresel takvim: dev <= 2025-11, 2025-12 sonrası her enstrümanda holdout. SPX/OIL'in dev'i yok: yalnız ileri paper, kapı kararı verilmez.
+2. (Sahip kararı 2026-12-04: yalnız Binance USDⓈ-M futures, spot yok.) XAU = XAUUSDT perp; taker %0.05, kayma BTC'nin 2 katı (varsayım). PAXG/spot hiçbir amaçla kullanılmaz.
+3. Tek küresel takvim: dev <= 2025-11, 2025-12 sonrası her enstrümanda holdout. Dev verisi yalnız BTCUSDT'de vardır. XAUUSDT (2025-12'den), SPYUSDT ve CLUSDT (2026-04'ten) için dev yoktur: kapı kararı verilmez, parametre/kural seçimi için bu veriye bakılmaz; yalnız ileri paper (ML shadow, kaynak BTC).
 4. WF'de model önceden sabit: logreg (OOS'ta model seçimi yok). Kapı GA düzeyi 1-0.05/K, K = kayıtlı deneme sayısı; en çok K=5, sonrası yalnız ileri paper kanıt sayılır.
 5. v3 reddedildi (stop maliyeti izliyordu; XAU'da çıkışların çoğu zaman çıkışı). Sonraki denemelerde stop yalnız yapısal.
 
@@ -187,6 +187,11 @@ Gerekçe: v1-v3 trend-devam girişiydi. Ortogonal ilke: destek/dirençte başar�
 - Giriş: sonraki 15m open. Stop = süpürme dibi - 0.1*ATR14; taban yok. Gidiş-dönüş maliyet/stop > 0.15R ise atla.
 - Hedef 2R, zaman çıkışı 96 saat, tek pozisyon, 1h > 15m.
 - Maliyetler, özellikler, eşik 0.40, aylık WF ve purge aynı; model logreg.
-- Değerlendirme: yalnız dev (<= 2025-11), tek koşu, BTC+XAU havuzlanmış A/B/C/D (C: aynı trend yönünde rastgele giriş, aynı stop dağılımı). Kapı madde 1-3, GA %98.75 (K=4).
+- Değerlendirme: yalnız BTCUSDT dev (WF OOS 2022-01..2025-11), tek koşu, A/B/C/D (C: aynı trend yönünde rastgele giriş, aynı stop dağılımı); kapı madde 1-3 aynen (n >= 300 gevşetilmez; n < 300 = FAIL), GA %98.75 (K=4). XAU/SPX/OIL'de v4 aynı kuralla yalnız ileri paper'da izlenir, kanıt sayılmaz.
 - Varyant yok; holdout'a dokunulmaz. Ön beklenti: geçme olasılığı düşük; ölçülmedi.
 Paper v2 ile altyapı doğrulaması olarak sürer.
+
+## 13. Paper etiketi ve canlı öncesi şart (Fable, futures-only sonrası)
+- GitHub runner'larından fapi 451: dört enstrüman da binance.vision günlük dump ile beslenir = "yaklaşık 1 gün gecikmeli deterministik simülasyon". Bayatlık sınırı 54 saat; `live: 6` yalnız fapi açılırsa.
+- Bu düzende backtest-paper sapması tanım gereği ~0'dır, icra gerçekçiliğini ölçmez: canlı öncesi gerçek zamanlı kotasyonla ayrı gölge aşaması şart.
+- PAXG dönemine ait paper state arşivlenir; XAUUSDT temiz state ile başlar.
