@@ -1,6 +1,6 @@
 # DURUM (paper, GitHub Actions)
 
-Güncelleme: 2026-12-04 15:51 UTC
+Güncelleme: 2026-12-04 16:05 UTC
 
 | enstrüman | feed_src | last_bar (UTC) | açık pozisyon | kapalı işlem | net R | durma | hata |
 |--|--|--|--|--|--|--|--|
