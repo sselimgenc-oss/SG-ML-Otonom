@@ -25,6 +25,7 @@ jobs:
           path: |
             data
             models
+            models_v4
           key: sgbot-cache-${{ steps.month.outputs.m }}-${{ github.run_id }}
           restore-keys: |
             sgbot-cache-${{ steps.month.outputs.m }}-
@@ -43,17 +44,21 @@ jobs:
             git -C state-branch rm -rf . >/dev/null 2>&1 || true
             git -C state-branch commit --allow-empty -m "paper-durum: init"
           fi
-          mkdir -p state
+          mkdir -p state state_v4
           cp -a state-branch/state/. state/ 2>/dev/null || true
+          cp -a state-branch/state_v4/. state_v4/ 2>/dev/null || true
       - id: run
         run: |
           set +e
-          python -m sgbot.run catchup --inst all --config config_v2.yaml
-          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          python -m sgbot.run catchup --inst all --config config_v2.yaml; r1=$?   # D1 (PLAN §14)
+          python -m sgbot.run catchup --inst all --config config_v4.yaml; r2=$?   # D2 (PLAN §14)
+          echo "rc=$((r1 || r2))" >> "$GITHUB_OUTPUT"
       - name: state'i dala kopyala, commit + push (değişim varsa)
         run: |
-          mkdir -p state-branch/state
-          rsync -a --delete state/ state-branch/state/ 2>/dev/null || { rm -rf state-branch/state; cp -a state state-branch/state; }
+          for d in state state_v4; do
+            mkdir -p state-branch/$d
+            rsync -a --delete $d/ state-branch/$d/ 2>/dev/null || { rm -rf state-branch/$d; cp -a $d state-branch/$d; }
+          done
           cd state-branch
           git add -A
           if git diff --cached --quiet; then echo "değişim yok"; exit 0; fi
@@ -72,6 +77,7 @@ jobs:
           path: |
             data
             models
+            models_v4
           key: sgbot-cache-${{ steps.month.outputs.m }}-${{ github.run_id }}
       - name: catchup tüm enstrümanlarda başarısızsa işi kırmızı yap
         if: steps.run.outputs.rc != '0'

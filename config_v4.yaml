@@ -1,7 +1,7 @@
 # config_v4.yaml = config_v2.yaml tabanı + PLAN §11 + v4 bloğu (PLAN §12); K=4, model_dir models_v4
 symbol: BTCUSDT
 data_dir: data
-state_dir: state
+state_dir: state_v4   # PLAN §14: D2 defteri, D1 (state/) ile karışmaz
 model_dir: models_v4   # v2 paper modelleri (models/) ezilmesin
 dev: {start: "2020-01", end: "2025-11"}
 holdout: {start: "2025-12", end: "2026-11"}
@@ -38,7 +38,7 @@ instruments:
     market: um
     history_start: "2025-12"
     data_dir: data/XAU
-    state_dir: state/XAU
+    state_dir: state_v4/XAU
     model_dir: models_v4/XAU
     dev: null           # PLAN §11.3: dev verisi yalnız BTCUSDT'de; kapı kararı verilmez
     holdout: {start: "2025-12", end: "2026-11"}
@@ -53,7 +53,7 @@ instruments:
     market: um
     history_start: "2026-04"
     data_dir: data/SPX
-    state_dir: state/SPX
+    state_dir: state_v4/SPX
     dev: null    # PLAN §11.3: dev yok, yalnız ileri paper; kapı kararı verilmez
     holdout: {start: "2026-12", end: "2026-12"}
     wf: false           # veri çok kısa: WF/holdout yok, yalnız backtest (arm A)
@@ -67,7 +67,7 @@ instruments:
     market: um
     history_start: "2026-04"
     data_dir: data/OIL
-    state_dir: state/OIL
+    state_dir: state_v4/OIL
     dev: null    # PLAN §11.3: dev yok, yalnız ileri paper; kapı kararı verilmez
     holdout: {start: "2026-12", end: "2026-12"}
     wf: false

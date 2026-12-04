@@ -30,12 +30,10 @@ def _banner(cfg: dict) -> str:
 
 def backtest(cfg: dict) -> str:
     from .strategy import candidates
-    df = load_klines(cfg)
+    if not cfg.get("dev"):  # PLAN §11.3: dev'i olmayan enstrümanın verisi holdout'tur; metrik basılmaz
+        raise SystemExit(f"backtest reddedildi: {cfg.get('inst', 'BTC')} için dev yok (veri holdout); yalnız ileri paper")
+    df = dev_slice(cfg, load_klines(cfg))
     note = ""
-    if cfg.get("wf", True):
-        df = dev_slice(cfg, df)
-    else:
-        note = "holdout dönemi — kapı kararı verilmez\n"
     mk, fr = Market(df, load_funding(cfg)), build_frames(cfg, df)
     t = run(cfg, mk, candidates(cfg, fr))
     return f"{_banner(cfg)}{note}[{cfg.get('inst', 'BTC')}] {ev.metrics(t['r'])}\n{ev.by_year(t).round(3) if len(t) else 'işlem yok'}"

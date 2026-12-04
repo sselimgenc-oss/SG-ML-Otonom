@@ -89,8 +89,13 @@ def test_ci_level_uses_trials():
 
 def test_no_dev_instruments_backtest_note():
     from sgbot.data import inst_cfg, load_cfg
-    c = inst_cfg(load_cfg("config_v2.yaml"), "SPX")
-    assert c["dev"] is None and c["wf"] is False
+    import pytest
+    from sgbot.run import backtest
+    for name in ("XAU", "SPX", "OIL"):  # PLAN §11.3: dev yok -> holdout verisine hiç bakılmaz
+        c = inst_cfg(load_cfg("config_v2.yaml"), name)
+        assert c["dev"] is None and c["wf"] is False
+        with pytest.raises(SystemExit, match="dev yok"):
+            backtest(c)
 
 
 def _v4cfg(cfg):

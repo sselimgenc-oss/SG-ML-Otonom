@@ -8,3 +8,6 @@ __pycache__/
 *.egg-info/
 holdout.lock
 KILL
+state_v4/
+models_v3/
+models_v4/
