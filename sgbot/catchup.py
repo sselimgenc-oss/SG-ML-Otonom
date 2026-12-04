@@ -9,7 +9,7 @@ import pandas as pd
 
 from . import evaluate, feed, state
 from .broker import NS15
-from .data import load_funding
+from .data import download, load_funding
 from .engine import Engine, Portfolio
 
 
@@ -51,6 +51,10 @@ def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_
         n = cfg.get("inst", "BTC")
         res[n] = {"ok": True, "bars": 0, "error": None}
         try:
+            if updater is feed.catchup_cache:  # ilk kurulum (boş cache): Engine funding okumadan ÖNCE geçmişi indir
+                d = Path(cfg["data_dir"])
+                if not ((d / f"{cfg['symbol']}_15m.parquet").exists() and (d / f"{cfg['symbol']}_funding.parquet").exists()):
+                    download(cfg)
             eng = Engine(cfg, fund_fn(cfg), predict=predict, portfolio=pf)
             engs[n] = eng
             s = eng.s

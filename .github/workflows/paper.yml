@@ -19,7 +19,7 @@ jobs:
       - run: pip install -e .
       - id: month
         run: echo "m=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             data
@@ -64,6 +64,14 @@ jobs:
           done
           echo "push başarısız" >&2
           exit 1
+      - name: cache kaydet (iş kırmızı olsa da; ilk kurulumda tüm geçmiş indirilir)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data
+            models
+          key: sgbot-cache-${{ steps.month.outputs.m }}-${{ github.run_id }}
       - name: catchup tüm enstrümanlarda başarısızsa işi kırmızı yap
         if: steps.run.outputs.rc != '0'
         run: |
