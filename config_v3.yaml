@@ -12,7 +12,7 @@ trade: {target_r: 2.0, time_exit_bars: 48}
 risk: {risk_frac: 0.005, max_nominal_x: 3.0, daily_loss_r: 2.0, max_dd_r: 8.0, stale_tf_mult: 2, max_errors: 5, error_reset_ok: 10}
 costs: {taker: 0.0005, slip: 0.0002, slip_stop: 0.0005, funding_default_8h: 0.0001}
 ml: {model: logreg, threshold: 0.40, first_train_months: 24, seed: 0}
-eval: {seeds: 200, boot: 2000, random_stop_atr: 1.5}
+eval: {seeds: 200, boot: 2000, random_stop_atr: 1.5}   # trials (K) yok = K=1 (tarihsel v2/v3 davranışı, GA %95)
 gate: {min_exp: 0.10, min_trades: 300, min_pf: 1.20, max_dd: 15.0}
 paper: {start: "2026-12-01", max_lag_hours: {live: 6, daily_dump: 54}}   # catchup (GitHub Actions): ilk açılış tarihi; veri bayatlık sınırı (saat)
 live: {enabled: false, gate_file: GATE_PASSED}
@@ -54,7 +54,7 @@ instruments:
     history_start: "2026-04"
     data_dir: data/SPX
     state_dir: state/SPX
-    dev: {start: "2026-04", end: "2026-11"}
+    dev: null    # PLAN §11.3: dev yok, yalnız ileri paper; kapı kararı verilmez
     holdout: {start: "2026-12", end: "2026-12"}
     wf: false           # veri çok kısa: WF/holdout yok, yalnız backtest (arm A)
     # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı
@@ -68,7 +68,7 @@ instruments:
     history_start: "2026-04"
     data_dir: data/OIL
     state_dir: state/OIL
-    dev: {start: "2026-04", end: "2026-11"}
+    dev: null    # PLAN §11.3: dev yok, yalnız ileri paper; kapı kararı verilmez
     holdout: {start: "2026-12", end: "2026-12"}
     wf: false
     # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı

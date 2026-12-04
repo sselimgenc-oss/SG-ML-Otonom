@@ -35,7 +35,7 @@ def backtest(cfg: dict) -> str:
     if cfg.get("wf", True):
         df = dev_slice(cfg, df)
     else:
-        note = "örneklem çok kısa, kanıt değildir\n"
+        note = "holdout dönemi — kapı kararı verilmez\n"
     mk, fr = Market(df, load_funding(cfg)), build_frames(cfg, df)
     t = run(cfg, mk, candidates(cfg, fr))
     return f"{_banner(cfg)}{note}[{cfg.get('inst', 'BTC')}] {ev.metrics(t['r'])}\n{ev.by_year(t).round(3) if len(t) else 'işlem yok'}"
@@ -60,22 +60,17 @@ def _dev_report(cfg: dict) -> str:
     full_a = run(cfg, mk, ds)
     out.append(f"## Arm A, tüm dev ({cfg['dev']['start']}..{cfg['dev']['end']}, ML'siz)\n\n| arm | exp R | n | PF | maxDD R | %95 GA |  |\n|--|--|--|--|--|--|--|\n" + _row("A tüm dev", ev.metrics(full_a["r"])))
     A = run(cfg, mk, ds[oos])
-    res = {}
-    for kind in ("hgb", "logreg"):
-        p = walk_forward(cfg, ds, kind, first, last)
-        mB = run(cfg, mk, ds[oos & (p >= thr)])
-        res[kind] = (p, mB)
-    out.append("\n## Model seçimi (dev WF, B kolu net beklenti, eşik %.2f)\n\n" % thr + "\n".join(
-        f"- {k}: exp {ev.metrics(v[1]['r'])['exp']:+.3f}R, n={len(v[1])}" for k, v in res.items()))
-    best = max(res, key=lambda k: np.nan_to_num(ev.metrics(res[k][1]["r"])["exp"], nan=-9))
-    p, B = res[best]
+    kind = cfg["ml"]["model"]  # PLAN §11.4: model önceden sabit, OOS'ta seçim yok
+    p = walk_forward(cfg, ds, kind, first, last)
+    B = run(cfg, mk, ds[oos & (p >= thr)])
+    best, K = kind, cfg["eval"].get("trials", 1)
     candB = ds[oos & (p >= thr)]
     st = {"A": (A, ds[oos]), "B": (B, candB)}
     stress = {k: ev.metrics(run(cfg, mk, c, cost_mult=2)["r"])["exp"] for k, (t, c) in st.items()}
     rows, gates, pcts = [], {}, {}
     cdist = {}
     for k, (t, c) in st.items():
-        m = ev.metrics(t["r"])
+        m = ev.metrics(t["r"], k=K)
         cdist[k] = ev.random_entries(cfg, mk, frames, lo, hi, len(t), S)
         pcts[k] = ev.pctile(m["exp"], cdist[k])
         extra = f"C pct {pcts[k]:.0f} | cost2x {stress[k]:+.3f}"
@@ -89,7 +84,7 @@ def _dev_report(cfg: dict) -> str:
         rows.append(_row(k, m, extra))
         gates[k] = ev.gate_dev(cfg, m, m["exp"] > np.percentile(cdist[k], 95),
                                (m["exp"] > np.percentile(dd, 95)) if k == "B" else None, stress[k])
-    out.append(f"\n## Dev walk-forward OOS ({first}..{last}), model={best}\n\n| arm | exp R | n | PF | maxDD R | %95 GA | notlar |\n|--|--|--|--|--|--|--|\n" + "\n".join(rows))
+    out.append(f"\n## Dev walk-forward OOS ({first}..{last}), model={best}\n\n| arm | exp R | n | PF | maxDD R | %{100*(1-0.05/K):.2f} GA (K={K}) | notlar |\n|--|--|--|--|--|--|--|\n" + "\n".join(rows))
     out.append("\n## Gate (dev, madde 1-3)\n\n" + "\n".join(f"- {k}: " + ", ".join(f"{a}={'OK' if b else 'FAIL'}" for a, b in g.items()) for k, g in gates.items()))
     tfr = []
     for k, (t, c) in st.items():

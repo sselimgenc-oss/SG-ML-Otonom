@@ -19,7 +19,8 @@ def gate_banner(cfg: dict) -> str:
     return "" if gate_passed(cfg) else GATE_LINE
 
 
-def metrics(r: pd.Series, seed: int = 0, boot: int = 2000) -> dict:
+def metrics(r: pd.Series, seed: int = 0, boot: int = 2000, k: int = 1) -> dict:
+    """GA düzeyi = 1-0.05/k (iki yönlü; k=1 -> %95, eski davranış)."""
     r = np.asarray(r, float)
     if len(r) == 0:
         return dict(exp=np.nan, n=0, pf=np.nan, dd=np.nan, ci_lo=np.nan, ci_hi=np.nan)
@@ -29,8 +30,8 @@ def metrics(r: pd.Series, seed: int = 0, boot: int = 2000) -> dict:
     pf = r[r > 0].sum() / gl if gl > 0 else np.inf
     rng = np.random.default_rng(seed)
     bm = r[rng.integers(0, len(r), (boot, len(r)))].mean(axis=1)
-    return dict(exp=float(r.mean()), n=len(r), pf=float(pf), dd=dd, ci_lo=float(np.percentile(bm, 2.5)),
-                ci_hi=float(np.percentile(bm, 97.5)))
+    return dict(exp=float(r.mean()), n=len(r), pf=float(pf), dd=dd, ci_lo=float(np.percentile(bm, 100 * 0.025 / k)),
+                ci_hi=float(np.percentile(bm, 100 - 100 * 0.025 / k)))
 
 
 def by_year(tr: pd.DataFrame) -> pd.DataFrame:

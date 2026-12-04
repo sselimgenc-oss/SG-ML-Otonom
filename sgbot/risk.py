@@ -1,4 +1,5 @@
 """Pozisyon boyutu (kill switch step 7'de eklenecek)."""
+import pandas as pd
 
 
 def size(cfg: dict, equity: float, entry: float, stop: float) -> float:
@@ -23,7 +24,9 @@ def allow_entry(cfg: dict, s: dict, now_ns: int, last_close_ns: int | None, tf_n
         why.append("KILL")
     if s.get("halted"):
         why.append("halted:" + s["halted"])
-    if s.get("day_r", 0.0) <= -r["daily_loss_r"]:
+    day = pd.Timestamp(now_ns, tz="UTC").strftime("%Y-%m-%d")  # PLAN §11.1: kilit UTC günü değişince sıfırlanır
+    new_day = s.get("day") is not None and s["day"] != day
+    if not new_day and s.get("day_r", 0.0) <= -r["daily_loss_r"]:
         why.append("daily_loss")
     if s.get("peak_r", 0.0) - s.get("eq_r", 0.0) >= r["max_dd_r"]:
         why.append("max_dd")
@@ -59,4 +62,4 @@ def record_pnl(cfg: dict, s: dict, r_net: float, day: str) -> None:
 
 def reset(s: dict) -> None:
     """Elle kaldırma (`run.py reset`): DD/hata durması temizlenir, tepe noktası mevcut özsermayeye çekilir."""
-    s.update(halted=None, errors=0, ok_streak=0, peak_r=s["eq_r"])
+    s.update(halted=None, errors=0, ok_streak=0, peak_r=s["eq_r"], day_r=0.0)

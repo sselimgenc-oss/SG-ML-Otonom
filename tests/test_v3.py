@@ -64,3 +64,30 @@ def test_v3_time_exit_scaling_and_cap(cfg):
     # büyük oran -> 240h sınırı = 960 bar
     _, risk, _, n = plan_trade(c, "1h", 1, entry, 1.0, entry - cf / 5, float("nan"), 0.0)
     assert n == 960
+
+
+def test_daily_lock_resets_on_new_utc_day(cfg):
+    from sgbot import risk, state
+    D = 86400 * 10**9
+    s = dict(state.FRESH)
+    s.update(day="1970-01-01", day_r=-2.5)
+    assert "daily_loss" in risk.allow_entry(cfg, s, 10 * 3600 * 10**9, 10 * 3600 * 10**9, 900 * 10**9, False)[1]
+    assert "daily_loss" not in risk.allow_entry(cfg, s, D + 3600 * 10**9, D + 3600 * 10**9, 900 * 10**9, False)[1]
+    s.update(halted="dd", day_r=-2.5)
+    risk.reset(s)
+    assert s["day_r"] == 0.0
+
+
+def test_ci_level_uses_trials():
+    import numpy as np
+    from sgbot import evaluate as ev
+    r = np.random.default_rng(0).normal(0.0, 1, 500)
+    m1, m4 = ev.metrics(r, k=1), ev.metrics(r, k=4)
+    assert m4["ci_lo"] < m1["ci_lo"] and m4["ci_hi"] > m1["ci_hi"]
+    assert ev.metrics(r) == m1
+
+
+def test_no_dev_instruments_backtest_note():
+    from sgbot.data import inst_cfg, load_cfg
+    c = inst_cfg(load_cfg("config_v2.yaml"), "SPX")
+    assert c["dev"] is None and c["wf"] is False
