@@ -1,0 +1,2 @@
+entry_t,exit_t,side,entry,stop,exit,kind,risk,r,tf,setup,ml_score,model_ver,instrument,source,cfg_sha,ml_mode
+1796140800000000000,1796219100000000000,-1,3611.57,3685.807069914382,3685.807069914382,stop,74.23706991438166,-1.1328526922768587,1h,pullback,0.361238445830777,logreg_2026-12,XAU,XAUUSDT@um/daily_dump,b2b3bf0098e3,shadow
