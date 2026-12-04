@@ -112,7 +112,7 @@ def catchup_cache(cfg: dict, now_ms: int | None = None) -> tuple[pd.DataFrame, s
     from .data import download
     now_ms = now_ms or int(time.time() * 1000)
     if not (Path(cfg["data_dir"]) / f"{cfg['symbol']}_15m.parquet").exists():
-        download(cfg)  # ilk kurulum: binance.vision aylık + bu ayın günlükleri
+        download(cfg, strict=True)  # ilk kurulum: binance.vision aylık + bu ayın günlükleri
     try:
         return update_cache(cfg, now_ms), "live"
     except FeedBlocked as e:

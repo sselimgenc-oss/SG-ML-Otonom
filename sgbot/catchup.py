@@ -9,7 +9,7 @@ import pandas as pd
 
 from . import evaluate, feed, state
 from .broker import NS15
-from .data import download, load_funding
+from .data import download, load_funding, refresh_funding
 from .engine import Engine, Portfolio
 
 
@@ -54,7 +54,11 @@ def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_
             if updater is feed.catchup_cache:  # ilk kurulum (boş cache): Engine funding okumadan ÖNCE geçmişi indir
                 d = Path(cfg["data_dir"])
                 if not ((d / f"{cfg['symbol']}_15m.parquet").exists() and (d / f"{cfg['symbol']}_funding.parquet").exists()):
-                    download(cfg)
+                    download(cfg, strict=True)  # paper penceresinde eksik bar varsa hata
+                try:  # funding yalnız aylık dosyalarla ilerler; ağ hatası paper'ı durdurmaz (eski funding + funding_final=False)
+                    refresh_funding(cfg)
+                except Exception as e:  # noqa: BLE001
+                    print(f"[{n}] funding yenileme hatası: {type(e).__name__}: {e}", file=sys.stderr)
             eng = Engine(cfg, fund_fn(cfg), predict=predict, portfolio=pf)
             engs[n] = eng
             s = eng.s

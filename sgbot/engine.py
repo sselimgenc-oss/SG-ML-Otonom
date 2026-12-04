@@ -47,6 +47,9 @@ class Engine:
             return None, "none"
         if callable(self.predict):
             return np.asarray(self.predict(X), float), "callable"
+        ex = [c for c in (self.cfg.get("ml", {}).get("exclude_features") or []) if c in X.columns]
+        if ex:  # model bu sütunlarsız eğitildi
+            X = X.drop(columns=ex)
         ms = pd.Timestamp(T).to_period("M").start_time
         if self.meta["ml_mode"] == "shadow":  # kaynak enstrümanın o ana kadar geçerli SON modeli (gelecek ay modeli = sızıntı)
             files = sorted(f for f in Path(self.cfg["ml_model_dir"]).glob(f"{self.cfg['ml']['model']}_*.joblib")

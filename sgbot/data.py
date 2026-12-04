@@ -47,8 +47,8 @@ def parse_klines(raw: bytes) -> pd.DataFrame:
     return df.drop(columns=["ignore"])
 
 
-def validate(df: pd.DataFrame) -> dict:
-    """Çift/eksik bar ve OHLC tutarlılığı raporu; çift varsa hata."""
+def validate(df: pd.DataFrame, since_ms: int | None = None) -> dict:
+    """Çift/eksik bar ve OHLC tutarlılığı raporu; çift varsa hata. `missing_since`: since_ms sonrasındaki (açılış) eksik bar sayısı."""
     dup = int(df["open_time"].duplicated().sum())
     gaps = df["open_time"].diff().dropna()
     missing = int(((gaps[gaps > STEP_MS]) // STEP_MS - 1).sum())
@@ -56,26 +56,38 @@ def validate(df: pd.DataFrame) -> dict:
                (df["low"] > df[["open", "close", "high"]].min(axis=1))).sum())
     if dup:
         raise ValueError(f"{dup} çift bar")
-    return {"dup": dup, "missing": missing, "bad_ohlc": bad, "rows": len(df)}
+    ms = None
+    if since_ms is not None:
+        t = df["open_time"]
+        g = t.diff()
+        sel = (g > STEP_MS) & (t > since_ms)  # boşluğun bitiş barı pencerede; başlangıç barı öncesi olabilir (kenar: yaklaşık)
+        ms = int(((g[sel]) // STEP_MS - 1).sum())
+    return {"dup": dup, "missing": missing, "missing_since": ms, "bad_ohlc": bad, "rows": len(df)}
 
 
-def download(cfg: dict, start: str | None = None, end: str | None = None) -> dict:
-    """Aylık dosyalar (start..min(end, önceki ay)) + içinde bulunulan ayın günlük dosyaları. """
+def download(cfg: dict, start: str | None = None, end: str | None = None, strict: bool = False, today=None) -> dict:
+    """Aylık dosyalar (start..önceki ay; holdout.end'e BAĞLI DEĞİL) + içinde bulunulan ayın günlük dosyaları.
+    strict=True (paper/catchup yolu): paper.start sonrasında eksik bar varsa ValueError. today: test için."""
     sym, root = cfg["symbol"], Path(cfg["data_dir"])
     start = start or cfg.get("history_start") or cfg["dev"]["start"]
-    end = end or cfg["holdout"]["end"]
-    today = pd.Timestamp.now("UTC").tz_localize(None).normalize()
+    today = pd.Timestamp(today) if today is not None else pd.Timestamp.now("UTC").tz_localize(None)
+    today = today.normalize()
     prev = (today.to_period("M") - 1).strftime("%Y-%m")
     root.mkdir(parents=True, exist_ok=True)
     frames, fund = [], []
-    for m in months(start, min(end, prev)):
+    for m in months(start, min(end, prev) if end else prev):
         raw = _fetch_zip(f"{BASE}/klines/{sym}/15m/{sym}-15m-{m}.zip")
         if raw is not None:
             frames.append(parse_klines(raw))
+        elif m == prev:  # önceki ayın aylığı henüz yayınlanmadıysa: o ayın günlükleri (boşluk kalmasın)
+            dbase = BASE.replace("/monthly", "/daily")
+            for d in pd.date_range(max(pd.Timestamp(f"{m}-01"), pd.Timestamp(start)), pd.Timestamp(f"{m}-01") + pd.offsets.MonthEnd(0)):
+                rd = _fetch_zip(f"{dbase}/klines/{sym}/15m/{sym}-15m-{d:%Y-%m-%d}.zip")
+                if rd is not None:
+                    frames.append(parse_klines(rd))
         fr = _fetch_zip(f"{BASE}/fundingRate/{sym}/{sym}-fundingRate-{m}.zip")
         if fr is not None:
-            f = pd.read_csv(io.BytesIO(fr))
-            fund.append(f.rename(columns={"calc_time": "time", "last_funding_rate": "rate"})[["time", "rate"]])
+            fund.append(_parse_funding(fr))
     if start <= today.strftime("%Y-%m"):  # bu ayın günlükleri (bugünün dosyası henüz yok)
         dbase = BASE.replace("/monthly", "/daily")
         for d in pd.date_range(max(today.replace(day=1), pd.Timestamp(start)), today - pd.Timedelta(days=1)):
@@ -83,12 +95,42 @@ def download(cfg: dict, start: str | None = None, end: str | None = None) -> dic
             if raw is not None:
                 frames.append(parse_klines(raw))
     k = pd.concat(frames).sort_values("open_time").reset_index(drop=True)
-    rep = validate(k)
+    ps = cfg.get("paper", {}).get("start")
+    rep = validate(k, pd.Timestamp(ps).value // 10**6 if ps else None)
+    if strict and rep["missing_since"]:
+        raise ValueError(f"{sym}: paper penceresinde {rep['missing_since']} eksik bar (paper.start={ps})")
     k.to_parquet(root / f"{sym}_15m.parquet")
     fdf = (pd.concat(fund).drop_duplicates("time").sort_values("time") if fund
            else pd.DataFrame({"time": pd.Series(dtype="int64"), "rate": pd.Series(dtype="float64")}))
     fdf.to_parquet(root / f"{sym}_funding.parquet")
     return rep
+
+
+def _parse_funding(fr: bytes) -> pd.DataFrame:
+    f = pd.read_csv(io.BytesIO(fr))
+    return f.rename(columns={"calc_time": "time", "last_funding_rate": "rate"})[["time", "rate"]]
+
+
+def refresh_funding(cfg: dict, today=None) -> int:
+    """Funding parquet'ini binance.vision AYLIK fundingRate dosyalarıyla ilerletir (günlük funding dosyası yok).
+    Son kaydın ayından önceki aya kadar; yeni ay yayınlanınca veri ilerler. Eklenen kayıt sayısı."""
+    path = Path(cfg["data_dir"]) / f"{cfg['symbol']}_funding.parquet"
+    base = pd.read_parquet(path) if path.exists() else pd.DataFrame({"time": pd.Series(dtype="int64"), "rate": pd.Series(dtype="float64")})
+    today = pd.Timestamp(today) if today is not None else pd.Timestamp.now("UTC").tz_localize(None)
+    prev = (today.normalize().to_period("M") - 1).strftime("%Y-%m")
+    first = pd.Timestamp(int(base["time"].max()), unit="ms").strftime("%Y-%m") if len(base) else (cfg.get("history_start") or cfg["dev"]["start"])
+    new = []
+    for m in (months(first, prev) if first <= prev else []):
+        fr = _fetch_zip(f"{BASE}/fundingRate/{cfg['symbol']}/{cfg['symbol']}-fundingRate-{m}.zip")
+        if fr is not None:
+            new.append(_parse_funding(fr))
+    if not new:
+        return 0
+    k = pd.concat([base] + new).drop_duplicates("time").sort_values("time").reset_index(drop=True)
+    n = len(k) - len(base)
+    if n:
+        k.to_parquet(path)
+    return n
 
 
 def load_klines(cfg: dict) -> pd.DataFrame:

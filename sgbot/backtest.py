@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from .costs import net_r
+from .costs import FundSeries, net_r_detail
 from .risk import size_scale
 
 NS15 = 15 * 60 * 10**9
@@ -14,7 +14,7 @@ def to_ns(x) -> np.ndarray:
 
 
 def fund_dict(fund: pd.DataFrame) -> dict:
-    return dict(zip(to_ns(fund.index.round("min")).tolist(), fund["rate"].tolist()))
+    return FundSeries(zip(to_ns(fund.index.round("min")).tolist(), fund["rate"].tolist()))
 
 
 class Market:
@@ -83,10 +83,11 @@ def simulate(cfg: dict, mk: Market, ctime: int, tf: str, side: int, atr: float, 
     else:
         e, px, kind = end, mk.c[end], "time"
     t_out = int(mk.t[e]) + NS15
-    r = net_r(cfg, side, entry, px, risk, kind, int(mk.t[j]), t_out, mk.fund, cost_mult)
+    r, r0, fin = net_r_detail(cfg, side, entry, px, risk, kind, int(mk.t[j]), t_out, mk.fund, cost_mult)
     sc = size_scale(cfg, entry, stop)
     return {"entry_t": int(mk.t[j]), "exit_t": t_out, "side": side, "entry": entry, "stop": stop, "exit": px,
-            "kind": kind, "risk": risk, "scale": sc, "r": r * sc}
+            "kind": kind, "risk": risk, "scale": sc, "r": r * sc,
+            "r_ex_funding": r0 * sc, "funding_final": fin}
 
 
 def run(cfg: dict, mk: Market, cands: pd.DataFrame, cost_mult: float = 1.0, **kw) -> pd.DataFrame:

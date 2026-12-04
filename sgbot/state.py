@@ -1,6 +1,7 @@
 """Tek state.json (atomik) + trades.csv (ekleme). Yol yalnız config'ten (state_dir)."""
 import csv
 import json
+import math
 import os
 from pathlib import Path
 
@@ -18,7 +19,18 @@ def load(path) -> dict:
     p = Path(path)
     if not p.exists():
         return dict(FRESH)
-    return {**FRESH, **json.loads(p.read_text())}
+    return {**FRESH, **json.loads(p.read_text())}  # eski NaN/Infinity dosyaları da okunur (python json toleranslı)
+
+
+def _clean(x):
+    """NaN/inf -> None (katı JSON); numpy skalerleri düz Python'a."""
+    if isinstance(x, dict):
+        return {k: _clean(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_clean(v) for v in x]
+    if hasattr(x, "item") and not isinstance(x, (str, bytes)):
+        x = x.item()
+    return None if isinstance(x, float) and not math.isfinite(x) else x
 
 
 def save(path, s: dict) -> None:
@@ -27,18 +39,28 @@ def save(path, s: dict) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     with open(tmp, "w") as f:
-        json.dump(s, f)
+        json.dump(_clean(s), f, allow_nan=False)
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, p)
 
 
 def append_trade(path, row: dict) -> None:
+    """Ekleme-yalnız: geçmiş satırlar/başlık asla yeniden yazılmaz. Başlığı eski (yeni sütunlardan yoksun) bir dosyada
+    satır MEVCUT başlığa göre yazılır, fazladan alanlar `<ad>_ext.csv` yan dosyasına eklenir (entry_t, exit_t anahtarlı)."""
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    new = not p.exists()
+    head = None
+    if p.exists() and p.stat().st_size:
+        with open(p, newline="") as f:
+            head = next(csv.reader(f), None)
+    if head is not None and head != list(row):
+        extra = {k: v for k, v in row.items() if k not in head}
+        if extra:
+            append_trade(p.with_name(p.stem + "_ext.csv"), {"entry_t": row.get("entry_t"), "exit_t": row.get("exit_t"), **extra})
+        row = {k: row.get(k) for k in head}
     with open(p, "a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(row))
-        if new:
+        if head is None:
             w.writeheader()
         w.writerow(row)

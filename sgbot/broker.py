@@ -2,7 +2,7 @@
 import os
 
 from .backtest import NS15, check_exit, plan_trade
-from .costs import net_r
+from .costs import net_r_detail
 from .risk import size_scale
 
 
@@ -35,10 +35,11 @@ class PaperBroker:
             if res:
                 px, kind = res
                 t_out = t + NS15
-                r = net_r(cfg, p["side"], p["entry"], px, p["risk"], kind, p["entry_t"], t_out, self.fund)
-                r *= size_scale(cfg, p["entry"], p["stop"])
+                r, r0, fin = net_r_detail(cfg, p["side"], p["entry"], px, p["risk"], kind, p["entry_t"], t_out, self.fund)
+                sc = size_scale(cfg, p["entry"], p["stop"])
+                r, r0 = r * sc, r0 * sc
                 done.append(dict(entry_t=p["entry_t"], exit_t=t_out, side=p["side"], entry=p["entry"], stop=p["stop"], exit=px,
-                                 kind=kind, risk=p["risk"], r=r, tf=p["tf"], setup=p["setup"],
+                                 kind=kind, risk=p["risk"], r=r, r_ex_funding=r0, funding_final=fin, tf=p["tf"], setup=p["setup"],
                                  ml_score=p.get("ml_score"), model_ver=p.get("model_ver", "none")))
                 s["position"] = None
         return done

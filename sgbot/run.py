@@ -115,7 +115,7 @@ def holdout(cfg: dict, lock: str | None = None) -> str:
     h0 = pd.Timestamp(cfg["holdout"]["start"])
     ho = ds[(ds["ctime"] >= h0) & (ds["ctime"] < pd.Timestamp(cfg["holdout"]["end"]) + pd.offsets.MonthBegin(1))]
     mdl = fit_final(cfg, ds, h0.value)
-    p = mdl.predict_proba(ho[feature_cols(ds)])[:, 1]
+    p = mdl.predict_proba(ho[feature_cols(ds, cfg)])[:, 1]
     mk = Market(df, fund)
     A, B = run(cfg, mk, ho), run(cfg, mk, ho[p >= cfg["ml"]["threshold"]])
     return _banner(cfg) + "\n".join(f"{k}: {ev.metrics(t['r'])}" for k, t in (("A", A), ("B", B)))

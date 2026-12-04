@@ -36,14 +36,15 @@ def build_dataset(cfg: dict, df15: pd.DataFrame, fund: pd.DataFrame) -> pd.DataF
     return ds
 
 
-def feature_cols(ds: pd.DataFrame) -> list[str]:
+def feature_cols(ds: pd.DataFrame, cfg: dict | None = None) -> list[str]:
     meta = {"time", "ctime", "tf", "setup", "side", "atr", "stop", "stop_mult", "floor", "prio", "y", "r", "entry_t", "exit_t"}
+    meta |= set(((cfg or {}).get("ml") or {}).get("exclude_features") or [])  # yoksa eski davranış
     return [c for c in ds.columns if c not in meta]
 
 
 def walk_forward(cfg: dict, ds: pd.DataFrame, kind: str, first_test: str, last_test: str) -> pd.Series:
     """Genişleyen pencere, aylık yeniden eğitim, purge: train etiket bitişi <= test başlangıcı. OOS olasılıkları."""
-    cols = feature_cols(ds)
+    cols = feature_cols(ds, cfg)
     ct = to_ns(ds["ctime"])
     exit_t = ds["exit_t"].to_numpy()
     p = pd.Series(np.nan, index=ds.index)
@@ -72,7 +73,7 @@ def fit_final(cfg: dict, ds: pd.DataFrame, upto_ns: int):
     tr = (ds["exit_t"] <= upto_ns).to_numpy()
     if tr.sum() < 100 or ds.loc[tr, "y"].nunique() < 2:
         return None
-    cols = feature_cols(ds)
+    cols = feature_cols(ds, cfg)
     return make_model(cfg["ml"]["model"], cfg["ml"]["seed"]).fit(ds.loc[tr, cols], ds.loc[tr, "y"])
 
 
