@@ -47,12 +47,13 @@ class Engine:
             return None, "none"
         if callable(self.predict):
             return np.asarray(self.predict(X), float), "callable"
-        if self.meta["ml_mode"] == "shadow":  # kaynak enstrümanın EN SON modeli; yoksa skor yok
-            files = sorted(Path(self.cfg["ml_model_dir"]).glob(f"{self.cfg['ml']['model']}_*.joblib"))
+        ms = pd.Timestamp(T).to_period("M").start_time
+        if self.meta["ml_mode"] == "shadow":  # kaynak enstrümanın o ana kadar geçerli SON modeli (gelecek ay modeli = sızıntı)
+            files = sorted(f for f in Path(self.cfg["ml_model_dir"]).glob(f"{self.cfg['ml']['model']}_*.joblib")
+                           if f.stem.rsplit("_", 1)[-1] <= f"{ms:%Y-%m}")
             if not files:
                 return None, "none"
             return ml.load(str(files[-1])).predict_proba(X)[:, 1], files[-1].stem
-        ms = pd.Timestamp(T).to_period("M").start_time
         if ms not in self._models:
             self._models[ms] = ml.month_model(self.cfg, hist, self.fund, ms)
         m = self._models[ms]

@@ -1,3 +1,23 @@
+# SONUC — Çoklu enstrüman (2026-12-04, config_v2.yaml, sgbot)
+
+**GATE: FAIL — hiçbir enstrümanda kenar kanıtlanmadı; paper sonuçları kanıt değildir.** Holdout'a dokunulmadı.
+
+- **BTC** (BTCUSDT perp): refactor sonrası v2 dev WF yeniden koşuldu, aşağıdaki v2 raporuyla birebir aynı (A -0.037R n=630, B -0.059R n=430).
+- **XAU** (PAXGUSDT spot, vekil): dev 2020-09..2025-11, OOS 2022-09..2025-11.
+  A tüm dev -0.282R n=48 PF 0.53; OOS A -0.386R n=25, B (hgb) -0.151R n=11; maliyetsiz bile A -0.256R.
+  Kapı: n>=300 dahil tüm maddeler FAIL. Strateji PAXG'da çok seyrek sinyal üretiyor; örneklem kanıt için yetersiz.
+- **SPX** (SPYUSDT perp, S&P 500 vekili; 2026-04..2026-11, WF yok): arm A -0.617R n=9 PF 0.25. Örneklem çok kısa, kanıt değildir.
+- **OIL** (CLUSDT perp, WTI; 2026-04..2026-11, WF yok): arm A -0.033R n=93 PF 0.95, %95 GA [-0.31, +0.24]. Örneklem çok kısa, kanıt değildir.
+
+PAXG vekil doğrulaması (15m kapanışlar, PAXGUSDT spot vs XAUUSDT perp):
+| ay | n | ort. prim % | maks sapma % | 15m getiri korelasyonu |
+|--|--|--|--|--|
+| 2025-12 | 1984 | 0.394 | 1.200 | 0.645 (XAUUSDT liste ayı) |
+| 2026-03 | 2976 | 0.125 | 2.076 | 0.982 |
+| 2026-06 | 2880 | -0.156 | 0.477 | 0.988 |
+| 2026-09 | 2880 | -0.076 | 0.367 | 0.985 |
+
+---
 # SONUC — Dev (walk-forward OOS) raporu: v1 ve v2
 
 Veri: binance.vision BTCUSDT-PERP 15m + fundingRate, 2020-01..2026-11. Dev = 2020-01..2025-11; OOS = 2022-01..2025-11 (ilk eğitim 24 ay, aylık WF, purge).

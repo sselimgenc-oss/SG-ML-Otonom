@@ -124,3 +124,26 @@ def test_wf_refused(tmp_path, monkeypatch):
 def test_gate_banner(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert evaluate.GATE_LINE in _banner(inst_cfg(BASE, "XAU"))
+
+
+class _Const:
+    def __init__(self, p):
+        self.p = p
+
+    def predict_proba(self, X):
+        return np.column_stack([1 - np.full(len(X), self.p), np.full(len(X), self.p)])
+
+
+def test_shadow_no_future_model(tmp_path):
+    """Gölge skor, işlem ayından SONRAKİ ay modelini asla kullanmaz (replay sızıntısı)."""
+    import joblib
+    joblib.dump(_Const(0.1), tmp_path / "logreg_2021-01.joblib")
+    joblib.dump(_Const(0.9), tmp_path / "logreg_2021-03.joblib")
+    c = dict(inst_cfg(BASE, "SPX"), ml_model_dir=str(tmp_path))
+    c["ml"] = dict(c["ml"], model="logreg")
+    eng = Engine(c, fund_for(synth(n=100)), persist=False)
+    X = np.zeros((2, 3))
+    sc, ver = eng._score(None, X, "2021-02-15")
+    assert ver == "logreg_2021-01" and np.allclose(sc, 0.1)
+    assert eng._score(None, X, "2021-03-01")[1] == "logreg_2021-03"
+    assert eng._score(None, X, "2020-12-31") == (None, "none")

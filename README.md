@@ -18,7 +18,8 @@ GATE: FAIL — kenar kanıtlanmadı; paper sonuçları kanıt değildir
 - shadow: skor BTC'nin son modeliyle hesaplanır, trades/state'e yazılır, işlemi asla engellemez.
 - SPX/OIL/XAU slippage değerleri BTC'nin 2 katı: varsayım, doğrulanmadı.
 - Portföy: enstrümanlar arası toplam açık risk <= `portfolio.max_open_r` (3.0); aşılırsa giriş atlanır ve loglanır.
-- Feed: spot `data-api.binance.vision`, um `fapi.binance.com` (451 olabilir). Sessiz kaynak değişimi yok; 451 o enstrümanı durdurur, diğerleri sürer.
+- Feed: spot `data-api.binance.vision`, um `fapi.binance.com`. Sessiz kaynak değişimi yok; 451 o enstrümanı durdurur, diğerleri sürer.
+- **Canlı paper nerede koşar:** bu geliştirme sunucusundan (2026-12-04 testi) `fapi` 451 döndürüyor: yalnız XAU canlı akıyor, BTC/SPX/OIL `halted: feed`. Dört enstrümanın canlı paper'ı için Binance futures'a erişebilen bir makine gerekir; o zamana kadar `--replay` ile oynatılır.
 
 ## Kurulum
     pip install -e .[dev]
