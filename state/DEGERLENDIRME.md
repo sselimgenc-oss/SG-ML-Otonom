@@ -1,5 +1,5 @@
 ## Değerlendirme (PLAN §14.1) defter state@v2, enstrümanlar: BTC, XAU, SPX, OIL
-- ortak funding kesimi: 2026-11-30 16:00:00; sayılan kapalı işlem n=0 (kesim sonrası, hariç: 1); paper.start'tan 0.4 hafta
+- ortak funding kesimi: 2026-11-30 16:00:00; sayılan kapalı işlem n=0 (kesim sonrası, hariç: 1); paper.start'tan 0.0 hafta
 - tüm sayılan işlemler (bilgi, karar değil): net beklenti +nanR | PF nan | maliyet×2 +nanR
 bakış değil — karar yok (bakışlar: n=300/600/1000/1500; hepsi ≥26 hafta)
 
