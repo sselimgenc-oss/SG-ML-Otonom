@@ -195,3 +195,13 @@ Paper v2 ile altyapı doğrulaması olarak sürer.
 - GitHub runner'larından fapi 451: dört enstrüman da binance.vision günlük dump ile beslenir = "yaklaşık 1 gün gecikmeli deterministik simülasyon". Bayatlık sınırı 54 saat; `live: 6` yalnız fapi açılırsa.
 - Bu düzende backtest-paper sapması tanım gereği ~0'dır, icra gerçekçiliğini ölçmez: canlı öncesi gerçek zamanlı kotasyonla ayrı gölge aşaması şart.
 - PAXG dönemine ait paper state arşivlenir; XAUUSDT temiz state ile başlar.
+
+## 14. İleri paper kanıt protokolü (ön-kayıt, Fable, 2026-12-04)
+
+- İki defter, 2026-12-01'den, dört enstrüman, parametre dondurulmuş: D1 = `config_v2` (şimdiki), D2 = `config_v4` (ayrı `state_v4/`, ayrı `models_v4/`). `paper.yml` ikisini sırayla koşar.
+- ML: BTC'de logreg filtre (eşik 0.40, aylık yeniden eğitim); XAU/SPX/OIL'de arm A, BTC modeliyle gölge skor.
+- Tek değerlendirme, defter başına havuzlanmış: kapalı işlem >= 300 ve süre >= 26 hafta dolunca bir kez. Ara bakış karar değildir; yalnız kill-switch çalışır.
+- Geçme (hepsi): net beklenti >= +0.10R, PF >= 1.20, maliyet x2 beklenti >= 0, bootstrap GA alt sınırı > 0 (%97.5 düzeyi, iki defter).
+- Geçerse canlı açılmaz: K=5 aynı kuralın dev doğrulamasına harcanır, sonra tek atış holdout, sonra §13 gerçek zamanlı gölge aşaması.
+- Geçmezse veya n dolmazsa paper aynen sürer, proje kapanmaz, parametre değişmez. (Dev'de v2 BTC ayda ~9-13 işlem üretti; 300 işlem büyük olasılıkla 1.5 yıldan uzun sürer.)
+- K=5 şimdi harcanmaz: tek aday fikir ("yalnız 1h") v2/v4 sonuçlarından sonra görüldüğü için veri gözetlemesidir.
