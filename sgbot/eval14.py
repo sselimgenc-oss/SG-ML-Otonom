@@ -135,7 +135,8 @@ def evaluate(cfgs: list[dict], now: pd.Timestamp | None = None, log: str | None 
     # yalnız ortak kesime kadar çıkan işlemler sayılır: bu küme kesim ilerledikçe yalnız sona eklenir (ilk-L kararlı)
     df = led[led["exit_t"].astype("int64") <= cut] if len(led) else led
     nout = len(led) - len(df)
-    weeks = (now - start).days / 7
+    ref = min(now, pd.Timestamp(cut)) if cut > 0 else start  # 26 hafta veri kesimine göre (duvar saati değil)
+    weeks = max((ref - start).days, 0) / 7
     looks = reached_looks(len(df), weeks)
     s = stats(df)
     ledger = f"{cfgs[0].get('state_dir', '?')}@v{cfgs[0].get('ledger_version', '?')}"
@@ -162,7 +163,5 @@ def evaluate(cfgs: list[dict], now: pd.Timestamp | None = None, log: str | None 
             _check_log(Path(log), dict(ledger=ledger, look=L, hash=_hash(d), verdict=verdict, exp=round(b["exp"], 6),
                                        pf=round(b["pf"], 6), exp_x2=round(b["exp_x2"], 6), ci_lo=round(b["ci_lo"], 6),
                                        last_exit=str(pd.Timestamp(int(d["exit_t"].iloc[-1]))), computed=str(now)))
-        if ok:
-            break  # geçilen bakıştan sonra karar verilmiş olur
     out += ["", POWER_NOTE, "", POWER_TABLE]
     return "\n".join(out)
