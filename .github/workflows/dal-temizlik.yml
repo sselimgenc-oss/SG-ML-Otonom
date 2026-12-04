@@ -1,0 +1,16 @@
+name: dal-temizlik
+# Tek seferlik: sahip açık onayıyla (2026-12-04) eski dalları siler. İşten sonra bu dosya kaldırılır.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: |
+          git branch -r | grep -v HEAD | sed 's|^ *origin/||' | grep -vxE 'main|paper-durum|claude/project-cleanup-reorganize-cgq2px' > sil.txt
+          echo "silinecek: $(wc -l < sil.txt)"; cat sil.txt
+          xargs -r git push origin --delete < sil.txt
