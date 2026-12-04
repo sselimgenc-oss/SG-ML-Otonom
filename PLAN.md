@@ -138,7 +138,7 @@ Kapı geçilmezse bot paper'da kalır; canlı kodu yazılmaz.
 - `test_state`: yazma ortasında çökme simülasyonu -> eski state sağlam; yeniden başlatma pozisyonu geri yükler.
 - `test_paper_equals_backtest`: replay paper işlemleri = backtest işlemleri.
 - `test_live_disabled`: gate dosyası yokken `live` reddedilir; `test_holdout_once`: ikinci çalıştırma reddedilir.
-- Boyut: `sgbot/` <= 2500 satır; tüm testler < 60 sn.
+- Boyut: `sgbot/` <= 2500 satır; tüm testler CI'da < 10 dk. (Fable 2026-12-04: gerçek replay = backtest eşitlik testleri kısaltılmaz; hiçbir test silinmez/gevşetilmez.)
 
 ## 9. v2 — ön-kayıtlı TEK deneme (2026-12-03, v1 dev sonucu: A -0.27R, B -0.20R, maliyetsiz ~+0.01R)
 Teşhis: v1'de stop mesafesi küçük, gidiş-dönüş maliyet ~0.3R; kısa ufukta brüt kenar yok.
