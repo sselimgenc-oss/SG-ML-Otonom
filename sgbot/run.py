@@ -1,4 +1,4 @@
-"""CLI: download | backtest | wf | holdout | catchup | live | reset; --config zorunlu; --inst NAME|all (varsayılan BTC)."""
+"""CLI: download | backtest | wf | holdout | catchup | live | reset | evaluate (PLAN §14.1, kilitli); --config zorunlu; --inst NAME|all (varsayılan BTC)."""
 import argparse
 import sys
 from pathlib import Path
@@ -124,13 +124,22 @@ def holdout(cfg: dict, lock: str | None = None) -> str:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sgbot")
-    ap.add_argument("cmd", choices=["download", "backtest", "wf", "holdout", "catchup", "live", "reset"])
+    ap.add_argument("cmd", choices=["download", "backtest", "wf", "holdout", "catchup", "live", "reset", "evaluate", "arms"])
     ap.add_argument("--config", required=True, help="config yolu (örn. config_v2.yaml); varsayılan yok")
     ap.add_argument("--inst", default="BTC", help="BTC|XAU|SPX|OIL|all (varsayılan BTC)")
     a = ap.parse_args(argv)
     base = load_cfg(a.config)
     names = list(base.get("instruments", {"BTC": 0})) if a.inst == "all" else [a.inst]
     cfgs = [inst_cfg(base, n) for n in names]
+    if a.cmd == "evaluate":  # PLAN §14.1: kilitli tek komut, defter başına havuzlanmış (tüm enstrümanlar; --inst yok sayılır)
+        from .eval14 import evaluate
+        print(evaluate([inst_cfg(base, n) for n in base.get("instruments", {"BTC": 0})]))
+        return 0
+    if a.cmd == "arms":  # PLAN §14.1: BTC ek kolları (A/B/C), karar dışı; hata iş durumunu etkilemez (çıkış her zaman 0)
+        from .arms import run_arms
+        for k, r in run_arms(base).items():
+            print(f"[arm {k}] {r}")
+        return 0
     if a.cmd == "catchup":
         from .catchup import run_catchup
         res = run_catchup(cfgs, status_path=str(Path(cfgs[0].get("state_dir", "state")) / "DURUM.md"))

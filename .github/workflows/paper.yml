@@ -44,18 +44,25 @@ jobs:
             git -C state-branch rm -rf . >/dev/null 2>&1 || true
             git -C state-branch commit --allow-empty -m "paper-durum: init"
           fi
-          mkdir -p state state_v4
+          # PLAN §14.1 göç: dal state'i defter v2 değilse (state.json'da ledger_version 2 yok) arşive taşı; catchup paper.start'tan taze oynatır
+          python scripts/ledger_v2_migrate.py state-branch
+          mkdir -p state state_v4 state_arms
           cp -a state-branch/state/. state/ 2>/dev/null || true
           cp -a state-branch/state_v4/. state_v4/ 2>/dev/null || true
+          cp -a state-branch/state_arms/. state_arms/ 2>/dev/null || true
       - id: run
         run: |
           set +e
           python -m sgbot.run catchup --inst all --config config_v2.yaml; r1=$?   # D1 (PLAN §14)
           python -m sgbot.run catchup --inst all --config config_v4.yaml; r2=$?   # D2 (PLAN §14)
           echo "rc=$((r1 || r2))" >> "$GITHUB_OUTPUT"
+          # PLAN §14.1 ek kollar (BTC, D1; karar dışı): hata işi kırmızı yapmaz
+          python -m sgbot.run arms --config config_v2.yaml || echo "arms hata (yok sayıldı)" >&2
+          # göç sonrası v1/v2 karşılaştırması (arşiv varsa ve DIFF.md yoksa bir kez)
+          [ -f state-branch/archive/ledger_v1/DIFF.md ] || python scripts/ledger_diff.py state-branch . state state_v4 || echo "DIFF hata (yok sayıldı)" >&2
       - name: state'i dala kopyala, commit + push (değişim varsa)
         run: |
-          for d in state state_v4; do
+          for d in state state_v4 state_arms; do
             mkdir -p state-branch/$d
             rsync -a --delete $d/ state-branch/$d/ 2>/dev/null || { rm -rf state-branch/$d; cp -a $d state-branch/$d; }
           done

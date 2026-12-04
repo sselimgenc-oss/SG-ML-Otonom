@@ -15,7 +15,8 @@
    "eval": {
     "boot": 2000,
     "random_stop_atr": 1.5,
-    "seeds": 200
+    "seeds": 200,
+    "trials": 7
    },
    "gate": {
     "max_dd": 15.0,
@@ -110,12 +111,16 @@
      "wf": false
     }
    },
+   "ledger_version": 2,
    "live": {
     "enabled": false,
     "gate_file": "GATE_PASSED"
    },
    "market": "um",
    "ml": {
+    "exclude_features": [
+     "fund"
+    ],
     "first_train_months": 24,
     "model": "logreg",
     "seed": 0,
@@ -135,6 +140,7 @@
    "risk": {
     "daily_loss_r": 2.0,
     "error_reset_ok": 10,
+    "evidence_ledger": true,
     "max_dd_r": 8.0,
     "max_errors": 5,
     "max_nominal_x": 3.0,
@@ -166,10 +172,10 @@
    "wf": true
   },
   "hash": {
-   "BTC": "29ba3d368a98",
-   "OIL": "8ebda3589513",
-   "SPX": "bf0032083eaa",
-   "XAU": "b2b3bf0098e3"
+   "BTC": "52dd6609b4de",
+   "OIL": "4c76121460be",
+   "SPX": "26902cf3ceb6",
+   "XAU": "de8acd335b85"
   }
  },
  "config_v4.yaml": {
@@ -189,7 +195,7 @@
     "boot": 2000,
     "random_stop_atr": 1.5,
     "seeds": 200,
-    "trials": 4
+    "trials": 7
    },
    "gate": {
     "max_dd": 15.0,
@@ -284,12 +290,16 @@
      "wf": false
     }
    },
+   "ledger_version": 2,
    "live": {
     "enabled": false,
     "gate_file": "GATE_PASSED"
    },
    "market": "um",
    "ml": {
+    "exclude_features": [
+     "fund"
+    ],
     "first_train_months": 24,
     "model": "logreg",
     "seed": 0,
@@ -310,6 +320,7 @@
    "risk": {
     "daily_loss_r": 2.0,
     "error_reset_ok": 10,
+    "evidence_ledger": true,
     "max_dd_r": 8.0,
     "max_errors": 5,
     "max_nominal_x": 3.0,
@@ -342,10 +353,10 @@
    "wf": true
   },
   "hash": {
-   "BTC": "77f4807d5e11",
-   "OIL": "e685e79252e0",
-   "SPX": "28af0d4c44ba",
-   "XAU": "4db24dd50f72"
+   "BTC": "778ab6169450",
+   "OIL": "aae1cd818e10",
+   "SPX": "9ca20d843b9f",
+   "XAU": "5834b0bd2ad9"
   }
  }
 }

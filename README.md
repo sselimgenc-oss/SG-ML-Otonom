@@ -32,6 +32,15 @@ Sunucusuz saatlik paper: `.github/workflows/paper.yml` (cron `17 * * * *` + elle
 - Bir enstrüman hata verirse diğerleri sürer; hepsi hata verirse state itildikten sonra iş kırmızı biter.
 - GATE FAIL: sonuçlar kanıt değildir.
 
+## Defter sürüm 2 (PLAN §14.1, ön-kayıt 2026-12-04)
+- D1 (`config_v2`, `state/`) ve D2 (`config_v4`, `state_v4/`) kanıt defterleridir: `ledger_version: 2` (config + state.json), `risk.evidence_ledger: true` -> **DD ve günlük zarar kilidi yok** (backtest'te de yok); yalnız KILL, feed ve stale durdurur (kilit kodu ve testi duruyor; bayrak yoksa aynen çalışır).
+- **Canlı önkoşulu:** portföy DD kilidi (`max_dd_r`, bayrak kapalı) canlıdan önce yeniden devreye alınmalıdır; kanıt defteri bu kilitsiz koşar.
+- Göç: `paper.yml` catchup'tan önce `scripts/ledger_v2_migrate.py` ile v2 olmayan state'i `archive/ledger_v1/state{,_v4}/`'e `git mv` eder; catchup `paper.start`'tan (2026-12-01) taze dizinlere yeniden oynatır. `archive/ledger_v1/DIFF.md` (`scripts/ledger_diff.py`): v1 ve v2 işlem sayısı / toplam R. `replay.yml` yalnız `ledger_version == 2` state'i kıyaslar.
+- ML: `ml.exclude_features: [fund]` (config_v2, config_v4). Model klasörü özellik kümesiyle anahtarlı (`models/x-fund/`, `models_v4/x-fund/`; `ml.model_path`): eski `fund`lu modeller yüklenmez; shadow aramaları (XAU/SPX/OIL) da aynı klasörü okur.
+- GA düzeyi: dev denemeleri `eval.trials: 7` (1-0.05/7); sonraki deneme /8. Registry: `docs/arsiv/trial_registry.csv` (fund'suz v2 dev satırı K'ya sayılmaz; SPX/OIL `docs/v3_raw` kontaminasyon notu).
+- Ek kollar (yalnız BTC, D1, karara girmez, portföy tavanı dışı): `python -m sgbot.run arms --config config_v2.yaml` -> `state_arms/BTC_A` (ML'siz), `BTC_B` (ML), `BTC_C` (ileri rastgele filtre, sabit tohum, giriş oranı %50: varsayım). `paper.yml` ana defterlerden sonra koşar; hatası işi kırmızı yapmaz.
+- Değerlendirme (kilitli tek komut, defter başına havuzlanmış): `python -m sgbot.run evaluate --config config_v2.yaml` (D2: `config_v4.yaml`). Funding aylık dosyadan `[t_in,t_out)` gerçek kayıt toplamıyla kesinleştirilir (kesinleşmemiş işlem sayılmaz); n, hafta, net beklenti, PF, maliyet×2, aylık blok bootstrap (10000, sabit tohum) tek yönlü alt sınır (düzey 1-0.00625); bakış n=300 (≥26 hafta) / 600 / 1000 / 1500 değilse "bakış değil — karar yok" basar, verdict vermez; PLAN §14.1 güç tablosunu basar.
+
 ## Kurulum
     pip install -e .[dev]
     pytest -q
@@ -40,11 +49,13 @@ Sunucusuz saatlik paper: `.github/workflows/paper.yml` (cron `17 * * * *` + elle
     python -m sgbot.run download --inst all --config config_v2.yaml   # aylık + bu ayın günlük dosyaları -> data/ (gitignored)
     python -m sgbot.run backtest --inst BTC --config config_v2.yaml   # A kolu (yalnız dev'i olan enstrüman; XAU/SPX/OIL reddedilir)
     python -m sgbot.run wf --config config_v2.yaml                    # dev WF (A/B/C/D); wf:false enstrümanda reddedilir
+    python -m sgbot.run evaluate --config config_v2.yaml              # PLAN §14.1 kilitli değerlendirme (defter başına havuzlanmış)
+    python -m sgbot.run arms --config config_v2.yaml                  # BTC ek kolları A/B/C (karar dışı)
     python -m sgbot.run reset --inst XAU --config config_v2.yaml                            # DD/hata/feed durmasını elle kaldır
     python -m sgbot.run holdout --config config.yaml                                    # TEK ATIŞ (holdout.lock); onay olmadan çalıştırma
 
 ## Güvenlik
-- Kill switch (fail-closed): `KILL` dosyası, günlük -2R, tepe-dip DD 8R, bayat veri (> 2 bar), ardışık hata 5, feed engeli (418/451).
+- Kill switch (fail-closed): `KILL` dosyası, günlük -2R (kanıt defterlerinde kapalı, bkz. Defter sürüm 2), tepe-dip DD 8R, bayat veri (> 2 bar), ardışık hata 5, feed engeli (418/451).
   Yeni giriş durur; açık pozisyonun stop/hedefi korunur.
 - Durum: `state/<INST>/state.json` (atomik, heartbeat dahil; BTC: `state/`; D2: `state_v4/`), `trades.csv` (enstrüman, kaynak, cfg sha256, model sürümü, ml_mode, ml_score).
 - Her rapor "GATE: FAIL ..." satırını taşır; yalnız `GATE_PASSED` (BTC) / `GATE_PASSED_<INST>` dosyası varsa kalkar.

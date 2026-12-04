@@ -103,10 +103,13 @@ class _Const:
 def test_shadow_no_future_model(tmp_path):
     """Gölge skor, işlem ayından SONRAKİ ay modelini asla kullanmaz (replay sızıntısı)."""
     import joblib
-    joblib.dump(_Const(0.1), tmp_path / "logreg_2021-01.joblib")
-    joblib.dump(_Const(0.9), tmp_path / "logreg_2021-03.joblib")
+    from sgbot import ml
     c = dict(inst_cfg(BASE, "SPX"), ml_model_dir=str(tmp_path))
     c["ml"] = dict(c["ml"], model="logreg")
+    d = ml.model_path(c, c["ml_model_dir"])  # özellik kümesiyle anahtarlı klasör (PLAN §14.1)
+    d.mkdir(parents=True, exist_ok=True)
+    joblib.dump(_Const(0.1), d / "logreg_2021-01.joblib")
+    joblib.dump(_Const(0.9), d / "logreg_2021-03.joblib")
     eng = Engine(c, fund_for(synth(n=100)), persist=False)
     X = np.zeros((2, 3))
     sc, ver = eng._score(None, X, "2021-02-15")

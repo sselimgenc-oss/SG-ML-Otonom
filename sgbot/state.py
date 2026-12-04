@@ -7,7 +7,7 @@ from pathlib import Path
 
 FRESH = {"position": None, "pending": None, "eq_r": 0.0, "peak_r": 0.0, "day": None, "day_r": 0.0, "errors": 0,
          "ok_streak": 0, "halted": None, "last_bar": None, "n_trades": 0, "heartbeat": None, "skipped_cap": 0, "gate": None,
-         "feed_src": None, "last_error": None, "lag_h": None, "err_consec": 0}
+         "feed_src": None, "last_error": None, "lag_h": None, "err_consec": 0, "ledger_version": None}
 
 
 def paths(cfg: dict) -> tuple[Path, Path]:

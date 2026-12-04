@@ -25,10 +25,11 @@ def allow_entry(cfg: dict, s: dict, now_ns: int, last_close_ns: int | None, tf_n
     if s.get("halted"):
         why.append("halted:" + s["halted"])
     day = pd.Timestamp(now_ns, tz="UTC").strftime("%Y-%m-%d")  # PLAN §11.1: kilit UTC günü değişince sıfırlanır
+    ev = r.get("evidence_ledger", False)  # PLAN §14.1: kanıt defterinde DD/günlük zarar kilidi YOK (backtest'te de yok)
     new_day = s.get("day") is not None and s["day"] != day
-    if not new_day and s.get("day_r", 0.0) <= -r["daily_loss_r"]:
+    if not ev and not new_day and s.get("day_r", 0.0) <= -r["daily_loss_r"]:
         why.append("daily_loss")
-    if s.get("peak_r", 0.0) - s.get("eq_r", 0.0) >= r["max_dd_r"]:
+    if not ev and s.get("peak_r", 0.0) - s.get("eq_r", 0.0) >= r["max_dd_r"]:
         why.append("max_dd")
     if last_close_ns is None or now_ns - last_close_ns > r["stale_tf_mult"] * tf_ns:  # veri yoksa da bayat say
         why.append("stale")
@@ -58,7 +59,7 @@ def record_pnl(cfg: dict, s: dict, r_net: float, day: str) -> None:
     s["eq_r"] += r_net
     s["peak_r"] = max(s["peak_r"], s["eq_r"])
     s["n_trades"] += 1
-    if s["peak_r"] - s["eq_r"] >= cfg["risk"]["max_dd_r"]:
+    if not cfg["risk"].get("evidence_ledger", False) and s["peak_r"] - s["eq_r"] >= cfg["risk"]["max_dd_r"]:
         s["halted"] = "dd"
 
 

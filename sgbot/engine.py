@@ -34,6 +34,7 @@ class Engine:
                      "cfg_sha": cfg_hash(cfg), "ml_mode": cfg.get("ml_mode", "filter")}
         self.sp, self.tp = state.paths(cfg)
         self.s = state.load(self.sp) if persist else dict(state.FRESH)
+        self.s["ledger_version"] = cfg.get("ledger_version")
         self.broker = PaperBroker(cfg, self.s, fund_dict(fund))
         self.trades: list[dict] = []
         self._models: dict = {}
@@ -47,12 +48,12 @@ class Engine:
             return None, "none"
         if callable(self.predict):
             return np.asarray(self.predict(X), float), "callable"
-        ex = [c for c in (self.cfg.get("ml", {}).get("exclude_features") or []) if c in X.columns]
+        ex = [c for c in (self.cfg.get("ml", {}).get("exclude_features") or []) if hasattr(X, "columns") and c in X.columns]
         if ex:  # model bu sütunlarsız eğitildi
             X = X.drop(columns=ex)
         ms = pd.Timestamp(T).to_period("M").start_time
         if self.meta["ml_mode"] == "shadow":  # kaynak enstrümanın o ana kadar geçerli SON modeli (gelecek ay modeli = sızıntı)
-            files = sorted(f for f in Path(self.cfg["ml_model_dir"]).glob(f"{self.cfg['ml']['model']}_*.joblib")
+            files = sorted(f for f in ml.model_path(self.cfg, self.cfg["ml_model_dir"]).glob(f"{self.cfg['ml']['model']}_*.joblib")
                            if f.stem.rsplit("_", 1)[-1] <= f"{ms:%Y-%m}")
             if not files:
                 return None, "none"

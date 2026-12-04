@@ -113,7 +113,8 @@ Sonuç olumsuzsa `docs/SONUC.md` bunu açıkça yazar; parametre kurcalayıp tek
 4. Holdout (tek atış): net beklenti >= +0.05R, işlem >= 60, max DD <= 10R.
 5. Paper: >= 8 hafta ve >= 40 işlem, net beklenti >= 0, backtest-paper sapması <= 0.05R/işlem,
    kill switch testleri yeşil, plansız çökme yok.
-6. Sonra canlı: risk %0.25, kaldıraç <= 2x; ilk 30 işlemde DD >= 5R ise dur. Sahip onayı şart.
+6. Canlı önkoşulu (§14.1 sonrası): portföy düzeyinde DD kilidi kodlanmış ve testli olmalı.
+7. Sonra canlı: risk %0.25, kaldıraç <= 2x; ilk 30 işlemde DD >= 5R ise dur. Sahip onayı şart.
 Kapı geçilmezse bot paper'da kalır; canlı kodu yazılmaz.
 
 ## 7. Uygulama adımları (tamamlandı; tarihsel)
@@ -228,3 +229,10 @@ Paper v2 ile altyapı doğrulaması olarak sürer.
 - Geçerse canlı açılmaz: sonraki dev denemesi, tek atış holdout ve §13 gölge aşaması gerekir.
 - n=1500'de geçmezse sonuç "kenar kanıtlanmadı" olarak kesinleşir. Paper kapanmaz; yeni kural ancak yeni defter sürümü ve ön-kayıtla girer.
 - Parametre değişmez.
+
+## 14.2 Uygulama netleştirmeleri (2026-12-04, ileri sonuç görülmeden)
+
+- Bakış L, çıkış zamanına göre ilk L kesin-funding'li işlemle değerlendirilir; L'den sonraki işlemler bir sonraki bakışa kadar karara girmez. Komut: `python -m sgbot.run evaluate --config <cfg>`.
+- Teknik hata durdurması (ardışık hata) kanıt defterinde de kalır (KILL/feed/stale gibi teknik durdurma sayılır).
+- Ek kollar (`state_arms/`, yalnız BTC, D1 ayarları): A = ML yok, B = ML, C = adaylara sabit tohumlu deterministik rastgele filtre, tutma oranı %50. Karara girmez.
+- XAU/SPX/OIL kendi modeli: o enstrümanın ≥ 24 ay verisi olunca (XAU en erken 2027-12, SPX/OIL en erken 2028-04) ve yalnız yeni defter sürümü + ön-kayıtla. O zamana kadar BTC kaynaklı gölge model.

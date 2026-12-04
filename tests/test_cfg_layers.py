@@ -55,7 +55,7 @@ def test_replay_diff(tmp_path):
     for d, extra in (("br", dict(r=1.9, funding_final=True)), ("rp", dict(r=2.0, funding_final=False))):
         (tmp_path / d / "state").mkdir(parents=True)
         pd.DataFrame([{**row, **extra}]).to_csv(tmp_path / d / "state" / "trades.csv", index=False)
-    (tmp_path / "br" / "state" / "state.json").write_text('{"last_bar": 10}')
+    (tmp_path / "br" / "state" / "state.json").write_text('{"last_bar": 10, "ledger_version": 2}')
     assert m.diff(tmp_path / "rp" / "state", tmp_path / "br" / "state") == []
     pd.DataFrame([{**row, "stop": 8.0}]).to_csv(tmp_path / "rp" / "state" / "trades.csv", index=False)
     assert m.diff(tmp_path / "rp" / "state", tmp_path / "br" / "state") == ["trades.csv: sütun stop uyuşmuyor"]

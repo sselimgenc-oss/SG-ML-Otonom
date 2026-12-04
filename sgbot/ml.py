@@ -77,9 +77,16 @@ def fit_final(cfg: dict, ds: pd.DataFrame, upto_ns: int):
     return make_model(cfg["ml"]["model"], cfg["ml"]["seed"]).fit(ds.loc[tr, cols], ds.loc[tr, "y"])
 
 
+def model_path(cfg: dict, base: str | None = None) -> Path:
+    """Model klasörü özellik kümesine göre anahtarlı: `exclude_features` varsa alt klasör `x-<ad>` (eski `fund`lu modeller yüklenmez)."""
+    d = Path(base or cfg.get("model_dir", "models"))
+    ex = sorted(((cfg.get("ml") or {}).get("exclude_features") or []))
+    return d / ("x-" + "-".join(ex)) if ex else d
+
+
 def month_model(cfg: dict, hist: pd.DataFrame, fund: pd.DataFrame, month_start: pd.Timestamp, model_dir: str | None = None):
     """Ay başında geçerli model: diskte varsa yükle, yoksa `month_start` öncesi veriyle eğit ve kaydet."""
-    path = Path(model_dir or cfg.get("model_dir", "models")) / f"{cfg['ml']['model']}_{month_start:%Y-%m}.joblib"
+    path = model_path(cfg, model_dir) / f"{cfg['ml']['model']}_{month_start:%Y-%m}.joblib"
     if path.exists():
         return load(str(path))
     h = hist[hist.index < month_start]

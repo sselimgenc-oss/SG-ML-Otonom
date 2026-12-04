@@ -23,7 +23,11 @@ def diff(replay: Path, branch: Path) -> list[str]:
     for ref in sorted(branch.rglob("trades.csv")):
         rel = ref.relative_to(branch)
         sj = ref.with_name("state.json")
-        last = json.loads(sj.read_text()).get("last_bar") if sj.exists() else None
+        meta = json.loads(sj.read_text()) if sj.exists() else {}
+        if sj.exists() and meta.get("ledger_version") != 2:  # PLAN §14.1: yalnız v2 state kıyaslanır (v1 arşivlenecek)
+            print(f"{rel}: ledger_version != 2, atlandı")
+            continue
+        last = meta.get("last_bar")
         b, r = _load(ref), _load(replay / rel)
         if last is not None:
             r = r[r["exit_t"] <= last].reset_index(drop=True)

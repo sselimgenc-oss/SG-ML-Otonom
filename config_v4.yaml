@@ -2,7 +2,7 @@
 extends: config.yaml
 state_dir: state_v4   # PLAN §14: D2 defteri, D1 (state/) ile karışmaz
 model_dir: models_v4   # v2 paper modelleri (models/) ezilmesin
-eval: {trials: 4}   # K=4 (PLAN §11.4, §12): GA %98.75
+eval: {trials: 7}   # PLAN §14.1: dev denemeleri GA düzeyi 1-0.05/7 (K=4 eski kayıt); sonraki deneme /8
 paper: {start: "2026-12-01", max_lag_hours: {live: 6, daily_dump: 54}}
 # v4 (PLAN §12): başarısız kırılım (PDH/PDL süpürme). stop = süpürme ucu -/+ pad_atr*ATR14, taban yok; maliyet/stop > max_cost_r ise atla.
 # hedef trade.target_r (2R), zaman çıkışı hold_hours.
@@ -11,3 +11,7 @@ instruments:
   XAU: {state_dir: state_v4/XAU, model_dir: models_v4/XAU}
   SPX: {state_dir: state_v4/SPX}
   OIL: {state_dir: state_v4/OIL}
+# PLAN §14.1 (defter sürümü 2): aynı üç değişiklik; strateji parametreleri DEĞİŞMEDİ.
+ledger_version: 2
+risk: {evidence_ledger: true}
+ml: {exclude_features: [fund]}
