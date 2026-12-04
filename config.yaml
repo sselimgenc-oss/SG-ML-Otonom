@@ -1,0 +1,16 @@
+symbol: BTCUSDT
+data_dir: data
+state_dir: state
+dev: {start: "2020-01", end: "2025-11"}
+holdout: {start: "2025-12", end: "2026-11"}
+htf: {ema_fast: 50, ema_slow: 200, slope_bars: 3}
+signal: {pullback_lookback: 3, stop_atr_pad: 0.1, stop_min_atr: 0.5, stop_max_atr: 2.5, stop_swing_bars: 5,
+         donchian: 20, max_range_atr: 2.0, breakout_stop_atr: 1.5, atr: 14}
+trade: {target_r: 2.0, time_exit_bars: 48}
+risk: {risk_frac: 0.005, max_nominal_x: 3.0, daily_loss_r: 2.0, max_dd_r: 8.0, stale_tf_mult: 2, max_errors: 5, error_reset_ok: 10}
+costs: {taker: 0.0005, slip: 0.0002, slip_stop: 0.0005, funding_default_8h: 0.0001}
+ml: {model: logreg, threshold: 0.40, first_train_months: 24, seed: 0}
+eval: {seeds: 200, boot: 2000, random_stop_atr: 1.5}
+gate: {min_exp: 0.10, min_trades: 300, min_pf: 1.20, max_dd: 15.0}
+feed: {kline_url: "https://fapi.binance.com/fapi/v1/klines"}
+live: {enabled: false, gate_file: GATE_PASSED}

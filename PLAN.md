@@ -1,0 +1,156 @@
+# PLAN — Basit BTCUSDT Perp Trend Botu (`btcbot`)
+
+Karar: 56k satırlık `trader/` motoru bırakılıyor; yerine < 2.5k satırlık taze paket yazılıyor.
+Gerekçe: mevcut 1h stratejisi maliyet sonrası zararda (IS -0.09R, WF -0.05R), motor hataları
+(bayat veride kill switch, hata sayacı reset, ledger yolu) karmaşıklıktan doğuyor; LLM veto/lesson/
+budget/panel yeni hedefte yok.
+
+## 1. Sakla / Sil
+Silmeden önce: `git tag arsiv-v1 && git push --tags` (her şey geri alınabilir kalır).
+
+**Sil:**
+- `trader/` (tamamı: src, tests, deploy, docker-compose, user_data, config, docs, scripts, shared)
+- `fikirler/` (19MB), `WhatsApp Video 2026-11-21 at 17.02.03.mp4`
+- `otonom-trading-arastirma/` (3.5MB; tag'de duruyor)
+- `.github/workflows/`: `agent-sdk-deneme.yml`, `ajan-gorev.yml`, `denetim-duzeltme.yml`,
+  `derin-denetim.yml`, `dl1-egitim.yml`, `kol-arastirma.yml`, `yeni-kol-test.yml`
+
+**Sakla / taşı:**
+- `trader/research/trial_registry.csv` -> `docs/arsiv/trial_registry.csv` (eski deneme kaydı; kanıt)
+- `.github/workflows/tests.yml` -> yeniden yaz (pip install -e .[dev] + pytest; requirements.lock yok)
+
+**Port (kopyala değil, referans alıp sadeleştir):**
+- `trader/src/trader_engine/marketdata/rest_public.py` (250 satır) -> `btcbot/feed.py` public kline çekimi
+- Başka hiçbir modül taşınmıyor (ledger/lesson/veto/budget/telegram/panel/freqtrade hepsi dışarıda).
+
+## 2. Paket düzeni (kök dizinde)
+```
+pyproject.toml        # deps: numpy, pandas, scikit-learn, requests, pyyaml, joblib; dev: pytest
+config.yaml           # tüm parametreler tek yerde (aşağıdaki sayılar)
+btcbot/data.py        # binance.vision aylık 15m kline + fundingRate indir, doğrula, parquet/csv cache
+btcbot/bars.py        # 15m -> 1h/4h resample, kapalı-bar hizalama (merge_asof)
+btcbot/indicators.py  # EMA, ATR, RSI, ADX, Donchian (saf pandas)
+btcbot/strategy.py    # HTF trend, pullback, breakout -> aday sinyaller (Signal dataclass)
+btcbot/costs.py       # fee, slippage, funding
+btcbot/backtest.py    # olay-bazlı simülasyon, tek pozisyon, R muhasebesi
+btcbot/features.py    # sinyal anı özellik vektörü
+btcbot/labels.py      # triple-barrier etiket
+btcbot/ml.py          # eğit, walk-forward, tahmin, model kaydet/yükle
+btcbot/evaluate.py    # metrikler, rastgele baseline'lar, bootstrap, gate raporu
+btcbot/risk.py        # pozisyon boyutu, kill switch
+btcbot/state.py       # state.json atomik yaz/oku, trades.csv ekle
+btcbot/feed.py        # canlı kapalı-bar poll (paper/live)
+btcbot/broker.py      # PaperBroker; LiveBroker stub (NotImplementedError, gate kapalı)
+btcbot/run.py         # CLI: download | backtest | wf | holdout | paper | live
+tests/                # bkz. bölüm 8
+docs/SONUC.md         # worker'ın yazacağı dürüst sonuç raporu
+```
+
+## 3. Strateji (yalnız BTCUSDT USDT-M perp)
+Veri: `data/futures/um/monthly/klines/BTCUSDT/15m/` 2020-01..2026-11; 1h ve 4h 15m'den türetilir.
+Sinyal TF'leri: 15m ve 1h. Tüm göstergeler yalnız **kapanmış** barlardan.
+
+**HTF trend (4h):** UP = EMA50 > EMA200 ve close > EMA50 ve EMA50 > EMA50[3 bar önce]. DOWN = ayna.
+Aksi halde işlem yok. 15m sinyalleri ek olarak 1h EMA20 > EMA50 (long) ister.
+
+**Pullback (long; short ayna):** sinyal TF'de son 3 barın birinde `low <= EMA20` ve o barda
+`close > EMA50`; tetik barı: `close > önceki high`, `close > open`, `close > EMA20`.
+Stop = son 5 barın min low'u − 0.1·ATR14. Stop mesafesi [0.5, 2.5]·ATR dışındaysa sinyal atılır.
+
+**Breakout (long; short ayna):** `close > önceki 20 barın max high'ı` (Donchian20, mevcut bar hariç),
+tetik barı aralığı <= 2·ATR14. Stop = giriş − 1.5·ATR14.
+
+**Giriş/çıkış:** giriş sinyal barından sonraki barın **open**'ı. Hedef = +2R, stop = −1R,
+zaman çıkışı 48 bar (kapanışta). Aynı barda stop ve hedef değerse **stop önce** sayılır.
+Gap'te stop dolumu = min(stop, open) (long). Aynı anda **tek pozisyon**; çakışmada 1h > 15m,
+pullback > breakout. Açık pozisyon varken yeni sinyal işleme girmez (ama ML için aday olarak kaydedilir).
+
+**Boyut:** risk = özsermayenin %0.5'i; qty = risk / |giriş − stop|; nominal <= 3x özsermaye, değilse kırp.
+**Maliyet:** taker %0.05/yön; slippage %0.02/yön (stop çıkışında %0.05); funding = binance.vision
+`fundingRate` gerçek değerleri, eksikse 8 saatte %0.01 **aleyhte**. Tüm sonuçlar net R olarak.
+**Lookahead yasağı:** HTF değeri, HTF barının kapanış zamanı <= sinyal barı kapanış zamanı olacak
+şekilde `merge_asof` ile; özellikler yalnız sinyal barı kapanışına kadar; scaler/model yalnız train'e fit.
+
+## 4. ML (meta-labeling filtresi)
+Örneklem: pozisyon durumundan bağımsız **tüm aday sinyaller** (iki TF, iki setup, iki yön).
+**Etiket:** y=1 hedef (+2R) stop'tan (−1R) önce; zaman çıkışında y = (net R > 0). Net R de saklanır.
+**Özellikler (~22):** setup, tf, yön; ATR/fiyat; stop mesafesi/ATR; close'un EMA20/50/200'e
+uzaklığı/ATR (sinyal TF ve 4h); 4h EMA50 eğimi; ADX14; RSI14; 4/16/96 bar getirisi; kısa/uzun
+realize vol oranı; tetik barı gövde/aralık ve fitil oranı; hacim z-skoru(50); taker-buy oranı;
+Donchian genişliği/ATR; trend başlangıcından bu yana 4h bar sayısı; saat sin/cos; haftanın günü;
+son funding oranı; son 24 saatteki aday sinyal sayısı.
+**Model:** `HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=200,
+min_samples_leaf=40, l2_regularization=1.0)` + sigmoid kalibrasyon. Kıyas: `LogisticRegression(C=0.5)`
+(standardize). Hiperparametre taraması **yok**; dev WF'de daha iyi olan tek model seçilir.
+**Walk-forward:** dev = 2020-01..2025-11, holdout = 2025-12..2026-11 (**bir kez** dokunulur).
+Genişleyen pencere, ilk eğitim 24 ay, her ay yeniden eğit, sonraki ay test. Purge: etiket bitiş
+zamanı test başlangıcını aşan train örnekleri atılır. Canlıda da ayda bir yeniden eğitim (aynı kod).
+**Eşik:** p >= 0.40 sabit (2R'de başabaş ~0.36). 0.35/0.45 duyarlılığı yalnız dev'de raporlanır.
+**Dürüst değerlendirme (aynı OOS aylarında, net R):**
+- A: filtresiz strateji; B: ML filtreli;
+- C: rastgele giriş — aynı işlem sayısı, HTF trend yönünde, 1.5·ATR stop / 2R / 48 bar, 200 tohum;
+- D: rastgele filtre — B'nin attığı oranda rastgele sinyal atma, 200 tohum.
+Metrikler: beklenti (R), PF, max DD (R), işlem sayısı, bootstrap %95 GA, yıl-bazlı tablo, maliyet x2 stresi.
+Sonuç olumsuzsa `docs/SONUC.md` bunu açıkça yazar; parametre kurcalayıp tekrar deneme **yasak**.
+
+## 5. Çalışma modları
+- `backtest` / `wf` / `holdout`: yukarıdaki; holdout komutu çalıştığında `holdout.lock` yazar, ikinci kez reddeder.
+- `paper`: her 15m kapanışında kapalı barları çek (`fapi/v1/klines`, URL config'ten; konteynerde
+  geo-blok varsa `--replay` ile indirilen veriden bar-bar oynatma). PaperBroker backtest ile **aynı**
+  dolum/maliyet kodunu kullanır.
+- `live`: `LiveBroker` stub; `live.enabled: false` + `GATE_PASSED` dosyası yoksa başlamaz. Bu planda yazılmaz.
+- **Kill switch (fail-closed, her döngüde veri durumundan bağımsız değerlendirilir):** `KILL` dosyası;
+  günlük zarar >= 2R; tepe-dip DD >= 8R; son kapalı bar > 2·TF bayat -> yeni giriş yok, açık pozisyonun
+  stop/hedefi korunur; ardışık hata >= 5 -> dur (sayaç yalnız 10 ardışık başarılı döngüden sonra sıfırlanır).
+  DD/hata durması yalnız elle (`run.py reset`) kalkar.
+- **Durum:** tek `state/state.json` (tmp + `os.replace`), `state/trades.csv` ekleme; yol yalnız config'te.
+  Yeniden başlatmada açık pozisyon state'ten yüklenir.
+
+## 6. Canlıya geçiş kapısı (hepsi birden)
+1. Dev WF OOS: net beklenti >= +0.10R, işlem >= 300, PF >= 1.20, max DD <= 15R, bootstrap %95 alt sınır > 0.
+2. Seçilen kol (A veya B) C'nin 95. yüzdeliğini geçer; B seçildiyse D'nin 95. yüzdeliğini de geçer.
+3. Maliyet x2 stresinde beklenti >= 0.
+4. Holdout (tek atış): net beklenti >= +0.05R, işlem >= 60, max DD <= 10R.
+5. Paper: >= 8 hafta ve >= 40 işlem, net beklenti >= 0, backtest-paper sapması <= 0.05R/işlem,
+   kill switch testleri yeşil, plansız çökme yok.
+6. Sonra canlı: risk %0.25, kaldıraç <= 2x; ilk 30 işlemde DD >= 5R ise dur. Sahip onayı şart.
+Kapı geçilmezse bot paper'da kalır; canlı kodu yazılmaz.
+
+## 7. Uygulama adımları (Sonnet worker, sırayla; her adım sonunda pytest yeşil + commit)
+1. `git tag arsiv-v1`; bölüm 1 silme/taşıma; yeni `pyproject.toml`, `config.yaml`, `tests.yml`.
+2. `data.py`: indir (zip -> csv, checksum, eksik/çift bar kontrolü), cache; `bars.py` resample.
+3. `indicators.py` + `strategy.py` (aday sinyaller) + lookahead testi.
+4. `costs.py`, `risk.py` (boyut), `backtest.py`; A kolu dev sonuçları.
+5. `labels.py`, `features.py`, `ml.py` (WF); `evaluate.py` (A/B/C/D, bootstrap, gate tablosu).
+6. `docs/SONUC.md` dev raporu -> **dur, sahibe/karar vericiye raporla**; holdout ancak onayla, bir kez.
+7. `state.py`, kill switch, `broker.py` (Paper), `feed.py`, `run.py paper` + `--replay`.
+8. Replay ile paper = backtest eşitlik testi; README (kısa, Türkçe kullanım).
+
+## 8. Kabul testleri (`tests/`)
+- `test_no_lookahead`: veri t'de kesilince <= t sinyal ve özellikleri bit-bit aynı (>= 50 rastgele t).
+- `test_htf_align`: 4h değeri kapanmamış bardan asla gelmez.
+- `test_backtest_fills`: sentetik barlarda giriş=sonraki open, aynı barda stop önce, gap dolumu, zaman çıkışı.
+- `test_costs`: elle hesaplanan fee+slippage+funding ile net R eşit (1e-9).
+- `test_sizing`: risk %0.5, 3x nominal sınırı.
+- `test_labels`: triple-barrier bilinen yollarda doğru; `test_wf_purge`: train etiket bitişi < test başlangıcı.
+- `test_random_baseline`: sürüklenmesiz rastgele yürüyüşte A ve C beklentisi ~ −maliyet (pozitif değil).
+- `test_killswitch`: bayat veri + günlük zarar birlikte -> durur; hata sayacı tek başarıyla sıfırlanmaz; KILL dosyası.
+- `test_state`: yazma ortasında çökme simülasyonu -> eski state sağlam; yeniden başlatma pozisyonu geri yükler.
+- `test_paper_equals_backtest`: replay paper işlemleri = backtest işlemleri.
+- `test_live_disabled`: gate dosyası yokken `live` reddedilir; `test_holdout_once`: ikinci çalıştırma reddedilir.
+- Boyut: `btcbot/` <= 2500 satır; tüm testler < 60 sn.
+
+## 9. v2 — ön-kayıtlı TEK deneme (2026-12-03, v1 dev sonucu: A -0.27R, B -0.20R, maliyetsiz ~+0.01R)
+Teşhis: v1'de stop mesafesi küçük, gidiş-dönüş maliyet ~0.3R; kısa ufukta brüt kenar yok.
+v2 yalnız yapısal değişiklik içerir, sonuç görüldükten sonra **hiçbir parametre değişmez, v3 yok**:
+- Sinyal kuralları (4h trend, pullback, breakout; 15m ve 1h) **aynı**.
+- Stop mesafesi = max(v1 yapısal mesafe, 2.0·ATR14(**1h**)) — 15m sinyalleri için de 1h ATR. Üst kırpma kalkar.
+- Maliyet filtresi: gidiş-dönüş (fee+slippage) / stop mesafesi > 0.15R ise sinyal atılır.
+- Hedef +2R aynı; zaman çıkışı 96 **saat** (1h: 96 bar, 15m: 384 bar). Tek pozisyon, risk %0.5 aynı.
+- ML aynı (özellikler, logreg vs HGB, eşik 0.40, aylık WF, purge yeni etiket ufkuna göre).
+- Rapor: A/B/C/D + maliyetsiz + maliyet x2 + **TF bazlı (15m / 1h) ayrı tablo**; C kolu da aynı stop kuralıyla.
+- Karar: bölüm 6 madde 1-3 geçerse dur ve raporla (holdout onayla, bir kez). Geçmezse holdout'a
+  **dokunulmaz**, "kenar yok" sonucu SONUC.md'ye yazılır ve proje paper-only olarak tamamlanır.
+Her iki durumda adım 7-8 (state, kill switch, PaperBroker, feed, `paper --replay`, aylık yeniden
+eğitim, live stub kilitli, README) yapılır; paper v2 config + B filtresiyle çalışır, canlı kilitli kalır.
+`docs/arsiv/trial_registry.csv`'ye v1 ve v2 satırı eklenir.

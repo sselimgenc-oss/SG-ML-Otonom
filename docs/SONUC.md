@@ -1,0 +1,135 @@
+# SONUC — Dev (walk-forward OOS) raporu: v1 ve v2
+
+Veri: binance.vision BTCUSDT-PERP 15m + fundingRate, 2020-01..2026-11. Dev = 2020-01..2025-11; OOS = 2022-01..2025-11 (ilk eğitim 24 ay, aylık WF, purge).
+**Holdout'a dokunulmadı** (iki deneme de kapı madde 1-3'te kaldı; holdout çalıştırılmaz).
+
+## KARAR: KENAR YOK
+- **v1** (config.yaml): A -0.27R, B -0.20R/işlem; maliyetsiz ~+0.03R. Maliyet sonrası zararda.
+- **v2** (config_v2.yaml; ön-kayıtlı tek deneme, PLAN §9): A -0.04R (PF 0.94), B -0.06R (PF 0.92); %95 GA sıfırı kapsıyor, maliyet x2'de -0.14R/-0.17R. Maliyetsiz brüt beklenti yalnız ~+0.05..0.06R: maliyeti karşılayacak kenar yok.
+- Kapı madde 1-3 her iki sürümde A ve B için **geçmedi** (beklenti >= +0.10R, PF >= 1.20, DD <= 15R, GA alt sınır > 0, C/D p95, maliyet x2). v2 C yüzdeliği 88/70, D 66: ML filtresi rastgeleden ayırt edilemiyor.
+- TF ayrımı (v2, OOS): 1h A kolu +0.05R/PF 1.08 (n=263), 15m A -0.10R; istatistiksel olarak anlamlı değil, post-hoc seçim yapılmadı. v3 yok, parametre değişmedi.
+- Proje paper-only tamamlandı (adım 7-8); canlı kilitli.
+
+---
+# v1 raporu (config.yaml)
+
+## Arm A, tüm dev (2020-01..2025-11, ML'siz)
+
+| arm | exp R | n | PF | maxDD R | %95 GA |  |
+|--|--|--|--|--|--|--|
+| A tüm dev | -0.246 | 2940 | 0.70 | 728.4 | [-0.297, -0.194] |  |
+
+## Model seçimi (dev WF, B kolu net beklenti, eşik 0.40)
+
+- hgb: exp -0.900R, n=15
+- logreg: exp -0.196R, n=925
+
+## Dev walk-forward OOS (2022-01..2025-11), model=logreg
+
+| arm | exp R | n | PF | maxDD R | %95 GA | notlar |
+|--|--|--|--|--|--|--|
+| A | -0.274 | 1910 | 0.67 | 524.2 | [-0.338, -0.213] | C pct 100 | cost2x -0.574 | zero-cost +0.026 |
+| B | -0.196 | 925 | 0.75 | 187.5 | [-0.287, -0.105] | C pct 100 | cost2x -0.445 | D pct 100 | zero-cost +0.052 |
+
+## Gate (dev, madde 1-3)
+
+- A: exp>=0.10=FAIL, n>=300=OK, pf>=1.20=FAIL, dd<=15=FAIL, ci_lo>0=FAIL, C_p95=OK, cost2x>=0=FAIL, ALL=FAIL
+- B: exp>=0.10=FAIL, n>=300=OK, pf>=1.20=FAIL, dd<=15=FAIL, ci_lo>0=FAIL, C_p95=OK, cost2x>=0=FAIL, D_p95=OK, ALL=FAIL
+
+## TF bazlı (OOS, net R)
+
+| arm | tf | exp R | n | PF |
+|--|--|--|--|--|
+| A | 15m | -0.336 | 1324 | 0.61 |
+| A | 1h | -0.136 | 586 | 0.81 |
+| B | 15m | -0.260 | 492 | 0.69 |
+| B | 1h | -0.123 | 433 | 0.83 |
+
+## Eşik duyarlılığı (yalnız dev)
+
+- eşik 0.35: exp -0.209R, n=1479, PF 0.73
+- eşik 0.45: exp -0.100R, n=386, PF 0.86
+
+## Yıl bazlı (net R)
+
+A:
+```
+        n    exp      sum
+time                     
+2022  459 -0.312 -143.144
+2023  491 -0.376 -184.691
+2024  515 -0.135  -69.340
+2025  445 -0.285 -127.012
+```
+B:
+```
+        n    exp     sum
+time                    
+2022  215 -0.230 -49.520
+2023  259 -0.353 -91.366
+2024  254  0.021   5.370
+2025  197 -0.234 -46.057
+```
+
+---
+# v2 raporu (config_v2.yaml)
+
+v2: stop = max(yapısal, 2.0*ATR14(1h)), üst kırpma yok, gidiş-dönüş maliyet/stop > 0.15R ise sinyal atılır, zaman çıkışı 96 saat. C kolu aynı stop kuralıyla.
+
+## Arm A, tüm dev (2020-01..2025-11, ML'siz)
+
+| arm | exp R | n | PF | maxDD R | %95 GA |  |
+|--|--|--|--|--|--|--|
+| A tüm dev | -0.023 | 998 | 0.97 | 66.4 | [-0.111, +0.062] |  |
+
+## Model seçimi (dev WF, B kolu net beklenti, eşik 0.40)
+
+- hgb: exp -0.244R, n=91
+- logreg: exp -0.059R, n=430
+
+## Dev walk-forward OOS (2022-01..2025-11), model=logreg
+
+| arm | exp R | n | PF | maxDD R | %95 GA | notlar |
+|--|--|--|--|--|--|--|
+| A | -0.037 | 630 | 0.94 | 39.2 | [-0.141, +0.072] | C pct 88 | cost2x -0.137 | zero-cost +0.062 |
+| B | -0.059 | 430 | 0.92 | 46.8 | [-0.195, +0.070] | C pct 70 | cost2x -0.169 | D pct 66 | zero-cost +0.051 |
+
+## Gate (dev, madde 1-3)
+
+- A: exp>=0.10=FAIL, n>=300=OK, pf>=1.20=FAIL, dd<=15=FAIL, ci_lo>0=FAIL, C_p95=FAIL, cost2x>=0=FAIL, ALL=FAIL
+- B: exp>=0.10=FAIL, n>=300=OK, pf>=1.20=FAIL, dd<=15=FAIL, ci_lo>0=FAIL, C_p95=FAIL, cost2x>=0=FAIL, D_p95=FAIL, ALL=FAIL
+
+## TF bazlı (OOS, net R)
+
+| arm | tf | exp R | n | PF |
+|--|--|--|--|--|
+| A | 15m | -0.100 | 367 | 0.86 |
+| A | 1h | +0.050 | 263 | 1.08 |
+| B | 15m | +0.001 | 243 | 1.00 |
+| B | 1h | -0.136 | 187 | 0.81 |
+
+## Eşik duyarlılığı (yalnız dev)
+
+- eşik 0.35: exp -0.042R, n=580, PF 0.94
+- eşik 0.45: exp -0.230R, n=167, PF 0.70
+
+## Yıl bazlı (net R)
+
+A:
+```
+        n    exp     sum
+time                    
+2022  165 -0.203 -33.566
+2023  146  0.085  12.422
+2024  183  0.033   5.989
+2025  136 -0.062  -8.390
+```
+B:
+```
+        n    exp     sum
+time                    
+2022   98 -0.206 -20.215
+2023   96 -0.002  -0.153
+2024  139 -0.005  -0.751
+2025   97 -0.042  -4.109
+```
