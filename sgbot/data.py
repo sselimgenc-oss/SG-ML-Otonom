@@ -9,8 +9,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-BASE = {"um": "https://data.binance.vision/data/futures/um/monthly",
-        "spot": "https://data.binance.vision/data/spot/monthly"}
+BASE = "https://data.binance.vision/data/futures/um/monthly"
 COLS = ["open_time", "open", "high", "low", "close", "volume", "close_time", "quote_volume",
         "trades", "taker_buy_base", "taker_buy_quote", "ignore"]
 STEP_MS = 15 * 60 * 1000
@@ -43,7 +42,7 @@ def parse_klines(raw: bytes) -> pd.DataFrame:
     df = pd.read_csv(io.BytesIO(raw), header=None, names=COLS)
     df = df[pd.to_numeric(df["open_time"], errors="coerce").notna()].copy()  # başlık satırı varsa at
     df = df.astype({c: "float64" for c in COLS}).astype({"open_time": "int64", "close_time": "int64"})
-    for c in ("open_time", "close_time"):  # spot 2025+ dosyaları mikrosaniye olabilir -> ms
+    for c in ("open_time", "close_time"):  # 2025+ dosyaları mikrosaniye olabilir -> ms
         df[c] = df[c].where(df[c] <= 10**14, df[c] // 1000)
     return df.drop(columns=["ignore"])
 
@@ -61,9 +60,9 @@ def validate(df: pd.DataFrame) -> dict:
 
 
 def download(cfg: dict, start: str | None = None, end: str | None = None) -> dict:
-    """Aylık dosyalar (start..min(end, önceki ay)) + içinde bulunulan ayın günlük dosyaları. Funding yalnız um."""
-    sym, root, mkt = cfg["symbol"], Path(cfg["data_dir"]), cfg.get("market", "um")
-    base = BASE[mkt]
+    """Aylık dosyalar (start..min(end, önceki ay)) + içinde bulunulan ayın günlük dosyaları. """
+    sym, root = cfg["symbol"], Path(cfg["data_dir"])
+    base = BASE
     start = start or cfg.get("history_start") or cfg["dev"]["start"]
     end = end or cfg["holdout"]["end"]
     today = pd.Timestamp.now("UTC").tz_localize(None).normalize()
@@ -74,11 +73,10 @@ def download(cfg: dict, start: str | None = None, end: str | None = None) -> dic
         raw = _fetch_zip(f"{base}/klines/{sym}/15m/{sym}-15m-{m}.zip")
         if raw is not None:
             frames.append(parse_klines(raw))
-        if mkt == "um":
-            fr = _fetch_zip(f"{base}/fundingRate/{sym}/{sym}-fundingRate-{m}.zip")
-            if fr is not None:
-                f = pd.read_csv(io.BytesIO(fr))
-                fund.append(f.rename(columns={"calc_time": "time", "last_funding_rate": "rate"})[["time", "rate"]])
+        fr = _fetch_zip(f"{base}/fundingRate/{sym}/{sym}-fundingRate-{m}.zip")
+        if fr is not None:
+            f = pd.read_csv(io.BytesIO(fr))
+            fund.append(f.rename(columns={"calc_time": "time", "last_funding_rate": "rate"})[["time", "rate"]])
     if start <= today.strftime("%Y-%m"):  # bu ayın günlükleri (bugünün dosyası henüz yok)
         dbase = base.replace("/monthly", "/daily")
         for d in pd.date_range(max(today.replace(day=1), pd.Timestamp(start)), today - pd.Timedelta(days=1)):
@@ -89,7 +87,7 @@ def download(cfg: dict, start: str | None = None, end: str | None = None) -> dic
     rep = validate(k)
     k.to_parquet(root / f"{sym}_15m.parquet")
     fdf = (pd.concat(fund).drop_duplicates("time").sort_values("time") if fund
-           else pd.DataFrame({"time": pd.Series(dtype="int64"), "rate": pd.Series(dtype="float64")}))  # spot: boş funding
+           else pd.DataFrame({"time": pd.Series(dtype="int64"), "rate": pd.Series(dtype="float64")}))
     fdf.to_parquet(root / f"{sym}_funding.parquet")
     return rep
 

@@ -7,7 +7,6 @@ import pytest
 
 from conftest import synth
 from sgbot import evaluate, feed
-from sgbot.costs import net_r
 from sgbot.data import inst_cfg, load_cfg, parse_klines
 from sgbot.engine import Engine, Portfolio, replay
 from sgbot.run import _banner, cycle, main
@@ -19,17 +18,17 @@ BASE = load_cfg(CFG)
 
 def test_inst_cfg_merge():
     x, b = inst_cfg(BASE, "XAU"), inst_cfg(BASE, "BTC")
-    assert (x["symbol"], x["market"], x["data_dir"], x["state_dir"]) == ("PAXGUSDT", "spot", "data/XAU", "state/XAU")
-    assert x["costs"]["taker"] == 0.001 and x["signal"] == BASE["signal"] and "instruments" not in x
+    assert (x["symbol"], x["market"], x["data_dir"], x["state_dir"]) == ("XAUUSDT", "um", "data/XAU", "state/XAU")
+    assert x["costs"]["taker"] == 0.0005 and x["dev"] is None and x["ml_mode"] == "shadow" and x["signal"] == BASE["signal"] and "instruments" not in x
     assert (b["symbol"], b["data_dir"], b["state_dir"], b["dev"], b["holdout"]) == ("BTCUSDT", "data", "state", BASE["dev"], BASE["holdout"])
     assert b["costs"] == BASE["costs"]
     s = inst_cfg(BASE, "SPX")
     assert s["symbol"] == "SPYUSDT" and s["ml_mode"] == "shadow" and s["ml_model_dir"] == "models" and s["wf"] is False
-    assert inst_cfg(BASE, "OIL")["symbol"] == "CLUSDT" and BASE["instruments"]["XAU"]["costs"]["taker"] == 0.001  # taban değişmez
+    assert inst_cfg(BASE, "OIL")["symbol"] == "CLUSDT" and BASE["instruments"]["XAU"]["costs"]["taker"] == 0.0005  # taban değişmez
     assert all(i["symbol"] != "SPXUSDT" for i in BASE["instruments"].values())
 
 
-def test_spot_microsecond():
+def test_microsecond_timestamps():
     ms = 1_700_000_000_000
     rows = "\n".join(f"{(ms + i * 900_000) * 1000},1,2,0.5,1,10,{(ms + i * 900_000 + 899_999) * 1000},10,5,5,5,0" for i in range(3))
     df = parse_klines(rows.encode())
@@ -37,17 +36,6 @@ def test_spot_microsecond():
     assert df["open_time"].diff().dropna().eq(900_000).all()
     ms_rows = f"{ms},1,2,0.5,1,10,{ms + 899_999},10,5,5,5,0"          # ms dosyası değişmez
     assert parse_klines(ms_rows.encode())["open_time"].iloc[0] == ms
-
-
-def test_spot_zero_funding():
-    H = 3600 * 10**9
-    spot, um = inst_cfg(BASE, "XAU"), inst_cfg(BASE, "BTC")
-    spot["costs"] = dict(spot["costs"], funding_default_8h=0.01)         # varsayılan bile uygulanmamalı
-    um["costs"] = dict(spot["costs"])
-    args = (1, 100.0, 100.0, 1.0, "time", 0, 24 * H, {})
-    ref = dict(spot, costs=dict(spot["costs"], funding_default_8h=0.0))
-    assert net_r(spot, *args) == net_r(ref, *args)
-    assert net_r(um, *args) < net_r(spot, *args)                         # um funding öder
 
 
 def _trades(cfg, predict, portfolio=None):
@@ -91,7 +79,7 @@ def test_451_halts_only_that_instrument(monkeypatch, tmp_path):
         cfgs[n] = c
 
     def fake(cfg, now_ms=None):
-        if cfg["market"] == "um":
+        if cfg["inst"] == "BTC":
             raise feed.FeedBlocked("451")
         return df
     monkeypatch.setattr(feed, "update_cache", fake)
@@ -103,7 +91,6 @@ def test_451_halts_only_that_instrument(monkeypatch, tmp_path):
 
 
 def test_feed_urls_and_451(monkeypatch):
-    assert feed.kline_url({"market": "spot"}) == "https://data-api.binance.vision/api/v3/klines"
     assert feed.kline_url({"market": "um"}) == "https://fapi.binance.com/fapi/v1/klines"
 
     class R:

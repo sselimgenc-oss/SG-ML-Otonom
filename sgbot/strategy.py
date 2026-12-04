@@ -75,10 +75,46 @@ def _setups(cfg: dict, d: pd.DataFrame, tf: str, side: int) -> pd.DataFrame:
     return pd.concat(out)
 
 
+def _sweeps(cfg: dict, d: pd.DataFrame, tf: str, side: int, lv: pd.Series) -> pd.DataFrame:
+    """PLAN §12: başarısız kırılım. lv = önceki UTC gününün PDL (long) / PDH (short), bar başına."""
+    v = cfg["v4"]
+    o, h, l, c, a = d["open"], d["high"], d["low"], d["close"], d["atr"]
+    n = v["sweep_bars"]
+    if side == 1:
+        ext = l.rolling(n).min()
+        m = (ext < lv) & (c > lv) & (c > o)
+        stop = ext - v["pad_atr"] * a
+    else:
+        ext = h.rolling(n).max()
+        m = (ext > lv) & (c < lv) & (c < o)
+        stop = ext + v["pad_atr"] * a
+    m = (m & (d["h4_trend"] == side) & a.notna() & lv.notna()).fillna(False)
+    day = d.index.normalize()  # tetik barının AÇILIŞ günü (UTC)
+    first = ~pd.Series(day[m.to_numpy()]).duplicated().to_numpy()  # gün/seviye/TF başına ilk tetik
+    x = pd.DataFrame({"ctime": d["ctime"][m], "tf": tf, "setup": "sweep", "side": side, "atr": a[m], "stop": stop[m],
+                      "stop_mult": np.nan, "floor": 0.0})
+    return x[first]
+
+
+def _prev_day_levels(df15: pd.DataFrame, index: pd.DatetimeIndex) -> tuple[pd.Series, pd.Series]:
+    """Önceki takvim (UTC) gününün high/low'u (15m barlardan); eksik gün = NaN."""
+    g = df15.groupby(df15.index.normalize())
+    dh, dl = g["high"].max(), g["low"].min()
+    prev = index.normalize() - pd.Timedelta(days=1)
+    return pd.Series(dh.reindex(prev).to_numpy(), index=index), pd.Series(dl.reindex(prev).to_numpy(), index=index)
+
+
 def candidates(cfg: dict, frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Tüm aday sinyaller (pozisyon durumundan bağımsız). İndeks = sinyal barı açılış zamanı.
     `prio` küçük = öncelikli (1h > 15m, pullback > breakout)."""
-    parts = [_setups(cfg, frames[tf], tf, side) for tf in ("15m", "1h") for side in (1, -1)]
+    if cfg.get("v4"):
+        parts = []
+        for tf in ("15m", "1h"):
+            d = frames[tf]
+            hh, ll = _prev_day_levels(frames["15m"], d.index)
+            parts += [_sweeps(cfg, d, tf, 1, ll), _sweeps(cfg, d, tf, -1, hh)]
+    else:
+        parts = [_setups(cfg, frames[tf], tf, side) for tf in ("15m", "1h") for side in (1, -1)]
     c = pd.concat(parts)
     c["prio"] = (c["tf"] != "1h").astype(int) * 2 + (c["setup"] != "pullback").astype(int)
     c = c.reset_index().rename(columns={"index": "time"}) if c.index.name is None else c.reset_index()

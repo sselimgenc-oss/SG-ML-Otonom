@@ -91,3 +91,28 @@ def test_no_dev_instruments_backtest_note():
     from sgbot.data import inst_cfg, load_cfg
     c = inst_cfg(load_cfg("config_v2.yaml"), "SPX")
     assert c["dev"] is None and c["wf"] is False
+
+
+def _v4cfg(cfg):
+    c = copy.deepcopy(cfg)
+    c["v4"] = {"sweep_bars": 3, "pad_atr": 0.1, "max_cost_r": 0.15, "hold_hours": 96}
+    return c
+
+
+def test_v4_sweep_rules(cfg):
+    from sgbot.strategy import candidates as cand
+    c = _v4cfg(cfg)
+    df = synth(n=20000, seed=5, vol=0.004)
+    fr = build_frames(c, df)
+    cs = cand(c, fr)
+    assert len(cs) > 0 and (cs["setup"] == "sweep").all() and cs["floor"].eq(0).all()
+    # long: stop süpürme ucunun altında, giriş tetik kapanışı üstünde; gün/TF/yön başına tek tetik
+    f = fr["15m"]
+    cl = cs[cs["tf"] == "15m"]
+    for _, r in cl.head(20).iterrows():
+        bar = f.loc[r["time"]]
+        assert (r["stop"] < bar["close"]) if r["side"] == 1 else (r["stop"] > bar["close"])
+        assert bar["h4_trend"] == r["side"]
+    assert not cs.assign(day=pd.DatetimeIndex(cs["time"]).normalize()).duplicated(["day", "tf", "side"]).any()
+    t = run(c, Market(df, FUND), cs)
+    assert len(t) > 0 and (t["risk"] > 0).all()

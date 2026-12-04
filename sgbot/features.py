@@ -49,7 +49,7 @@ def build(cfg: dict, frames: dict, cands: pd.DataFrame, fund: pd.DataFrame) -> p
         X[k] = X[k] * side
     X["wick_adv"] = np.where(side > 0, X["wick_up"], X["wick_dn"])
     X = X.drop(columns=["wick_up", "wick_dn"])
-    X["stop_atr"] = np.where(cands["setup"] == "pullback", (cands["stop"] - frames_close(frames, cands)).abs() / cands["atr"],
+    X["stop_atr"] = np.where(cands["setup"].isin(["pullback", "sweep"]), (cands["stop"] - frames_close(frames, cands)).abs() / cands["atr"],
                              cands["stop_mult"])
     X["f_setup"] = (cands["setup"] == "breakout").astype(int)
     X["f_tf"] = (cands["tf"] == "1h").astype(int)

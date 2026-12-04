@@ -56,22 +56,27 @@ def _dev_report(cfg: dict) -> str:
     first, last = lo.strftime("%Y-%m"), cfg["dev"]["end"]
     oos = (ds["ctime"] >= lo) & (ds["ctime"] < hi)
     thr = cfg["ml"]["threshold"]
-    out = []
+    out, K = [], cfg["eval"].get("trials", 1)
     full_a = run(cfg, mk, ds)
-    out.append(f"## Arm A, tüm dev ({cfg['dev']['start']}..{cfg['dev']['end']}, ML'siz)\n\n| arm | exp R | n | PF | maxDD R | %95 GA |  |\n|--|--|--|--|--|--|--|\n" + _row("A tüm dev", ev.metrics(full_a["r"])))
+    out.append(f"## Arm A, tüm dev ({cfg['dev']['start']}..{cfg['dev']['end']}, ML'siz)\n\n| arm | exp R | n | PF | maxDD R | %{100*(1-0.05/K):.2f} GA (K={K}) |  |\n|--|--|--|--|--|--|--|\n" + _row("A tüm dev", ev.metrics(full_a["r"], k=K)))
     A = run(cfg, mk, ds[oos])
     kind = cfg["ml"]["model"]  # PLAN §11.4: model önceden sabit, OOS'ta seçim yok
     p = walk_forward(cfg, ds, kind, first, last)
     B = run(cfg, mk, ds[oos & (p >= thr)])
-    best, K = kind, cfg["eval"].get("trials", 1)
+    best = kind
     candB = ds[oos & (p >= thr)]
     st = {"A": (A, ds[oos]), "B": (B, candB)}
     stress = {k: ev.metrics(run(cfg, mk, c, cost_mult=2)["r"])["exp"] for k, (t, c) in st.items()}
+    pool = None
+    if cfg.get("v4"):  # C kolu: stop mesafesi dağılımı = OOS adaylarının |kapanış-stop|/ATR'si
+        from .features import frames_close
+        dd_ = ds[oos]
+        pool = ((frames_close(frames, dd_) - dd_["stop"]).abs() / dd_["atr"]).dropna().to_numpy()
     rows, gates, pcts = [], {}, {}
     cdist = {}
     for k, (t, c) in st.items():
         m = ev.metrics(t["r"], k=K)
-        cdist[k] = ev.random_entries(cfg, mk, frames, lo, hi, len(t), S)
+        cdist[k] = ev.random_entries(cfg, mk, frames, lo, hi, len(t), S, pool)
         pcts[k] = ev.pctile(m["exp"], cdist[k])
         extra = f"C pct {pcts[k]:.0f} | cost2x {stress[k]:+.3f}"
         if k == "B":

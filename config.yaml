@@ -15,7 +15,7 @@ gate: {min_exp: 0.10, min_trades: 300, min_pf: 1.20, max_dd: 15.0}
 live: {enabled: false, gate_file: GATE_PASSED}
 
 # ---- çoklu enstrüman (inst_cfg: taban cfg + enstrüman override'ları derin birleştirilir) ----
-market: um              # um = Binance USDT-M perp, spot = spot
+market: um              # Binance USDT-M perp (yalnız futures)
 ml_mode: filter         # filter = ML eşiği engeller; shadow = skor yalnız loglanır, asla engellemez
 wf: true                # false = dev walk-forward/holdout reddedilir (veri çok kısa)
 portfolio: {max_open_r: 3.0}   # enstrümanlar arası toplam açık risk (R) üst sınırı
@@ -27,18 +27,20 @@ instruments:
     costs: {taker: 0.0005, slip: 0.0002, slip_stop: 0.0005, funding_default_8h: 0.0001}
     ml_mode: filter
   XAU:
-    # PAXG = tokenize altın; XAUUSD vekili. Backtest ve paper için TEK kaynak (spot, funding yok).
-    symbol: PAXGUSDT
-    market: spot
-    history_start: "2020-09"
+    # XAUUSDT = Binance USDT-M altın perp (PLAN §11.2: yalnız futures; PAXG/spot kullanılmaz). Dev yok: yalnız ileri paper (shadow, kaynak BTC).
+    symbol: XAUUSDT
+    market: um
+    history_start: "2025-12"
     data_dir: data/XAU
     state_dir: state/XAU
     model_dir: models/XAU
-    dev: {start: "2020-09", end: "2025-11"}
+    dev: null           # PLAN §11.3: dev verisi yalnız BTCUSDT'de; kapı kararı verilmez
     holdout: {start: "2025-12", end: "2026-11"}
+    wf: false
     # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı
-    costs: {taker: 0.001, slip: 0.0004, slip_stop: 0.001, funding_default_8h: 0.0}
-    ml_mode: filter
+    costs: {taker: 0.0005, slip: 0.0004, slip_stop: 0.001, funding_default_8h: 0.0001}
+    ml_mode: shadow     # skor BTC'nin son modeliyle hesaplanır, loglanır, işlemi engellemez
+    ml_source: BTC
   SPX:
     # SPYUSDT = Binance perp (SPY ETF), S&P 500 vekili. DİKKAT: SPXUSDT bir meme coin'dir, ASLA kullanılmaz.
     symbol: SPYUSDT

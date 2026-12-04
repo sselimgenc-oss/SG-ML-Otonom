@@ -10,24 +10,24 @@ GATE: FAIL — kenar kanıtlanmadı; paper sonuçları kanıt değildir
 | ad | sembol | market | vekil notu | geçmiş başlangıcı | ML |
 |--|--|--|--|--|--|
 | BTC | BTCUSDT | um perp | doğrudan | 2020-01 | filter |
-| XAU | PAXGUSDT | spot | PAXG = tokenize altın, XAUUSD vekili; backtest+paper tek kaynak; funding yok | 2020-09 | filter |
+| XAU | XAUUSDT | um perp | altın perp (yalnız futures; PAXG/spot kullanılmaz); dev yok | 2025-12 | shadow (kaynak BTC) |
 | SPX | SPYUSDT | um perp | SPY ETF perp = S&P 500 vekili. **SPXUSDT meme coin, kullanılmaz** | 2026-04 | shadow (kaynak BTC) |
 | OIL | CLUSDT | um perp | WTI ham petrol perp | 2026-04 | shadow (kaynak BTC) |
 
-- SPX/OIL: veri çok kısa, `wf: false` -> `wf`/`holdout` reddedilir; `backtest` çalışır ("örneklem çok kısa, kanıt değildir").
+- XAU/SPX/OIL: dev verisi yok (PLAN §11.3), `wf: false` -> `wf`/`holdout` reddedilir; `backtest` çalışır ("holdout dönemi — kapı kararı verilmez"). Dev yalnız BTCUSDT'de.
 - shadow: skor BTC'nin son modeliyle hesaplanır, trades/state'e yazılır, işlemi asla engellemez.
 - SPX/OIL/XAU slippage değerleri BTC'nin 2 katı: varsayım, doğrulanmadı.
 - Portföy: enstrümanlar arası toplam açık risk <= `portfolio.max_open_r` (3.0); aşılırsa giriş atlanır ve loglanır.
-- Feed: spot `data-api.binance.vision`, um `fapi.binance.com`. Sessiz kaynak değişimi yok; 451 o enstrümanı durdurur, diğerleri sürer.
-- **Canlı paper nerede koşar:** bu geliştirme sunucusundan (2026-12-04 testi) `fapi` 451 döndürüyor: yalnız XAU canlı akıyor, BTC/SPX/OIL `halted: feed`. Dört enstrümanın canlı paper'ı için Binance futures'a erişebilen bir makine gerekir; o zamana kadar `--replay` ile oynatılır.
+- Feed: `fapi.binance.com` (yalnız futures). Sessiz kaynak değişimi yok; 451 o enstrümanı durdurur, diğerleri sürer.
+- **Canlı paper nerede koşar:** bu geliştirme sunucusundan (2026-12-04 testi) `fapi` 451 döndürüyor: tüm enstrümanlar `halted: feed`. Dört enstrümanın canlı paper'ı için Binance futures'a erişebilen bir makine gerekir; o zamana kadar `--replay` ile oynatılır.
 
 ## GitHub Actions paper
 Sunucusuz saatlik paper: `.github/workflows/paper.yml` (cron `17 * * * *` + elle `workflow_dispatch`; Actions sekmesi -> paper -> Run workflow).
-- Her koşu `python -m sgbot.run catchup --inst all --config config_v2.yaml`: her enstrüman bağımsız önbelleği son KAPALI bara tamamlar (spot: data-api canlı; um: `fapi`, 418/451'de binance.vision günlük dosyaları + geçmiş aylar için aylık) ve kalıcı Engine'i state'teki `last_bar`'dan sonraki her kapalı barda sırayla ilerletir (replay ile aynı kod; split koşu = tek replay, testli). İlk koşu `paper.start` (2026-12-01) öncesine gitmez.
+- Her koşu `python -m sgbot.run catchup --inst all --config config_v2.yaml`: her enstrüman bağımsız önbelleği son KAPALI bara tamamlar (`fapi`; 418/451'de binance.vision günlük dosyaları + geçmiş aylar için aylık) ve kalıcı Engine'i state'teki `last_bar`'dan sonraki her kapalı barda sırayla ilerletir (replay ile aynı kod; split koşu = tek replay, testli). İlk koşu `paper.start` (2026-12-01) öncesine gitmez.
 - Kaynak sessiz değişmez: `feed_src` (live|daily_dump) state'e, her işlem satırının `source` alanına yazılır (örn. `CLUSDT@um/daily_dump`).
-- **GitHub IP'lerinden `fapi` büyük olasılıkla 451 verir (doğrulanmadı) -> um enstrümanları (BTC/SPX/OIL) günlük dosyalara düşer, veri ~1 gün gecikmeli** (dosyalar ~1 gün sonra yayımlanır); sinyaller bu gecikmeyle işlenir, bu gerçek zamanlı değildir. XAU (spot) canlı akar.
+- **GitHub IP'lerinden `fapi` büyük olasılıkla 451 verir (doğrulanmadı) -> dört enstrüman da günlük dosyalara düşer, veri ~1 gün gecikmeli** (dosyalar ~1 gün sonra yayımlanır). Bu paper = **"yaklaşık 1 gün gecikmeli deterministik simülasyon"**: backtest-paper sapması tanım gereği ~0'dır, icra gerçekçiliğini ölçmez; canlı öncesi gerçek zamanlı kotasyonla ayrı gölge aşaması şart (PLAN §13).
 - Bayatlık: veri en son kapalı bardan `paper.max_lag_hours` (live 6, daily_dump 54 saat) eskiyse o enstrüman `halted: stale` (yeni giriş yok, veri tazelenince kalkar).
-- Portföy limiti koşu içinde bar-zamanı sırasıyla uygulanır; enstrümanların veri gecikmeleri farklıysa koşular arası sıralama yaklaşıktır.
+- Portföy limiti koşu içinde bar-zamanı sırasıyla uygulanır.
 - State: `paper-durum` orphan dalında `state/<INST>/state.json`, `trades.csv`, ve okunur özet `state/DURUM.md` (feed_src, last_bar, pozisyon, işlem sayısı, net R, durma, GATE FAIL satırı). Her koşu değişim varsa `paper: <UTC>` commit'i atar. data/ ve models/ `actions/cache` ile (ay anahtarlı) taşınır.
 - Bir enstrüman hata verirse diğerleri sürer; hepsi hata verirse state itildikten sonra iş kırmızı biter.
 - GATE FAIL: sonuçlar kanıt değildir.

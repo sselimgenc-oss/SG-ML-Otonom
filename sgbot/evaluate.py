@@ -39,7 +39,8 @@ def by_year(tr: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"n": g.size(), "exp": g.mean(), "sum": g.sum()})
 
 
-def random_entries(cfg: dict, mk: Market, frames: dict, lo: str, hi: str, n: int, seeds: int) -> np.ndarray:
+def random_entries(cfg: dict, mk: Market, frames: dict, lo: str, hi: str, n: int, seeds: int,
+                   stop_atr_pool: np.ndarray | None = None) -> np.ndarray:
     """C: HTF trend yönünde rastgele 15m girişler (1.5 ATR stop, 2R, 48 bar); seed başına ortalama net R."""
     f = frames["15m"]
     v2 = cfg.get("v2")  # C kolu da aynı stop kuralı: max(1.5 ATR15m, taban)
@@ -53,6 +54,8 @@ def random_entries(cfg: dict, mk: Market, frames: dict, lo: str, hi: str, n: int
     for s in range(seeds):
         rng = np.random.default_rng(s)
         pick = pool.iloc[np.sort(rng.choice(len(pool), min(len(pool), 4 * n), replace=False))].reset_index(drop=True)
+        if stop_atr_pool is not None and len(stop_atr_pool):  # v4: stop mesafesi (ATR cinsinden) A adaylarının ampirik dağılımından
+            pick["stop_mult"] = rng.choice(stop_atr_pool, len(pick))
         tr = run(cfg, mk, pick)
         r = tr["r"].to_numpy() if "r" in tr else np.array([])
         # hiç işlem yoksa (örn. tüm rastgele girişler maliyet filtresine takıldı) NaN: karşılaştırma yapılamaz

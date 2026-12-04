@@ -1,0 +1,53 @@
+GATE: FAIL — kenar kanıtlanmadı; paper sonuçları kanıt değildir
+## Arm A, tüm dev (2020-01..2025-11, ML'siz)
+
+| arm | exp R | n | PF | maxDD R | %98.75 GA (K=4) |  |
+|--|--|--|--|--|--|--|
+| A tüm dev | -0.078 | 258 | 0.89 | 25.3 | [-0.298, +0.144] |  |
+
+## Dev walk-forward OOS (2022-01..2025-11), model=logreg
+
+| arm | exp R | n | PF | maxDD R | %98.75 GA (K=4) | notlar |
+|--|--|--|--|--|--|--|
+| A | -0.101 | 147 | 0.86 | 24.5 | [-0.391, +0.198] | C pct 49 | cost2x -0.221 | zero-cost +0.020 |
+| B | +0.047 | 72 | 1.07 | 11.7 | [-0.359, +0.445] | C pct 74 | cost2x -0.066 | D pct 76 | zero-cost +0.160 |
+
+## Gate (dev, madde 1-3)
+
+- A: exp>=0.10=FAIL, n>=300=FAIL, pf>=1.20=FAIL, dd<=15=FAIL, ci_lo>0=FAIL, C_p95=FAIL, cost2x>=0=FAIL, ALL=FAIL
+- B: exp>=0.10=FAIL, n>=300=FAIL, pf>=1.20=FAIL, dd<=15=OK, ci_lo>0=FAIL, C_p95=FAIL, cost2x>=0=FAIL, D_p95=FAIL, ALL=FAIL
+
+## TF bazlı (OOS, net R)
+
+| arm | tf | exp R | n | PF |
+|--|--|--|--|--|
+| A | 15m | -0.284 | 74 | 0.64 |
+| A | 1h | +0.084 | 73 | 1.13 |
+| B | 15m | -0.383 | 20 | 0.52 |
+| B | 1h | +0.212 | 52 | 1.37 |
+
+## Eşik duyarlılığı (yalnız dev)
+
+- eşik 0.35: exp -0.103R, n=90, PF 0.85
+- eşik 0.45: exp -0.226R, n=57, PF 0.69
+
+## Yıl bazlı (net R)
+
+A:
+```
+       n    exp     sum
+time                   
+2022  56 -0.284 -15.887
+2023  31  0.425  13.164
+2024  37 -0.409 -15.121
+2025  23  0.131   3.023
+```
+B:
+```
+       n    exp    sum
+time                  
+2022  27  0.164  4.441
+2023  16  0.495  7.918
+2024  17 -0.450 -7.642
+2025  12 -0.111 -1.336
+```

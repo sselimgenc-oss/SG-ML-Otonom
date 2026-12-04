@@ -31,7 +31,7 @@ def plan_trade(cfg, tf, side, entry, atr, stop, stop_mult, floor=0.0, hold_bars=
     risk = side * (entry - stop)
     if risk <= 0:
         return None
-    v2, v3 = cfg.get("v2"), cfg.get("v3")
+    v2, v3 = cfg.get("v2") or cfg.get("v4"), cfg.get("v3")  # v4: yalnız max_cost_r + hold_hours (taban 0)
     hours = None
     if v2:  # stop mesafesi tabanı + gidiş-dönüş maliyet filtresi (taban maliyetlerle; stres çarpanından bağımsız)
         risk = max(risk, floor)

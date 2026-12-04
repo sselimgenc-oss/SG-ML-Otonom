@@ -7,7 +7,7 @@ import requests
 from .data import COLS, load_klines, parse_klines  # noqa: F401
 
 
-KLINE_URL = {"spot": "https://data-api.binance.vision/api/v3/klines", "um": "https://fapi.binance.com/fapi/v1/klines"}
+KLINE_URL = "https://fapi.binance.com/fapi/v1/klines"
 
 
 class FeedBlocked(RuntimeError):
@@ -15,7 +15,7 @@ class FeedBlocked(RuntimeError):
 
 
 def kline_url(cfg: dict) -> str:
-    return KLINE_URL[cfg.get("market", "um")]
+    return KLINE_URL
 
 
 def fetch_klines(cfg: dict, start_ms: int | None = None, limit: int = 1500, retries: int = 3) -> pd.DataFrame:
@@ -60,7 +60,7 @@ def update_cache(cfg: dict, now_ms: int | None = None) -> pd.DataFrame:
 
 
 # ---- catchup (GitHub Actions): açık, yapılandırılmış yedek kaynak; sessiz değişim değil, feed_src state'e yazılır ----
-DUMP = {"um": "https://data.binance.vision/data/futures/um", "spot": "https://data.binance.vision/data/spot"}
+DUMP = "https://data.binance.vision/data/futures/um"
 
 
 def _save_merge(cfg: dict, base: pd.DataFrame, new: list[pd.DataFrame]) -> pd.DataFrame:
@@ -79,7 +79,7 @@ def dump_fill(cfg: dict, now_ms: int | None = None) -> int:
     from pathlib import Path
     from .data import _fetch_zip
     now_ms = now_ms or int(time.time() * 1000)
-    sym, root = cfg["symbol"], DUMP[cfg.get("market", "um")]
+    sym, root = cfg["symbol"], DUMP
     path = Path(cfg["data_dir"]) / f"{sym}_15m.parquet"
     base = pd.read_parquet(path)
     last = int(base["open_time"].iloc[-1])
@@ -107,7 +107,7 @@ def dump_fill(cfg: dict, now_ms: int | None = None) -> int:
 
 
 def catchup_cache(cfg: dict, now_ms: int | None = None) -> tuple[pd.DataFrame, str]:
-    """(df, feed_src). spot -> live; um -> fapi, 418/451'de binance.vision günlük dosyaları (feed_src='daily_dump')."""
+    """(df, feed_src). fapi, 418/451'de binance.vision günlük dosyaları (feed_src='daily_dump')."""
     from pathlib import Path
     from .data import download
     now_ms = now_ms or int(time.time() * 1000)

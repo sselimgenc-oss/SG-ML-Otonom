@@ -1,3 +1,17 @@
+# v4 sonucu (2026-12-04, config_v4.yaml, PLAN §12; yalnız BTCUSDT dev, holdout dokunulmadı)
+
+**GATE: FAIL — v4 reddedildi** (varyant denenmez). Ham çıktı: `docs/v4_raw/BTC_wf.txt`; belirsizlik seçimleri: `docs/V4_NOTLAR.md`.
+Başarısız kırılım (PDH/PDL süpürme), model logreg (sabit), GA %98.75 (K=4), OOS 2022-01..2025-11.
+
+| arm | exp R | n | PF | maxDD R | %98.75 GA | gate |
+|--|--|--|--|--|--|--|
+| A | -0.101 | 147 | 0.86 | 24.5 | [-0.391, +0.198] | FAIL (exp, n, PF, DD, GA, C p49, cost2x -0.221) |
+| B | +0.047 | 72 | 1.07 | 11.7 | [-0.359, +0.445] | FAIL (exp, n, PF, GA, C p74, D p76, cost2x -0.066) |
+
+Maliyetsiz: A +0.020R, B +0.160R. TF bazlı B: 15m -0.383R (n=20), 1h +0.212R (n=52). Tüm dev A: -0.078R n=258.
+Ek (aynı koşuda, bu bölümün parçası): XAU artık XAUUSDT perp (dev yok, yalnız ileri paper); PAXG/spot kodu kaldırıldı.
+
+---
 # v3 sonucu (2026-12-04, config_v3.yaml, PLAN §10; yalnız dev, holdout dokunulmadı)
 
 **GATE: FAIL — v3 reddedildi** (hiçbir enstrümanda madde 1-3 geçmedi; varyant denenmez). Ham çıktılar: `docs/v3_raw/`.

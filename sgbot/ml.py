@@ -33,8 +33,6 @@ def build_dataset(cfg: dict, df15: pd.DataFrame, fund: pd.DataFrame) -> pd.DataF
     X = features.build(cfg, fr, c, fund)
     L = labels.label(cfg, Market(df15, fund), c)
     ds = c.join(X).join(L, how="inner")
-    if cfg.get("market") == "spot" and "fund" in ds:
-        ds["fund"] = 0.0  # spot'ta funding yok: gerçek değer 0 (tümü NaN kalırsa HGB çöker)
     return ds
 
 

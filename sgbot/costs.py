@@ -23,6 +23,5 @@ def net_r(cfg: dict, side: int, entry: float, exit_px: float, risk: float, kind:
     eff_in, eff_out = entry * (1 + side * slip_in), exit_px * (1 - side * slip_out)
     gross = side * (eff_out - eff_in)
     fees = c["taker"] * mult * (entry + exit_px)
-    # spot'ta funding yok (veri eksikliği varsayılanı da uygulanmaz)
-    fund_c = 0.0 if cfg.get("market", "um") == "spot" else mult * funding_per_unit(side, entry, t_in, t_out, fund, c["funding_default_8h"])
+    fund_c = mult * funding_per_unit(side, entry, t_in, t_out, fund, c["funding_default_8h"])
     return (gross - fees - fund_c) / risk
