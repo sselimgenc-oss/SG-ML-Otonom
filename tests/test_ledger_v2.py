@@ -70,6 +70,7 @@ def _ledger(tmp_path, n_per_month, months, r_win=2.0, r_loss=-1.0):
     sp, tp = state.paths(cfg)
     tp.parent.mkdir(parents=True)
     pd.DataFrame(rows).to_csv(tp, index=False)
+    state.save(sp, {**state.load(sp), "last_bar": int(ft[-1].value)})
     return cfg
 
 
@@ -184,4 +185,10 @@ def test_cutoff_and_look_log(tmp_path):  # Fable K2 + K4
     fp = Path(cfg["data_dir"]) / "BTCUSDT_funding.parquet"
     f = pd.read_parquet(fp)
     f[f["time"] < pd.Timestamp("2027-02-01").value // 10**6].to_parquet(fp)
+    assert "bakış değil" in eval14.evaluate([cfg], now=pd.Timestamp("2027-07-01"))
+    fp.unlink()   # funding dosyası yok: hata değil, işlem sayılmaz
+    assert "bakış değil" in eval14.evaluate([cfg], now=pd.Timestamp("2027-07-01"))
+    pd.DataFrame({"time": [pd.Timestamp("2028-01-01").value // 10**6], "rate": [0.0]}).to_parquet(fp)
+    sp = state.paths(cfg)[0]
+    state.save(sp, {**state.load(sp), "last_bar": pd.Timestamp("2027-01-15").value})   # kline geride -> kesim last_bar
     assert "bakış değil" in eval14.evaluate([cfg], now=pd.Timestamp("2027-07-01"))

@@ -47,13 +47,20 @@ def load_ledger(cfgs: list[dict]) -> pd.DataFrame:
     """Defterdeki tüm enstrümanların trades.csv'si (funding kesinleştirilmiş), exit_t sıralı."""
     parts, cut = [], None
     for c in cfgs:
+        sp, tp = state.paths(c)
         try:
             fdf = load_funding(c)
             last = int(pd.Timestamp(fdf.index.max()).value) if len(fdf) else None
         except FileNotFoundError:
+            fdf, last = None, None
+        lb = state.load(sp).get("last_bar") if sp.exists() else None
+        if last is not None and lb is not None:
+            last = min(last, int(lb))  # kline akışı geride kalan enstrüman kesimi de sınırlar
+        else:
             last = None
         cut = -1 if last is None else (last if cut is None else min(cut, last))
-        _, tp = state.paths(c)
+        if fdf is None:
+            continue
         if not tp.exists() or not tp.stat().st_size:
             continue
         tr = pd.read_csv(tp)

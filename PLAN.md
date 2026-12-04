@@ -232,7 +232,7 @@ Paper v2 ile altyapı doğrulaması olarak sürer.
 
 ## 14.2 Uygulama netleştirmeleri (2026-12-04, ileri sonuç görülmeden)
 
-- Bakış L, çıkış zamanına göre ilk L işlemle değerlendirilir; yalnız ortak funding kesimine (enstrümanların son funding kaydının en küçüğü) kadar çıkan işlemler sayılır. Ulaşılmış tüm bakışlar sırayla raporlanır; 26 hafta her bakışa ön şarttır. Her bakış sonucu `<state_dir>/bakis_log.jsonl` dosyasına yalnız eklenerek yazılır; aynı bakış farklı örneklem/sonuçla yeniden hesaplanırsa komut hata verir. Komut: `python -m sgbot.run evaluate --config <cfg>`.
+- Bakış L, çıkış zamanına göre ilk L işlemle değerlendirilir; yalnız ortak funding kesimine (enstrümanların son funding kaydı ve son işlenen barının en küçüğü) kadar çıkan işlemler sayılır. Ulaşılmış tüm bakışlar sırayla raporlanır; 26 hafta her bakışa ön şarttır. Her bakış sonucu `<state_dir>/bakis_log.jsonl` dosyasına yalnız eklenerek yazılır; aynı bakış farklı örneklem/sonuçla yeniden hesaplanırsa komut hata verir. Komut: `python -m sgbot.run evaluate --config <cfg>`.
 - Teknik hata durdurması (ardışık hata) kanıt defterinde de kalır ama kalıcı değildir: stale gibi sonraki başarılı koşuda kalkar; 3 ardışık hata işi kırmızı yapar.
 - Ek kollar (`state_arms/`, yalnız BTC, D1 ayarları): A = ML yok, B = ML, C = adaylara sabit tohumlu deterministik rastgele filtre, tutma oranı %50. Karara girmez.
 - XAU/SPX/OIL kendi modeli: o enstrümanın ≥ 24 ay verisi olunca (XAU en erken 2027-12, SPX/OIL en erken 2028-04) ve yalnız yeni defter sürümü + ön-kayıtla. O zamana kadar BTC kaynaklı gölge model.
