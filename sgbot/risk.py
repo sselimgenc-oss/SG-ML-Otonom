@@ -1,4 +1,4 @@
-"""Pozisyon boyutu (kill switch step 7'de eklenecek)."""
+"""Pozisyon boyutu + kill switch (fail-closed)."""
 import pandas as pd
 
 

@@ -62,7 +62,6 @@ def validate(df: pd.DataFrame) -> dict:
 def download(cfg: dict, start: str | None = None, end: str | None = None) -> dict:
     """Aylık dosyalar (start..min(end, önceki ay)) + içinde bulunulan ayın günlük dosyaları. """
     sym, root = cfg["symbol"], Path(cfg["data_dir"])
-    base = BASE
     start = start or cfg.get("history_start") or cfg["dev"]["start"]
     end = end or cfg["holdout"]["end"]
     today = pd.Timestamp.now("UTC").tz_localize(None).normalize()
@@ -70,15 +69,15 @@ def download(cfg: dict, start: str | None = None, end: str | None = None) -> dic
     root.mkdir(parents=True, exist_ok=True)
     frames, fund = [], []
     for m in months(start, min(end, prev)):
-        raw = _fetch_zip(f"{base}/klines/{sym}/15m/{sym}-15m-{m}.zip")
+        raw = _fetch_zip(f"{BASE}/klines/{sym}/15m/{sym}-15m-{m}.zip")
         if raw is not None:
             frames.append(parse_klines(raw))
-        fr = _fetch_zip(f"{base}/fundingRate/{sym}/{sym}-fundingRate-{m}.zip")
+        fr = _fetch_zip(f"{BASE}/fundingRate/{sym}/{sym}-fundingRate-{m}.zip")
         if fr is not None:
             f = pd.read_csv(io.BytesIO(fr))
             fund.append(f.rename(columns={"calc_time": "time", "last_funding_rate": "rate"})[["time", "rate"]])
     if start <= today.strftime("%Y-%m"):  # bu ayın günlükleri (bugünün dosyası henüz yok)
-        dbase = base.replace("/monthly", "/daily")
+        dbase = BASE.replace("/monthly", "/daily")
         for d in pd.date_range(max(today.replace(day=1), pd.Timestamp(start)), today - pd.Timedelta(days=1)):
             raw = _fetch_zip(f"{dbase}/klines/{sym}/15m/{sym}-15m-{d:%Y-%m-%d}.zip")
             if raw is not None:

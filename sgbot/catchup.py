@@ -22,7 +22,7 @@ def _lag_limit(cfg: dict, src: str) -> float:
 
 
 def status_md(cfgs: list[dict], engs: dict, res: dict) -> str:
-    lines = [f"# DURUM (paper, GitHub Actions)", "", f"Güncelleme: {pd.Timestamp.now('UTC'):%Y-%m-%d %H:%M} UTC", ""]
+    lines = ["# DURUM (paper, GitHub Actions)", "", f"Güncelleme: {pd.Timestamp.now('UTC'):%Y-%m-%d %H:%M} UTC", ""]
     lines += ["| enstrüman | feed_src | last_bar (UTC) | açık pozisyon | kapalı işlem | net R | durma | hata |", "|--|--|--|--|--|--|--|--|"]
     for c in cfgs:
         n = c.get("inst", "BTC")

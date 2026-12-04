@@ -20,9 +20,7 @@ def fund_for(df):
 def test_labels(cfg):
     c0 = zero_cost(cfg)
     flat = [100, 100.4, 99.6, 100]
-    up, small_up, small_dn = [100, 102.5, 99.5, 102], [100, 100.5, 99.8, 100.5], [100, 100.2, 99.0, 99.5]
-    rows = [flat, up] + [flat] * 5 + [[100, 100.4, 99.6, 100]] * 3
-    cases = [(0, 1), (1, 0)]
+    up = [100, 102.5, 99.5, 102]
     mk, idx = mk_market([flat, up, flat])          # j=0 giriş open 100 -> bar1 hedef
     cd = pd.DataFrame({"ctime": [idx[0]], "tf": "15m", "side": 1, "atr": 1.0, "stop": 99.0, "stop_mult": np.nan, "floor": 0.0})
     assert label(c0, mk, cd)["y"].iat[0] == 1

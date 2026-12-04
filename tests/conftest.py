@@ -2,7 +2,6 @@ import copy
 import numpy as np
 import pandas as pd
 import pytest
-import yaml
 
 from sgbot.data import load_cfg
 

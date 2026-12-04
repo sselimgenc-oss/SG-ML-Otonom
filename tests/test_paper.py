@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from sgbot import risk, state
-from sgbot.backtest import NS15, Market, run, to_ns
+from sgbot.backtest import NS15, Market, run
 from sgbot.engine import Engine, replay
 from sgbot.run import main
 from sgbot.strategy import build_frames, candidates

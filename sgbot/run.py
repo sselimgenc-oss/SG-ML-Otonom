@@ -1,4 +1,4 @@
-"""CLI: download | backtest | wf | holdout | paper | live | reset; --inst NAME|all (varsayılan BTC)."""
+"""CLI: download | backtest | wf | holdout | paper | catchup | live | reset; --inst NAME|all (varsayılan BTC)."""
 import argparse
 import sys
 from pathlib import Path
@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from . import evaluate as ev
-from .backtest import Market, run, to_ns
+from .backtest import Market, run
 from .data import dev_slice, download, inst_cfg, load_cfg, load_funding, load_klines
 from .ml import build_dataset, feature_cols, fit_final, walk_forward
 from .risk import reset as risk_reset
@@ -33,10 +33,9 @@ def backtest(cfg: dict) -> str:
     if not cfg.get("dev"):  # PLAN §11.3: dev'i olmayan enstrümanın verisi holdout'tur; metrik basılmaz
         raise SystemExit(f"backtest reddedildi: {cfg.get('inst', 'BTC')} için dev yok (veri holdout); yalnız ileri paper")
     df = dev_slice(cfg, load_klines(cfg))
-    note = ""
     mk, fr = Market(df, load_funding(cfg)), build_frames(cfg, df)
     t = run(cfg, mk, candidates(cfg, fr))
-    return f"{_banner(cfg)}{note}[{cfg.get('inst', 'BTC')}] {ev.metrics(t['r'])}\n{ev.by_year(t).round(3) if len(t) else 'işlem yok'}"
+    return f"{_banner(cfg)}[{cfg.get('inst', 'BTC')}] {ev.metrics(t['r'])}\n{ev.by_year(t).round(3) if len(t) else 'işlem yok'}"
 
 
 def dev_report(cfg: dict) -> str:
@@ -61,7 +60,6 @@ def _dev_report(cfg: dict) -> str:
     kind = cfg["ml"]["model"]  # PLAN §11.4: model önceden sabit, OOS'ta seçim yok
     p = walk_forward(cfg, ds, kind, first, last)
     B = run(cfg, mk, ds[oos & (p >= thr)])
-    best = kind
     candB = ds[oos & (p >= thr)]
     st = {"A": (A, ds[oos]), "B": (B, candB)}
     stress = {k: ev.metrics(run(cfg, mk, c, cost_mult=2)["r"])["exp"] for k, (t, c) in st.items()}
@@ -87,7 +85,7 @@ def _dev_report(cfg: dict) -> str:
         rows.append(_row(k, m, extra))
         gates[k] = ev.gate_dev(cfg, m, m["exp"] > np.percentile(cdist[k], 95),
                                (m["exp"] > np.percentile(dd, 95)) if k == "B" else None, stress[k])
-    out.append(f"\n## Dev walk-forward OOS ({first}..{last}), model={best}\n\n| arm | exp R | n | PF | maxDD R | %{100*(1-0.05/K):.2f} GA (K={K}) | notlar |\n|--|--|--|--|--|--|--|\n" + "\n".join(rows))
+    out.append(f"\n## Dev walk-forward OOS ({first}..{last}), model={kind}\n\n| arm | exp R | n | PF | maxDD R | %{100*(1-0.05/K):.2f} GA (K={K}) | notlar |\n|--|--|--|--|--|--|--|\n" + "\n".join(rows))
     out.append("\n## Gate (dev, madde 1-3)\n\n" + "\n".join(f"- {k}: " + ", ".join(f"{a}={'OK' if b else 'FAIL'}" for a, b in g.items()) for k, g in gates.items()))
     tfr = []
     for k, (t, c) in st.items():
@@ -106,7 +104,6 @@ def _dev_report(cfg: dict) -> str:
 
 def holdout(cfg: dict, lock: str | None = None) -> str:
     """TEK ATIŞ: kilidi ÖNCE yazar; ikinci çalıştırma reddedilir. Son model dev verisiyle eğitilir."""
-    from pathlib import Path
     _need_wf(cfg, "holdout")
     inst = cfg.get("inst", "BTC")
     lock = lock or ("holdout.lock" if inst == "BTC" else f"holdout_{inst}.lock")  # BTC kilidi eskisi gibi

@@ -1,5 +1,4 @@
 """Triple-barrier etiket: aday sinyal için backtest ile AYNI simülasyon (+2R / -1R / 48 bar)."""
-import numpy as np
 import pandas as pd
 
 from .backtest import Market, simulate, to_ns

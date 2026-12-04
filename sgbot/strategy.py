@@ -1,22 +1,9 @@
 """HTF trend + pullback/breakout -> aday sinyaller. Yalnız kapanmış barlar kullanılır."""
-from dataclasses import dataclass
-
 import numpy as np
 import pandas as pd
 
 from .bars import align_htf, resample
 from .indicators import atr, donchian, ema
-
-
-@dataclass
-class Signal:
-    ctime: pd.Timestamp   # sinyal barı kapanış zamanı = giriş zamanı (sonraki bar open)
-    tf: str
-    setup: str            # pullback | breakout
-    side: int             # +1 long, -1 short
-    atr: float
-    stop: float           # pullback: mutlak stop; breakout: NaN (girişte entry -/+ stop_mult*atr)
-    stop_mult: float
 
 
 def build_frames(cfg: dict, df15: pd.DataFrame) -> dict[str, pd.DataFrame]:

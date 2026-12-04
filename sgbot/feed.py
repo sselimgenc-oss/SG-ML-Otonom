@@ -4,7 +4,7 @@ import time
 import pandas as pd
 import requests
 
-from .data import COLS, load_klines, parse_klines  # noqa: F401
+from .data import COLS, load_klines, parse_klines
 
 
 KLINE_URL = "https://fapi.binance.com/fapi/v1/klines"

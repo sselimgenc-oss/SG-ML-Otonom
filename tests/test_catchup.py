@@ -1,5 +1,4 @@
 """catchup: sentetik veri, ağ yok."""
-import copy
 import pathlib
 
 import numpy as np

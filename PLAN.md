@@ -116,7 +116,7 @@ Sonuç olumsuzsa `docs/SONUC.md` bunu açıkça yazar; parametre kurcalayıp tek
 6. Sonra canlı: risk %0.25, kaldıraç <= 2x; ilk 30 işlemde DD >= 5R ise dur. Sahip onayı şart.
 Kapı geçilmezse bot paper'da kalır; canlı kodu yazılmaz.
 
-## 7. Uygulama adımları (Sonnet worker, sırayla; her adım sonunda pytest yeşil + commit)
+## 7. Uygulama adımları (tamamlandı; tarihsel)
 1. `git tag arsiv-v1`; bölüm 1 silme/taşıma; yeni `pyproject.toml`, `config.yaml`, `tests.yml`.
 2. `data.py`: indir (zip -> csv, checksum, eksik/çift bar kontrolü), cache; `bars.py` resample.
 3. `indicators.py` + `strategy.py` (aday sinyaller) + lookahead testi.

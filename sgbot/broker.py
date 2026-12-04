@@ -1,8 +1,6 @@
 """PaperBroker: backtest ile AYNI plan/çıkış/maliyet kodu. LiveBroker kilitli stub."""
 import os
 
-import pandas as pd
-
 from .backtest import NS15, check_exit, plan_trade
 from .costs import net_r
 from .risk import size_scale

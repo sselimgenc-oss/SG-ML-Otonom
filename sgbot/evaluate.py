@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from .backtest import Market, run, to_ns
+from .backtest import Market, run
 
 GATE_LINE = "GATE: FAIL — kenar kanıtlanmadı; paper sonuçları kanıt değildir"
 

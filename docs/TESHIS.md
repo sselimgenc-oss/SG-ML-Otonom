@@ -1,6 +1,6 @@
 # Sinyal hunisi teşhisi (yalnız DEV, v2 config)
 
-Komut (repo kökünden): `python scripts/teshis.py > çıktı` (tüm enstrümanlar; tek enstrüman için `python scripts/teshis.py XAU`).
+Komut: `scripts/teshis.py` (2026-12-04 PAXG spot dönemi config'iyle koşuldu; script futures-only kararından sonra kaldırıldı, git geçmişinde). XAU bölümü PAXG spot dönemine aittir; güncel config'te XAU/SPX/OIL dev yok.
 Config: `config_v2.yaml` + `inst_cfg`. Veri: `dev_slice` (BTC 2020-01..2025-11, XAU 2020-09..2025-11, SPX/OIL tüm veri 2026-04..2026-11); holdout kullanılmadı.
 Yöntem: `build_frames`, `candidates`, `plan_trade`, `simulate` yeniden kullanıldı. `strategy._setups` içindeki ara aşamalar koddan ayrı ölçülemediği için
 koşullar scriptte AYNEN yeniden hesaplandı; sonuç `candidates()` satır sayısıyla ve yürütme döngüsü `backtest.run()` işlem sayısıyla `assert` ile doğrulandı (tutarlı).
