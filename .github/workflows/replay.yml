@@ -7,8 +7,12 @@ permissions:
   contents: read
 jobs:
   replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        led: [{cfg: config_v2.yaml, dir: state}, {cfg: config_v4.yaml, dir: state_v4}]   # defter başına ayrı iş: süre payı ikiye katlanır
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 340   # pencereli Engine.step + --no-cap: sıfırdan replay tek çalıştırmada
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -20,8 +24,7 @@ jobs:
       - run: pip install -r requirements.txt && pip install -e . --no-deps
       - name: sıfırdan replay (taze state/data; paper.start'tan)
         run: |
-          rm -rf state state_v4
-          python -m sgbot.run catchup --inst all --config config_v2.yaml
-          python -m sgbot.run catchup --inst all --config config_v4.yaml
+          rm -rf ${{ matrix.led.dir }}
+          python -m sgbot.run catchup --inst all --config ${{ matrix.led.cfg }} --no-cap
       - name: trades.csv farkı (paper-durum dalına karşı)
-        run: python scripts/replay_diff.py . ref state state_v4
+        run: python scripts/replay_diff.py . ref ${{ matrix.led.dir }}

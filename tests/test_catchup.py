@@ -34,6 +34,7 @@ def upd(df, src="live"):
 
 
 def go(cfgs, df, now_ms=END_MS, src="live", **k):
+    k.setdefault("max_days", None)  # bar sınırı ayrı test edilir (test_hardening)
     return run_catchup(cfgs, now_ms, updater=upd(df, src), fund_fn=lambda c: fund_for(DF), predict=STUB, status_path=None, **k)
 
 

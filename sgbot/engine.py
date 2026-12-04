@@ -1,4 +1,5 @@
 """Paper motoru: kapalı bar -> broker.on_bar -> (izin varsa) sinyal + ML filtresi -> emir. Replay ve canlı AYNI kod."""
+import copy
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,24 @@ from .backtest import NS15, fund_dict, to_ns
 from .data import cfg_hash
 from .broker import PaperBroker
 from .strategy import build_frames, candidates
+
+
+# Sinyal/özellik penceresi (15m bar). En uzun hafıza: 4h EMA200 (adjust=False) -> (1-2/201)^k; k=3700 4h-bar (59 200 15m) için <1e-16.
+# 64 000 > bu: pencere float hassasiyetinde tam geçmişle aynı sonucu verir (test_hardening + gerçek veriyle tam/pencere karşılaştırması).
+# cfg["engine"]["window_bars"]: 0/None = tüm geçmiş. ML eğitimi (ml.month_model) HER ZAMAN tam geçmişi alır.
+WINDOW_BARS = 64_000
+
+
+def trailing_window(hist: pd.DataFrame, n: int | None) -> pd.DataFrame:
+    """Son ~n bar; başlangıç UTC gün sınırına (1h/4h/gün hizalı) yuvarlanır, böylece resample/önceki-gün seviyeleri aynı kalır."""
+    if not n or len(hist) <= n:
+        return hist
+    i = len(hist) - n
+    first = hist.index[i]
+    day = first.normalize()
+    if day != first:
+        i = int(hist.index.searchsorted(day + pd.Timedelta(days=1)))
+    return hist.iloc[i:]
 
 
 class Portfolio:
@@ -38,6 +57,7 @@ class Engine:
         self.broker = PaperBroker(cfg, self.s, fund_dict(fund))
         self.trades: list[dict] = []
         self._models: dict = {}
+        self.window_bars = (cfg.get("engine") or {}).get("window_bars", WINDOW_BARS)
 
     def open_r(self) -> float:
         return 1.0 if (self.s["position"] or self.s["pending"]) else 0.0
@@ -70,6 +90,17 @@ class Engine:
         return risk.allow_entry(self.cfg, self.s, now_ns, self.s["last_bar"], NS15, Path(self.kill).exists())
 
     def step(self, hist: pd.DataFrame, now_ns: int | None = None) -> list[dict]:
+        """Atomik: hata olursa state/trades bu bar öncesine döner (last_bar ilerlemez; bar sonraki çalıştırmada yeniden denenir)."""
+        snap, n_tr = copy.deepcopy(self.s), len(self.trades)
+        try:
+            return self._step(hist, now_ns)
+        except BaseException:
+            self.s.clear()
+            self.s.update(snap)
+            del self.trades[n_tr:]
+            raise
+
+    def _step(self, hist: pd.DataFrame, now_ns: int | None = None) -> list[dict]:
         cfg, s = self.cfg, self.s
         t = int(hist.index[-1].value)
         r = hist.iloc[-1]
@@ -77,14 +108,12 @@ class Engine:
         for tr in done:
             tr.update(self.meta)
             risk.record_pnl(cfg, s, tr["r"], pd.Timestamp(tr["exit_t"]).strftime("%Y-%m-%d"))
-            if self.persist:
-                state.append_trade(self.tp, tr)
         self.trades += done
         s["last_bar"] = T = t + NS15
         s["gate"] = evaluate.gate_banner(cfg) or "gate geçti"
         ok, _ = self.health(now_ns or T)
         if ok and s["position"] is None:
-            fr = build_frames(cfg, hist)
+            fr = build_frames(cfg, trailing_window(hist, self.window_bars))
             c = candidates(cfg, fr)
             sel = c[to_ns(c["ctime"]) == T]
             if len(sel):
@@ -103,7 +132,9 @@ class Engine:
                     print(f"[{self.meta['instrument']}] portföy limiti: giriş atlandı (açık risk > {self.portfolio.max_open_r}R)")
                 elif recs:
                     self.broker.submit(T, recs)
-        if self.persist:
+        if self.persist:  # yazma en sonda: hata durumunda csv/state'e yarım bar işlenmez
+            for tr in done:
+                state.append_trade(self.tp, tr)
             state.save(self.sp, s)
         return done
 

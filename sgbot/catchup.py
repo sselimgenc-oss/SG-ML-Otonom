@@ -13,6 +13,9 @@ from .data import download, load_funding, refresh_funding
 from .engine import Engine, Portfolio
 
 CONSEC_FAIL = 3  # ardışık hatalı döngü eşiği: CLI nonzero döner (Actions kırmızı)
+MAX_DAYS_PER_RUN = 7  # varsayılan çalıştırma başına bar üst sınırı (gün); cfg["paper"]["max_days_per_run"] ile değişir
+FREEZE_DAYS = 7       # last_bar / stale bu süreden uzun ilerlemezse sessiz donma alarmı (CLI nonzero)
+DAY_NS = 86_400 * 10**9
 
 
 def _bar_ns(df: pd.DataFrame) -> list[int]:
@@ -41,9 +44,25 @@ def status_md(cfgs: list[dict], engs: dict, res: dict) -> str:
     return "\n".join(lines)
 
 
+def freeze_msg(cfg: dict, s: dict, now_ns: int) -> str | None:
+    """halted=stale ya da last_bar ilerlemesi FREEZE_DAYS günden uzun (duvar saati) ise açıklama, yoksa None."""
+    lim = FREEZE_DAYS * DAY_NS
+    if s["last_bar"] is None and pd.Timestamp(cfg["paper"]["start"]).value > now_ns:
+        return None  # paper henüz başlamadı
+    for key, what in (("stale_since", "halted=stale"), ("last_adv", "last_bar ilerlemedi")):
+        v = s.get(key)
+        if v and now_ns - pd.Timestamp(v).value > lim:
+            return f"{what} (>{FREEZE_DAYS} gün, {v} UTC'den beri; last_bar={pd.Timestamp(s['last_bar']) if s['last_bar'] else None})"
+    return None
+
+
 def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_fn=None, predict="model",
-                status_path: str | None = "state/DURUM.md") -> dict:
-    """Dönüş: {inst: {"ok": bool, "bars": n, "error": str|None}}."""
+                status_path: str | None = "state/DURUM.md", max_days: float | None = -1) -> dict:
+    """Dönüş: {inst: {"ok": bool, "bars": n, "error": str|None, "frozen": str|None}}.
+    max_days: çalıştırma başına işlenecek bar günü (t_min + max_days'e kadar, enstrümanlar arası zaman sırasıyla);
+    -1 = cfg["paper"]["max_days_per_run"] (varsayılan 7), None/0 = sınırsız. Birikmiş iş sonraki çalıştırmalarda erir."""
+    if max_days == -1:
+        max_days = cfgs[0]["paper"].get("max_days_per_run", MAX_DAYS_PER_RUN)
     now_ms = now_ms or int(time.time() * 1000)
     updater = updater or feed.catchup_cache
     fund_fn = fund_fn or load_funding
@@ -51,7 +70,7 @@ def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_
     res, engs, work = {}, {}, []  # work: (bar_open_ns, sıra, inst, df, i)
     for order, cfg in enumerate(cfgs):
         n = cfg.get("inst", "BTC")
-        res[n] = {"ok": True, "bars": 0, "error": None, "err_consec": 0}
+        res[n] = {"ok": True, "bars": 0, "error": None, "err_consec": 0, "frozen": None}
         try:
             if updater is feed.catchup_cache:  # ilk kurulum (boş cache): Engine funding okumadan ÖNCE geçmişi indir
                 d = Path(cfg["data_dir"])
@@ -91,6 +110,10 @@ def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_
             if n in engs:
                 engs[n].s["last_error"] = res[n]["error"]
     failed = {n for n, r in res.items() if not r["ok"]}
+    last0 = {n: e.s["last_bar"] for n, e in engs.items()}
+    if max_days and work:
+        tmin = min(w[0] for w in work)
+        work = [w for w in work if w[0] <= tmin + int(max_days * DAY_NS)]
     for t, _, n, df, i in sorted(work, key=lambda w: (w[0], w[1])):
         if n in failed:
             continue
@@ -103,11 +126,16 @@ def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_
             engs[n].s["last_error"] = res[n]["error"]
             print(f"[{n}] step hatası: {res[n]['error']}", file=sys.stderr)
     hb = pd.Timestamp.now("UTC").isoformat()
+    now_iso = pd.Timestamp(now_ms, unit="ms").isoformat()
     cfg_by = {c.get("inst", "BTC"): c for c in cfgs}
     for n, e in engs.items():
         risk.on_cycle(cfg_by[n], e.s, res[n]["ok"])  # hata sayacı (max_errors -> halted=errors)
         res[n]["err_consec"] = e.s["err_consec"]
         e.s["heartbeat"] = hb
+        if e.s["last_bar"] != last0[n] or not e.s.get("last_adv"):
+            e.s["last_adv"] = now_iso
+        e.s["stale_since"] = (e.s.get("stale_since") or now_iso) if e.s["halted"] == "stale" else None
+        res[n]["frozen"] = freeze_msg(cfg_by[n], e.s, now_ms * 10**6)
         state.save(e.sp, e.s)
     if status_path:
         p = Path(status_path)

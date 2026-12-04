@@ -127,6 +127,7 @@ def main(argv=None):
     ap.add_argument("cmd", choices=["download", "backtest", "wf", "holdout", "catchup", "live", "reset", "evaluate", "arms"])
     ap.add_argument("--config", required=True, help="config yolu (örn. config_v2.yaml); varsayılan yok")
     ap.add_argument("--inst", default="BTC", help="BTC|XAU|SPX|OIL|all (varsayılan BTC)")
+    ap.add_argument("--no-cap", action="store_true", help="catchup: çalıştırma başına bar sınırını kapat (replay)")
     a = ap.parse_args(argv)
     base = load_cfg(a.config)
     names = list(base.get("instruments", {"BTC": 0})) if a.inst == "all" else [a.inst]
@@ -143,9 +144,13 @@ def main(argv=None):
         return 0
     if a.cmd == "catchup":
         from .catchup import run_catchup
-        res = run_catchup(cfgs, status_path=str(Path(cfgs[0].get("state_dir", "state")) / "DURUM.md"))
+        res = run_catchup(cfgs, status_path=str(Path(cfgs[0].get("state_dir", "state")) / "DURUM.md"),
+                         max_days=None if a.no_cap else -1)
         for n, r in res.items():
             print(f"[{n}] {'ok' if r['ok'] else 'HATA'}: {r['bars']} bar" + (f" ({r['error']})" if r["error"] else ""))
+        froze = [f"{n}: {r['frozen']}" for n, r in res.items() if r.get("frozen")]
+        if froze:  # sessiz donma alarmı: iş kırmızı
+            raise SystemExit("catchup DONMA ALARMI: " + "; ".join(froze))
         if not any(r["ok"] for r in res.values()):
             raise SystemExit("catchup: tüm enstrümanlar hata verdi")
         bad = [n for n, r in res.items() if r["err_consec"] >= CONSEC_FAIL]

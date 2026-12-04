@@ -7,6 +7,15 @@ import requests
 from .data import COLS, load_klines, parse_klines
 
 
+def check_gaps(cfg: dict, df: pd.DataFrame) -> None:
+    """data.download(strict=True) ile AYNI kural: paper.start sonrasında eksik bar (boşluk) = hata. Çiftler validate'te hata."""
+    from .data import validate
+    ps = cfg.get("paper", {}).get("start")
+    rep = validate(df, pd.Timestamp(ps).value // 10**6 if ps else None)
+    if rep["missing_since"]:
+        raise ValueError(f"{cfg['symbol']}: paper penceresinde {rep['missing_since']} eksik bar (paper.start={ps})")
+
+
 KLINE_URL = "https://fapi.binance.com/fapi/v1/klines"
 
 
@@ -55,6 +64,7 @@ def update_cache(cfg: dict, now_ms: int | None = None) -> pd.DataFrame:
         base = pd.concat([base, new.drop(columns=[c for c in new.columns if c not in base.columns])], ignore_index=True)
     if base["open_time"].duplicated().any() or not base["open_time"].is_monotonic_increasing:
         raise ValueError("cache bozuk: çift/sırasız bar")
+    check_gaps(cfg, base)  # parquet'e yazmadan ÖNCE: boşluklu veri cache'e girmez
     base.to_parquet(path)
     return load_klines(cfg)
 
@@ -69,6 +79,7 @@ def _save_merge(cfg: dict, base: pd.DataFrame, new: list[pd.DataFrame]) -> pd.Da
     k = pd.concat([base] + new, ignore_index=True)
     k = k.drop_duplicates("open_time").sort_values("open_time").reset_index(drop=True)
     validate(k)
+    check_gaps(cfg, k)
     k.to_parquet(Path(cfg["data_dir"]) / f"{cfg['symbol']}_15m.parquet")
     return k
 

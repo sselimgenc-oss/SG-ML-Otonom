@@ -2,7 +2,9 @@
 Kullanım: python scripts/replay_diff.py <replay_kök> <dal_kök> state state_v4
 Karşılaştırılan sütunlar: entry_t, exit_t, side, entry, stop, exit, kind, risk, r_ex_funding, tf, setup.
 Yok sayılanlar: r, funding_final (funding sonradan kesinleşebilir; r funding içerir), ml_score, model_ver (model yeniden eğitimi).
-Replay yalnız dal state.json'daki last_bar'a (exit_t <= last_bar) kadar kıyaslanır; dalın her işlemi replay'de olmalı ve tersi."""
+Her defter klasörü (state/, state_v4/ ve alt enstrüman klasörleri) için replay ve dal trades.csv BİRLEŞİMİ kıyaslanır; bir tarafta dosya yoksa
+boş küme sayılır ("replay'de işlem var, dalda yok" ya da tersi HATA). Replay yalnız dal state.json'daki last_bar'a (exit_t <= last_bar)
+kadar kıyaslanır; dalın her işlemi replay'de olmalı ve tersi."""
 import json
 import sys
 from pathlib import Path
@@ -20,8 +22,9 @@ def _load(p: Path) -> pd.DataFrame:
 
 def diff(replay: Path, branch: Path) -> list[str]:
     errs = []
-    for ref in sorted(branch.rglob("trades.csv")):
-        rel = ref.relative_to(branch)
+    rels = sorted({p.relative_to(root) for root in (branch, replay) for p in root.rglob("trades.csv")})
+    for rel in rels:
+        ref = branch / rel  # yoksa: boş küme (state.json da yok -> meta {})
         sj = ref.with_name("state.json")
         meta = json.loads(sj.read_text()) if sj.exists() else {}
         if sj.exists() and meta.get("ledger_version") != 2:  # PLAN §14.1: yalnız v2 state kıyaslanır (v1 arşivlenecek)
@@ -33,6 +36,8 @@ def diff(replay: Path, branch: Path) -> list[str]:
             r = r[r["exit_t"] <= last].reset_index(drop=True)
         if len(b) != len(r):
             errs.append(f"{rel}: işlem sayısı dal={len(b)} replay={len(r)}")
+            continue
+        if not len(b):
             continue
         for c in COLS:
             ok = ((b[c] - r[c]).abs() < 1e-9).all() if c in NUM else (b[c].astype(str) == r[c].astype(str)).all()
