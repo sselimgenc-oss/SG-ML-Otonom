@@ -1,4 +1,4 @@
-"""Canlı kapalı-bar poll (public klines; market başına tek kaynak). Bölge engelinde (451) `paper --replay` kullanın."""
+"""Canlı kapalı-bar poll (public klines; market başına tek kaynak). Bölge engelinde (451) catchup binance.vision günlük dosyalarına düşer."""
 import time
 
 import pandas as pd
@@ -28,7 +28,7 @@ def fetch_klines(cfg: dict, start_ms: int | None = None, limit: int = 1500, retr
             time.sleep(int(r.headers.get("Retry-After", 5)))
             continue
         if r.status_code in (418, 451):
-            raise FeedBlocked(f"{cfg['symbol']}@{cfg.get('market', 'um')} {r.status_code}: erişim engelli/yasak; otomatik tekrar yok (paper --replay kullanın)")
+            raise FeedBlocked(f"{cfg['symbol']}@{cfg.get('market', 'um')} {r.status_code}: erişim engelli/yasak; canlı poll yok, günlük dosyaya düşülür")
         r.raise_for_status()
         rows = r.json()
         df = pd.DataFrame(rows, columns=COLS[:11] + ["ignore"]).drop(columns=["ignore"])
