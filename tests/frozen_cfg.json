@@ -1,0 +1,351 @@
+{
+ "config_v2.yaml": {
+  "base": {
+   "costs": {
+    "funding_default_8h": 0.0001,
+    "slip": 0.0002,
+    "slip_stop": 0.0005,
+    "taker": 0.0005
+   },
+   "data_dir": "data",
+   "dev": {
+    "end": "2025-11",
+    "start": "2020-01"
+   },
+   "eval": {
+    "boot": 2000,
+    "random_stop_atr": 1.5,
+    "seeds": 200
+   },
+   "gate": {
+    "max_dd": 15.0,
+    "min_exp": 0.1,
+    "min_pf": 1.2,
+    "min_trades": 300
+   },
+   "holdout": {
+    "end": "2026-11",
+    "start": "2025-12"
+   },
+   "htf": {
+    "ema_fast": 50,
+    "ema_slow": 200,
+    "slope_bars": 3
+   },
+   "instruments": {
+    "BTC": {
+     "costs": {
+      "funding_default_8h": 0.0001,
+      "slip": 0.0002,
+      "slip_stop": 0.0005,
+      "taker": 0.0005
+     },
+     "history_start": "2020-01",
+     "market": "um",
+     "ml_mode": "filter",
+     "symbol": "BTCUSDT"
+    },
+    "OIL": {
+     "costs": {
+      "funding_default_8h": 0.0001,
+      "slip": 0.0004,
+      "slip_stop": 0.001,
+      "taker": 0.0005
+     },
+     "data_dir": "data/OIL",
+     "dev": null,
+     "history_start": "2026-04",
+     "holdout": {
+      "end": "2026-12",
+      "start": "2026-12"
+     },
+     "market": "um",
+     "ml_mode": "shadow",
+     "ml_source": "BTC",
+     "state_dir": "state/OIL",
+     "symbol": "CLUSDT",
+     "wf": false
+    },
+    "SPX": {
+     "costs": {
+      "funding_default_8h": 0.0001,
+      "slip": 0.0004,
+      "slip_stop": 0.001,
+      "taker": 0.0005
+     },
+     "data_dir": "data/SPX",
+     "dev": null,
+     "history_start": "2026-04",
+     "holdout": {
+      "end": "2026-12",
+      "start": "2026-12"
+     },
+     "market": "um",
+     "ml_mode": "shadow",
+     "ml_source": "BTC",
+     "state_dir": "state/SPX",
+     "symbol": "SPYUSDT",
+     "wf": false
+    },
+    "XAU": {
+     "costs": {
+      "funding_default_8h": 0.0001,
+      "slip": 0.0004,
+      "slip_stop": 0.001,
+      "taker": 0.0005
+     },
+     "data_dir": "data/XAU",
+     "dev": null,
+     "history_start": "2025-12",
+     "holdout": {
+      "end": "2026-11",
+      "start": "2025-12"
+     },
+     "market": "um",
+     "ml_mode": "shadow",
+     "ml_source": "BTC",
+     "model_dir": "models/XAU",
+     "state_dir": "state/XAU",
+     "symbol": "XAUUSDT",
+     "wf": false
+    }
+   },
+   "live": {
+    "enabled": false,
+    "gate_file": "GATE_PASSED"
+   },
+   "market": "um",
+   "ml": {
+    "first_train_months": 24,
+    "model": "logreg",
+    "seed": 0,
+    "threshold": 0.4
+   },
+   "ml_mode": "filter",
+   "paper": {
+    "max_lag_hours": {
+     "daily_dump": 54,
+     "live": 6
+    },
+    "start": "2026-12-01"
+   },
+   "portfolio": {
+    "max_open_r": 3.0
+   },
+   "risk": {
+    "daily_loss_r": 2.0,
+    "error_reset_ok": 10,
+    "max_dd_r": 8.0,
+    "max_errors": 5,
+    "max_nominal_x": 3.0,
+    "risk_frac": 0.005,
+    "stale_tf_mult": 2
+   },
+   "signal": {
+    "atr": 14,
+    "breakout_stop_atr": 1.5,
+    "donchian": 20,
+    "max_range_atr": 2.0,
+    "pullback_lookback": 3,
+    "stop_atr_pad": 0.1,
+    "stop_max_atr": 2.5,
+    "stop_min_atr": 0.5,
+    "stop_swing_bars": 5
+   },
+   "state_dir": "state",
+   "symbol": "BTCUSDT",
+   "trade": {
+    "target_r": 2.0,
+    "time_exit_bars": 48
+   },
+   "v2": {
+    "hold_hours": 96,
+    "max_cost_r": 0.15,
+    "stop_floor_atr1h": 2.0
+   },
+   "wf": true
+  },
+  "hash": {
+   "BTC": "29ba3d368a98",
+   "OIL": "8ebda3589513",
+   "SPX": "bf0032083eaa",
+   "XAU": "b2b3bf0098e3"
+  }
+ },
+ "config_v4.yaml": {
+  "base": {
+   "costs": {
+    "funding_default_8h": 0.0001,
+    "slip": 0.0002,
+    "slip_stop": 0.0005,
+    "taker": 0.0005
+   },
+   "data_dir": "data",
+   "dev": {
+    "end": "2025-11",
+    "start": "2020-01"
+   },
+   "eval": {
+    "boot": 2000,
+    "random_stop_atr": 1.5,
+    "seeds": 200,
+    "trials": 4
+   },
+   "gate": {
+    "max_dd": 15.0,
+    "min_exp": 0.1,
+    "min_pf": 1.2,
+    "min_trades": 300
+   },
+   "holdout": {
+    "end": "2026-11",
+    "start": "2025-12"
+   },
+   "htf": {
+    "ema_fast": 50,
+    "ema_slow": 200,
+    "slope_bars": 3
+   },
+   "instruments": {
+    "BTC": {
+     "costs": {
+      "funding_default_8h": 0.0001,
+      "slip": 0.0002,
+      "slip_stop": 0.0005,
+      "taker": 0.0005
+     },
+     "history_start": "2020-01",
+     "market": "um",
+     "ml_mode": "filter",
+     "symbol": "BTCUSDT"
+    },
+    "OIL": {
+     "costs": {
+      "funding_default_8h": 0.0001,
+      "slip": 0.0004,
+      "slip_stop": 0.001,
+      "taker": 0.0005
+     },
+     "data_dir": "data/OIL",
+     "dev": null,
+     "history_start": "2026-04",
+     "holdout": {
+      "end": "2026-12",
+      "start": "2026-12"
+     },
+     "market": "um",
+     "ml_mode": "shadow",
+     "ml_source": "BTC",
+     "state_dir": "state_v4/OIL",
+     "symbol": "CLUSDT",
+     "wf": false
+    },
+    "SPX": {
+     "costs": {
+      "funding_default_8h": 0.0001,
+      "slip": 0.0004,
+      "slip_stop": 0.001,
+      "taker": 0.0005
+     },
+     "data_dir": "data/SPX",
+     "dev": null,
+     "history_start": "2026-04",
+     "holdout": {
+      "end": "2026-12",
+      "start": "2026-12"
+     },
+     "market": "um",
+     "ml_mode": "shadow",
+     "ml_source": "BTC",
+     "state_dir": "state_v4/SPX",
+     "symbol": "SPYUSDT",
+     "wf": false
+    },
+    "XAU": {
+     "costs": {
+      "funding_default_8h": 0.0001,
+      "slip": 0.0004,
+      "slip_stop": 0.001,
+      "taker": 0.0005
+     },
+     "data_dir": "data/XAU",
+     "dev": null,
+     "history_start": "2025-12",
+     "holdout": {
+      "end": "2026-11",
+      "start": "2025-12"
+     },
+     "market": "um",
+     "ml_mode": "shadow",
+     "ml_source": "BTC",
+     "model_dir": "models_v4/XAU",
+     "state_dir": "state_v4/XAU",
+     "symbol": "XAUUSDT",
+     "wf": false
+    }
+   },
+   "live": {
+    "enabled": false,
+    "gate_file": "GATE_PASSED"
+   },
+   "market": "um",
+   "ml": {
+    "first_train_months": 24,
+    "model": "logreg",
+    "seed": 0,
+    "threshold": 0.4
+   },
+   "ml_mode": "filter",
+   "model_dir": "models_v4",
+   "paper": {
+    "max_lag_hours": {
+     "daily_dump": 54,
+     "live": 6
+    },
+    "start": "2026-12-01"
+   },
+   "portfolio": {
+    "max_open_r": 3.0
+   },
+   "risk": {
+    "daily_loss_r": 2.0,
+    "error_reset_ok": 10,
+    "max_dd_r": 8.0,
+    "max_errors": 5,
+    "max_nominal_x": 3.0,
+    "risk_frac": 0.005,
+    "stale_tf_mult": 2
+   },
+   "signal": {
+    "atr": 14,
+    "breakout_stop_atr": 1.5,
+    "donchian": 20,
+    "max_range_atr": 2.0,
+    "pullback_lookback": 3,
+    "stop_atr_pad": 0.1,
+    "stop_max_atr": 2.5,
+    "stop_min_atr": 0.5,
+    "stop_swing_bars": 5
+   },
+   "state_dir": "state_v4",
+   "symbol": "BTCUSDT",
+   "trade": {
+    "target_r": 2.0,
+    "time_exit_bars": 48
+   },
+   "v4": {
+    "hold_hours": 96,
+    "max_cost_r": 0.15,
+    "pad_atr": 0.1,
+    "sweep_bars": 3
+   },
+   "wf": true
+  },
+  "hash": {
+   "BTC": "77f4807d5e11",
+   "OIL": "e685e79252e0",
+   "SPX": "28af0d4c44ba",
+   "XAU": "4db24dd50f72"
+  }
+ }
+}

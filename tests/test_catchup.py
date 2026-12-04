@@ -146,3 +146,27 @@ def test_dump_fill_daily_and_monthly(tmp_path, monkeypatch):
     assert n == 96 * 4 - 106
     assert k["open_time"].is_monotonic_increasing and not k["open_time"].duplicated().any()
     assert pd.Timestamp(k["open_time"].iloc[-1], unit="ms") == pd.Timestamp("2026-12-02 23:45")
+
+
+def test_consecutive_errors_counter_and_cli_red(tmp_path, monkeypatch):
+    c = mk(tmp_path)
+    boom = lambda cfg, now_ms: (_ for _ in ()).throw(RuntimeError("boom"))  # noqa: E731
+    fail = lambda: run_catchup([c], END_MS, updater=boom, fund_fn=lambda c_: fund_for(DF), predict=STUB, status_path=None)  # noqa: E731
+    assert [fail()["BTC"]["err_consec"] for _ in range(2)] == [1, 2]
+    assert go([c], DF)["BTC"]["err_consec"] == 0            # tek geçici hata/ardışık değil: sayaç sıfırlanır
+    assert state.load(state.paths(c)[0])["errors"] == 2     # risk sayacı korunur (error_reset_ok kuralı)
+    from sgbot import catchup
+    for k, code in ((2, 0), (3, 1)):
+        monkeypatch.setattr(catchup, "run_catchup", lambda cfgs, **kw: {"BTC": {"ok": True, "bars": 0, "error": None, "err_consec": k},
+                                                                         "XAU": {"ok": True, "bars": 0, "error": None, "err_consec": 0}})
+        monkeypatch.chdir(tmp_path)
+        if code:
+            with pytest.raises(SystemExit, match="ardışık"):
+                main(["catchup", "--inst", "all", "--config", CFG])
+        else:
+            assert main(["catchup", "--inst", "all", "--config", CFG]) == 0
+
+
+def test_config_required():
+    with pytest.raises(SystemExit):
+        main(["catchup", "--inst", "all"])

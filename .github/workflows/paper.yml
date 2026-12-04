@@ -1,7 +1,7 @@
 name: paper
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 3,15 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,8 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install -e .
+        with: {python-version: "3.13"}
+      - run: pip install -r requirements.txt && pip install -e . --no-deps
         timeout-minutes: 10
       - id: month
         run: echo "m=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
@@ -26,10 +26,10 @@ jobs:
             data
             models
             models_v4
-          key: sgbot-cache-${{ steps.month.outputs.m }}-${{ github.run_id }}
+          key: sgbot-cache-${{ hashFiles('requirements.txt','config*.yaml') }}-${{ steps.month.outputs.m }}-${{ github.run_id }}
           restore-keys: |
-            sgbot-cache-${{ steps.month.outputs.m }}-
-            sgbot-cache-
+            sgbot-cache-${{ hashFiles('requirements.txt','config*.yaml') }}-${{ steps.month.outputs.m }}-
+            sgbot-cache-${{ hashFiles('requirements.txt','config*.yaml') }}-
       - name: state dalını hazırla (yoksa orphan oluştur)
         run: |
           git config user.name "sgbot-paper"
@@ -78,7 +78,7 @@ jobs:
             data
             models
             models_v4
-          key: sgbot-cache-${{ steps.month.outputs.m }}-${{ github.run_id }}
+          key: sgbot-cache-${{ hashFiles('requirements.txt','config*.yaml') }}-${{ steps.month.outputs.m }}-${{ github.run_id }}
       - name: catchup tüm enstrümanlarda başarısızsa işi kırmızı yap
         if: steps.run.outputs.rc != '0'
         run: |

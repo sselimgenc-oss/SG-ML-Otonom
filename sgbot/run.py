@@ -1,4 +1,4 @@
-"""CLI: download | backtest | wf | holdout | paper | catchup | live | reset; --inst NAME|all (varsayılan BTC)."""
+"""CLI: download | backtest | wf | holdout | catchup | live | reset; --config zorunlu; --inst NAME|all (varsayılan BTC)."""
 import argparse
 import sys
 from pathlib import Path
@@ -10,6 +10,7 @@ from . import evaluate as ev
 from .backtest import Market, run
 from .data import dev_slice, download, inst_cfg, load_cfg, load_funding, load_klines
 from .ml import build_dataset, feature_cols, fit_final, walk_forward
+from .catchup import CONSEC_FAIL
 from .risk import reset as risk_reset
 from .strategy import build_frames
 
@@ -121,69 +122,11 @@ def holdout(cfg: dict, lock: str | None = None) -> str:
     return _banner(cfg) + "\n".join(f"{k}: {ev.metrics(t['r'])}" for k, t in (("A", A), ("B", B)))
 
 
-def _halt_msg(name: str, why: str) -> str:
-    return f"[{name}] DURDU ({why}): yeni giriş yok; diğer enstrümanlar devam eder (run.py reset --inst {name})"
-
-
-def cycle(eng, cfg: dict) -> None:
-    """Tek enstrüman, tek döngü: veri -> adım -> kill-switch -> state. Bir enstrümanın hatası diğerlerini durdurmaz."""
-    import time
-    from . import feed, risk, state
-    from .broker import NS15
-    name, ok = cfg.get("inst", "BTC"), True
-    if eng.s["halted"] not in ("feed", "errors"):
-        try:
-            df = feed.update_cache(cfg)
-            last = eng.s["last_bar"]
-            for i in range(len(df)):
-                if last is None or df.index[i].value + NS15 > last:
-                    if last is None and i < len(df) - 1:
-                        continue  # ilk açılışta yalnız en son kapalı barı işle
-                    eng.step(df.iloc[:i + 1], time.time_ns())
-        except feed.FeedBlocked as e:  # 418/451: sessiz kaynak değişimi yok, bu enstrüman durur
-            ok = False
-            eng.s["halted"] = "feed"
-            print(f"[{name}] KAYNAK ENGELİ: {e}", file=sys.stderr)
-        except Exception as e:  # noqa: BLE001
-            ok = False
-            print(f"[{name}] döngü hatası:", e, file=sys.stderr)
-        risk.on_cycle(cfg, eng.s, ok)
-    eng.health(time.time_ns())
-    eng.s["heartbeat"] = pd.Timestamp.now("UTC").isoformat()
-    state.save(eng.sp, eng.s)
-    if eng.s["halted"] in ("feed", "errors"):
-        print(_halt_msg(name, eng.s["halted"]), file=sys.stderr)
-
-
-def paper(cfgs: list[dict], replay_from: str | None, replay_to: str | None) -> None:
-    import time
-    from .broker import NS15
-    from .engine import Engine, Portfolio, replay
-    if replay_from:
-        for cfg in cfgs:  # replay'de portföy limiti uygulanmaz (enstrümanlar ayrı oynatılır)
-            eng = Engine(cfg, load_funding(cfg))
-            t = replay(eng, load_klines(cfg), replay_from, replay_to)
-            print(f"{_banner(cfg)}[{cfg.get('inst', 'BTC')}] replay: {len(t)} işlem, net R {t['r'].sum() if len(t) else 0:.2f}")
-        return
-    pf = Portfolio(cfgs[0].get("portfolio", {}).get("max_open_r", 3.0))
-    engs = [Engine(c, load_funding(c), portfolio=pf) for c in cfgs]
-    for c in cfgs:
-        print(_banner(c) + f"[{c.get('inst', 'BTC')}] paper başladı: {c['symbol']}@{c.get('market', 'um')}, ml_mode={c.get('ml_mode', 'filter')}")
-    while True:
-        for eng, c in zip(engs, cfgs):
-            cycle(eng, c)
-        if all(e.s["halted"] in ("feed", "errors") for e in engs):
-            raise SystemExit("tüm enstrümanlar durdu (run.py reset ile kaldırın)")
-        time.sleep(NS15 / 1e9 - (time.time() % (NS15 / 1e9)) + 5)
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sgbot")
-    ap.add_argument("cmd", choices=["download", "backtest", "wf", "holdout", "paper", "catchup", "live", "reset"])
-    ap.add_argument("--config", default="config.yaml")
+    ap.add_argument("cmd", choices=["download", "backtest", "wf", "holdout", "catchup", "live", "reset"])
+    ap.add_argument("--config", required=True, help="config yolu (örn. config_v2.yaml); varsayılan yok")
     ap.add_argument("--inst", default="BTC", help="BTC|XAU|SPX|OIL|all (varsayılan BTC)")
-    ap.add_argument("--replay", dest="replay_from", help="paper: indirilen veriden bu tarihten itibaren oynat")
-    ap.add_argument("--to", dest="replay_to")
     a = ap.parse_args(argv)
     base = load_cfg(a.config)
     names = list(base.get("instruments", {"BTC": 0})) if a.inst == "all" else [a.inst]
@@ -195,9 +138,10 @@ def main(argv=None):
             print(f"[{n}] {'ok' if r['ok'] else 'HATA'}: {r['bars']} bar" + (f" ({r['error']})" if r["error"] else ""))
         if not any(r["ok"] for r in res.values()):
             raise SystemExit("catchup: tüm enstrümanlar hata verdi")
+        bad = [n for n, r in res.items() if r["err_consec"] >= CONSEC_FAIL]
+        if bad:  # tek geçici hata yeşil kalır; ardışık 3 hatalı döngü kırmızı
+            raise SystemExit(f"catchup: {', '.join(bad)} {CONSEC_FAIL} ardışık döngü hatası")
         return 0
-    if a.cmd == "paper":
-        return paper(cfgs, a.replay_from, a.replay_to)
     for cfg in cfgs:
         try:
             if a.cmd == "download":

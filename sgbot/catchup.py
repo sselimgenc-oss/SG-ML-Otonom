@@ -7,10 +7,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import evaluate, feed, state
+from . import evaluate, feed, risk, state
 from .broker import NS15
 from .data import download, load_funding, refresh_funding
 from .engine import Engine, Portfolio
+
+CONSEC_FAIL = 3  # ardışık hatalı döngü eşiği: CLI nonzero döner (Actions kırmızı)
 
 
 def _bar_ns(df: pd.DataFrame) -> list[int]:
@@ -49,7 +51,7 @@ def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_
     res, engs, work = {}, {}, []  # work: (bar_open_ns, sıra, inst, df, i)
     for order, cfg in enumerate(cfgs):
         n = cfg.get("inst", "BTC")
-        res[n] = {"ok": True, "bars": 0, "error": None}
+        res[n] = {"ok": True, "bars": 0, "error": None, "err_consec": 0}
         try:
             if updater is feed.catchup_cache:  # ilk kurulum (boş cache): Engine funding okumadan ÖNCE geçmişi indir
                 d = Path(cfg["data_dir"])
@@ -101,7 +103,10 @@ def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_
             engs[n].s["last_error"] = res[n]["error"]
             print(f"[{n}] step hatası: {res[n]['error']}", file=sys.stderr)
     hb = pd.Timestamp.now("UTC").isoformat()
+    cfg_by = {c.get("inst", "BTC"): c for c in cfgs}
     for n, e in engs.items():
+        risk.on_cycle(cfg_by[n], e.s, res[n]["ok"])  # hata sayacı (max_errors -> halted=errors)
+        res[n]["err_consec"] = e.s["err_consec"]
         e.s["heartbeat"] = hb
         state.save(e.sp, e.s)
     if status_path:

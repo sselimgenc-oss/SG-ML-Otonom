@@ -1,0 +1,10 @@
+# pip freeze (Python 3.13; workflows 3.13 kullanır)
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+requests==2.34.2
+PyYAML==6.0.3
+joblib==1.6.0
+pyarrow==26.0.1
+# dev
+pytest==9.1.1

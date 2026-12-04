@@ -39,11 +39,13 @@ def on_cycle(cfg: dict, s: dict, ok: bool) -> None:
     """Ardışık hata sayacı yalnız `error_reset_ok` ardışık başarılı döngüden sonra sıfırlanır."""
     r = cfg["risk"]
     if ok:
+        s["err_consec"] = 0
         s["ok_streak"] += 1
         if s["ok_streak"] >= r["error_reset_ok"]:
             s["errors"] = 0
     else:
         s["errors"] += 1
+        s["err_consec"] = s.get("err_consec", 0) + 1
         s["ok_streak"] = 0
         if s["errors"] >= r["max_errors"]:
             s["halted"] = "errors"

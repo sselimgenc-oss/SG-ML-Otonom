@@ -1,0 +1,27 @@
+name: replay
+on:
+  schedule:
+    - cron: "43 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: paper-durum
+          path: ref
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -r requirements.txt && pip install -e . --no-deps
+      - name: sıfırdan replay (taze state/data; paper.start'tan)
+        run: |
+          rm -rf state state_v4
+          python -m sgbot.run catchup --inst all --config config_v2.yaml
+          python -m sgbot.run catchup --inst all --config config_v4.yaml
+      - name: trades.csv farkı (paper-durum dalına karşı)
+        run: python scripts/replay_diff.py . ref state state_v4

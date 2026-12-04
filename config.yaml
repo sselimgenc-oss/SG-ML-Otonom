@@ -48,7 +48,7 @@ instruments:
     history_start: "2026-04"
     data_dir: data/SPX
     state_dir: state/SPX
-    dev: {start: "2026-04", end: "2026-11"}
+    dev: null           # PLAN §11.3: dev yok, yalnız ileri paper; kapı kararı verilmez
     holdout: {start: "2026-12", end: "2026-12"}
     wf: false           # veri çok kısa: WF/holdout yok, yalnız backtest (arm A)
     # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı
@@ -62,7 +62,7 @@ instruments:
     history_start: "2026-04"
     data_dir: data/OIL
     state_dir: state/OIL
-    dev: {start: "2026-04", end: "2026-11"}
+    dev: null           # PLAN §11.3: dev yok, yalnız ileri paper; kapı kararı verilmez
     holdout: {start: "2026-12", end: "2026-12"}
     wf: false
     # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı

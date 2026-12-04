@@ -145,10 +145,14 @@ def load_funding(cfg: dict) -> pd.DataFrame:
     return df.set_index("time")
 
 
-def load_cfg(path: str = "config.yaml") -> dict:
+def load_cfg(path: str) -> dict:
+    """YAML yükler; `extends: <dosya>` (yola göre göreli) varsa taban derin birleştirilir, bu dosya yalnız farkları listeler."""
     import yaml
-    with open(path) as f:
-        return yaml.safe_load(f)
+    p = Path(path)
+    with open(p) as f:
+        cfg = yaml.safe_load(f)
+    parent = cfg.pop("extends", None)
+    return _merge(load_cfg(str(p.parent / parent)), cfg) if parent else cfg
 
 
 def dev_slice(cfg: dict, df: pd.DataFrame, part: str = "dev") -> pd.DataFrame:

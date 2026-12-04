@@ -9,7 +9,7 @@ from conftest import synth
 from sgbot import evaluate, feed
 from sgbot.data import inst_cfg, load_cfg, parse_klines
 from sgbot.engine import Engine, Portfolio, replay
-from sgbot.run import _banner, cycle, main
+from sgbot.run import _banner, main
 from test_ml import fund_for
 
 CFG = str(pathlib.Path(__file__).parent.parent / "config_v2.yaml")
@@ -67,27 +67,6 @@ def test_portfolio_cap():
     assert len(t) == 0 and eng.s["skipped_cap"] >= 1
     _, t2 = _trades(c, None, Portfolio(2.0))
     assert len(t2) >= 1
-
-
-def test_451_halts_only_that_instrument(monkeypatch, tmp_path):
-    df = synth(n=300)
-    df.index = df.index + (np.datetime64("now", "ns") - df.index[-1].to_datetime64()).astype("timedelta64[ns]")  # taze bar
-    cfgs = {}
-    for n in ("BTC", "XAU"):
-        c = inst_cfg(BASE, n)
-        c["state_dir"] = str(tmp_path / n)
-        cfgs[n] = c
-
-    def fake(cfg, now_ms=None):
-        if cfg["inst"] == "BTC":
-            raise feed.FeedBlocked("451")
-        return df
-    monkeypatch.setattr(feed, "update_cache", fake)
-    engs = {n: Engine(c, fund_for(df), persist=True) for n, c in cfgs.items()}
-    for n, e in engs.items():
-        cycle(e, cfgs[n])
-    assert engs["BTC"].s["halted"] == "feed" and engs["XAU"].s["halted"] is None
-    assert engs["XAU"].s["last_bar"] is not None and engs["XAU"].s["heartbeat"]
 
 
 def test_feed_urls_and_451(monkeypatch):

@@ -1,77 +1,13 @@
-# config_v4.yaml = config_v2.yaml tabanı + PLAN §11 + v4 bloğu (PLAN §12); K=4, model_dir models_v4
-symbol: BTCUSDT
-data_dir: data
+# config_v4.yaml = config.yaml (taban) + PLAN §11 + v4 bloğu (PLAN §12); K=4, model_dir models_v4 (D2 paper). v2/v3 blokları YOK.
+extends: config.yaml
 state_dir: state_v4   # PLAN §14: D2 defteri, D1 (state/) ile karışmaz
 model_dir: models_v4   # v2 paper modelleri (models/) ezilmesin
-dev: {start: "2020-01", end: "2025-11"}
-holdout: {start: "2025-12", end: "2026-11"}
-htf: {ema_fast: 50, ema_slow: 200, slope_bars: 3}
-signal: {pullback_lookback: 3, stop_atr_pad: 0.1, stop_min_atr: 0.5, stop_max_atr: 2.5, stop_swing_bars: 5,
-         donchian: 20, max_range_atr: 2.0, breakout_stop_atr: 1.5, atr: 14}
-trade: {target_r: 2.0, time_exit_bars: 48}
-risk: {risk_frac: 0.005, max_nominal_x: 3.0, daily_loss_r: 2.0, max_dd_r: 8.0, stale_tf_mult: 2, max_errors: 5, error_reset_ok: 10}
-costs: {taker: 0.0005, slip: 0.0002, slip_stop: 0.0005, funding_default_8h: 0.0001}
-ml: {model: logreg, threshold: 0.40, first_train_months: 24, seed: 0}
-eval: {seeds: 200, boot: 2000, random_stop_atr: 1.5, trials: 4}   # K=4 (PLAN §11.4, §12): GA %98.75
-gate: {min_exp: 0.10, min_trades: 300, min_pf: 1.20, max_dd: 15.0}
-paper: {start: "2026-12-01", max_lag_hours: {live: 6, daily_dump: 54}}   # catchup (GitHub Actions): ilk açılış tarihi; veri bayatlık sınırı (saat)
-live: {enabled: false, gate_file: GATE_PASSED}
+eval: {trials: 4}   # K=4 (PLAN §11.4, §12): GA %98.75
+paper: {start: "2026-12-01", max_lag_hours: {live: 6, daily_dump: 54}}
 # v4 (PLAN §12): başarısız kırılım (PDH/PDL süpürme). stop = süpürme ucu -/+ pad_atr*ATR14, taban yok; maliyet/stop > max_cost_r ise atla.
-# hedef trade.target_r (2R), zaman çıkışı hold_hours. v2/v3 blokları YOK.
+# hedef trade.target_r (2R), zaman çıkışı hold_hours.
 v4: {sweep_bars: 3, pad_atr: 0.1, max_cost_r: 0.15, hold_hours: 96}
-
-# ---- çoklu enstrüman (inst_cfg: taban cfg + enstrüman override'ları derin birleştirilir) ----
-market: um              # Binance USDT-M perp (yalnız futures)
-ml_mode: filter         # filter = ML eşiği engeller; shadow = skor yalnız loglanır, asla engellemez
-wf: true                # false = dev walk-forward/holdout reddedilir (veri çok kısa)
-portfolio: {max_open_r: 3.0}   # enstrümanlar arası toplam açık risk (R) üst sınırı
 instruments:
-  BTC:
-    symbol: BTCUSDT
-    market: um
-    history_start: "2020-01"
-    costs: {taker: 0.0005, slip: 0.0002, slip_stop: 0.0005, funding_default_8h: 0.0001}
-    ml_mode: filter
-  XAU:
-    # XAUUSDT = Binance USDT-M altın perp (PLAN §11.2: yalnız futures; PAXG/spot kullanılmaz). Dev yok: yalnız ileri paper (shadow, kaynak BTC).
-    symbol: XAUUSDT
-    market: um
-    history_start: "2025-12"
-    data_dir: data/XAU
-    state_dir: state_v4/XAU
-    model_dir: models_v4/XAU
-    dev: null           # PLAN §11.3: dev verisi yalnız BTCUSDT'de; kapı kararı verilmez
-    holdout: {start: "2025-12", end: "2026-11"}
-    wf: false
-    # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı
-    costs: {taker: 0.0005, slip: 0.0004, slip_stop: 0.001, funding_default_8h: 0.0001}
-    ml_mode: shadow     # skor BTC'nin son modeliyle hesaplanır, loglanır, işlemi engellemez
-    ml_source: BTC
-  SPX:
-    # SPYUSDT = Binance perp (SPY ETF), S&P 500 vekili. DİKKAT: SPXUSDT bir meme coin'dir, ASLA kullanılmaz.
-    symbol: SPYUSDT
-    market: um
-    history_start: "2026-04"
-    data_dir: data/SPX
-    state_dir: state_v4/SPX
-    dev: null    # PLAN §11.3: dev yok, yalnız ileri paper; kapı kararı verilmez
-    holdout: {start: "2026-12", end: "2026-12"}
-    wf: false           # veri çok kısa: WF/holdout yok, yalnız backtest (arm A)
-    # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı
-    costs: {taker: 0.0005, slip: 0.0004, slip_stop: 0.001, funding_default_8h: 0.0001}
-    ml_mode: shadow     # skor BTC'nin son modeliyle hesaplanır, loglanır, işlemi engellemez
-    ml_source: BTC
-  OIL:
-    # CLUSDT = WTI ham petrol perp.
-    symbol: CLUSDT
-    market: um
-    history_start: "2026-04"
-    data_dir: data/OIL
-    state_dir: state_v4/OIL
-    dev: null    # PLAN §11.3: dev yok, yalnız ileri paper; kapı kararı verilmez
-    holdout: {start: "2026-12", end: "2026-12"}
-    wf: false
-    # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı
-    costs: {taker: 0.0005, slip: 0.0004, slip_stop: 0.001, funding_default_8h: 0.0001}
-    ml_mode: shadow
-    ml_source: BTC
+  XAU: {state_dir: state_v4/XAU, model_dir: models_v4/XAU}
+  SPX: {state_dir: state_v4/SPX}
+  OIL: {state_dir: state_v4/OIL}

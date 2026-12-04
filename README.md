@@ -40,10 +40,8 @@ Sunucusuz saatlik paper: `.github/workflows/paper.yml` (cron `17 * * * *` + elle
     python -m sgbot.run download --inst all --config config_v2.yaml   # aylık + bu ayın günlük dosyaları -> data/ (gitignored)
     python -m sgbot.run backtest --inst BTC --config config_v2.yaml   # A kolu (yalnız dev'i olan enstrüman; XAU/SPX/OIL reddedilir)
     python -m sgbot.run wf --config config_v2.yaml                    # dev WF (A/B/C/D); wf:false enstrümanda reddedilir
-    python -m sgbot.run paper --inst all --config config_v2.yaml --replay 2026-11-01   # indirilen veriden oynat
-    python -m sgbot.run paper --inst all --config config_v2.yaml      # canlı poll, tek döngü, her enstrümanın kendi state'i
-    python -m sgbot.run reset --inst XAU                              # DD/hata/feed durmasını elle kaldır
-    python -m sgbot.run holdout                                       # TEK ATIŞ (holdout.lock); onay olmadan çalıştırma
+    python -m sgbot.run reset --inst XAU --config config_v2.yaml                            # DD/hata/feed durmasını elle kaldır
+    python -m sgbot.run holdout --config config.yaml                                    # TEK ATIŞ (holdout.lock); onay olmadan çalıştırma
 
 ## Güvenlik
 - Kill switch (fail-closed): `KILL` dosyası, günlük -2R, tepe-dip DD 8R, bayat veri (> 2 bar), ardışık hata 5, feed engeli (418/451).
