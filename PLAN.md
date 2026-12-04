@@ -205,3 +205,26 @@ Paper v2 ile altyapı doğrulaması olarak sürer.
 - Geçerse canlı açılmaz: K=5 aynı kuralın dev doğrulamasına harcanır, sonra tek atış holdout, sonra §13 gerçek zamanlı gölge aşaması.
 - Geçmezse veya n dolmazsa paper aynen sürer, proje kapanmaz, parametre değişmez. (Dev'de v2 BTC ayda ~9-13 işlem üretti; 300 işlem büyük olasılıkla 1.5 yıldan uzun sürer.)
 - K=5 şimdi harcanmaz: tek aday fikir ("yalnız 1h") v2/v4 sonuçlarından sonra görüldüğü için veri gözetlemesidir.
+
+## 14.1 Defter sürüm 2 (ön-kayıt, 2026-12-04; §14'ün yerine geçer; Fable metni)
+
+- Gerekçe ileri sonuç değil, dev ölçümü ve kod denetimidir. Sürüm 1 state'i arşivlenir; D1 (`config_v2`) ve D2 (`config_v4`) 2026-12-01'den deterministik yeniden oynatılır.
+- Kanıt defterinde DD ve günlük zarar kilidi yoktur (backtest'te de yok); yalnız KILL, feed ve stale durdurur. Kilitler testte ve canlı önkoşulunda kalır.
+- Funding: `[t_in, t_out)` içindeki gerçek kayıtların toplamı. İşlem satırı funding hariç R ve `funding_final=false` ile yazılır; kesin funding değerlendirme komutunda aylık dosyadan hesaplanır. `trades.csv` yalnız eklemelidir.
+- Model: `fund` özelliği çıkarılır. v2 dev satırı korunur; yeni satır registry'ye eklenir, K'ya sayılmaz.
+- Dev denemeleri için GA düzeyi 1−0.05/7; sonraki deneme /8.
+- Ek kollar (BTC'de eşli A/B, ileri rastgele C) ayrı state'te, portföy tavanı dışında, karara girmez.
+- Değerlendirme: defter başına havuzlanmış, kilitli tek komut. Bakışlar kapalı işlem n = 300, 600, 1000, 1500; ilk bakış ayrıca ≥ 26 hafta. Başka bakış karar değildir.
+- Geçme (bir bakışta hepsi): net beklenti ≥ +0.10R; PF ≥ 1.20; maliyet×2 beklenti ≥ 0; aylık blok bootstrap (10000) tek yönlü alt sınır > 0, düzey 1−0.00625 (0.05 / 2 defter × 4 bakış; tek yönlü; yararsızlık durdurması yok).
+- Güç (yaklaşık, normal yaklaşım, σ=1.387; simüle edilmedi):
+
+| n | geçmek için gereken en düşük ortalama | güç, gerçek +0.10R | güç, gerçek +0.20R |
+|--|--|--|--|
+| 300 | +0.20R | %11 | %50 |
+| 600 | +0.14R | %23 | %85 |
+| 1000 | +0.11R | %41 | %98 |
+| 1500 | +0.10R | %61 | ≈%100 |
+
+- Geçerse canlı açılmaz: sonraki dev denemesi, tek atış holdout ve §13 gölge aşaması gerekir.
+- n=1500'de geçmezse sonuç "kenar kanıtlanmadı" olarak kesinleşir. Paper kapanmaz; yeni kural ancak yeni defter sürümü ve ön-kayıtla girer.
+- Parametre değişmez.
