@@ -53,8 +53,9 @@ def random_entries(cfg: dict, mk: Market, frames: dict, lo: str, hi: str, n: int
         rng = np.random.default_rng(s)
         pick = pool.iloc[np.sort(rng.choice(len(pool), min(len(pool), 4 * n), replace=False))].reset_index(drop=True)
         tr = run(cfg, mk, pick)
-        r = tr["r"].to_numpy()
-        out.append(rng.choice(r, min(n, len(r)), replace=False).mean())
+        r = tr["r"].to_numpy() if "r" in tr else np.array([])
+        # hiç işlem yoksa (örn. tüm rastgele girişler maliyet filtresine takıldı) NaN: karşılaştırma yapılamaz
+        out.append(rng.choice(r, min(n, len(r)), replace=False).mean() if len(r) and n else np.nan)
     return np.array(out)
 
 
@@ -64,12 +65,14 @@ def random_filter(cfg: dict, mk: Market, cands: pd.DataFrame, keep: int, seeds: 
     for s in range(seeds):
         rng = np.random.default_rng(1000 + s)
         sel = np.sort(rng.choice(len(cands), keep, replace=False))
-        out.append(run(cfg, mk, cands.iloc[sel].reset_index(drop=True))["r"].mean())
+        tr = run(cfg, mk, cands.iloc[sel].reset_index(drop=True))
+        out.append(tr["r"].mean() if "r" in tr and len(tr) else np.nan)
     return np.array(out)
 
 
 def pctile(x: float, dist: np.ndarray) -> float:
-    return float((dist < x).mean() * 100)
+    d = dist[~np.isnan(dist)]
+    return float((d < x).mean() * 100) if len(d) else float("nan")  # NaN -> kapı C/D FAIL (muhafazakâr)
 
 
 def gate_dev(cfg: dict, m: dict, c_pct_ok: bool, d_ok: bool | None, stress_exp: float) -> dict:

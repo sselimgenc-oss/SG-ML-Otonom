@@ -32,7 +32,10 @@ def build_dataset(cfg: dict, df15: pd.DataFrame, fund: pd.DataFrame) -> pd.DataF
     c = candidates(cfg, fr)
     X = features.build(cfg, fr, c, fund)
     L = labels.label(cfg, Market(df15, fund), c)
-    return c.join(X).join(L, how="inner")
+    ds = c.join(X).join(L, how="inner")
+    if cfg.get("market") == "spot" and "fund" in ds:
+        ds["fund"] = 0.0  # spot'ta funding yok: gerçek değer 0 (tümü NaN kalırsa HGB çöker)
+    return ds
 
 
 def feature_cols(ds: pd.DataFrame) -> list[str]:
