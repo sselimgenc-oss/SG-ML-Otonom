@@ -137,6 +137,17 @@ def run_catchup(cfgs: list[dict], now_ms: int | None = None, updater=None, fund_
         e.s["stale_since"] = (e.s.get("stale_since") or now_iso) if e.s["halted"] == "stale" else None
         res[n]["frozen"] = freeze_msg(cfg_by[n], e.s, now_ms * 10**6)
         state.save(e.sp, e.s)
+    for n, r in res.items():  # Engine kurulamadan hata veren enstrüman: diskteki state'te sayaç + donma alarmı (sessiz donma yok)
+        if n in engs or r["ok"]:
+            continue
+        sp, _ = state.paths(cfg_by[n])
+        s0 = state.load(sp)
+        risk.on_cycle(cfg_by[n], s0, False)
+        r["err_consec"] = s0["err_consec"]
+        s0["last_error"], s0["heartbeat"] = r["error"], hb
+        s0["last_adv"] = s0.get("last_adv") or now_iso
+        r["frozen"] = freeze_msg(cfg_by[n], s0, now_ms * 10**6)
+        state.save(sp, s0)
     if status_path:
         p = Path(status_path)
         p.parent.mkdir(parents=True, exist_ok=True)

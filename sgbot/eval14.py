@@ -146,6 +146,7 @@ def evaluate(cfgs: list[dict], now: pd.Timestamp | None = None, log: str | None 
            f"- tüm sayılan işlemler (bilgi, karar değil): net beklenti {s['exp']:+.3f}R | PF {s['pf']:.2f} | maliyet×2 {s['exp_x2']:+.3f}R"]
     if not looks:
         out.append(NOT_LOOK + f" (bakışlar: n={'/'.join(map(str, LOOKS))}; hepsi ≥{FIRST_LOOK_WEEKS} hafta)")
+    karar = None
     for L in looks:  # ulaşılmış tüm bakışlar sırayla; bakış L = çıkışa göre ilk L işlem
         d = df.head(L)
         b = stats(d)
@@ -153,6 +154,8 @@ def evaluate(cfgs: list[dict], now: pd.Timestamp | None = None, log: str | None 
                "maliyet×2 beklenti >= 0": b["exp_x2"] >= 0, "bootstrap alt sınır > 0": b["ci_lo"] > 0}
         ok = all(chk.values())
         verdict = "GEÇTİ" if ok else ("GEÇMEDİ_KESİN" if L == LOOKS[-1] else "GEÇMEDİ")
+        if karar is None and (ok or L == LOOKS[-1]):
+            karar = (L, verdict)
         out.append(f"BAKIŞ: n={L} (çıkışa göre ilk {L} işlem)")
         out.append(f"- net beklenti {b['exp']:+.3f}R | PF {b['pf']:.2f} | maliyet×2 {b['exp_x2']:+.3f}R | "
                    f"aylık blok bootstrap ({BOOT}, tohum {SEED}) tek yönlü alt sınır (düzey {LEVEL:.5f}) {b['ci_lo']:+.3f}R")
@@ -163,5 +166,7 @@ def evaluate(cfgs: list[dict], now: pd.Timestamp | None = None, log: str | None 
             _check_log(Path(log), dict(ledger=ledger, look=L, hash=_hash(d), verdict=verdict, exp=round(b["exp"], 6),
                                        pf=round(b["pf"], 6), exp_x2=round(b["exp_x2"], 6), ci_lo=round(b["ci_lo"], 6),
                                        last_exit=str(pd.Timestamp(int(d["exit_t"].iloc[-1]))), computed=str(now)))
+    if looks:  # tek karar satırı: ilk GEÇTİ bakışı; yoksa n=1500'de kesin GEÇMEDİ; ikisi de yoksa karar beklemede
+        out.append(f"KARAR: {karar[1]} (bakış n={karar[0]})" if karar else "KARAR: henüz yok (geçen bakış yok; sonraki bakış bekleniyor)")
     out += ["", POWER_NOTE, "", POWER_TABLE]
     return "\n".join(out)

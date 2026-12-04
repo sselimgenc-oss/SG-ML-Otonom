@@ -54,7 +54,13 @@ def append_trade(path, row: dict) -> None:
     head = None
     if p.exists() and p.stat().st_size:
         with open(p, newline="") as f:
-            head = next(csv.reader(f), None)
+            rd = csv.reader(f)
+            head = next(rd, None)
+            key = (str(row.get("entry_t")), str(row.get("exit_t")), str(row.get("side")))
+            if head and {"entry_t", "exit_t", "side"} <= set(head):
+                ix = [head.index(k) for k in ("entry_t", "exit_t", "side")]
+                if any(tuple(r[i] for i in ix) == key for r in rd if len(r) == len(head)):
+                    return  # aynı işlem zaten yazılmış (state.save hatası sonrası bar yeniden denendi): çift satır yok
     if head is not None and head != list(row):
         extra = {k: v for k, v in row.items() if k not in head}
         if extra:

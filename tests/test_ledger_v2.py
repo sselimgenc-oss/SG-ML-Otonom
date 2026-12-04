@@ -95,7 +95,7 @@ def test_not_a_look_gives_no_verdict(tmp_path):
 def test_look_and_verdict_and_determinism(tmp_path):
     cfg = _ledger(tmp_path, 25, 13)                # 325 işlem, 13 ay
     out = eval14.evaluate([cfg], now=pd.Timestamp("2027-07-01"))   # >= 26 hafta
-    assert "BAKIŞ: n=300" in out and "SONUÇ" in out
+    assert "BAKIŞ: n=300" in out and "SONUÇ" in out and "KARAR:" in out
     assert out == eval14.evaluate([cfg], now=pd.Timestamp("2027-07-01"))   # sabit tohum
     early = eval14.evaluate([cfg], now=pd.Timestamp("2027-02-01"))         # n>=300 ama < 26 hafta
     assert "bakış değil — karar yok" in early and "BAKIŞ" not in early

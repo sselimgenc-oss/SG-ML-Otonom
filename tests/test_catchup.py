@@ -182,3 +182,27 @@ def test_errors_halt_not_sticky(tmp_path):  # Fable K1: Actions'ta reset yok -> 
     state.save(p, s)
     go([c], DF)
     assert state.load(p)["halted"] is None
+
+
+def test_setup_failure_counts_and_freezes(tmp_path):  # bağımsız denetim R1: Engine kurulamayan enstrüman sessiz kalmaz
+    c1, c2 = mk(tmp_path, "BTC"), mk(tmp_path, "XAU")
+
+    def upd2(cfg, now_ms):
+        if cfg["inst"] == "XAU":
+            raise RuntimeError("indirme hatası")
+        return DF, "live"
+    for _ in range(3):
+        res = run_catchup([c1, c2], END_MS, updater=upd2, fund_fn=lambda c: fund_for(DF), predict=STUB, status_path=None, max_days=None)
+    assert res["XAU"]["err_consec"] == 3 and res["BTC"]["ok"]
+    later = END_MS + 8 * 86_400_000
+    res = run_catchup([c1, c2], later, updater=upd2, fund_fn=lambda c: fund_for(DF), predict=STUB, status_path=None, max_days=None)
+    assert res["XAU"]["frozen"]
+
+
+def test_append_trade_no_duplicate(tmp_path):  # R3
+    p = tmp_path / "t.csv"
+    row = {"entry_t": 1, "exit_t": 2, "side": -1, "r": 0.5}
+    state.append_trade(p, row)
+    state.append_trade(p, row)
+    state.append_trade(p, {**row, "exit_t": 3})
+    assert len(pd.read_csv(p)) == 2
