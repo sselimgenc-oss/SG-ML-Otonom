@@ -2,12 +2,12 @@ import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
 
-import btcbot.ml as ml
-from btcbot import evaluate as ev
-from btcbot.backtest import Market, run
-from btcbot.features import build
-from btcbot.labels import label
-from btcbot.strategy import build_frames, candidates
+import sgbot.ml as ml
+from sgbot import evaluate as ev
+from sgbot.backtest import Market, run
+from sgbot.features import build
+from sgbot.labels import label
+from sgbot.strategy import build_frames, candidates
 from conftest import synth, zero_cost
 from test_backtest import mk_market
 

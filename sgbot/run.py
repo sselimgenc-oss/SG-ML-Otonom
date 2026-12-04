@@ -1,4 +1,4 @@
-"""CLI: download | backtest | wf (dev raporu). holdout/paper/live sonraki adımlarda."""
+"""CLI: download | backtest | wf | holdout | paper | live | reset; --inst NAME|all (varsayılan BTC)."""
 import argparse
 import sys
 
@@ -7,7 +7,7 @@ import pandas as pd
 
 from . import evaluate as ev
 from .backtest import Market, run, to_ns
-from .data import dev_slice, download, load_cfg, load_funding, load_klines
+from .data import dev_slice, download, inst_cfg, load_cfg, load_funding, load_klines
 from .ml import build_dataset, feature_cols, fit_final, walk_forward
 from .risk import reset as risk_reset
 from .strategy import build_frames
@@ -17,7 +17,35 @@ def _row(name, m, extra=""):
     return f"| {name} | {m['exp']:+.3f} | {m['n']} | {m['pf']:.2f} | {m['dd']:.1f} | [{m['ci_lo']:+.3f}, {m['ci_hi']:+.3f}] | {extra} |"
 
 
+def _need_wf(cfg: dict, what: str) -> None:
+    if not cfg.get("wf", True):
+        raise SystemExit(f"{what} reddedildi: {cfg.get('inst', '?')} için veri çok kısa (wf: false); yalnız backtest (arm A) çalıştırılabilir")
+
+
+def _banner(cfg: dict) -> str:
+    b = ev.gate_banner(cfg)
+    return b + "\n" if b else ""
+
+
+def backtest(cfg: dict) -> str:
+    from .strategy import candidates
+    df = load_klines(cfg)
+    note = ""
+    if cfg.get("wf", True):
+        df = dev_slice(cfg, df)
+    else:
+        note = "örneklem çok kısa, kanıt değildir\n"
+    mk, fr = Market(df, load_funding(cfg)), build_frames(cfg, df)
+    t = run(cfg, mk, candidates(cfg, fr))
+    return f"{_banner(cfg)}{note}[{cfg.get('inst', 'BTC')}] {ev.metrics(t['r'])}\n{ev.by_year(t).round(3) if len(t) else 'işlem yok'}"
+
+
 def dev_report(cfg: dict) -> str:
+    _need_wf(cfg, "WF")
+    return _banner(cfg) + _dev_report(cfg)
+
+
+def _dev_report(cfg: dict) -> str:
     df = dev_slice(cfg, load_klines(cfg))
     fund = load_funding(cfg)
     mk, frames = Market(df, fund), build_frames(cfg, df)
@@ -77,9 +105,12 @@ def dev_report(cfg: dict) -> str:
     return "\n".join(out)
 
 
-def holdout(cfg: dict, lock: str = "holdout.lock") -> str:
+def holdout(cfg: dict, lock: str | None = None) -> str:
     """TEK ATIŞ: kilidi ÖNCE yazar; ikinci çalıştırma reddedilir. Son model dev verisiyle eğitilir."""
     from pathlib import Path
+    _need_wf(cfg, "holdout")
+    inst = cfg.get("inst", "BTC")
+    lock = lock or ("holdout.lock" if inst == "BTC" else f"holdout_{inst}.lock")  # BTC kilidi eskisi gibi
     if Path(lock).exists():
         raise SystemExit("holdout zaten çalıştırıldı (holdout.lock): reddedildi")
     Path(lock).write_text(pd.Timestamp.now().isoformat())
@@ -91,21 +122,20 @@ def holdout(cfg: dict, lock: str = "holdout.lock") -> str:
     p = mdl.predict_proba(ho[feature_cols(ds)])[:, 1]
     mk = Market(df, fund)
     A, B = run(cfg, mk, ho), run(cfg, mk, ho[p >= cfg["ml"]["threshold"]])
-    return "\n".join(f"{k}: {ev.metrics(t['r'])}" for k, t in (("A", A), ("B", B)))
+    return _banner(cfg) + "\n".join(f"{k}: {ev.metrics(t['r'])}" for k, t in (("A", A), ("B", B)))
 
 
-def paper(cfg: dict, replay_from: str | None, replay_to: str | None) -> None:
+def _halt_msg(name: str, why: str) -> str:
+    return f"[{name}] DURDU ({why}): yeni giriş yok; diğer enstrümanlar devam eder (run.py reset --inst {name})"
+
+
+def cycle(eng, cfg: dict) -> None:
+    """Tek enstrüman, tek döngü: veri -> adım -> kill-switch -> state. Bir enstrümanın hatası diğerlerini durdurmaz."""
     import time
     from . import feed, risk, state
     from .broker import NS15
-    from .engine import Engine, replay
-    eng = Engine(cfg, load_funding(cfg))
-    if replay_from:
-        t = replay(eng, load_klines(cfg), replay_from, replay_to)
-        print(f"replay: {len(t)} işlem, net R {t['r'].sum() if len(t) else 0:.2f}")
-        return
-    while True:
-        ok = True
+    name, ok = cfg.get("inst", "BTC"), True
+    if eng.s["halted"] not in ("feed", "errors"):
         try:
             df = feed.update_cache(cfg)
             last = eng.s["last_bar"]
@@ -114,51 +144,81 @@ def paper(cfg: dict, replay_from: str | None, replay_to: str | None) -> None:
                     if last is None and i < len(df) - 1:
                         continue  # ilk açılışta yalnız en son kapalı barı işle
                     eng.step(df.iloc[:i + 1], time.time_ns())
+        except feed.FeedBlocked as e:  # 418/451: sessiz kaynak değişimi yok, bu enstrüman durur
+            ok = False
+            eng.s["halted"] = "feed"
+            print(f"[{name}] KAYNAK ENGELİ: {e}", file=sys.stderr)
         except Exception as e:  # noqa: BLE001
             ok = False
-            print("döngü hatası:", e, file=sys.stderr)
+            print(f"[{name}] döngü hatası:", e, file=sys.stderr)
         risk.on_cycle(cfg, eng.s, ok)
-        eng.health(time.time_ns())
-        state.save(eng.sp, eng.s)
-        if eng.s["halted"] == "errors":
-            raise SystemExit("ardışık hata: durdu (run.py reset ile kaldırın)")
+    eng.health(time.time_ns())
+    eng.s["heartbeat"] = pd.Timestamp.now("UTC").isoformat()
+    state.save(eng.sp, eng.s)
+    if eng.s["halted"] in ("feed", "errors"):
+        print(_halt_msg(name, eng.s["halted"]), file=sys.stderr)
+
+
+def paper(cfgs: list[dict], replay_from: str | None, replay_to: str | None) -> None:
+    import time
+    from .broker import NS15
+    from .engine import Engine, Portfolio, replay
+    if replay_from:
+        for cfg in cfgs:  # replay'de portföy limiti uygulanmaz (enstrümanlar ayrı oynatılır)
+            eng = Engine(cfg, load_funding(cfg))
+            t = replay(eng, load_klines(cfg), replay_from, replay_to)
+            print(f"{_banner(cfg)}[{cfg.get('inst', 'BTC')}] replay: {len(t)} işlem, net R {t['r'].sum() if len(t) else 0:.2f}")
+        return
+    pf = Portfolio(cfgs[0].get("portfolio", {}).get("max_open_r", 3.0))
+    engs = [Engine(c, load_funding(c), portfolio=pf) for c in cfgs]
+    for c in cfgs:
+        print(_banner(c) + f"[{c.get('inst', 'BTC')}] paper başladı: {c['symbol']}@{c.get('market', 'um')}, ml_mode={c.get('ml_mode', 'filter')}")
+    while True:
+        for eng, c in zip(engs, cfgs):
+            cycle(eng, c)
+        if all(e.s["halted"] in ("feed", "errors") for e in engs):
+            raise SystemExit("tüm enstrümanlar durdu (run.py reset ile kaldırın)")
         time.sleep(NS15 / 1e9 - (time.time() % (NS15 / 1e9)) + 5)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="btcbot")
+    ap = argparse.ArgumentParser(prog="sgbot")
     ap.add_argument("cmd", choices=["download", "backtest", "wf", "holdout", "paper", "live", "reset"])
     ap.add_argument("--config", default="config.yaml")
+    ap.add_argument("--inst", default="BTC", help="BTC|XAU|SPX|OIL|all (varsayılan BTC)")
     ap.add_argument("--replay", dest="replay_from", help="paper: indirilen veriden bu tarihten itibaren oynat")
     ap.add_argument("--to", dest="replay_to")
     a = ap.parse_args(argv)
-    cfg = load_cfg(a.config)
-    if a.cmd == "download":
-        print(download(cfg))
-    elif a.cmd == "backtest":
-        df = dev_slice(cfg, load_klines(cfg))
-        mk, fr = Market(df, load_funding(cfg)), build_frames(cfg, df)
-        from .strategy import candidates
-        t = run(cfg, mk, candidates(cfg, fr))
-        print(ev.metrics(t["r"]))
-        print(ev.by_year(t).round(3))
-    elif a.cmd == "wf":
-        print(dev_report(cfg))
-    elif a.cmd == "holdout":
-        print(holdout(cfg))
-    elif a.cmd == "paper":
-        paper(cfg, a.replay_from, a.replay_to)
-    elif a.cmd == "live":
-        from .broker import LiveBroker, check_live
-        check_live(cfg)
-        LiveBroker()
-    else:
-        from . import state
-        sp, _ = state.paths(cfg)
-        s = state.load(sp)
-        risk_reset(s)
-        state.save(sp, s)
-        print("durma kaldırıldı:", s)
+    base = load_cfg(a.config)
+    names = list(base.get("instruments", {"BTC": 0})) if a.inst == "all" else [a.inst]
+    cfgs = [inst_cfg(base, n) for n in names]
+    if a.cmd == "paper":
+        return paper(cfgs, a.replay_from, a.replay_to)
+    for cfg in cfgs:
+        try:
+            if a.cmd == "download":
+                print(download(cfg))
+            elif a.cmd == "backtest":
+                print(backtest(cfg))
+            elif a.cmd == "wf":
+                print(dev_report(cfg))
+            elif a.cmd == "holdout":
+                print(holdout(cfg))
+            elif a.cmd == "live":
+                from .broker import LiveBroker, check_live
+                check_live(cfg)
+                LiveBroker()
+            else:
+                from . import state
+                sp, _ = state.paths(cfg)
+                s = state.load(sp)
+                risk_reset(s)
+                state.save(sp, s)
+                print("durma kaldırıldı:", cfg.get("inst", "BTC"), s)
+        except SystemExit as e:
+            if len(cfgs) == 1:
+                raise
+            print(f"[{cfg.get('inst')}] atlandı: {e}", file=sys.stderr)
 
 
 if __name__ == "__main__":

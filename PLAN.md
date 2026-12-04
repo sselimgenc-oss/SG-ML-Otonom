@@ -1,4 +1,4 @@
-# PLAN — Basit BTCUSDT Perp Trend Botu (`btcbot`)
+# PLAN — Basit BTCUSDT Perp Trend Botu (`sgbot`)
 
 Karar: 56k satırlık `trader/` motoru bırakılıyor; yerine < 2.5k satırlık taze paket yazılıyor.
 Gerekçe: mevcut 1h stratejisi maliyet sonrası zararda (IS -0.09R, WF -0.05R), motor hataları
@@ -20,28 +20,28 @@ Silmeden önce: `git tag arsiv-v1 && git push --tags` (her şey geri alınabilir
 - `.github/workflows/tests.yml` -> yeniden yaz (pip install -e .[dev] + pytest; requirements.lock yok)
 
 **Port (kopyala değil, referans alıp sadeleştir):**
-- `trader/src/trader_engine/marketdata/rest_public.py` (250 satır) -> `btcbot/feed.py` public kline çekimi
+- `trader/src/trader_engine/marketdata/rest_public.py` (250 satır) -> `sgbot/feed.py` public kline çekimi
 - Başka hiçbir modül taşınmıyor (ledger/lesson/veto/budget/telegram/panel/freqtrade hepsi dışarıda).
 
 ## 2. Paket düzeni (kök dizinde)
 ```
 pyproject.toml        # deps: numpy, pandas, scikit-learn, requests, pyyaml, joblib; dev: pytest
 config.yaml           # tüm parametreler tek yerde (aşağıdaki sayılar)
-btcbot/data.py        # binance.vision aylık 15m kline + fundingRate indir, doğrula, parquet/csv cache
-btcbot/bars.py        # 15m -> 1h/4h resample, kapalı-bar hizalama (merge_asof)
-btcbot/indicators.py  # EMA, ATR, RSI, ADX, Donchian (saf pandas)
-btcbot/strategy.py    # HTF trend, pullback, breakout -> aday sinyaller (Signal dataclass)
-btcbot/costs.py       # fee, slippage, funding
-btcbot/backtest.py    # olay-bazlı simülasyon, tek pozisyon, R muhasebesi
-btcbot/features.py    # sinyal anı özellik vektörü
-btcbot/labels.py      # triple-barrier etiket
-btcbot/ml.py          # eğit, walk-forward, tahmin, model kaydet/yükle
-btcbot/evaluate.py    # metrikler, rastgele baseline'lar, bootstrap, gate raporu
-btcbot/risk.py        # pozisyon boyutu, kill switch
-btcbot/state.py       # state.json atomik yaz/oku, trades.csv ekle
-btcbot/feed.py        # canlı kapalı-bar poll (paper/live)
-btcbot/broker.py      # PaperBroker; LiveBroker stub (NotImplementedError, gate kapalı)
-btcbot/run.py         # CLI: download | backtest | wf | holdout | paper | live
+sgbot/data.py        # binance.vision aylık 15m kline + fundingRate indir, doğrula, parquet/csv cache
+sgbot/bars.py        # 15m -> 1h/4h resample, kapalı-bar hizalama (merge_asof)
+sgbot/indicators.py  # EMA, ATR, RSI, ADX, Donchian (saf pandas)
+sgbot/strategy.py    # HTF trend, pullback, breakout -> aday sinyaller (Signal dataclass)
+sgbot/costs.py       # fee, slippage, funding
+sgbot/backtest.py    # olay-bazlı simülasyon, tek pozisyon, R muhasebesi
+sgbot/features.py    # sinyal anı özellik vektörü
+sgbot/labels.py      # triple-barrier etiket
+sgbot/ml.py          # eğit, walk-forward, tahmin, model kaydet/yükle
+sgbot/evaluate.py    # metrikler, rastgele baseline'lar, bootstrap, gate raporu
+sgbot/risk.py        # pozisyon boyutu, kill switch
+sgbot/state.py       # state.json atomik yaz/oku, trades.csv ekle
+sgbot/feed.py        # canlı kapalı-bar poll (paper/live)
+sgbot/broker.py      # PaperBroker; LiveBroker stub (NotImplementedError, gate kapalı)
+sgbot/run.py         # CLI: download | backtest | wf | holdout | paper | live
 tests/                # bkz. bölüm 8
 docs/SONUC.md         # worker'ın yazacağı dürüst sonuç raporu
 ```
@@ -138,7 +138,7 @@ Kapı geçilmezse bot paper'da kalır; canlı kodu yazılmaz.
 - `test_state`: yazma ortasında çökme simülasyonu -> eski state sağlam; yeniden başlatma pozisyonu geri yükler.
 - `test_paper_equals_backtest`: replay paper işlemleri = backtest işlemleri.
 - `test_live_disabled`: gate dosyası yokken `live` reddedilir; `test_holdout_once`: ikinci çalıştırma reddedilir.
-- Boyut: `btcbot/` <= 2500 satır; tüm testler < 60 sn.
+- Boyut: `sgbot/` <= 2500 satır; tüm testler < 60 sn.
 
 ## 9. v2 — ön-kayıtlı TEK deneme (2026-12-03, v1 dev sonucu: A -0.27R, B -0.20R, maliyetsiz ~+0.01R)
 Teşhis: v1'de stop mesafesi küçük, gidiş-dönüş maliyet ~0.3R; kısa ufukta brüt kenar yok.

@@ -2,8 +2,8 @@ import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
 
-from btcbot.bars import align_htf
-from btcbot.strategy import build_frames, candidates
+from sgbot.bars import align_htf
+from sgbot.strategy import build_frames, candidates
 
 
 def test_no_lookahead(cfg, df15):

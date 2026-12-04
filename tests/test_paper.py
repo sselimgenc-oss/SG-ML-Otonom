@@ -6,11 +6,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from btcbot import risk, state
-from btcbot.backtest import NS15, Market, run, to_ns
-from btcbot.engine import Engine, replay
-from btcbot.run import main
-from btcbot.strategy import build_frames, candidates
+from sgbot import risk, state
+from sgbot.backtest import NS15, Market, run, to_ns
+from sgbot.engine import Engine, replay
+from sgbot.run import main
+from sgbot.strategy import build_frames, candidates
 from conftest import synth
 from test_ml import fund_for
 
@@ -74,7 +74,7 @@ def _same(cfg, df, tail, predict):
     c = candidates(cfg, fr)
     c = c[c["ctime"] >= start + pd.Timedelta("15min")]
     if predict is not None:
-        from btcbot import features
+        from sgbot import features
         X = features.build(cfg, fr, candidates(cfg, fr), fund).loc[c.index]
         c = c[np.asarray(predict(X)) >= cfg["ml"]["threshold"]]
     bt = run(cfg, Market(df, fund), c.reset_index(drop=True))

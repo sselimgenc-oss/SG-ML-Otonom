@@ -1,4 +1,4 @@
-"""Canlı kapalı-bar poll (public fapi klines). Bölge engelinde (451) `paper --replay` kullanın."""
+"""Canlı kapalı-bar poll (public klines; market başına tek kaynak). Bölge engelinde (451) `paper --replay` kullanın."""
 import time
 
 import pandas as pd
@@ -7,17 +7,28 @@ import requests
 from .data import COLS, load_klines, parse_klines  # noqa: F401
 
 
+KLINE_URL = {"spot": "https://data-api.binance.vision/api/v3/klines", "um": "https://fapi.binance.com/fapi/v1/klines"}
+
+
+class FeedBlocked(RuntimeError):
+    """418/451: kaynak erişimi engelli. Sessiz kaynak değişimi YOK; o enstrüman durur."""
+
+
+def kline_url(cfg: dict) -> str:
+    return KLINE_URL[cfg.get("market", "um")]
+
+
 def fetch_klines(cfg: dict, start_ms: int | None = None, limit: int = 1500, retries: int = 3) -> pd.DataFrame:
     p = {"symbol": cfg["symbol"], "interval": "15m", "limit": limit}
     if start_ms is not None:
         p["startTime"] = int(start_ms)
     for i in range(retries):
-        r = requests.get(cfg["feed"]["kline_url"], params=p, timeout=15)
+        r = requests.get(kline_url(cfg), params=p, timeout=15)
         if r.status_code == 429:
             time.sleep(int(r.headers.get("Retry-After", 5)))
             continue
         if r.status_code in (418, 451):
-            raise RuntimeError(f"{r.status_code}: erişim engelli/yasak; otomatik tekrar yok (paper --replay kullanın)")
+            raise FeedBlocked(f"{cfg['symbol']}@{cfg.get('market', 'um')} {r.status_code}: erişim engelli/yasak; otomatik tekrar yok (paper --replay kullanın)")
         r.raise_for_status()
         rows = r.json()
         df = pd.DataFrame(rows, columns=COLS[:11] + ["ignore"]).drop(columns=["ignore"])

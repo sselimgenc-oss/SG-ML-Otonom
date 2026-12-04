@@ -4,6 +4,20 @@ import pandas as pd
 
 from .backtest import Market, run, to_ns
 
+GATE_LINE = "GATE: FAIL — kenar kanıtlanmadı; paper sonuçları kanıt değildir"
+
+
+def gate_passed(cfg: dict) -> bool:
+    """Enstrümana özel gate dosyası (BTC: GATE_PASSED, diğerleri: GATE_PASSED_<INST>) yoksa gate geçmedi sayılır."""
+    from pathlib import Path
+    inst = cfg.get("inst", "BTC")
+    g = cfg.get("live", {}).get("gate_file", "GATE_PASSED")
+    return Path(g if inst == "BTC" else f"{g}_{inst}").exists()
+
+
+def gate_banner(cfg: dict) -> str:
+    return "" if gate_passed(cfg) else GATE_LINE
+
 
 def metrics(r: pd.Series, seed: int = 0, boot: int = 2000) -> dict:
     r = np.asarray(r, float)

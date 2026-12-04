@@ -40,7 +40,8 @@ class PaperBroker:
                 r = net_r(cfg, p["side"], p["entry"], px, p["risk"], kind, p["entry_t"], t_out, self.fund)
                 r *= size_scale(cfg, p["entry"], p["stop"])
                 done.append(dict(entry_t=p["entry_t"], exit_t=t_out, side=p["side"], entry=p["entry"], stop=p["stop"], exit=px,
-                                 kind=kind, risk=p["risk"], r=r, tf=p["tf"], setup=p["setup"]))
+                                 kind=kind, risk=p["risk"], r=r, tf=p["tf"], setup=p["setup"],
+                                 ml_score=p.get("ml_score"), model_ver=p.get("model_ver", "none")))
                 s["position"] = None
         return done
 

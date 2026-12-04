@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from btcbot.data import load_cfg
+from sgbot.data import load_cfg
 
 
 @pytest.fixture(scope="session")

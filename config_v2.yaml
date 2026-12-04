@@ -12,7 +12,60 @@ costs: {taker: 0.0005, slip: 0.0002, slip_stop: 0.0005, funding_default_8h: 0.00
 ml: {model: logreg, threshold: 0.40, first_train_months: 24, seed: 0}
 eval: {seeds: 200, boot: 2000, random_stop_atr: 1.5}
 gate: {min_exp: 0.10, min_trades: 300, min_pf: 1.20, max_dd: 15.0}
-feed: {kline_url: "https://fapi.binance.com/fapi/v1/klines"}
 live: {enabled: false, gate_file: GATE_PASSED}
 # v2 (PLAN §9): stop = max(yapısal, floor*ATR14(1h)); üst kırpma yok; maliyet filtresi; zaman çıkışı saat bazlı
 v2: {stop_floor_atr1h: 2.0, max_cost_r: 0.15, hold_hours: 96}
+
+# ---- çoklu enstrüman (inst_cfg: taban cfg + enstrüman override'ları derin birleştirilir) ----
+market: um              # um = Binance USDT-M perp, spot = spot
+ml_mode: filter         # filter = ML eşiği engeller; shadow = skor yalnız loglanır, asla engellemez
+wf: true                # false = dev walk-forward/holdout reddedilir (veri çok kısa)
+portfolio: {max_open_r: 3.0}   # enstrümanlar arası toplam açık risk (R) üst sınırı
+instruments:
+  BTC:
+    symbol: BTCUSDT
+    market: um
+    history_start: "2020-01"
+    costs: {taker: 0.0005, slip: 0.0002, slip_stop: 0.0005, funding_default_8h: 0.0001}
+    ml_mode: filter
+  XAU:
+    # PAXG = tokenize altın; XAUUSD vekili. Backtest ve paper için TEK kaynak (spot, funding yok).
+    symbol: PAXGUSDT
+    market: spot
+    history_start: "2020-09"
+    data_dir: data/XAU
+    state_dir: state/XAU
+    model_dir: models/XAU
+    dev: {start: "2020-09", end: "2025-11"}
+    holdout: {start: "2025-12", end: "2026-11"}
+    # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı
+    costs: {taker: 0.001, slip: 0.0004, slip_stop: 0.001, funding_default_8h: 0.0}
+    ml_mode: filter
+  SPX:
+    # SPYUSDT = Binance perp (SPY ETF), S&P 500 vekili. DİKKAT: SPXUSDT bir meme coin'dir, ASLA kullanılmaz.
+    symbol: SPYUSDT
+    market: um
+    history_start: "2026-04"
+    data_dir: data/SPX
+    state_dir: state/SPX
+    dev: {start: "2026-04", end: "2026-11"}
+    holdout: {start: "2026-12", end: "2026-12"}
+    wf: false           # veri çok kısa: WF/holdout yok, yalnız backtest (arm A)
+    # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı
+    costs: {taker: 0.0005, slip: 0.0004, slip_stop: 0.001, funding_default_8h: 0.0001}
+    ml_mode: shadow     # skor BTC'nin son modeliyle hesaplanır, loglanır, işlemi engellemez
+    ml_source: BTC
+  OIL:
+    # CLUSDT = WTI ham petrol perp.
+    symbol: CLUSDT
+    market: um
+    history_start: "2026-04"
+    data_dir: data/OIL
+    state_dir: state/OIL
+    dev: {start: "2026-04", end: "2026-11"}
+    holdout: {start: "2026-12", end: "2026-12"}
+    wf: false
+    # slip değerleri BTC'nin 2 katı: varsayım, doğrulanmadı
+    costs: {taker: 0.0005, slip: 0.0004, slip_stop: 0.001, funding_default_8h: 0.0001}
+    ml_mode: shadow
+    ml_source: BTC

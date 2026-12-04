@@ -1,13 +1,16 @@
-"""binance.vision aylık 15m kline + fundingRate indirme, doğrulama, cache."""
+"""binance.vision aylık+günlük 15m kline (+ um için fundingRate) indirme, doğrulama, cache. Çoklu enstrüman: inst_cfg."""
+import copy
 import hashlib
 import io
+import json
 import zipfile
 from pathlib import Path
 
 import pandas as pd
 import requests
 
-BASE = "https://data.binance.vision/data/futures/um/monthly"
+BASE = {"um": "https://data.binance.vision/data/futures/um/monthly",
+        "spot": "https://data.binance.vision/data/spot/monthly"}
 COLS = ["open_time", "open", "high", "low", "close", "volume", "close_time", "quote_volume",
         "trades", "taker_buy_base", "taker_buy_quote", "ignore"]
 STEP_MS = 15 * 60 * 1000
@@ -40,6 +43,8 @@ def parse_klines(raw: bytes) -> pd.DataFrame:
     df = pd.read_csv(io.BytesIO(raw), header=None, names=COLS)
     df = df[pd.to_numeric(df["open_time"], errors="coerce").notna()].copy()  # başlık satırı varsa at
     df = df.astype({c: "float64" for c in COLS}).astype({"open_time": "int64", "close_time": "int64"})
+    for c in ("open_time", "close_time"):  # spot 2025+ dosyaları mikrosaniye olabilir -> ms
+        df[c] = df[c].where(df[c] <= 10**14, df[c] // 1000)
     return df.drop(columns=["ignore"])
 
 
@@ -56,23 +61,36 @@ def validate(df: pd.DataFrame) -> dict:
 
 
 def download(cfg: dict, start: str | None = None, end: str | None = None) -> dict:
-    sym, root = cfg["symbol"], Path(cfg["data_dir"])
-    start = start or cfg["dev"]["start"]
+    """Aylık dosyalar (start..min(end, önceki ay)) + içinde bulunulan ayın günlük dosyaları. Funding yalnız um."""
+    sym, root, mkt = cfg["symbol"], Path(cfg["data_dir"]), cfg.get("market", "um")
+    base = BASE[mkt]
+    start = start or cfg.get("history_start") or cfg["dev"]["start"]
     end = end or cfg["holdout"]["end"]
+    today = pd.Timestamp.now("UTC").tz_localize(None).normalize()
+    prev = (today.to_period("M") - 1).strftime("%Y-%m")
     root.mkdir(parents=True, exist_ok=True)
     frames, fund = [], []
-    for m in months(start, end):
-        raw = _fetch_zip(f"{BASE}/klines/{sym}/15m/{sym}-15m-{m}.zip")
+    for m in months(start, min(end, prev)):
+        raw = _fetch_zip(f"{base}/klines/{sym}/15m/{sym}-15m-{m}.zip")
         if raw is not None:
             frames.append(parse_klines(raw))
-        fr = _fetch_zip(f"{BASE}/fundingRate/{sym}/{sym}-fundingRate-{m}.zip")
-        if fr is not None:
-            f = pd.read_csv(io.BytesIO(fr))
-            fund.append(f.rename(columns={"calc_time": "time", "last_funding_rate": "rate"})[["time", "rate"]])
+        if mkt == "um":
+            fr = _fetch_zip(f"{base}/fundingRate/{sym}/{sym}-fundingRate-{m}.zip")
+            if fr is not None:
+                f = pd.read_csv(io.BytesIO(fr))
+                fund.append(f.rename(columns={"calc_time": "time", "last_funding_rate": "rate"})[["time", "rate"]])
+    if start <= today.strftime("%Y-%m"):  # bu ayın günlükleri (bugünün dosyası henüz yok)
+        dbase = base.replace("/monthly", "/daily")
+        for d in pd.date_range(max(today.replace(day=1), pd.Timestamp(start)), today - pd.Timedelta(days=1)):
+            raw = _fetch_zip(f"{dbase}/klines/{sym}/15m/{sym}-15m-{d:%Y-%m-%d}.zip")
+            if raw is not None:
+                frames.append(parse_klines(raw))
     k = pd.concat(frames).sort_values("open_time").reset_index(drop=True)
     rep = validate(k)
     k.to_parquet(root / f"{sym}_15m.parquet")
-    pd.concat(fund).drop_duplicates("time").sort_values("time").to_parquet(root / f"{sym}_funding.parquet")
+    fdf = (pd.concat(fund).drop_duplicates("time").sort_values("time") if fund
+           else pd.DataFrame({"time": pd.Series(dtype="int64"), "rate": pd.Series(dtype="float64")}))  # spot: boş funding
+    fdf.to_parquet(root / f"{sym}_funding.parquet")
     return rep
 
 
@@ -97,3 +115,28 @@ def load_cfg(path: str = "config.yaml") -> dict:
 def dev_slice(cfg: dict, df: pd.DataFrame, part: str = "dev") -> pd.DataFrame:
     p = cfg[part]
     return df[(df.index >= pd.Timestamp(p["start"])) & (df.index < pd.Timestamp(p["end"]) + pd.offsets.MonthBegin(1))]
+
+
+def _merge(a: dict, b: dict) -> dict:
+    for k, v in b.items():
+        a[k] = _merge(a[k], v) if isinstance(v, dict) and isinstance(a.get(k), dict) else copy.deepcopy(v)
+    return a
+
+
+def inst_cfg(cfg: dict, name: str) -> dict:
+    """Taban cfg + enstrüman override'ı (derin birleştirme); mevcut fonksiyonlar cfg["symbol"] vb. okumaya devam eder."""
+    ins = cfg.get("instruments")
+    if not ins:
+        return copy.deepcopy(cfg)
+    if name not in ins:
+        raise SystemExit(f"bilinmeyen enstrüman: {name} (seçenekler: {', '.join(ins)})")
+    out = copy.deepcopy({k: v for k, v in cfg.items() if k != "instruments"})
+    _merge(out, ins[name])
+    out["inst"] = name
+    if out.get("ml_mode") == "shadow":  # skor kaynağı enstrümanın model klasörü
+        out["ml_model_dir"] = inst_cfg(cfg, out["ml_source"]).get("model_dir", "models")
+    return out
+
+
+def cfg_hash(cfg: dict) -> str:
+    return hashlib.sha256(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()[:12]

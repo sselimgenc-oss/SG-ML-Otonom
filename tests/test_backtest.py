@@ -1,9 +1,9 @@
 import numpy as np
 import pandas as pd
 
-from btcbot.backtest import Market, simulate
-from btcbot.costs import net_r
-from btcbot.risk import size
+from sgbot.backtest import Market, simulate
+from sgbot.costs import net_r
+from sgbot.risk import size
 from conftest import zero_cost
 
 
