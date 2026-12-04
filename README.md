@@ -21,6 +21,17 @@ GATE: FAIL — kenar kanıtlanmadı; paper sonuçları kanıt değildir
 - Feed: spot `data-api.binance.vision`, um `fapi.binance.com`. Sessiz kaynak değişimi yok; 451 o enstrümanı durdurur, diğerleri sürer.
 - **Canlı paper nerede koşar:** bu geliştirme sunucusundan (2026-12-04 testi) `fapi` 451 döndürüyor: yalnız XAU canlı akıyor, BTC/SPX/OIL `halted: feed`. Dört enstrümanın canlı paper'ı için Binance futures'a erişebilen bir makine gerekir; o zamana kadar `--replay` ile oynatılır.
 
+## GitHub Actions paper
+Sunucusuz saatlik paper: `.github/workflows/paper.yml` (cron `17 * * * *` + elle `workflow_dispatch`; Actions sekmesi -> paper -> Run workflow).
+- Her koşu `python -m sgbot.run catchup --inst all --config config_v2.yaml`: her enstrüman bağımsız önbelleği son KAPALI bara tamamlar (spot: data-api canlı; um: `fapi`, 418/451'de binance.vision günlük dosyaları + geçmiş aylar için aylık) ve kalıcı Engine'i state'teki `last_bar`'dan sonraki her kapalı barda sırayla ilerletir (replay ile aynı kod; split koşu = tek replay, testli). İlk koşu `paper.start` (2026-12-01) öncesine gitmez.
+- Kaynak sessiz değişmez: `feed_src` (live|daily_dump) state'e, her işlem satırının `source` alanına yazılır (örn. `CLUSDT@um/daily_dump`).
+- **GitHub IP'lerinden `fapi` büyük olasılıkla 451 verir (doğrulanmadı) -> um enstrümanları (BTC/SPX/OIL) günlük dosyalara düşer, veri ~1 gün gecikmeli** (dosyalar ~1 gün sonra yayımlanır); sinyaller bu gecikmeyle işlenir, bu gerçek zamanlı değildir. XAU (spot) canlı akar.
+- Bayatlık: veri en son kapalı bardan `paper.max_lag_hours` (live 6, daily_dump 54 saat) eskiyse o enstrüman `halted: stale` (yeni giriş yok, veri tazelenince kalkar).
+- Portföy limiti koşu içinde bar-zamanı sırasıyla uygulanır; enstrümanların veri gecikmeleri farklıysa koşular arası sıralama yaklaşıktır.
+- State: `paper-durum` orphan dalında `state/<INST>/state.json`, `trades.csv`, ve okunur özet `state/DURUM.md` (feed_src, last_bar, pozisyon, işlem sayısı, net R, durma, GATE FAIL satırı). Her koşu değişim varsa `paper: <UTC>` commit'i atar. data/ ve models/ `actions/cache` ile (ay anahtarlı) taşınır.
+- Bir enstrüman hata verirse diğerleri sürer; hepsi hata verirse state itildikten sonra iş kırmızı biter.
+- GATE FAIL: sonuçlar kanıt değildir.
+
 ## Kurulum
     pip install -e .[dev]
     pytest -q

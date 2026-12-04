@@ -57,3 +57,65 @@ def update_cache(cfg: dict, now_ms: int | None = None) -> pd.DataFrame:
         raise ValueError("cache bozuk: çift/sırasız bar")
     base.to_parquet(path)
     return load_klines(cfg)
+
+
+# ---- catchup (GitHub Actions): açık, yapılandırılmış yedek kaynak; sessiz değişim değil, feed_src state'e yazılır ----
+DUMP = {"um": "https://data.binance.vision/data/futures/um", "spot": "https://data.binance.vision/data/spot"}
+
+
+def _save_merge(cfg: dict, base: pd.DataFrame, new: list[pd.DataFrame]) -> pd.DataFrame:
+    from pathlib import Path
+    from .data import validate
+    k = pd.concat([base] + new, ignore_index=True)
+    k = k.drop_duplicates("open_time").sort_values("open_time").reset_index(drop=True)
+    validate(k)
+    k.to_parquet(Path(cfg["data_dir"]) / f"{cfg['symbol']}_15m.parquet")
+    return k
+
+
+def dump_fill(cfg: dict, now_ms: int | None = None) -> int:
+    """binance.vision günlük (+ geçmiş aylar için aylık) dosyalarıyla cache'i DÜNE kadar tamamlar. Eklenen bar sayısı.
+    İlk eksik dosyada durur (arada boşluk bırakmaz)."""
+    from pathlib import Path
+    from .data import _fetch_zip
+    now_ms = now_ms or int(time.time() * 1000)
+    sym, root = cfg["symbol"], DUMP[cfg.get("market", "um")]
+    path = Path(cfg["data_dir"]) / f"{sym}_15m.parquet"
+    base = pd.read_parquet(path)
+    last = int(base["open_time"].iloc[-1])
+    yday = pd.Timestamp(now_ms, unit="ms").normalize() - pd.Timedelta(days=1)
+    d = pd.Timestamp(last + 900_000, unit="ms").normalize()
+    new, n0 = [], len(base)
+    while d <= yday:
+        month_end = d.to_period("M").end_time.normalize()
+        raw = None
+        if d.day == 1 and month_end <= yday:  # tam geçmiş ay: önce aylık
+            raw = _fetch_zip(f"{root}/monthly/klines/{sym}/15m/{sym}-15m-{d:%Y-%m}.zip")
+            if raw is not None:
+                new.append(parse_klines(raw))
+                d = month_end + pd.Timedelta(days=1)
+                continue
+        raw = _fetch_zip(f"{root}/daily/klines/{sym}/15m/{sym}-15m-{d:%Y-%m-%d}.zip")
+        if raw is None:
+            break
+        new.append(parse_klines(raw))
+        d += pd.Timedelta(days=1)
+    if not new:
+        return 0
+    k = _save_merge(cfg, base, [n[n["open_time"] > last] for n in new])
+    return len(k) - n0
+
+
+def catchup_cache(cfg: dict, now_ms: int | None = None) -> tuple[pd.DataFrame, str]:
+    """(df, feed_src). spot -> live; um -> fapi, 418/451'de binance.vision günlük dosyaları (feed_src='daily_dump')."""
+    from pathlib import Path
+    from .data import download
+    now_ms = now_ms or int(time.time() * 1000)
+    if not (Path(cfg["data_dir"]) / f"{cfg['symbol']}_15m.parquet").exists():
+        download(cfg)  # ilk kurulum: binance.vision aylık + bu ayın günlükleri
+    try:
+        return update_cache(cfg, now_ms), "live"
+    except FeedBlocked as e:
+        print(f"[{cfg.get('inst', '?')}] canlı kaynak engelli ({e}); yapılandırılmış yedek: binance.vision günlük dosyaları")
+        dump_fill(cfg, now_ms)
+        return load_klines(cfg), "daily_dump"

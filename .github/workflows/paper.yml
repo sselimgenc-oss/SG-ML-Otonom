@@ -1,0 +1,71 @@
+name: paper
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: paper
+  cancel-in-progress: false
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e .
+      - id: month
+        run: echo "m=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            data
+            models
+          key: sgbot-cache-${{ steps.month.outputs.m }}-${{ github.run_id }}
+          restore-keys: |
+            sgbot-cache-${{ steps.month.outputs.m }}-
+            sgbot-cache-
+      - name: state dalını hazırla (yoksa orphan oluştur)
+        run: |
+          git config user.name "sgbot-paper"
+          git config user.email "sgbot-paper@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin paper-durum >/dev/null 2>&1; then
+            git fetch origin paper-durum
+            git worktree add state-branch FETCH_HEAD
+            git -C state-branch checkout -B paper-durum
+          else
+            git worktree add --detach state-branch
+            git -C state-branch checkout --orphan paper-durum
+            git -C state-branch rm -rf . >/dev/null 2>&1 || true
+            git -C state-branch commit --allow-empty -m "paper-durum: init"
+          fi
+          mkdir -p state
+          cp -a state-branch/state/. state/ 2>/dev/null || true
+      - id: run
+        run: |
+          set +e
+          python -m sgbot.run catchup --inst all --config config_v2.yaml
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+      - name: state'i dala kopyala, commit + push (değişim varsa)
+        run: |
+          mkdir -p state-branch/state
+          rsync -a --delete state/ state-branch/state/ 2>/dev/null || { rm -rf state-branch/state; cp -a state state-branch/state; }
+          cd state-branch
+          git add -A
+          if git diff --cached --quiet; then echo "değişim yok"; exit 0; fi
+          git commit -m "paper: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          for i in 1 2 3 4 5; do
+            git push origin paper-durum && exit 0
+            git pull --rebase -X theirs origin paper-durum || true
+            sleep $((i * 3))
+          done
+          echo "push başarısız" >&2
+          exit 1
+      - name: catchup tüm enstrümanlarda başarısızsa işi kırmızı yap
+        if: steps.run.outputs.rc != '0'
+        run: |
+          echo "catchup rc=${{ steps.run.outputs.rc }}" >&2
+          exit 1

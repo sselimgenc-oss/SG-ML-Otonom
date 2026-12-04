@@ -12,6 +12,7 @@ costs: {taker: 0.0005, slip: 0.0002, slip_stop: 0.0005, funding_default_8h: 0.00
 ml: {model: logreg, threshold: 0.40, first_train_months: 24, seed: 0}
 eval: {seeds: 200, boot: 2000, random_stop_atr: 1.5}
 gate: {min_exp: 0.10, min_trades: 300, min_pf: 1.20, max_dd: 15.0}
+paper: {start: "2026-12-01", max_lag_hours: {live: 6, daily_dump: 54}}   # catchup (GitHub Actions): ilk açılış tarihi; veri bayatlık sınırı (saat)
 live: {enabled: false, gate_file: GATE_PASSED}
 # v2 (PLAN §9): stop = max(yapısal, floor*ATR14(1h)); üst kırpma yok; maliyet filtresi; zaman çıkışı saat bazlı
 v2: {stop_floor_atr1h: 2.0, max_cost_r: 0.15, hold_hours: 96}

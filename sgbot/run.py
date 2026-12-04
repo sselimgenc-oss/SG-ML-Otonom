@@ -1,6 +1,7 @@
 """CLI: download | backtest | wf | holdout | paper | live | reset; --inst NAME|all (varsayılan BTC)."""
 import argparse
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -183,7 +184,7 @@ def paper(cfgs: list[dict], replay_from: str | None, replay_to: str | None) -> N
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sgbot")
-    ap.add_argument("cmd", choices=["download", "backtest", "wf", "holdout", "paper", "live", "reset"])
+    ap.add_argument("cmd", choices=["download", "backtest", "wf", "holdout", "paper", "catchup", "live", "reset"])
     ap.add_argument("--config", default="config.yaml")
     ap.add_argument("--inst", default="BTC", help="BTC|XAU|SPX|OIL|all (varsayılan BTC)")
     ap.add_argument("--replay", dest="replay_from", help="paper: indirilen veriden bu tarihten itibaren oynat")
@@ -192,6 +193,14 @@ def main(argv=None):
     base = load_cfg(a.config)
     names = list(base.get("instruments", {"BTC": 0})) if a.inst == "all" else [a.inst]
     cfgs = [inst_cfg(base, n) for n in names]
+    if a.cmd == "catchup":
+        from .catchup import run_catchup
+        res = run_catchup(cfgs, status_path=str(Path(cfgs[0].get("state_dir", "state")) / "DURUM.md"))
+        for n, r in res.items():
+            print(f"[{n}] {'ok' if r['ok'] else 'HATA'}: {r['bars']} bar" + (f" ({r['error']})" if r["error"] else ""))
+        if not any(r["ok"] for r in res.values()):
+            raise SystemExit("catchup: tüm enstrümanlar hata verdi")
+        return 0
     if a.cmd == "paper":
         return paper(cfgs, a.replay_from, a.replay_to)
     for cfg in cfgs:
