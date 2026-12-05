@@ -1,0 +1,13 @@
+modul,sembol,tf,hata
+pa_1294,ALTIN,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,ALTIN,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,GUMUS,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,ALTIN,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,GUMUS,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,GUMUS,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,PETROL,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,PETROL,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,BAKIR,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,BAKIR,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,PETROL,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,BAKIR,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet

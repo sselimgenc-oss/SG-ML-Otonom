@@ -1,0 +1,2 @@
+kod,parametre,deger,sebep
+PA_3110,fe1,20,fable_ekleri deger 'none; only the 20-bar channel exit': ayni 20 literali N_cikis ile ayni; ikinci bagimsiz parametre olarak konumlandirilamaz (belirsiz)

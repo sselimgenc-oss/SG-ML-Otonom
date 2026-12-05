@@ -1,0 +1,209 @@
+{
+ "schema": "engine-status/1",
+ "bot": "learner",
+ "mode": "paper",
+ "pid": 312730,
+ "started_at": "2026-12-03T08:40:56Z",
+ "loop_at": "2026-12-03T15:15:03Z",
+ "last_minute_ts": "2026-12-03T15:13:00Z",
+ "last_decision_bar_close": "2026-12-03T15:00:00Z",
+ "last_candle_open": "2026-12-03T14:00:00Z",
+ "trigger_tf": "1h",
+ "param_version_id": 1,
+ "ayar_surumu": "a9b135867153a88e01fe3a4bcc46a7655774551c3f5d18994d36f92c858ea0c4",
+ "strategy": {
+  "name": "bos",
+  "version": "0"
+ },
+ "entries_open": false,
+ "gate": {
+  "ok": false,
+  "code": "kill"
+ },
+ "kill": true,
+ "kill_state": "flat",
+ "entries_blocked_reason": null,
+ "entries_blocked_reasons": [],
+ "dry_run": true,
+ "wallet": 2000.0,
+ "equity": 2000.0,
+ "account_stale": false,
+ "equity_hwm": 2000.0,
+ "day_start_equity": 2000.0,
+ "open_positions": [],
+ "unrealized_pnl_usd": 0.0,
+ "mark_ts": null,
+ "open_trade_ids": [],
+ "counters": {
+  "rules_missing": 0,
+  "data_stale": 0,
+  "callback_errors": 0,
+  "data_gaps": 124,
+  "ledger_errors": 0,
+  "outbox_failed": 0,
+  "unknown_orders": 0,
+  "mark_fallbacks": 15,
+  "minute_gaps": 0,
+  "funding_missing": 0,
+  "exit_data_gap": 0,
+  "optional_waiting": 0,
+  "reconciles": 395,
+  "steps": 394,
+  "decisions": 7,
+  "ignore:no_signal": 590,
+  "ignore:no_history": 35,
+  "ignore:data_gap": 124,
+  "no_history": 35,
+  "data_gap": 124,
+  "rejects": 0,
+  "duplicates": 0,
+  "anomalies": 0
+ },
+ "records": {
+  "shadow": {
+   "rows": 0,
+   "errors": 0,
+   "budget_skips": 0,
+   "tf15_holdout_wait": 0,
+   "last_step_ms": 0.7
+  },
+  "mtm": {
+   "rows": 7,
+   "errors": 0
+  },
+  "exec": {
+   "dropped": 0,
+   "quote_errors": 0
+  }
+ },
+ "cluster_counts": {
+  "account": {
+   "open": 0,
+   "max": 50
+  },
+  "clusters": {
+   "kripto_buyuk": {
+    "open": 0
+   },
+   "kripto_diger": {
+    "open": 0
+   },
+   "hisse": {
+    "open": 0
+   },
+   "metal": {
+    "open": 0
+   },
+   "enerji_sanayi": {
+    "open": 0
+   }
+  },
+  "optional_waiting": 0
+ },
+ "etiket_kurallari": {
+  "kurallar": {
+   "etiket_rejim": {
+    "atladi": 0,
+    "veri_yok": 0
+   }
+  }
+ },
+ "pause": {
+  "active": false,
+  "holds": []
+ },
+ "risk_ladder": {
+  "enforce": true,
+  "state": "ok",
+  "step": 2,
+  "step_name": "K2",
+  "step_risk": 0.01,
+  "lowest_step": -1,
+  "step_since": "2026-12-03T05:43:59Z",
+  "started_at": "2026-12-03T05:43:59Z",
+  "dep_net": 2000.0,
+  "base": 2000.0,
+  "peak": 2000.0,
+  "equity": 2000.0,
+  "dd_base_pct": 0.0,
+  "dd_peak_pct": 0.0,
+  "stop_at": 1600.0,
+  "floor_at": 1200.0,
+  "near": false,
+  "stopped_at": null,
+  "last_down_at": null,
+  "log_seq": 1,
+  "log_hash": "869d3a71",
+  "effective_risk": 0.01,
+  "gate_code": null,
+  "gate_since": null,
+  "transfer": null,
+  "pending": null,
+  "would": null,
+  "follow": null,
+  "counters": {
+   "total_trades": 0,
+   "step_trades": 0,
+   "step_days": 0,
+   "step_mean_r": null,
+   "consec_losses": 0,
+   "last30_sum_r": 0.0
+  }
+ },
+ "toplu_sok": {
+  "uyari": false,
+  "ortak": {
+   "2": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   },
+   "5": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   },
+   "10": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   },
+   "20": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   }
+  },
+  "iliskili": {
+   "2": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   },
+   "5": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   },
+   "10": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   },
+   "20": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   }
+  },
+  "stop_dolumu": {
+   "taban": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   },
+   "stres_2x": {
+    "usd": 0.0,
+    "kasa_yuzde": 0.0
+   },
+   "stopsuz": 0
+  },
+  "gunluk_limit": {
+   "oran": 0.2,
+   "kasa_yuzde": 20.0,
+   "usd": 400.0
+  },
+  "ts": "2026-12-03T15:15:03Z"
+ }
+}

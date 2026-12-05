@@ -1,0 +1,564 @@
+### 3042 Nicel Trading Stratejiler s. 69 breakout both kapanis 0
+  giris_long : close[t] > max(close[t-40..t-1])
+  giris_short : close[t] < min(close[t-40..t-1])
+  seviye_long : 
+  seviye_short : 
+  stop : yok
+  hedef : yok
+  cikis : ters sinyal: long pozisyon giris_short kosulu olusunca kapanir (ve short acilir); short pozisyon giris_long olusunca kapanir (ve long acilir)
+  filtre : yok
+  parametreler : {'N': 40}
+  FE: [('cikis', 'ters sinyalde kapat ve don')]
+  OZ: Kapanis son 40 gunun en yuksek kapanisi oldugunda al, son 40 gundeki tum kapanislardan dusuk kapandiginda sat (40 gunluk kanal kirilimi).
+### 16060 Trading Stratejileri - Si s. 29 breakout short kapanis 0
+  giris_long : 
+  giris_short : Camarilla (onceki gercek UTC gununun H,L,C degerleriyle; bar t'nin ait oldugu UTC gunu icin sabit): H3 = C + (H-L)*1.1/4, H4 = C + (H-L)*1.1/2, L3 = C - (H-L)*1.1/4, L4 = C - (H-L)*1.1/2. Sinyal: high[t] >= H3 ve close[t] < H3 (fiyat H3'e/ustune cikmis ve bar H3 altinda kapanmis).
+  seviye_long : 
+  seviye_short : 
+  stop : H4 (sinyal barinin UTC gununun H4 seviyesi; fiyat >= H4 olunca stop)
+  hedef : L3 (ayni UTC gununun L3 seviyesi)
+  cikis : yok
+  filtre : yok
+  parametreler : {'camarilla_carpan': 1.1}
+  FE: [("'H3 altina dusme' tanimi", 'high[t] >= H3 ve close[t] < H3'), ('H4 ustu stop tamponu', 'tampon yok, stop = H4'), ('seviyelerin sabitlenmesi', 'giris gunundeki H4/L3 pozisyon boyunca sabit')]
+  OZ: Fiyat H3 cizgisinin altina dustugunde short ac; hedef L3, stop H4'un ustu.
+### 9554 İkinci Düşüş - Piyasa Sat s. 150 breakout both kapanis 0
+  giris_long : close[t] > max(close[t-5..t-1])
+  giris_short : close[t] < min(close[t-5..t-1])
+  seviye_long : 
+  seviye_short : 
+  stop : yok
+  hedef : yok
+  cikis : ters sinyal (long iken giris_short olusursa kapat ve short ac; tersi ayni). Aksi halde pozisyon korunur.
+  filtre : yok
+  parametreler : {'N': 5}
+  FE: [("'onceki 5 gunun maksimumu/minimumu'", 'onceki 5 barin en yuksek/en dusuk KAPANISI')]
+  OZ: Bugunku kapanis onceki 5 gunun maksimumundan yuksekse long, minimumundan dusukse short; aksi halde mevcut pozisyon korunur.
+### 7056 Fiyata Dayalı Yatırım Str s. 89 momentum both kapanis 0
+  giris_long : close[t] > close[t-12] ve close[t-1] <= close[t-13] (12 barlik getirinin isareti pozitife dondu)
+  giris_short : close[t] < close[t-12] ve close[t-1] >= close[t-13] (12 barlik getirinin isareti negatife dondu)
+  seviye_long : 
+  seviye_short : 
+  stop : yok
+  hedef : yok
+  cikis : ters sinyal (12 barlik getiri isareti degisince kapat ve ters yone gec)
+  filtre : yok
+  parametreler : {'N': 12}
+  FE: [('sinyal ani', 'isaretin degistigi bar (kenar tetikli)'), ('cikis', 'isaret tersine donunce'), ('12 ay', '12 bar')]
+  OZ: Yalnizca 12 aylik getirinin isareti pozisyonu belirler: pozitifse long, negatifse short (zaman serisi momentumu).
+### PA-SDR-08 katalog: Basınç bölgesi v s. 31a-K17–K20 s.3654–3854. ortalamaya_donus both stop 1
+  giris_long : Bolge (alt golge basinc bolgesi): ardisik uc bar k-2,k-1,k icin kesisim = min(min(open,close)[k-2..k]) - max(low[k-2..k]) >= T; T = 0.10*ATR14[k] (15m) veya 0.20*ATR14[k] (1h,4h,1d). zl = min(low[k-2..k]), zh = min(min(open,close)[k-2..k]). Bolge atlanir eger max(high[k-9..k]) - min(low[k-9..k]) <= 3*ATR14[k] (tikaniklik). Bolge gecersiz olur: k'dan sonra herhangi bir barda close < zl, veya bolge 20 bardan eski. Kurulum bari j (k < j <= k+20, bolge icin ilk uygun bar): close[j] > open[j], low[j] <= zh, high[j] >= zl, close[j] > zh. Sinyal bari t = j; emir j kapaninca verilir. Her bolge bir kez kullanilir.
+  giris_short : Ayna (ust golge): kesisim = min(high[k-2..k]) - max(max(open,close)[k-2..k]) >= T. zh = max(high[k-2..k]), zl = max(max(open,close)[k-2..k]). Tikaniklik ve 20 bar omru ayni. Gecersiz: close > zh. Kurulum bari j: close[j] < open[j], high[j] >= zl, low[j] <= zh, close[j] < zl.
+  seviye_long : high[j] + 1 tik (buy-stop, yalniz j+1 barinda gecerli)
+  seviye_short : low[j] - 1 tik (sell-stop, yalniz j+1 barinda gecerli)
+  stop : long: low[j] - 1 tik; short: high[j] + 1 tik
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {'T_15m': '0.10*ATR14', 'T_1h_ustu': '0.20*ATR14', 'bolge_omru_bar': 20, 'tikaniklik_M': 10, 'tikaniklik_esik': '3*ATR14'}
+  FE: [('ATR periyodu', 'ATR14 (Wilder)'), ('tik', 'tik = sembolun Binance tickSize degeri'), ('tikaniklik tanimi', 'son 10 barin toplam araligi <= 3*ATR14'), ('bolge omru', '20 bar, ilk kurulumda tuketilir'), ("'bolgeyi kesen bar'", 'low[j] <= zh ve high[j] >= zl, j bolge barlarindan sonra')]
+  OZ: Uc ardisik barin alt (ust) golgeleri en az T kadar kesisiyorsa basinc bolgesi olusur; bolgeyi kesip zh ustunde kapanan boga bari sonrasi high+tik buy-stop, stop low-tik, hedef 2R (ust golge icin ayna).
+### PA-KIR-07 katalog: Bayrak / üçgen / s. 02a-K14,K15 s.1125–1284. pullback both stop 3
+  giris_long : Onayli swing tepe SH(3): bar i icin high[i] > max(high[i-3..i-1]) ve high[i] > max(high[i+1..i+3]); swing dip SL(3) aynasi (low[i] < min(...)). t aninda yalniz i <= t-3 olan swingler bilinir (look-ahead yok). Direk: A = onayli SH(3) bari; direk = high[A] - min(low[A-20..A]) >= 3*ATR14[A]. Konsolidasyon: A'dan (dahil) sonraki onayli swingler; ust cizgi U(x) = A'dan itibaren son iki SH(3)'ten gecen dogru (ilki A olabilir), alt cizgi Lw(x) = A'dan sonraki son iki SL(3)'ten gecen dogru. Kosullar: min(low[A..b]) > high[A] - 0.5*direk; b - A <= 40. Kirilim bari b: close[b] > U(b) ve close[b-1] <= U(b-1) (cizgiler b aninda bilinen swinglerle sabitlenir). Retest+tutunma bari r (b < r <= b+10): low[r] <= U(r) + 0.2*ATR14[r] ve close[r] > U(r); b+1..r arasinda close < Lw(.) yok. Sinyal bari t = ilk r.
+  giris_short : Ayna: A = onayli SL(3); direk = max(high[A-20..A]) - low[A] >= 3*ATR14[A]; alt cizgi A'dan itibaren son iki SL(3), ust cizgi A'dan sonraki son iki SH(3); max(high[A..b]) < low[A] + 0.5*direk; kirilim close[b] < Lw(b) ve close[b-1] >= Lw(b-1); retest r: high[r] >= Lw(r) - 0.2*ATR14[r] ve close[r] < Lw(r); arada close > U(.) yok.
+  seviye_long : high[r] + 0.1*ATR14[r] (buy-stop)
+  seviye_short : low[r] - 0.1*ATR14[r] (sell-stop)
+  stop : long: min(low[A..r]) - 0.2*ATR14[r]; short: max(high[A..r]) + 0.2*ATR14[r]
+  hedef : long: entry + (max(high[A..b]) - min(low[A..b])); short: entry - (max(high[A..b]) - min(low[A..b]))
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 3, 'direk_min': '3*ATR14', 'direk_pencere': 20, 'max_konsolidasyon_bar': 40, 'retest_pencere': 10, 'retest_tolerans': '0.2*ATR14', 'giris_tampon': '0.1*ATR14', 'stop_tampon': '0.2*ATR14'}
+  FE: [('ATR periyodu', 'ATR14 (Wilder)'), ('swing tanimi', '3 bar sol / 3 bar sag fraktal, sag taraf tamamlaninca onayli'), ("'guclu trend bacagi'", '20 bar icinde >= 3*ATR14 hareket'), ('konsolidasyon siniri', 'direk geri alimi < %50, uzunluk <= 40 bar'), ('retest tanimi', '10 bar icinde cizgiye 0.2*ATR yaklasip disinda kapanis'), ('emir omru', '3 bar'), ('hedef secimi', 'konsolidasyon yuksekligi (cizgiler arasi mesafe)'), ('varyant', 'yalniz ana varyant (retest girisi); dar kama/NR ve erken giris kodlanmadi')]
+  OZ: Guclu trend bacagindan sonra her birine en az 2 dokunuslu iki cizgi arasinda konsolidasyon; trend yonunde kapanisla kirilim, kirilan cizginin retesti ve tutunma sonrasi stop emriyle giris; stop konsolidasyonun karsi ucu - 0.2 ATR, hedef cizgiler arasi mesafe.
+### 16056 Trading Stratejileri - Si s. 26 trend_takip both kapanis 0
+  giris_long : P = (H+L+C)/3, onceki gercek UTC gununun H,L,C'si (klasik floor pivot). Sinyal: close[t] > P ve NOT(bar t-1 ayni UTC gununde ve close[t-1] > P) (gunun ilk bari pivot ustunde kapanir veya gun icinde asagidan yukari gecer).
+  giris_short : close[t] < P ve NOT(bar t-1 ayni UTC gununde ve close[t-1] < P)
+  seviye_long : 
+  seviye_short : 
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {}
+  FE: [('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)'), ('sinyal ani', 'gun icinde pivotun ilgili tarafina ilk gecis/ilk kapanis (kenar tetikli)')]
+  OZ: Fiyat pivot cizgisinin dogru tarafinda olmali: pivotun altindayken short, ustundeyken long.
+### 14941 Trendlerin Doğası - Başar s. 42 breakout long kapanis 0
+  giris_long : Lv = max(high[t-20..t-1]). Sinyal: (high[t]-low[t]) >= 2*(high[t-1]-low[t-1]) ve close[t] > Lv ve (high[t] - Lv) >= 0.5*(high[t]-low[t]).
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : entry + 2*(entry - stop)
+  cikis : close[x] < Lv (giristen sonraki herhangi bir barda kapanis kirilan seviyenin altina donerse cik; Lv giris anindaki degerde sabit)
+  filtre : yok
+  parametreler : {'seviye_lookback': 20, 'aralik_kati': 2, 'seviye_ustu_oran': 0.5}
+  FE: [('kirilan seviye', "onceki 20 barin en yuksek high'i"), ('yon', 'yalniz long'), ("'Birincil Bolgeyi tutun'", 'kapanis Lv altina donerse cikis'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)'), ('haber filtresi', 'uygulanmadi')]
+  OZ: Genis aralikli kirilim bari: kirilim gununun araligi onceki gunun iki kati ve aralign en az %50'si kirilma noktasinin ustunde; birincil bolge korunmali, bar haber kaynakli olmamali.
+### 1605 Kazançlı Trading - Forex, s. 123 breakout short stop 1
+  giris_long : 
+  giris_short : Yanal kanal: KH = max(high[t-19..t]), KL = min(low[t-19..t]); yanallik kosulu ADX14[t] < 20. Sinyal (her bar kapanisinda yeniden degerlendirilir): ADX14[t] < 20 ise t+1 bari icin sell-stop verilir.
+  seviye_long : 
+  seviye_short : KL - 1 tik = min(low[t-19..t]) - 1 tik
+  stop : entry + 1.5*ATR14[t]
+  hedef : entry - 2*(stop - entry)
+  cikis : yok
+  filtre : yok
+  parametreler : {'kanal_N': 20, 'ADX_periyot': 14, 'ADX_esik': 20}
+  FE: [('yanal kanal', "son 20 barin high/low'u (Donchian 20)"), ('yanallik', 'ADX14 < 20'), ('giris emri', 'alt kenarin 1 tik altinda sell-stop'), ('tik', 'tik = sembolun Binance tickSize degeri'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Fiyatlar icinde bulunduklari yanal kanalin alt kenarinin altina dustugunde, kirilma mumu olusurken short gir.
+### 2120 Opsiyon Trading Stratejil s. 927 breakout both kapanis 0
+  giris_long : close[t] > max(high[t-20..t-1])
+  giris_short : close[t] < min(low[t-20..t-1])
+  seviye_long : 
+  seviye_short : 
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {'kanal_N': 20}
+  FE: [('fiyat kanali', "Donchian 20 (onceki 20 barin high/low'u)"), ('kanaldan cikis', 'kanal disinda kapanis'), ('yon', 'her iki yon'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Piyasa fiyat kanalindan cikarsa opsiyon kazanir, cikmazsa kaybeder (kanal kirilimi bahsi).
+### 2393 Yatırım ve Trading Strate s. 825 breakout both kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). R = t aninda bilinen en son onayli SH(5)'in high'i; Sup = en son onayli SL(5)'in low'u. Sinyal: close[t] > R ve close[t-1] <= R.
+  giris_short : close[t] < Sup ve close[t-1] >= Sup.
+  seviye_long : 
+  seviye_short : 
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('destek/direnc', 'en son onayli swing dip/tepe'), ('kirilim teyidi', 'kapanis'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Fiyat direncin ustune cikmaya basladiginda long, destegin altina dustugunde short (kopus ticareti).
+### 3115 Nicel Trading Stratejiler s. 197 breakout both kapanis 0
+  giris_long : BS[t] (kirilim istatistigi): ku = close[t]'den dusuk kapanisli ardisik onceki bar sayisi (close[t-1], close[t-2], ... geriye dogru ilk close >= close[t] gorulene kadar; ust sinir 250); kd = close[t]'den yuksek kapanisli ardisik onceki bar sayisi (ilk close <= close[t] gorulene kadar; ust sinir 250). BS[t] = +ku eger ku > 0; = -kd eger kd > 0; aksi 0. Sinyal: BS[t] > 20 ve BS[t] > max(BS[t-40..t-1]).
+  giris_short : BS[t] < -20 ve BS[t] < min(BS[t-40..t-1]).
+  seviye_long : 
+  seviye_short : 
+  stop : yok
+  hedef : yok
+  cikis : ters sinyal (dur-ve-don)
+  filtre : yok
+  parametreler : {'esik': 20, 'lookback': 40, 'BS_max_geri': 250}
+  FE: [('Ikinci Dereceden Breakout istatistigi formulu', 'bugunku kapanis kac gunun en yuksek kapanisiysa +o sayi, kac gunun en dusuk kapanisiysa -o sayi'), ('geri sayim ust siniri', '250 bar'), ('cikis', 'ters sinyal')]
+  OZ: Ikinci Dereceden Breakout istatistigi hem son 40 gunun en yuksek degeri hem 20'nin ustundeyse long; hem son 40 gunun en dusugu hem -20'nin altindaysa short.
+### 15764 En Üst Düzey Forex Tradin s. 100 breakout both stop 1
+  giris_long : Onayli swing tepe SH(3): bar i icin high[i] > max(high[i-3..i-1]) ve high[i] > max(high[i+1..i+3]); swing dip SL(3) aynasi (low[i] < min(...)). t aninda yalniz i <= t-3 olan swingler bilinir (look-ahead yok). R = en son onayli SH(3) high'i. Sinyal (her bar kapanisinda): close[t] < R; risk = 1.0*ATR14[t]; hedef adaylari = son 200 bardaki onayli SH(3) high'larindan R'den buyuk olanlar, kucukten buyuge ilk iki tanesi; (aday - R)/risk >= 2 olan ilk aday hedef secilir; hicbiri saglamiyorsa emir verilmez.
+  giris_short : Sup = en son onayli SL(3) low'u. close[t] > Sup; risk = 1.0*ATR14[t]; adaylar = son 200 bardaki SL(3) low'larindan Sup'tan kucuk olanlar, buyukten kucuge ilk iki; (Sup - aday)/risk >= 2 olan ilk aday; yoksa emir yok.
+  seviye_long : R (buy-stop)
+  seviye_short : Sup (sell-stop)
+  stop : long: R - 1.0*ATR14[t]; short: Sup + 1.0*ATR14[t]
+  hedef : secilen aday S/R seviyesi (yukaridaki kural)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 3, 'stop_ATR': 1.0, 'min_RR': 2, 'SR_lookback': 200}
+  FE: [('swing tanimi', '3 bar sol / 3 bar sag fraktal, sag taraf tamamlaninca onayli'), ('10-15 pip stop', '1.0*ATR14 (seviyeden)'), ('hedef S/R', 'giris yonundeki en yakin 1. veya 2. swing seviyesi, odul/risk >= 2 sarti'), ('haber kosulu', 'uygulanmadi'), ('zaman dilimi', 'kitap 1 saatlik; diger test dilimlerinde ayni kural'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: 1 saatlik grafikte onemli destek/direnc; fiyat daha yuksek tepe / daha dusuk dip seviyesine ulasir ulasmaz gir, stop seviyeden 10-15 pip, hedef 1. veya 2. en yakin onemli S/R, odul/risk 2'den iyi olmali.
+### 15917 Mastering Market Moves :  s. 51 breakout both kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). R = t aninda bilinen en son onayli SH(5)'in high'i; Sup = en son onayli SL(5)'in low'u. Dokunma: low[t] <= Sup + 0.25*ATR14[t] ve close[t] > Sup ve low[t-1] > Sup + 0.25*ATR14[t-1] (ilk dokunus). 
+  giris_short : high[t] >= R - 0.25*ATR14[t] ve close[t] < R ve high[t-1] < R - 0.25*ATR14[t-1].
+  seviye_long : 
+  seviye_short : 
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5, 'tolerans': '0.25*ATR14'}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('destek/direnc', 'en son onayli swing dip/tepe'), ("'ulasma' toleransi", '0.25*ATR14, seviye kapanisla kirilmamis, ilk dokunus'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Fiyat destek seviyesine ulastiginda alim, direnc seviyesine ulastiginda satis firsati.
+### 16061 Trading Stratejileri - Si s. 29 breakout long kapanis 0
+  giris_long : Camarilla (onceki gercek UTC gununun H,L,C degerleriyle; bar t'nin ait oldugu UTC gunu icin sabit): H3 = C + (H-L)*1.1/4, H4 = C + (H-L)*1.1/2, L3 = C - (H-L)*1.1/4, L4 = C - (H-L)*1.1/2. Sinyal: low[t] <= L3 ve close[t] > L3.
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : L4 (sinyal barinin UTC gununun L4 seviyesi; fiyat <= L4 olunca stop)
+  hedef : H3 (ayni UTC gununun H3 seviyesi)
+  cikis : yok
+  filtre : yok
+  parametreler : {'camarilla_carpan': 1.1}
+  FE: [("'L3 ustune cikma' tanimi", 'low[t] <= L3 ve close[t] > L3'), ('L4 alti stop tamponu', 'tampon yok, stop = L4'), ('seviyelerin sabitlenmesi', "giris gununun L4/H3'u pozisyon boyunca sabit")]
+  OZ: Fiyat L3 cizgisinin ustune ciktiginda long; hedef H3, stop L4'un alti.
+### 4140 Ortalama Dönüşüne Dayalı  s. 18 breakout long kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). Onemli destek: t aninda bilinen son 100 bardaki onayli SL(5)'lerden en sonuncusu s1 ve ondan onceki bir SL(5) s2 icin |low[s1]-low[s2]| <= 0.5*ATR14[t] (en az 2 dokunuslu seviye); Sup = min(low[s1], low[s2]). Sinyal: low[t] <= Sup + 0.25*ATR14[t] ve close[t] > Sup ve low[t-1] > Sup + 0.25*ATR14[t-1] ve close[t] < SMA20[t].
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : yok
+  cikis : close[x] >= SMA20[x] (ortalamaya donus gerceklesti)
+  filtre : yok
+  parametreler : {'swing_N': 5, 'kume_tolerans': '0.5*ATR14', 'dokunma_tolerans': '0.25*ATR14', 'ortalama': 'SMA20', 'lookback': 100}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ("'onemli' destek", 'birbirine 0.5*ATR14 yakin en az 2 swing dip'), ('dokunma toleransi', '0.25*ATR14, ilk dokunus'), ('ortalama', 'SMA20; cikis kapanis >= SMA20, giris kapanis < SMA20'), ('stop', '1.5*ATR14'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Fiyat onemli bir destek seviyesine ulastiginda long gir ve fiyatin ortalamaya donmesini bekle.
+### 17114 Ayı Piyasasında Resesyona s. 84 breakout long kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). Kanal: U(x) = t aninda bilinen son iki onayli SH(5)'ten gecen dogru; Lw(x) = son iki onayli SL(5)'ten gecen dogru; gecerlilik U(t) > Lw(t). Sinyal: close[t] > U(t) ve close[t-1] <= U(t-1).
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : Lw(t) - 1 tik (kanal alt cizgisinin sinyal barindaki degeri)
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('kanal', 'son iki swing tepeden ust cizgi, son iki swing dipten alt cizgi'), ('kopus', 'ust cizgi ustunde kapanis'), ('yon', 'long (ust cizgi kirilimi)'), ('hedef', '2R'), ('tik', 'tik = sembolun Binance tickSize degeri')]
+  OZ: Kuruluma en iyi giris kanalin kopmasidir (giris #2); stop kanalin altina konur.
+### 4553 Kısa Vadeli Yüksek Kazanç s. 77 breakout long stop 1
+  giris_long : PDL = t+1 barinin ait oldugu UTC gununden onceki gercek UTC gununun en dusuk fiyati. Sinyal (her bar kapanisinda): close[t] < PDL ise t+1 bari icin buy-stop verilir. (1d barlarda kosul olusamaz; kural pratikte 15m/1h/4h icin calisir.)
+  giris_short : 
+  seviye_long : PDL (onceki UTC gununun low'u)
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {}
+  FE: [('emrin aktiflesmesi', 'fiyat dunku dibin altinda kapandiktan sonra dunku dipte buy-stop'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Dunku dusuk seviyenin oldugu bolgeye bir buy-stop emri yerlestirilir.
+### 12471 Swing Yatırımcıları için  s. 133 breakout short kapanis 0
+  giris_long : 
+  giris_short : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). R = t aninda bilinen en son onayli SH(5)'in high'i; Sup = en son onayli SL(5)'in low'u. Sinyal A (dirence yukselis): high[t] >= R - 0.25*ATR14[t] ve close[t] < R ve high[t-1] < R - 0.25*ATR14[t-1]. Sinyal B (destek alti dusus): close[t] < Sup ve close[t-1] >= Sup. A veya B.
+  seviye_long : 
+  seviye_short : 
+  stop : entry + 1.5*ATR14[t]
+  hedef : entry - 2*(stop - entry)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5, 'tolerans': '0.25*ATR14'}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('S/R', 'en son onayli swing tepe/dip'), ('dirence ulasma', '0.25*ATR14 tolerans, ilk dokunus, direnc ustunde kapanis yok'), ('destek alti', 'kapanisla kirilim'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Direnc seviyelerine yukselislerde veya destek seviyelerinin altina dususlerde short acilir.
+### 12956 ETF Stratejileri ve Takti s. 206 breakout long kapanis 0
+  giris_long : close[t] > max(close[t-4..t-1])
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {'N': 4}
+  FE: [("'son birkac hafta'", 'N = 4 hafta = 4 bar'), ("'en yuksek seviye'", 'en yuksek kapanis'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Kapanis son birkac haftanin en yuksek seviyesinin ustunde oldugunda satin al.
+### 5119 Psikoloji ile Kazançlı Tr s. 62 breakout both kapanis 0
+  giris_long : Pivot araligi (onceki gercek UTC gununun H,L,C'si): P = (H+L+C)/3; BC = (H+L)/2; TC = 2*P - BC; UST = max(TC,BC); ALT = min(TC,BC). ref = close[t-1] eger bar t-1 ayni UTC gunundeyse, degilse open[t]. Sinyal: close[t] > UST ve ref <= UST.
+  giris_short : close[t] < ALT ve ref >= ALT.
+  seviye_long : 
+  seviye_short : 
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {}
+  FE: [('pivot araligi formulu', 'standart CPR: P, BC=(H+L)/2, TC=2P-BC'), ("'asma'", 'aralik disinda kapanisla gecis'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Piyasa pivot araligini asarsa yon olusur: araligi asagi asarsa satici, yukari asarsa alici olunur.
+### 5861 7 Kazandıran Strateji - G s. 131 breakout both stop 3
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). DTL(x) = high[a] + (high[b]-high[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing tepe SH(5), kosul high[b] < high[a] (alcalan cizgi). Sinyal: close[t] > DTL(t) ve close[t-1] <= DTL(t-1).
+  giris_short : YTL(x) = low[a] + (low[b]-low[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing dip SL(5), kosul low[b] > low[a] (yukselen cizgi). Sinyal: close[t] < YTL(t) ve close[t-1] >= YTL(t-1).
+  seviye_long : high[t] + 0.1*ATR14[t] (buy-stop)
+  seviye_short : low[t] - 0.1*ATR14[t] (sell-stop)
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : long: son 200 bardaki onayli SH(5) high'larindan entry'den buyuk en yakin olan; yoksa entry + 2*(entry-stop). short: SL(5) low'larindan entry'den kucuk en yakin olan; yoksa entry - 2*(stop-entry).
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5, 'tampon': '0.1*ATR14', 'SR_lookback': 200}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('trend cizgisi', 'son iki onayli swingden gecen dogru; alcalan cizgi yukari kirilirsa long, yukselen cizgi asagi kirilirsa short'), ("'birkac pip' tamponu", 'kirilim barinin ucundan 0.1*ATR14'), ('emir omru', '3 bar'), ('stop', '1.5*ATR14'), ('hedef', 'bir sonraki swing S/R, yoksa 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Fiyatin trend cizgisinin otesinde kapanmasini bekle; fiyat kirilma seviyesini birkac pip astiginda piyasa/stop emriyle gir; hedef bir sonraki engel (trend cizgisi veya S/R).
+### 6981 Yeni Emtia Trading Rehber s. 117 breakout long stop 1
+  giris_long : adim = 10^(floor(log10(close[t])) - 1) (ornek: fiyat 680 -> adim 10; 97000 -> 1000; 0.25 -> 0.01). NN = (floor(close[t]/adim) + 1)*adim (kapanisin ustundeki ilk dogal sayi). Sinyal: her bar kapanisinda t+1 icin NN'de buy-stop verilir.
+  giris_short : 
+  seviye_long : NN = (floor(close[t]/adim)+1)*adim
+  seviye_short : 
+  stop : baslangic: entry - adim. Iz suren: stop = floor(max(high[giris..x])/adim)*adim - adim (fiyat her yeni daha yuksek dogal sayiya ulastiginda stop bir adim yukselir; stop asla dusmez). adim giriste sabitlenir.
+  hedef : yok
+  cikis : yok (yalniz iz suren stop)
+  filtre : yok
+  parametreler : {'adim': '10^(floor(log10(fiyat))-1)'}
+  FE: [('dogal sayi adimi', 'fiyatin basamak degerinin onda biri: 10^(floor(log10(fiyat))-1)'), ('10 sentlik stop/iz', '1 adim'), ('yon', 'yalniz long')]
+  OZ: Bir sonraki daha yuksek dogal sayida (690) buy-stop ile long; piyasa her yeni daha yuksek dogal sayiya ulastiginda stop 10 sent yukseltilir, 10 sentlik geri cekilme pozisyondan cikarir.
+### 13596 SIMPLE STRATEGY………………………… s. 13 breakout both kapanis 0
+  giris_long : Tunel: RH = max(high[t-20..t-1]), RL = min(low[t-20..t-1]); konsolidasyon kosulu ADX14[t-1] < 20. Sinyal: close[t] > RH.
+  giris_short : Ayni tunel ve ADX14[t-1] < 20; close[t] < RL.
+  seviye_long : 
+  seviye_short : 
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : long: entry + (RH - RL); short: entry - (RH - RL)
+  cikis : yok
+  filtre : yok
+  parametreler : {'tunel_N': 20, 'ADX_esik': 20}
+  FE: [('konsolidasyon/tunel', "onceki 20 barin high/low'u yatay destek-direnc; ADX14 < 20"), ('stop', '1.5*ATR14'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Konsolidasyonu bul, yatay destek ve direnc ciz; fiyat cizgilerden birini kirip bar tunelin disinda kapandiginda kirilma yonunde gir; fiyatin tunel genisligi kadar gitmesi beklenir.
+### 13701 Yüksek ve Düşük Risk Stra s. 91 breakout short kapanis 0
+  giris_long : 
+  giris_short : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). YTL(x) = low[a] + (low[b]-low[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing dip SL(5), kosul low[b] > low[a] (yukselen cizgi). Sinyal: close[t] < YTL(t) ve close[t-1] >= YTL(t-1). Giris sinyal bari kapanisinda (= sonraki mumun acilisi).
+  seviye_long : 
+  seviye_short : 
+  stop : entry + 1.5*ATR14[t]
+  hedef : entry - 2*(stop - entry)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('trend cizgisi', 'son iki onayli swing dipten gecen yukselen dogru'), ("'dogrulanmis kirilma'", 'cizgi altinda bar kapanisi'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Dusukler boyunca trend cizgisi cizilir; cizginin asagi dogrulanmis kirilmasinda bir sonraki mumun acilisinda (2.) satis islemi acilir.
+### 7551 Trading Stratejileri - An s. 447 breakout long kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). DTL(x) = high[a] + (high[b]-high[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing tepe SH(5), kosul high[b] < high[a] (alcalan cizgi). Kirilim bari b: close[b] > DTL(b) ve close[b-1] <= DTL(b-1). Yerel tepe p: b <= p, onayli SH(2) (high[p] > max(high[p-2..p-1]) ve high[p] > max(high[p+1..p+2])), b'den sonraki ilk boyle tepe. Sinyal: p onaylandiktan sonra (t >= p+2) ilk close[t] > high[p] ve close[t-1] <= high[p], t <= b+30.
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {'cizgi_swing_N': 5, 'yerel_tepe_N': 2, 'pencere': 30}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('cizgi', 'son iki onayli swing tepeden gecen alcalan trend cizgisi, kapanisla kirilim'), ('yerel tepe', '2 barlik fraktal'), ('tepe kirilimi', 'tepe ustunde kapanis'), ('gecerlilik', 'kirilimdan sonra 30 bar'), ('yon', 'long'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Cizgi kirildiktan ve yerel bir tepe olustuktan sonra, bu tepenin kirilmasiyla giris yapmak da mumkundur.
+### 8566 Kanıtlanmış 17 Trading St s. 270 breakout both kapanis 0
+  giris_long : Yalniz 15m. Europe/London saatine gore (yaz saati dahil): A = acilis saati 04:15 olan 15m barin kapanisi, B = acilis saati 08:15 olan 15m barin kapanisi. Sinyal bari t = 08:15 bari (08:30'da kapanir): B < A ise long.
+  giris_short : Ayni barlar: B > A ise short.
+  seviye_long : 
+  seviye_short : 
+  stop : long: entry - 3*ATR14[t]; short: entry + 3*ATR14[t] (15m ATR)
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : zaman dilimi = 15m; gunde tek sinyal (08:30 Londra)
+  parametreler : {'saat_A': '04:15 London', 'saat_B': '08:15 London', 'stop_ATR': 3}
+  FE: [('30 pip stop', '3*ATR14 (15m)'), ('uc hedef (1R,2R,3R)', 'tek hedef 2R'), ('mum etiketi', "mumlar acilis saatiyle etiketlenir; 08:15 mumu 08:30'da kapanir ve giris o anda yapilir"), ('saat dilimi', 'Europe/London (GMT/BST)'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Londra saatiyle 08:15 M15 mumunun kapanisi 04:15 kapanisindan dusukse 08:30'da al, yuksekse sat (ters yon); stop 30 pip, hedefler 30/60/90 pip.
+### 9409 Yüksek Olasılıklı Trading s. 228 breakout short stop 1
+  giris_long : 
+  giris_short : Onayli swing tepe SH(2): bar i icin high[i] > max(high[i-2..i-1]) ve high[i] > max(high[i+1..i+2]); swing dip SL(2) aynasi (low[i] < min(...)). t aninda yalniz i <= t-2 olan swingler bilinir (look-ahead yok). m = en son onayli SL(2)'nin low'u. Sinyal (her bar kapanisinda): close[t] > m ise t+1 icin sell-stop verilir.
+  seviye_long : 
+  seviye_short : m - 1 tik
+  stop : entry + 1.5*ATR14[t]
+  hedef : entry - 2*(stop - entry)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 2}
+  FE: [('swing tanimi', '2 bar sol / 2 bar sag fraktal, sag taraf tamamlaninca onayli'), ('varyant', 'kucuk swing dibi kirilimi (bir-bar-dip takibi varyanti kodlanmadi)'), ('tik', 'tik = sembolun Binance tickSize degeri'), ('zaman dilimi', 'kitap 3 dakikalik; test dilimlerinde ayni kural'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Giris tetikleyicilerinden biri, kucuk bir salinim dibinin altina dusus veya bir-bar-dip seviyesinin takibidir.
+### 10617 Breakout Trading Strateji s. 16 sahte_kirilim both stop 3
+  giris_long : Ayi kirilim mumu b: close[b] < Sup ve close[b-1] >= Sup ve close[b] < open[b]. Sinyal bari t = b.
+  giris_short : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). R = t aninda bilinen en son onayli SH(5)'in high'i; Sup = en son onayli SL(5)'in low'u. Boga kirilim mumu b: close[b] > R ve close[b-1] <= R ve close[b] > open[b]. Sinyal bari t = b; emir b kapaninca verilir.
+  seviye_long : high[b] + 1 tik (buy-stop)
+  seviye_short : low[b] - 1 tik (sell-stop)
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('seviye', 'en son onayli swing tepe/dip'), ("'seviyeden cikan mum'", 'seviye disinda kapanan ilk mum'), ('yon yorumu', 'kitabin ornegi aynen: short icin BOGA kirilim mumunun ALTINA sell-stop; long icin aynasi (ayi mumunun ustune buy-stop)'), ('emir omru', '3 bar'), ('tik', 'tik = sembolun Binance tickSize degeri'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Seviyeden yeni cikan mumun ustune veya altina giris emri koy (ornek: short islem icin boga kirilma mumunun altina sell-stop).
+### 1294 Borsada Rastgele Seyir -  s. 247 momentum both kapanis 0
+  giris_long : 6 sembol (BTC ETH SOL XRP BNB TRX) icin ayni zaman diliminde mom_i[t] = close_i[t-1]/close_i[t-12] - 1 (son bar haric son 12 bar). Semboller mom'a gore siralanir. Sinyal: sembol t'de ilk 2'de ve t-1'de ilk 2'de degil.
+  giris_short : Sembol t'de son 2'de ve t-1'de son 2'de degil.
+  seviye_long : 
+  seviye_short : 
+  stop : yok
+  hedef : yok
+  cikis : long: sembol ilk 2'den ciktiginda; short: sembol son 2'den ciktiginda (her bar yeniden siralama)
+  filtre : yok
+  parametreler : {'lookback': 12, 'atla': 1, 'ust_adet': 2, 'alt_adet': 2}
+  FE: [('kac varlik', '6 icinden en iyi 2 long, en kotu 2 short'), ('yeniden dengeleme', 'her bar'), ('cikis', 'siralamadan dusunce'), ('motor gereksinimi', 'coklu sembol (kesitsel) veri')]
+  OZ: Momentum, en son ay haric son on iki ayin getirisiyle olculur; en iyi performans gosterenlerde long, en kotulerde short.
+### 7605 Trading Stratejileri - An s. 659 momentum both kapanis 0
+  giris_long : close[t] > max(high[t-20..t-1]) ve volume[t] >= 1.5*SMA(volume,20)[t-1]
+  giris_short : close[t] < min(low[t-20..t-1]) ve volume[t] >= 1.5*SMA(volume,20)[t-1]
+  seviye_long : 
+  seviye_short : 
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {'aralik_N': 20, 'hacim_kati': 1.5, 'hacim_ort': 20}
+  FE: [('tipik fiyat araligi', "onceki 20 barin high/low'u"), ('hacim artisi', 'hacim >= 1.5 x 20 bar ortalamasi'), ('kirilim', 'kapanis'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Breakout: fiyat tipik fiyat araliginin disina ciktiginda gir; basari icin hacimde de artis olmali.
+### 15437 Swing Trading Stratejiler s. 50 ortalamaya_donus both kapanis 0
+  giris_long : Boga yutan: close[t-1] < open[t-1] ve close[t] > open[t] ve open[t] <= close[t-1] ve close[t] >= open[t-1] ve (close[t]-open[t]) > (open[t-1]-close[t-1]) ve min(low[t-1],low[t]) == min(low[t-4..t]).
+  giris_short : Ayi yutan: close[t-1] > open[t-1] ve close[t] < open[t] ve open[t] >= close[t-1] ve close[t] <= open[t-1] ve (open[t]-close[t]) > (close[t-1]-open[t-1]) ve max(high[t-1],high[t]) == max(high[t-4..t]).
+  seviye_long : 
+  seviye_short : 
+  stop : long: entry - 1.5*ATR14[t]; short: entry + 1.5*ATR14[t] (t = sinyal bari)
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {}
+  FE: [('yutan mum tanimi', 'govde onceki ters renkli govdeyi tamamen kapsar ve daha buyuk'), ('onceki hareket', 'formasyon son 5 barin dibinde (boga) / tepesinde (ayi)'), ('yon', 'boga yutan long, ayi yutan short'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Yutan desen, konsolidasyon kopusu tetikleyicisinin yakalayamadigi islemleri yakalayan bir giris tetikleyicisidir.
+### 16377 Büyük Forex Kitabı - Fore s. 275 ortalamaya_donus long kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). R = en son onayli SH(5) high'i. Sinyal: close[t] > R ve close[t-1] <= R.
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('direnc', 'en son onayli swing tepe'), ("'sicrama'", 'direnc ustunde kapanis'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Direncin ustune bir sicrama olursa net bir alim sinyali olusur.
+### 6218 Grafik Sırları - Bu Kurşu s. 64 ortalamaya_donus long kapanis 0
+  giris_long : C1[t] = close[t] > SMA50[t] ('gunluk' yukari trend). C2[t] = close[t] > SMA150[t] ('haftalik' yukari trend: 30 haftalik ortalama = 150 bar). Sinyal: C1[t] ve C2[t] ve NOT(C1[t-1] ve C2[t-1]).
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {'SMA_kisa': 50, 'SMA_uzun': 150}
+  FE: [("'gunluk yukari trend'", 'kapanis > SMA50'), ("'haftalik yukari trend'", 'kapanis > SMA150 (30 hafta x 5 bar)'), ('giris ani', 'iki kosulun birlikte ilk saglandigi bar'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Haftalik grafik de gunluk grafik de yukari trenddeyse hisse satin alinabilir (devam etmeden once biraz dusebilir).
+### 7549 Trading Stratejileri - An s. 445 ortalamaya_donus long kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). h1,h2,h3 = t aninda bilinen son uc onayli SH(5)'in high'lari; ucu de son 100 bar icinde. Kosul: max(h1,h2,h3) - min(h1,h2,h3) <= 0.5*ATR14[t] (ayni seviyeye uc dokunus). Lv = max(h1,h2,h3). Sinyal: close[t] > Lv ve close[t-1] <= Lv.
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5, 'kume_tolerans': '0.5*ATR14', 'lookback': 100}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('seviye ve uc dokunus', 'ardisik son uc swing tepe birbirine 0.5*ATR14 mesafede'), ('giris', 'ucuncu dokunustan sonra seviye ustunde kapanis'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Yerel zirvelerin kirilmasi: seviye uc kez test edilmisse yukselis genellikle ucuncu dokunustan sonra hizlanir.
+### 10328 Neredeyse Kurşun Geçirmez s. 64 ortalamaya_donus long kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). R = t aninda bilinen en son onayli SH(5)'in high'i; Sup = en son onayli SL(5)'in low'u. Ret mumu: low[t] <= Sup + 0.25*ATR14[t] ve close[t] > Sup ve (min(open[t],close[t]) - low[t]) >= 2*abs(close[t]-open[t]). Onceki hareket: SHp = Sup'u olusturan swing dipten onceki en son onayli SH(5) high'i; hedef_fiyat = Sup + 0.5*(SHp - Sup); kosul hedef_fiyat > close[t].
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : min(low[t], Sup) - 1 tik
+  hedef : Sup + 0.5*(SHp - Sup) (onceki dusus hareketinin %50 geri alimi)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5, 'tolerans': '0.25*ATR14', 'fitil_govde_orani': 2}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('destek', 'en son onayli swing dip'), ('ret mumu', 'alt fitil >= 2 x govde ve destek ustunde kapanis'), ('dokunma toleransi', '0.25*ATR14'), ('hedef', "onceki hareketin %50'si (ilk konsolidasyon bolgesi secenegi kodlanmadi)"), ('yon', 'long (destekten ret)'), ('tik', 'tik = sembolun Binance tickSize degeri'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Daha guvenli giris destekteki gercek ret (giris #2); stop destegin altina; en iyi kisa vadeli cikis ilk konsolidasyon bolgesi veya onceki hareketin %50 geri cekilmesi.
+### 14768 Price Action Scalping Str s. 63 pullback long limit 50
+  giris_long : Talep bolgesi: cikis mumu e: close[e] > open[e], (high[e]-low[e]) >= 1.5*ATR14[e-1], (close[e]-open[e]) >= 0.6*(high[e]-low[e]). Taban: e-1'den geriye dogru ardisik, abs(close-open) <= 0.5*(high-low) kosulunu saglayan barlar, en az 1 en cok 3 bar (e-k..e-1). close[e] > max(high[e-k..e-1]). proksimal = max(max(open,close)[e-k..e-1]); distal = min(low[e-k..e-1]). Sinyal bari t = e; emir e kapaninca verilir, ilk dolusta veya 50 bar sonunda biter; arada close < distal olursa iptal.
+  giris_short : 
+  seviye_long : proksimal + 0.1*ATR14[e] (limit alis)
+  seviye_short : 
+  stop : distal - 0.1*ATR14[e]
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {'cikis_mumu_aralik': '1.5*ATR14', 'cikis_govde_orani': 0.6, 'taban_max_bar': 3, 'taban_govde_orani': 0.5, 'tampon': '0.1*ATR14', 'bolge_omru': 50}
+  FE: [('talep bolgesi tanimi', '1-3 kucuk govdeli taban mumu + genis govdeli yukari cikis mumu'), ('proksimal/distal', 'taban govdelerinin ustu / taban fitillerinin dibi'), ("'biraz ustu/alti' tamponu", '0.1*ATR14'), ('bolge omru', '50 bar, tek kullanim'), ('hedef', '2R'), ('zaman dilimi', 'kitap 5 dakikalik; test dilimlerinde ayni kural'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Proksimal cizginin biraz ustunden giris, stop distal cizginin biraz altinda (talep bolgesine donus).
+### 15639 Her Trade İşleminde Kazan s. 174 pullback long kapanis 0
+  giris_long : Onayli swing tepe SH(3): bar i icin high[i] > max(high[i-3..i-1]) ve high[i] > max(high[i+1..i+3]); swing dip SL(3) aynasi (low[i] < min(...)). t aninda yalniz i <= t-3 olan swingler bilinir (look-ahead yok). L2 = en son onayli SL(3), L1 = ondan onceki onayli SL(3), H0 = L1'den onceki en son onayli SH(3). Kosul: low[L2] > low[L1] (daha yuksek dip). dusus = high[H0] - low[L1]; hedef_fiyat = low[L1] + 0.5*dusus. Sinyal: L2'nin onaylandigi bar (t = L2+3) ve close[t] < hedef_fiyat.
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : low[L1] + 0.5*(high[H0] - low[L1])
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 3, 'geri_alim': 0.5}
+  FE: [('swing tanimi', '3 bar sol / 3 bar sag fraktal, sag taraf tamamlaninca onayli'), ('giris ani', 'daha yuksek dibin onaylandigi bar kapanisi'), ('hedef', 'dususun %50 geri alimi (ust sinir)'), ('stop', '1.5*ATR14'), ('zaman dilimi', 'kitap 5 dakikalik; test dilimlerinde ayni kural'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Agresif trader 5 dakikalik grafikte daha yuksek bir dibi satin alir; hedef dususun %50'sinden az bir geri alim veya ilk kucuk direnc alani.
+### 3748 Karlı Kısa Vadeli Trading s. 25 pullback long stop 1
+  giris_long : Onayli swing tepe SH(3): bar i icin high[i] > max(high[i-3..i-1]) ve high[i] > max(high[i+1..i+3]); swing dip SL(3) aynasi (low[i] < min(...)). t aninda yalniz i <= t-3 olan swingler bilinir (look-ahead yok). Zigzag: onayli SH(3)/SL(3) sirasi; ardisik ayni tur swinglerden daha uc olan tutulur. Son dort donus sirasiyla H0 (tepe), L0 (dip), H1 (tepe), L1 (dip, en son donus); Hm1 = H0'dan onceki zigzag tepesi. Kosullar: high[H0] < high[Hm1] (onceki yapi dusen tepe), high[H1] > high[H0] (ilk daha yuksek tepe), low[L1] > low[L0] (ilk daha yuksek dip). Sinyal (her bar kapanisinda, L1 en son donus oldugu surece): close[t] <= high[H1] ve min(low[L1..t]) >= low[L1] ise t+1 icin buy-stop.
+  giris_short : 
+  seviye_long : high[H1] + 1 tik
+  seviye_short : 
+  stop : baslangic: low[L1] - 1 tik. Iz suren: giristen sonra onaylanan her yeni SL(3), bir onceki stop dibinden yuksekse stop = o dibin low'u - 1 tik.
+  hedef : yok
+  cikis : yok (yalniz iz suren stop)
+  filtre : yok
+  parametreler : {'swing_N': 3}
+  FE: [('swing tanimi', '3 bar sol / 3 bar sag fraktal, sag taraf tamamlaninca onayli'), ("'ilk' daha yuksek tepe", 'onceki tepe dusen tepe olmali (high[H0] < high[Hm1])'), ('giris emri', 'ilk yuksek tepenin 1 tik ustunde buy-stop'), ('tik', 'tik = sembolun Binance tickSize degeri')]
+  OZ: Ilk daha yuksek tepe - daha yuksek dip formasyonunda, duzeltmeden sonraki yukseliste ilk yuksek tepe seviyesi gecildiginde al; stop ilk yuksek dibin altinda, ardisik yuksek diplere tasinir.
+### 12957 ETF Stratejileri ve Takti s. 206 pullback long kapanis 0
+  giris_long : iB = argmax(high[t-20..t-1]) (esitlikte en son), B = high[iB]; A = min(low[iB-20..iB]); P = min(low[iB+1..t]); r = (B - P)/(B - A). Sinyal: iB <= t-2 ve 0.382 <= r <= 0.50 ve close[t] > high[t-1].
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {'lookback': 20, 'r_min': 0.382, 'r_max': 0.5}
+  FE: [('bacak olcumu', 'son 20 barin zirvesi B ve ondan onceki 20 barin dibi A'), ('geri cekilme bandi', '%38.2 - %50'), ("'tersine donus' tetikleyicisi", "onceki barin high'i ustunde kapanis"), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Yeni yuksekten hemen almak yerine fiyatin yaklasik %38 veya %50 geri cekilmesini bekle, ardindan tersine donuste al.
+### 13657 SIMPLE STRATEGY………………………… s. 43 pullback short kapanis 0
+  giris_long : 
+  giris_short : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). Bacak: Ls = en son onayli SL(5) low'u (bar iL), Hs = iL'den onceki en son onayli SH(5) high'i. F25 = Ls + 0.25*(Hs - Ls). Sinyal: high[t] < F25 ve high[t-1] >= F25 (mum golgeleriyle birlikte tamamen seviyenin altinda, ilk kez) ve t > iL.
+  seviye_long : 
+  seviye_short : 
+  stop : entry + 1.5*ATR14[t]
+  hedef : entry - 2*(stop - entry)
+  cikis : yok
+  filtre : EMA20[t] < SMA50[t] ve RSI14[t] < 50
+  parametreler : {'swing_N': 5, 'fib': 0.25, 'EMA': 20, 'SMA': 50, 'RSI': 14}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('fib bacagi', 'son onayli swing tepe -> swing dip dusus bacagi; 0.25 seviyesi dipten yukari olculur'), ('EMA/SMA periyotlari', 'EMA20 ve SMA50 (EMA altta = dusus trendi)'), ('RSI', 'RSI14 < 50'), ('zaman dilimi', 'kitap 3-4 saatlik; test dilimlerinde ayni kural'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Golgeleri dahil tam bir mum 0.250 Fibonacci geri cekilme seviyesinin altinda kapanirsa short; EMA/SMA trendi ve RSI (50 alti yalniz satis) filtreleriyle.
+### PA-SDR-06 katalog: Trend çizgisi ve s. 02a-K3 s.133–141,309–340,629–631; 05a-K9 s.3636–4072. pullback both kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). YTL(x) = low[a] + (low[b]-low[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing dip SL(5), kosul low[b] > low[a] (yukselen cizgi). Kanal cizgisi KU(x) = YTL(x) + (high[m] - YTL(m)), m = argmax(high[a..b]) (iki dip arasindaki en yuksek tepeden paralel). Sinyal: abs(close[t] - YTL(t)) <= 0.2*ATR14[t] ve abs(close[t-1] - YTL(t-1)) > 0.2*ATR14[t-1].
+  giris_short : DTL(x) = high[a] + (high[b]-high[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing tepe SH(5), kosul high[b] < high[a] (alcalan cizgi). Kanal cizgisi KA(x) = DTL(x) - (DTL(m) - low[m]), m = argmin(low[a..b]). Sinyal: abs(close[t] - DTL(t)) <= 0.2*ATR14[t] ve abs(close[t-1] - DTL(t-1)) > 0.2*ATR14[t-1].
+  seviye_long : 
+  seviye_short : 
+  stop : long: YTL(t) - 0.3*ATR14[t]; short: DTL(t) + 0.3*ATR14[t]
+  hedef : long: KU(x) (karsi kanal cizgisinin her bardaki degeri; high[x] >= KU(x) olunca cik); short: KA(x) (low[x] <= KA(x))
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5, 'test_tolerans': '0.2*ATR14', 'stop_tampon': '0.3*ATR14'}
+  FE: [('varyant', 'MI varyanti: cizgi testinde trend yonunde giris (DA kirilim+onay filtresi kodlanmadi)'), ('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ("'karsi uctan paralel'", 'iki swing arasindaki en uc noktadan gecen paralel'), ('ilk test', 'onceki bar tolerans disinda (kenar tetikli)'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Yukselis: son 2 swing dipten trend cizgisi, karsi uctan paraleli kanal; cizgi testinde (|c-cizgi| <= 0.2 ATR) trend yonunde gir, stop cizginin 0.3 ATR otesi, hedef karsi kanal cizgisi (dusus icin ayna).
+### PA-TRD-04 katalog: Birikim/sıkışma  s. 10b-K20,K22 s.2074–2182; 10c-K5,K6 s.2424–2449,2770–2828,2976–2987; 02a-K15 s.1265–1284. pullback both stop 1
+  giris_long : Birikim: BH = max(high[t-9..t]), BL = min(low[t-9..t]); BH - BL <= 3*ATR14[t]. Trend yonu: SMA20[t] > SMA20[t-10]. MA filtresi: abs(SMA20[t] - BL) <= 0.5*ATR14[t]. Hepsi dogruysa t+1 icin buy-stop.
+  giris_short : Ayni birikim; SMA20[t] < SMA20[t-10]; abs(SMA20[t] - BH) <= 0.5*ATR14[t]; t+1 icin sell-stop.
+  seviye_long : BH + 1 tik
+  seviye_short : BL - 1 tik
+  stop : long: BL - 1.0*ATR14[t]; short: BH + 1.0*ATR14[t]
+  hedef : yok
+  cikis : 3*ATR iz suren stop: long: max(high[giris..x]) - 3*ATR14[x] altinda kapanis/temas; short: min(low[giris..x]) + 3*ATR14[x]
+  filtre : yok
+  parametreler : {'M': 10, 'aralik_esik': '3*ATR14', 'MA': 20, 'MA_tolerans': '0.5*ATR14', 'iz_ATR': 3}
+  FE: [('birikim tanimi', 'M = 10 bar, toplam aralik <= 3*ATR14'), ('giris varyanti', 'birikim tepesi ustune buy-stop (kitap); on-kirilma/ret mumu varyanti kodlanmadi'), ('trend yonu', "SMA20'nin 10 barlik egimi"), ('short aynasi', 'MA20 ile birikim tepesi yakinligi'), ('tik', 'tik = sembolun Binance tickSize degeri'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Trend icinde birikim (dar aralik) sonrasi trend yonlu kirilim: birikim tepesi ustune buy-stop, stop birikim dibi - 1 ATR, MA20 birikim dibine yakin olmali, cikis 3 ATR iz suren stop.
+### 15180 Kazançlı Trading - Forex, s. 188 trend_takip short stop 1
+  giris_long : 
+  giris_short : Onayli swing tepe SH(3): bar i icin high[i] > max(high[i-3..i-1]) ve high[i] > max(high[i+1..i+3]); swing dip SL(3) aynasi (low[i] < min(...)). t aninda yalniz i <= t-3 olan swingler bilinir (look-ahead yok). Zigzag (ardisik ayni tur swinglerden uc olan tutulur). Son dort donus sirasiyla: P1 = SH (tepe 1), P2 = SL (nokta 2), P3 = SH (nokta 3), RH = SL (Ross Kancasi, en son donus). Kosullar: high[P3] < high[P1]; low[RH] < low[P2]. Sinyal (her bar kapanisinda, RH en son onayli donus oldugu surece): close[t] > low[RH] ve max(high[RH..t]) < high[P3] ise t+1 icin sell-stop.
+  seviye_long : 
+  seviye_short : low[RH] - 1 tik
+  stop : entry + 1.5*ATR14[t]
+  hedef : entry - 2*(stop - entry)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 3}
+  FE: [('swing tanimi', '3 bar sol / 3 bar sag fraktal, sag taraf tamamlaninca onayli'), ('1-2-3 tepe ve Ross Kancasi', "P3 < P1 (dusen tepe), kanca dibi P2'nin altinda"), ('giris tetikleyicisi', 'toparlanma sonrasi kanca dibinin 1 tik alti sell-stop'), ('gecersizlik', "toparlanma nokta 3'u asarsa"), ('tik', 'tik = sembolun Binance tickSize degeri'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: 1-2-3 tepe sonrasinda nokta 2'nin altinda olusan goreli minimum (Ross Kancasi) seviyesinden teknik toparlanma, trend takip mantigiyla yeni short firsati yaratir.
+### 3767 Karlı Kısa Vadeli Trading s. 58 trend_takip long kapanis 0
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). YTL(x) = low[a] + (low[b]-low[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing dip SL(5), kosul low[b] > low[a] (yukselen cizgi). Ilk kirilim bari b: close[b] < YTL(b) ve close[b-1] >= YTL(b-1); cizgi (a,b noktalari) b aninda dondurulur ve bu cizgi icin ilk kirilim olmali. Sinyal: b < t <= b+3 ve close[t] > YTL(t) (cizgi ustunde tekrar kapanis; ilk boyle bar).
+  giris_short : 
+  seviye_long : 
+  seviye_short : 
+  stop : min(low[b..t]) - 1 tik
+  hedef : YTL(b) * 1.17 (kirilma noktasindan +%17)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5, 'geri_donus_bar': 3, 'hedef_yuzde': 17}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('trend cizgisi', 'son iki onayli swing dipten gecen yukselen dogru, kirilim aninda dondurulur'), ("'birkac gun'", 'en cok 3 bar'), ('hedef', '+%17 (kitabin %17-20 araliginin alt siniri, ilk ulasilan)'), ('tik', 'tik = sembolun Binance tickSize degeri')]
+  OZ: Yukselis trend cizgisinin ilk kirilmasi silkeleme sayilir; birkac gun icinde cizgi ustunde tekrar kapanista al, stop cizgi altinda yapilan son dusuklerin alti, kirilma noktasindan %17-20 yukseliste kar al.
+### 5831 7 Kazandıran Strateji - G s. 97 trend_takip long limit 1
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). YTL(x) = low[a] + (low[b]-low[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing dip SL(5), kosul low[b] > low[a] (yukselen cizgi). Sinyal (her bar kapanisinda): close[t] > YTL(t+1) + 0.1*ATR14[t] ise t+1 icin limit alis verilir.
+  giris_short : 
+  seviye_long : YTL(t+1) + 0.1*ATR14[t]
+  seviye_short : 
+  stop : entry - 1.5*ATR14[t]
+  hedef : entry + 2*(entry - stop)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5, 'tampon': '0.1*ATR14'}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('trend cizgisi', 'son iki onayli swing dipten gecen yukselen dogru'), ("'birkac pip once'", 'cizginin 0.1*ATR14 ustunde limit emir'), ('stop ve hedef', 'stop 1.5*ATR14, hedef 2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Yukselis trendinde, fiyat trend cizgisine dokunmadan birkac pip once isleme gir.
+### 14580 Trend Çizgileri Trade Str s. 46 trend_takip both limit 1
+  giris_long : Onayli swing tepe SH(5): bar i icin high[i] > max(high[i-5..i-1]) ve high[i] > max(high[i+1..i+5]); swing dip SL(5) aynasi (low[i] < min(...)). t aninda yalniz i <= t-5 olan swingler bilinir (look-ahead yok). YTL(x) = low[a] + (low[b]-low[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing dip SL(5), kosul low[b] > low[a] (yukselen cizgi). Sinyal (her bar kapanisinda): close[t] > YTL(t+1) + 0.1*ATR14[t] ise t+1 icin limit alis.
+  giris_short : DTL(x) = high[a] + (high[b]-high[a])/(b-a)*(x-a); a<b = t aninda bilinen son iki onayli swing tepe SH(5), kosul high[b] < high[a] (alcalan cizgi). close[t] < DTL(t+1) - 0.1*ATR14[t] ise t+1 icin limit satis.
+  seviye_long : YTL(t+1) + 0.1*ATR14[t]
+  seviye_short : DTL(t+1) - 0.1*ATR14[t]
+  stop : long: entry - 1.0*ATR14[t]; short: entry + 1.0*ATR14[t]
+  hedef : entry + 2*(entry - stop) (long) / entry - 2*(stop - entry) (short)
+  cikis : yok
+  filtre : yok
+  parametreler : {'swing_N': 5, 'tolerans': '0.1*ATR14', 'stop_ATR': 1.0}
+  FE: [('swing tanimi', '5 bar sol / 5 bar sag fraktal, sag taraf tamamlaninca onayli'), ('trend cizgisi', 'son iki onayli swingden gecen dogru (yukselen cizgide long, alcalan cizgide short)'), ("'neredeyse dokunma'", 'cizgiye 0.1*ATR14 kala limit emir'), ('10-30 pip stop', '1.0*ATR14 (girişten)'), ('hedef', '2R'), ('ATR periyodu', 'ATR14 (Wilder)')]
+  OZ: Agresif giris: trend cizgisine dokunuldugunda veya neredeyse dokunuldugunda hemen gir; stop giristen 10-30 pip uzakta.
