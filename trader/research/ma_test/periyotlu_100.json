@@ -1,0 +1,1866 @@
+[
+ {
+  "no": "S001",
+  "tetik": "DZ",
+  "ek_kosul": "HHHL",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "20/40",
+  "kartlar": [
+   {
+    "aday_no": 1,
+    "kart_id": "a-kartlar#5",
+    "kaynak": "Her Operasyonda Kazanma Stratejileri - Oliver L. Velez (191 sayfa) - @eseckal",
+    "baslik": "Trend filtreli izleme listesi (EMA sıralaması + yüksek/düşük dizisi)",
+    "kural": "Yükseliş adayı: 20 dönemlik ortalama 40 dönemlikin üzerinde ve aralarındaki mesafe korunuyor, son 3-5 mumda yükselen yüksek/düşük dizisi var. Düşüş adayı için tersi. Sadece bu adaylar ertesi seans listesine alınır.",
+    "zaman_dilimi": "1d (aday), 1h/15m (tetik)"
+   }
+  ]
+ },
+ {
+  "no": "S002",
+  "tetik": "OS",
+  "ek_kosul": "OSC+2MA",
+  "yon": "T",
+  "cikis": "FK",
+  "periyot": "?/200",
+  "kartlar": [
+   {
+    "aday_no": 14,
+    "kart_id": "a-kartlar#54",
+    "kaynak": "Günlük Trading Stratejilerinde İndikatörlerin Kullanımı - Lawrence Keaton (77 sayfa) - @es",
+    "baslik": "Osilatör giriş + çoklu hareketli ortalama trend filtresi",
+    "kural": "Giriş sinyali bir osilatörün yukarı/aşağı kesişiminden gelsin; yalnızca fiyat kısa MA'nın ve uzun MA'nın (ör. 200) aynı yönünde kapandığında işleme izin ver. Çıkış: fiyatın kısa MA'nın karşı tarafında kapanması.",
+    "zaman_dilimi": "15m ve 1h (scalping denemesi için 5m)"
+   }
+  ]
+ },
+ {
+  "no": "S003",
+  "tetik": "ZB",
+  "ek_kosul": "-",
+  "yon": "K",
+  "cikis": "SH",
+  "periyot": "5HL",
+  "kartlar": [
+   {
+    "aday_no": 17,
+    "kart_id": "a-kartlar#62",
+    "kaynak": "H4 EMA5 GBP Stratejisi - İngilizce ve Türkçe (20 sayfa) - @eseckal",
+    "baslik": "EMA zarfı dışına taşan mum = kurulum (kırılım yönünün tersine giriş)",
+    "kural": "5 periyotlu EMA(High) ve EMA(Low) zarfını çiz. Bir mum, yüksek/düşük fiyatının zarfın dışına en az 5 pip (kitapta sabit pip) taşmasıyla 'kurulum' sayılır; yukarı taşma kısa, aşağı taşma uzun kurulumdur. Kurulum mumunun kapanışında, mumun uç noktasına göre stop emri konur.",
+    "zaman_dilimi": "4 saat (kitap); botta 1h/4h/1d"
+   }
+  ]
+ },
+ {
+  "no": "S004",
+  "tetik": "OS",
+  "ek_kosul": "RSI2",
+  "yon": "T",
+  "cikis": "OS",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 20,
+    "kart_id": "a-kartlar#72",
+    "kaynak": "Korkuyu Al, Açgözlülüğü Sat - Traderlar İçin 7 Davranışsal Kantitatif Strateji - Larry Con",
+    "baslik": "200 SMA üstünde RSI(2) geri çekilme alımı",
+    "kural": "Fiyat 200 günlük SMA'nın üzerindeyken RSI(2) belirlenen düşük eşiğin altına inerse long aç; RSI(2) yükselip belirli bir eşiği geçince çık. Eşik değerleri kitabın bu bölümünde yer almıyor, test edilerek belirlenmeli.",
+    "zaman_dilimi": "1d (test); 1h ve 4h için uyarlama denenebilir"
+   },
+   {
+    "aday_no": 21,
+    "kart_id": "a-kartlar#72",
+    "kaynak": "Korkuyu Al, Açgözlülüğü Sat - Traderlar İçin 7 Davranışsal Kantitatif Strateji - Larry Con",
+    "baslik": "Aşırı alım sonrası kısa satış (200 SMA altı)",
+    "kural": "Fiyat 200 günlük SMA'nın altındayken RSI(2) çok yüksek seviyeye çıkarsa short aç; RSI düştüğünde çık. Bu, bot'un short yoğunlaşmasını dengelemek için simetrik bir kol olarak test edilebilir.",
+    "zaman_dilimi": "1d; 4h ile karşılaştırma"
+   },
+   {
+    "aday_no": 390,
+    "kart_id": "ml-kartlar#5",
+    "kaynak": "Korkuyu Al, Açgözlülüğü Sat - Traderlar İçin 7 Davranışsal Kantitatif Strateji - Larry Con",
+    "baslik": "200 SMA trendi + kısa RSI aşırı satım geri çekilmesi",
+    "kural": "Fiyat 200 günlük basit hareketli ortalamanın üzerindeyken, 2 dönemlik RSI belirli bir eşiğin altına inince uzun pozisyon aç; RSI yukarı dönünce veya kısa bir süre sonra kapat. Kısa tarafta tersi uygulanır.",
+    "zaman_dilimi": "1d (4h ile test edilebilir)"
+   }
+  ]
+ },
+ {
+  "no": "S005",
+  "tetik": "GC",
+  "ek_kosul": "DZ+HTF",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "3/5/15/45",
+  "kartlar": [
+   {
+    "aday_no": 22,
+    "kart_id": "a-kartlar#77",
+    "kaynak": "20 Trading Stratejisi (28 sayfa) - @eseckal",
+    "baslik": "Cok zaman dilimi hizalama ve ust zaman dilimi EMA dizilimi",
+    "kural": "15 dakikada EMA dizilimi (3>5>15>45 yukselis, tersi dusus) ve gostergelerin ayni yonde olmasi kosuluyla, 5 dakikada fiyatin 5 EMA'ya geri cekilmesinden sonra yon yonunde giris yapilir. Stop son dusuk/yuksek seviyenin otesine konur, hedef 1:1.",
+    "zaman_dilimi": "5dk giris, 15dk trend filtresi"
+   }
+  ]
+ },
+ {
+  "no": "S006",
+  "tetik": "OS",
+  "ek_kosul": "MACD",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "50/100",
+  "kartlar": [
+   {
+    "aday_no": 23,
+    "kart_id": "a-kartlar#77",
+    "kaynak": "20 Trading Stratejisi (28 sayfa) - @eseckal",
+    "baslik": "MACD sifir gecisi penceresi ve 50/100 EMA ustunde kismi kapama",
+    "kural": "Fiyat 50 ve 100 EMA'nin ustunde iken ve 50 EMA'yi 10 pip+ asarken, MACD son 5 bar icinde sifir cizgisini yukari gecmisse long acilir (aksi halde bekle). Ilk stop 5 bar dusuk, pozisyonun yarisi 2R'de kapatilir, kalan stop basabasa cekilir. Simetrik short.",
+    "zaman_dilimi": "5dk"
+   }
+  ]
+ },
+ {
+  "no": "S007",
+  "tetik": "OS",
+  "ek_kosul": "CCI",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "40/80",
+  "kartlar": [
+   {
+    "aday_no": 24,
+    "kart_id": "a-kartlar#77",
+    "kaynak": "20 Trading Stratejisi (28 sayfa) - @eseckal",
+    "baslik": "CCI(21) sifir gecisi ile EMA 40/80 yon filtresi",
+    "kural": "EMA40 EMA80'in ustundeyse, CCI(21) negatiften pozitife gectiginde long; EMA40 altindaysa, CCI pozitiften negatife gectiginde short. Stop ve kar 10-15 pip sabit.",
+    "zaman_dilimi": "5dk"
+   }
+  ]
+ },
+ {
+  "no": "S008",
+  "tetik": "KS",
+  "ek_kosul": "RSI+STO+MACD+HTF",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "5/10",
+  "kartlar": [
+   {
+    "aday_no": 25,
+    "kart_id": "a-kartlar#77",
+    "kaynak": "20 Trading Stratejisi (28 sayfa) - @eseckal",
+    "baslik": "4 saatlik trend + 5/15 dakika coklu gosterge onayi (RSI>50, stokastik, MACD histogram donusu)",
+    "kural": "4s EMA5 > EMA10 ise yukari trend. 5/15dk'da EMA5 EMA10'u yukari keserken RSI>50, stokastik yukari ve asiri alimda degil, MACD histogrami negatiften pozitife donuyor ise long. Simetrik short.",
+    "zaman_dilimi": "4s filtre, 5/15dk giris"
+   }
+  ]
+ },
+ {
+  "no": "S009",
+  "tetik": "GC",
+  "ek_kosul": "RSI",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "24",
+  "kartlar": [
+   {
+    "aday_no": 26,
+    "kart_id": "a-kartlar#82",
+    "kaynak": "RSI Ölçeklendirme Stratejisi - Paul Dean (30 sayfa) - @eseckal",
+    "baslik": "RSI + fiyat hareketli ortalamasi uyumu ile trend yonunde giris",
+    "kural": "Yukselen trendde, RSI(8) ile fiyatin ayni anda yukari dondugu vadilerde (momentum ve fiyat birlikte yukari) long ac; dusen trendde tersi. Trend yonu icin 24 periyotlik hareketli ortalama kullanilir.",
+    "zaman_dilimi": "M5 (M1/M15 varyantlari icin de test)"
+   }
+  ]
+ },
+ {
+  "no": "S010",
+  "tetik": "KR",
+  "ek_kosul": "RSI",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "5",
+  "kartlar": [
+   {
+    "aday_no": 31,
+    "kart_id": "a-kartlar#94",
+    "kaynak": "SIMPLE STRATEGY……………………………………………………………………………………………",
+    "baslik": "Gunluk 5 SMA kirilimi + 10 pip esik + RSI(5) > 50 filtresi",
+    "kural": "Gunluk kapanis 5 SMA'yi asip, kapanis SMA'nin 10 pip ustune ulastiginda ve RSI(5) 50 ustundeyse alim; tersi icin satim. Sinyal mumu kapandiktan sonra islem acilir. Cikis tanimli degil.",
+    "zaman_dilimi": "1d (kisa zaman dilimine uyarlamak icin degerlendirme yapilmamali, kitap gunluk)"
+   }
+  ]
+ },
+ {
+  "no": "S011",
+  "tetik": "GC",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "200/633",
+  "kartlar": [
+   {
+    "aday_no": 33,
+    "kart_id": "a-kartlar#101",
+    "kaynak": "Forex Bounce Trading Stratejisi - Nikos Mermigas (27 sayfa) - @eseckal",
+    "baslik": "EMA 200 ve EMA 633 sıçrama tepkisi",
+    "kural": "Fiyat uzun vadeli EMA'ya (200 veya 633) yaklaşıp o yönde trend egimini koruyorsa, EMA'ya temas eden sıçrama mumunda trend yönünde giriş yapılır; stop seviyesi EMA'nın diğer tarafına konur.",
+    "zaman_dilimi": "1h, 4h"
+   }
+  ]
+ },
+ {
+  "no": "S012",
+  "tetik": "GC",
+  "ek_kosul": "DZ",
+  "yon": "T",
+  "cikis": "IZ",
+  "periyot": "10/13/20/50",
+  "kartlar": [
+   {
+    "aday_no": 37,
+    "kart_id": "a-kartlar#106",
+    "kaynak": "Teknik ve Zihinsel Stratejilerle Başarılı Trading - Mario Kofler (169 sayfa) - @eseckal",
+    "baslik": "Üçlü EMA trend takibi (günlük)",
+    "kural": "EMA50 üstünde ve EMA10/13/20 dizilimi yukarı iken uzun, altında iken kısa; giriş EMA10 veya EMA13 kesişimi/geri çekilmesinde, stop EMA20 arkasında, kar stop'u EMA20 takip ederek kaydırılır. Kitap kriterlerini nicel olarak tanımlamadığı için kesin eşikler bizim tarafımızdan belirlenmeli.",
+    "zaman_dilimi": "1d (4h ile test edilebilir)"
+   }
+  ]
+ },
+ {
+  "no": "S013",
+  "tetik": "KS",
+  "ek_kosul": "FTARAF",
+  "yon": "T",
+  "cikis": "TS",
+  "periyot": "20/60/100",
+  "kartlar": [
+   {
+    "aday_no": 40,
+    "kart_id": "a-kartlar#111",
+    "kaynak": "9 Kazançlı Trading Stratejisi - Roman Sadowski (42 sayfa) - @eseckal",
+    "baslik": "20/60/100 hareketli ortalama geciş + 100 MA trend filtresi",
+    "kural": "20 MA, 60 MA'yi yukari keserse ve fiyat 100 MA ustunde kapanirsa uzun; tersi kisa. Ters kesisimde pozisyon kapatilir. Kitap fiyatin 100 MA'nin bir tarafinda surekli kalmasini trend onayi sayar.",
+    "zaman_dilimi": "1d (1h'de test edilebilir)"
+   }
+  ]
+ },
+ {
+  "no": "S014",
+  "tetik": "MUM",
+  "ek_kosul": "IB",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "21",
+  "kartlar": [
+   {
+    "aday_no": 46,
+    "kart_id": "a-kartlar#139",
+    "kaynak": "17 Forex Trading Stratejisi - Thomas Carter (34 sayfa) - @eseckal",
+    "baslik": "Inside bar kirilimi (yone gore) ve sabit pip stop",
+    "kural": "Bir onceki barin tamamen icinde kalan 'inside bar'da, 21 SMA yonune uygun taraftan (ust icin yukari, alt icin asagi) bekleyen emir koy; tetiklenince sabit stop kullan.",
+    "zaman_dilimi": "1d (4h'ye uyarlanabilir)"
+   }
+  ]
+ },
+ {
+  "no": "S015",
+  "tetik": "DZ",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "6/12/24/48",
+  "kartlar": [
+   {
+    "aday_no": 48,
+    "kart_id": "a-kartlar#139",
+    "kaynak": "17 Forex Trading Stratejisi - Thomas Carter (34 sayfa) - @eseckal",
+    "baslik": "Cok ortalamali hizalama (6/12/24/48 SMA)",
+    "kural": "6 SMA > 12 > 24 > 48 hizalamasi olduginda uzun, tersi kisa ac; stop son dusuk (yuksek) noktasina, kar 1:1.",
+    "zaman_dilimi": "4h"
+   }
+  ]
+ },
+ {
+  "no": "S016",
+  "tetik": "ZB",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "LWMA5HL/50",
+  "kartlar": [
+   {
+    "aday_no": 49,
+    "kart_id": "a-kartlar#141",
+    "kaynak": "BBMA Trading Stratejisi - John Ray (54 sayfa) - @eseckal",
+    "baslik": "MA5 yüksek/düşük LWMA zarfı ile kapanış geçişi",
+    "kural": "Kapanış, LWMA(5, high) üzerine çıktığında long, LWMA(5, low) altına indiğinde short sinyali üret; sinyali yalnızca MA50 EMA yönünde kabul et. Kitap bu eşikleri test edilmiş gibi sunuyor ama kanıt vermiyor, bu yüzden kendi testimizle doğrulanmalı.",
+    "zaman_dilimi": "15m, 1h, 4h"
+   }
+  ]
+ },
+ {
+  "no": "S017",
+  "tetik": "SK",
+  "ek_kosul": "BB",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "20",
+  "kartlar": [
+   {
+    "aday_no": 50,
+    "kart_id": "a-kartlar#141",
+    "kaynak": "BBMA Trading Stratejisi - John Ray (54 sayfa) - @eseckal",
+    "baslik": "Bant genişliği daralması + orta bant kırılımı",
+    "kural": "Bollinger bant genişliği son N mumun en düşük yüzdeliğine indiğinde ve fiyat orta banttan (SMA20) kapanışla kırılırsa, kırılım yönünde giriş adayı oluştur.",
+    "zaman_dilimi": "1h, 4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S018",
+  "tetik": "ZB",
+  "ek_kosul": "BB",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "5/10",
+  "kartlar": [
+   {
+    "aday_no": 51,
+    "kart_id": "a-kartlar#141",
+    "kaynak": "BBMA Trading Stratejisi - John Ray (54 sayfa) - @eseckal",
+    "baslik": "Bant ve MA5/MA10 zarfı ile 1m-5m scalp",
+    "kural": "1m veya 5m grafikte, MA5/MA10 zarfı kapanış geçişi ve Bollinger orta bant teyidi ile kısa vadeli giriş; hedef kısa tutulur ve gün içi kapatılır.",
+    "zaman_dilimi": "1m, 5m"
+   }
+  ]
+ },
+ {
+  "no": "S019",
+  "tetik": "KS",
+  "ek_kosul": "STO+RSI",
+  "yon": "T",
+  "cikis": "TS",
+  "periyot": "5/10",
+  "kartlar": [
+   {
+    "aday_no": 53,
+    "kart_id": "a-kartlar#145",
+    "kaynak": "Forex Trend Following Strategies: How To Make Big Gains With Low Risk Currency Trading",
+    "baslik": "Stokastik + RSI(50) momentum onayi",
+    "kural": "Hizli EMA (5) yavas EMA (10)'u yukari kestiginde, Stokastik yukari egimli ve 80 ustunde degilse ve RSI 50 ustundeyse uzun gir; tersi kisa icin. Cikis: EMA ters kesisimi veya RSI 50'yi ters yonde gecmesi.",
+    "zaman_dilimi": "5m, 15m (kisa vade; dusuk oncelik)"
+   }
+  ]
+ },
+ {
+  "no": "S020",
+  "tetik": "KS",
+  "ek_kosul": "STO",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "2/4",
+  "kartlar": [
+   {
+    "aday_no": 55,
+    "kart_id": "a-kartlar#149",
+    "kaynak": "Forex Trend Takip Stratejileri - Thomas Carter (37 sayfa) - @eseckal",
+    "baslik": "Gunluk EMA2/EMA4 kesisimi + stokastik yon filtresi",
+    "kural": "EMA2, EMA4'u yukari kestiginde ve stokastik(5,3,3) 50'nin altindaysa al; tersi icin sat. Stop, giris gununun dusugunun altina konur ama giris fiyatinin %3'unu asmaz.",
+    "zaman_dilimi": "1d"
+   }
+  ]
+ },
+ {
+  "no": "S021",
+  "tetik": "KS",
+  "ek_kosul": "STO+RSI+MACD",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "10/20",
+  "kartlar": [
+   {
+    "aday_no": 57,
+    "kart_id": "a-kartlar#149",
+    "kaynak": "Forex Trend Takip Stratejileri - Thomas Carter (37 sayfa) - @eseckal",
+    "baslik": "5dk/15dk cift zaman dilimi: hizli WMA/SMA kesisimi + yavas stokastik + MACD histogrami onayi",
+    "kural": "5dk'da WMA10 SMA20'yi yukari kestiginde, yavas stokastik yukari sinyal verdiginde, RSI>50 ve MACD histogrami>0 ise al. 15dk onayini ayri bir zaman dilimi filtresi olarak kullan.",
+    "zaman_dilimi": "5m-15m"
+   }
+  ]
+ },
+ {
+  "no": "S022",
+  "tetik": "GC",
+  "ek_kosul": "EGIM",
+  "yon": "T",
+  "cikis": "EGIM",
+  "periyot": "10/21/50",
+  "kartlar": [
+   {
+    "aday_no": 58,
+    "kart_id": "a-kartlar#163",
+    "kaynak": "5 Dakikalık Scalp Stratejisi (8 sayfa) - @eseckal",
+    "baslik": "EMA 50 egimi ile trend filtresi + EMA 10/21 bandina geri cekilme girisi",
+    "kural": "EMA50 yukari egimliyse ve fiyat daha yuksek dipler yapiyorsa, fiyatin EMA10 ile EMA21 arasindaki banda geri donmesini bekle ve yukari yonde al (tersi icin satis). EMA50 duzlesirse islemi kapat.",
+    "zaman_dilimi": "5m (giris), trend icin ayni TF"
+   }
+  ]
+ },
+ {
+  "no": "S023",
+  "tetik": "KS",
+  "ek_kosul": "MUM",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "14/50",
+  "kartlar": [
+   {
+    "aday_no": 61,
+    "kart_id": "a-kartlar#172",
+    "kaynak": "EMA14 ve EMA50 Scalping Stratejisi - Waqar - Türkçe ve İngilizce (28 sayfa) - @eseckal",
+    "baslik": "EMA kesisimi icin yari-otomatik fitil/geri cekilme girisi",
+    "kural": "14 EMA 50'nin altindan yukari keserken, kesisimden bir mum once fiyatin EMA'ya yakin bir alt fitil yapmasi ve kapanisin EMA ustunde olmasi durumunda giris. Stop ve hedef sabit pip yerine ATR ile tanimlanmali.",
+    "zaman_dilimi": "15m"
+   }
+  ]
+ },
+ {
+  "no": "S024",
+  "tetik": "GC",
+  "ek_kosul": "IKIBACAK",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "50/200",
+  "kartlar": [
+   {
+    "aday_no": 63,
+    "kart_id": "a-kartlar#173",
+    "kaynak": "H4 Zaman Diliminde 200 ve 50 EMA ile Strateji Oluşturma (3 sayfa) - @eseckal",
+    "baslik": "Iki bacakli geri cekilme sonrasi onceki dip/tepe kirilimi (EMA bolgesinde)",
+    "kural": "Trend yonunde fiyat yeni bir uc yapar, EMA50-EMA200 bandina geri cekilir, sonra onceki salinim noktasi kirilarak yeni uc olusur ve geri donusle giris yapilir; stop son gorunur salinim noktasinda, hedef giris-stop mesafesinin 1.5 katidir.",
+    "zaman_dilimi": "4h"
+   }
+  ]
+ },
+ {
+  "no": "S025",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "9/13/50",
+  "kartlar": [
+   {
+    "aday_no": 65,
+    "kart_id": "a-kartlar#179",
+    "kaynak": "Swing Trade Stratejileri - Simon Jordan (208 sayfa) - @eseckal",
+    "baslik": "EMA 9/13/50 üçlü trend filtresi",
+    "kural": "Uzun yön için 13 EMA'nın 50 EMA'nın üzerinde olması ve 9 EMA'nın 13 EMA'yı yukarı kesmesi aranır; kısa yön için tersi. Kitap bu kuralı net parametrelerle değil, genel bir yorumla anlatıyor, bu yüzden uygulama kendi tanımımızla yapılmalı.",
+    "zaman_dilimi": "1h, 4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S026",
+  "tetik": "OD",
+  "ek_kosul": "BB+MUM",
+  "yon": "K",
+  "cikis": "OR",
+  "periyot": "20",
+  "kartlar": [
+   {
+    "aday_no": 71,
+    "kart_id": "a-kartlar#195",
+    "kaynak": "Ortalama Dönüşüne Dayalı Günlük Alım Satım Stratejisi Kitabı - Rob Teally (64 sayfa) - @es",
+    "baslik": "Bollinger 20-SMA ±2σ dokunuşu + onay mumu",
+    "kural": "Fiyat 20 SMA ±2σ bandının dışına çıkıp içeri döndüğünde ve bir onay mumu/osilatör dönüşü geldiğinde ortalamaya doğru işlem aç; hedef orta bant.",
+    "zaman_dilimi": "1h, 4h"
+   }
+  ]
+ },
+ {
+  "no": "S027",
+  "tetik": "GC",
+  "ek_kosul": "CCI",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "10/20",
+  "kartlar": [
+   {
+    "aday_no": 76,
+    "kart_id": "a-kartlar#211",
+    "kaynak": "Kazandıran Stratejiler - TradersGPS (35 sayfa) - @eseckal",
+    "baslik": "Trend geri çekilmesinde 20 SMA yerine 10 SMA'ya esneklik",
+    "kural": "Fiyat çok güçlü trendde 20 SMA'ya değil 10 SMA'ya çekilirse ve CCI(5) -100 seviyesine inmişse, geri çekilmeyi geçerli say. Esneklik kuralı tanımsal kalıyor; sabit eşik olarak test edilmeli.",
+    "zaman_dilimi": "1h ve 4h"
+   }
+  ]
+ },
+ {
+  "no": "S028",
+  "tetik": "OS",
+  "ek_kosul": "STO",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "50/100",
+  "kartlar": [
+   {
+    "aday_no": 77,
+    "kart_id": "a-kartlar#220",
+    "kaynak": "Scalping Trading İşlemlerinde En İyi 5 Strateji - Para Kazanma Yöntemleri - Andrew C. Elli",
+    "baslik": "M1 EMA50/100 + Stokastik(5,3,3) scalp girisi",
+    "kural": "EMA50 EMA100'un ustundeyken Stokastik 20'nin ustune cikisinda long, tersi durumda ve Stokastik 80'in altina dususte short acilir; hedef birkac pip.",
+    "zaman_dilimi": "1m (5m onay)"
+   }
+  ]
+ },
+ {
+  "no": "S029",
+  "tetik": "GC",
+  "ek_kosul": "MUM",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "20",
+  "kartlar": [
+   {
+    "aday_no": 79,
+    "kart_id": "a-kartlar#224",
+    "kaynak": "En İyi 10 Forex Stratejisi - Authentic FX (43 sayfa) - @eseckal",
+    "baslik": "Bladerunner: EMA20 reddi ve onay mumu",
+    "kural": "Fiyat trend yönünde EMA20'ye dokunup aynı tarafta kapanırsa bu sinyal mumudur; bir sonraki mum EMA'dan uzaklaşırsa girilir, stop sinyal mumunun EMA'ya değen ucunun birkaç pip ötesine konur, hedef 1R ve 2R'dır. Metin ayrıca EMA kapanışla ters tarafa geçerse yönün değiştiğini söyler.",
+    "zaman_dilimi": "5m-15m (gün içi); 1h/4h'e uyarlanabilir"
+   }
+  ]
+ },
+ {
+  "no": "S030",
+  "tetik": "GC",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "50",
+  "kartlar": [
+   {
+    "aday_no": 80,
+    "kart_id": "a-kartlar#225",
+    "kaynak": "2023_te Etkili Swing Trading Stratejileri - Dennis Sharpe (45 sayfa) - @eseckal",
+    "baslik": "Trend içinde MA'ya geri çekilme alımı",
+    "kural": "Yükseliş trendinde (veya düşüşte ters yönde) fiyat 50 periyot SMA'ya geri çekilip destekten/dirençten dönüş verdiğinde trend yönünde gir; stop son swing'in ötesine konur.",
+    "zaman_dilimi": "1h, 4h, 1d"
+   },
+   {
+    "aday_no": 111,
+    "kart_id": "a-kartlar#298",
+    "kaynak": "İndikatörleri Birleştirerek Geliştireceğin Güçlü Stratejilerle _80_e Varan Kazanç Elde Et ",
+    "baslik": "SMA50 geri cekilme girisi",
+    "kural": "Trend yonunde kirilim olduktan sonra fiyat SMA50'ye geri cekilip bu seviyeden donerse, trend yonunde giris yapilir; stop, son onemli dip/tepe seviyesine konur.",
+    "zaman_dilimi": "4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S031",
+  "tetik": "DZ",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "3/5/13-21",
+  "kartlar": [
+   {
+    "aday_no": 89,
+    "kart_id": "a-kartlar#245",
+    "kaynak": "20 Forex Stratejisi - Thomas Carter (32 sayfa) - @eseckal",
+    "baslik": "Kisa vade scalp: 1-5 dk EMA hizalamasi",
+    "kural": "1-5 dakikalik grafikte 3 EMA'nin 5 EMA'yi ve her ikisinin 13-21 EMA'yi gecmesini aninda yonu onaylama sartina bagla; kisa stop ve kisa hedef.",
+    "zaman_dilimi": "1m, 5m"
+   }
+  ]
+ },
+ {
+  "no": "S032",
+  "tetik": "OD",
+  "ek_kosul": "BB+REJIM",
+  "yon": "K",
+  "cikis": "OR",
+  "periyot": "20",
+  "kartlar": [
+   {
+    "aday_no": 93,
+    "kart_id": "a-kartlar#256",
+    "kaynak": "Mastering Intraday Trading: Proven Strategies for Success by Lalit Mohanty",
+    "baslik": "Bollinger bandı dışına çıkan fiyatta ortalamaya dönüş",
+    "kural": "Fiyat yatay (düşük trend gücü) rejimde alt/üst Bollinger bandını kapanışla aşıp bandın içine geri dönerse, orta banda (SMA) hedefli karşı yönde işlem aç. Trend rejiminde bu sinyali kapat.",
+    "zaman_dilimi": "15m-1h"
+   }
+  ]
+ },
+ {
+  "no": "S033",
+  "tetik": "OS",
+  "ek_kosul": "%B",
+  "yon": "T",
+  "cikis": "OS",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 94,
+    "kart_id": "a-kartlar#264",
+    "kaynak": "Bollinger Bantları - İşe Yarayan Trading Stratejileri - Connors Research - Laurence Connor",
+    "baslik": "%b ile aşırı satım geri çekilmesinde limit alım",
+    "kural": "Fiyat 200 günlük SMA üstündeyken %b (5,1 Bollinger) üst üste 2-4 gün 0 altında kapanırsa, ertesi gün bugünkü kapanıştan %8-10 aşağıda limit alım emri koy; %b 1.0 üstüne kapanınca kapanıştan çık.",
+    "zaman_dilimi": "1d (4h ile test edilebilir)"
+   }
+  ]
+ },
+ {
+  "no": "S034",
+  "tetik": "OS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 95,
+    "kart_id": "a-kartlar#264",
+    "kaynak": "Bollinger Bantları - İşe Yarayan Trading Stratejileri - Connors Research - Laurence Connor",
+    "baslik": "Yükseliş rejiminde sadece long geri çekilme",
+    "kural": "200 günlük SMA üstünde kalma koşulu ile sadece long tarafında aşırı satım alımı yap; bu, bot'un short yoğunlaşmasına karşı yön dengesi için yapısal bir aday olabilir.",
+    "zaman_dilimi": "1d ve 4h"
+   }
+  ]
+ },
+ {
+  "no": "S035",
+  "tetik": "OS",
+  "ek_kosul": "RSI-EMA",
+  "yon": "T",
+  "cikis": "TS",
+  "periyot": "21",
+  "kartlar": [
+   {
+    "aday_no": 96,
+    "kart_id": "a-kartlar#266",
+    "kaynak": "Günlük Alım Satım Stratejileri - Scotty Ratford (48 sayfa) - @eseckal",
+    "baslik": "RSI'nin EMA(21) geçişi ile giriş",
+    "kural": "RSI üzerine EMA(21) ekle; RSI EMA'nın üzerine çıktığında long, altına indiğinde short sinyali say. Kitap bu geçişleri genellikle fiyat hareketinin izlediğini ileri sürüyor ama sonuç istatistiği vermiyor.",
+    "zaman_dilimi": "1h, 4h"
+   }
+  ]
+ },
+ {
+  "no": "S036",
+  "tetik": "KR",
+  "ek_kosul": "STORSI",
+  "yon": "T",
+  "cikis": "FK",
+  "periyot": "HMA30",
+  "kartlar": [
+   {
+    "aday_no": 98,
+    "kart_id": "a-kartlar#267",
+    "kaynak": "Yüksek Başarı Olasılığına Sahip Scalping Stratejileri El Kitabı - Zackary Carson (99 sayfa",
+    "baslik": "Stokastik RSI K/D kesişimi + HMA kırılımı ile 5m giriş",
+    "kural": "Fiyat üst zaman dilimi trendinin üstündeyse, Stokastik RSI'nin 50 seviyesinin altında yukarı kesişimi ve ardından fiyatın 30 periyotlu HMA'yı yukarı kırması long girişi sayılır. Çıkış: fiyat HMA'nın altına inerse.",
+    "zaman_dilimi": "5m"
+   }
+  ]
+ },
+ {
+  "no": "S037",
+  "tetik": "GC",
+  "ek_kosul": "HTF+MUM",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "10/20",
+  "kartlar": [
+   {
+    "aday_no": 99,
+    "kart_id": "a-kartlar#272",
+    "kaynak": "Hisse Senedi Ticaretinde Zafer - 2020 ABD Yatırım Şampiyonunu Stratejisi ve Taktikleri - O",
+    "baslik": "Coklu zaman dilimi EMA geri cekilme girisi",
+    "kural": "Gunluk grafikte 10/20 EMA'ya geri cekilen ve yukari trendde olan hisse icin, 5 dakikalik grafikte kisa bir dip donusu (ters uzatma / kapitulasyon mumu) aranir; ilk giris bu donusun ardindan, zarar durdurma donus mumunun dibinin altina konur. Kitapta bu kurulum niteliksel anlatilmis, sayisal esikler verilmemistir.",
+    "zaman_dilimi": "5dk giris, gunluk trend filtresi"
+   }
+  ]
+ },
+ {
+  "no": "S038",
+  "tetik": "KR",
+  "ek_kosul": "TUKENME+HAC",
+  "yon": "K",
+  "cikis": "Y",
+  "periyot": "10/20",
+  "kartlar": [
+   {
+    "aday_no": 101,
+    "kart_id": "a-kartlar#272",
+    "kaynak": "Hisse Senedi Ticaretinde Zafer - 2020 ABD Yatırım Şampiyonunu Stratejisi ve Taktikleri - O",
+    "baslik": "Patlama tukenmesi (blowoff) sonrasi kisa tetik",
+    "kural": "Fiyat 10 EMA'dan asiri uzaklasip yuksek hacimle donerse ('patlama tukenmesi'), bu tepe sinyali sayilir; 20 EMA kirilinca kisa pozisyon acilabilir. Hacim esigi kitapta sayisal verilmemis.",
+    "zaman_dilimi": "1h, 4h"
+   }
+  ]
+ },
+ {
+  "no": "S039",
+  "tetik": "KR",
+  "ek_kosul": "PIVOT",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "20",
+  "kartlar": [
+   {
+    "aday_no": 104,
+    "kart_id": "a-kartlar#291",
+    "kaynak": "20 EMA Stratejisi - Jayesh Shah (31 sayfa) - @eseckal",
+    "baslik": "EMA üstü pivot kırılımı (3 adımlı kurulum)",
+    "kural": "Fiyat bir süre 20 EMA altında kaldıktan sonra EMA'yı yukarı kırsın; bu yükselişte bir pivot tepe oluşsun. Geri çekilme EMA'ya yakın durup EMA altına kapanmadan pivotu kırarsa, kırılım mumunun ertesi günü ya da kırılım gününde al, stop'u kırılım mumunun dibinin altına koy.",
+    "zaman_dilimi": "1d (1h'ye de uyarlanabilir)"
+   },
+   {
+    "aday_no": 105,
+    "kart_id": "a-kartlar#291",
+    "kaynak": "20 EMA Stratejisi - Jayesh Shah (31 sayfa) - @eseckal",
+    "baslik": "İlk geri çekilmede alım yapma (erken giriş reddi)",
+    "kural": "Pivot oluştuktan sonraki ilk geri çekilmede EMA yakınından alım yerine, pivot kırılımını bekle. Her iki giriş tipini (ilk geri çekilme vs. kırılım onayı) aynı verilerde karşılaştırarak kırılım onayının getiri/drawdown farkını ölç.",
+    "zaman_dilimi": "1d"
+   },
+   {
+    "aday_no": 106,
+    "kart_id": "a-kartlar#291",
+    "kaynak": "20 EMA Stratejisi - Jayesh Shah (31 sayfa) - @eseckal",
+    "baslik": "EMA-20 kırılım yönü: alttan üste geçiş sonrası ilk pivot",
+    "kural": "Fiyat EMA-20'yi alttan üste kestikten sonra oluşan ilk pivot tepeyi tanımla; sadece bu ilk pivotun kırılımını al, sonraki pivotları ayrı sinyal say. Ilk pivot sonrası kırılım başarı oranını sonraki pivotlarla karşılaştır.",
+    "zaman_dilimi": "1d"
+   },
+   {
+    "aday_no": 107,
+    "kart_id": "a-kartlar#291",
+    "kaynak": "20 EMA Stratejisi - Jayesh Shah (31 sayfa) - @eseckal",
+    "baslik": "15m/1h'de EMA-20 pivot kırılımı (scalp versiyonu)",
+    "kural": "Aynı 3 adımlı kurulumu 15 dakikalık ve 1 saatlik grafikte uygula: EMA-20 üstü pivot, EMA'da destek, pivot kırılımında giriş. Kısa vadede stop dar tutulur, maliyet etkisi ölçülür.",
+    "zaman_dilimi": "15m, 1h (kısa zaman dilimi, düşük öncelik)"
+   }
+  ]
+ },
+ {
+  "no": "S040",
+  "tetik": "MUM",
+  "ek_kosul": "BABY",
+  "yon": "K",
+  "cikis": "Y",
+  "periyot": "5",
+  "kartlar": [
+   {
+    "aday_no": 108,
+    "kart_id": "a-kartlar#292",
+    "kaynak": "En Üst Düzey Forex Trading Sistemi - _92 Kazanma Oranı ile Yenilmez Strateji - Mostafa Afs",
+    "baslik": "Terk edilmis bebek (Abandoned Baby) + EMA(5) gunluk filtresi",
+    "kural": "Gunluk grafikte bosluklu bir dönüş mum formasyonu (ortada bosluk bulunan donus deseni) olustugunda ve fiyat EMA(5)'in ilgili tarafinda kaldiginda islem yapmak. Kitap bu formasyonun yuksek olasilikli oldugunu iddia ediyor, ancak tanim ve istatistik yetersiz.",
+    "zaman_dilimi": "1d"
+   }
+  ]
+ },
+ {
+  "no": "S041",
+  "tetik": "FK",
+  "ek_kosul": "RSI",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "5",
+  "kartlar": [
+   {
+    "aday_no": 114,
+    "kart_id": "a-kartlar#305",
+    "kaynak": "5 SMA 5 RSI Forex Trading Stratejisi (7 sayfa) - @eseckal",
+    "baslik": "SMA(5) trend + RSI(5) 50 cizgisi teyidi",
+    "kural": "Fiyat SMA(5)'in ustunde kapanirsa ve RSI(5) 50'nin ustundeyse long adayi; tersi short adayi. Sinyal mumunun yuksegi/dusugu uzerine stop emir girilir, stop sinyal mumunun karsi ucunun birkac pip otesine konur.",
+    "zaman_dilimi": "15m, 1h, 4h, 1d (kitap her zaman dilimi onerir)"
+   }
+  ]
+ },
+ {
+  "no": "S042",
+  "tetik": "ZB",
+  "ek_kosul": "BB",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "9",
+  "kartlar": [
+   {
+    "aday_no": 116,
+    "kart_id": "a-kartlar#316",
+    "kaynak": "51 Trading Stratejisi (433 sayfa) - @eseckal",
+    "baslik": "Bollinger merkez çizgisi yerine 9 EMA",
+    "kural": "Bollinger bantlarının orta çizgisini standart 20 SMA yerine 9 EMA olarak hesapla; fiyat üst bant veya alt banda yakınken EMA yönüne göre trend yönünde işlem aç. Kitap bu kuralın sayısal sonuçlarını bu parçada vermiyor.",
+    "zaman_dilimi": "1h, 4h (test edilmemiş)"
+   }
+  ]
+ },
+ {
+  "no": "S043",
+  "tetik": "KR",
+  "ek_kosul": "-",
+  "yon": "K",
+  "cikis": "Y",
+  "periyot": "HMA40",
+  "kartlar": [
+   {
+    "aday_no": 118,
+    "kart_id": "a-kartlar#323",
+    "kaynak": "Bitcoin Günlük Alım Satım Stratejileri - Lawrence Keaton (68 sayfa) - @eseckal",
+    "baslik": "HMA(40) kapanış kırılımıyla dönüş tespiti",
+    "kural": "Hull hareketli ortalaması (40) hesapla. Mum kapanışı HMA'nın altına geçerse ve sonraki mumlar altında kalırsa dönüş sinyali say. Kitap alt sinyal (yukarı kapanış = dip) ile en iyi sinyali (aşağı kapanış = zirve) ayrı tanımlıyor; kendi kuralımızda yön ve onay koşulunu netleştirmeliyiz.",
+    "zaman_dilimi": "4h ve 1d (kitap haftalık grafikte gösteriyor)"
+   }
+  ]
+ },
+ {
+  "no": "S044",
+  "tetik": "OD",
+  "ek_kosul": "ZARF1",
+  "yon": "K",
+  "cikis": "OR",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 123,
+    "kart_id": "a-kartlar#344",
+    "kaynak": "Hero Lead Magnet Five Strategies",
+    "baslik": "200 SMA %1 zarf ortalama donus scalping'i",
+    "kural": "5 dakikalik grafikte fiyat 200 SMA'nin %1 altinda kapanirsa long, ustunde kapanirsa short acilir; fiyat zarfin karsi tarafina donunce cikilir. Stop yoktur.",
+    "zaman_dilimi": "5m (scalp)"
+   }
+  ]
+ },
+ {
+  "no": "S045",
+  "tetik": "OS",
+  "ek_kosul": "HA+STO",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "100",
+  "kartlar": [
+   {
+    "aday_no": 126,
+    "kart_id": "b-kartlar#9",
+    "kaynak": "Heiken Ashi ve Stokastik Göstergeyle Swing Trading - Edward Munroe (29 sayfa) - @eseckal",
+    "baslik": "HA renk degisimi + stokastik kesisim giris filtresi",
+    "kural": "Fiyat 100 SMA'nin ustundeyse (yukari trend) yalnizca alis, altindaysa yalnizca satis dusunulur. Trend yonune karsi art arda kirmizi (veya yesil) HA mumlarindan sonra HA rengi trende donunce ve stokastik (8,3,3) trend yonunde kesisince girilir; stop son dusuk/yuksegin hemen altina konur.",
+    "zaman_dilimi": "1h, 4h, 1d (swing); 15m icin ayni mantik denenebilir"
+   }
+  ]
+ },
+ {
+  "no": "S046",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "TS",
+  "periyot": "10/20",
+  "kartlar": [
+   {
+    "aday_no": 129,
+    "kart_id": "b-kartlar#23",
+    "kaynak": "Yeni Başlayanlar için Swing Tading Rehberi - Smart Webb (85 sayfa) - @eseckal",
+    "baslik": "10 ve 20 günlük SMA kesişimi (günlük grafik)",
+    "kural": "Günlük kapanışta 10 günlük SMA'nın 20 günlük SMA'yı yukarı kesmesinde long, aşağı kesmesinde short aç. Bot EMA kullanıyor; bu kesişimin ayrı bir kural olarak test edilmesi düşük öncelikli.",
+    "zaman_dilimi": "1d"
+   }
+  ]
+ },
+ {
+  "no": "S047",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "TS",
+  "periyot": "20/50",
+  "kartlar": [
+   {
+    "aday_no": 132,
+    "kart_id": "b-kartlar#33",
+    "kaynak": "Swing Trading - Brian Price - Orijinal (118 sayfa) - @eseckal",
+    "baslik": "Hareketli ortalama kesisimi sinyali",
+    "kural": "Kisa ve uzun hareketli ortalama kesisimini (ornegin 20/50 EMA) trend yonu sinyali olarak kullan; kesisim yonunde giris, karsi kesisimde cikis. Kitap bunu yaygin formasyonlar arasinda sayiyor ancak parametre vermiyor.",
+    "zaman_dilimi": "4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S048",
+  "tetik": "GC",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "5/15",
+  "kartlar": [
+   {
+    "aday_no": 134,
+    "kart_id": "b-kartlar#37",
+    "kaynak": "Swing Trading ile Basit Kazançlar - Jea Yu (118 sayfa) - @eseckal",
+    "baslik": "Gün içi (5m) trend içinde MA'ya geri çekilme girişi",
+    "kural": "Yukarı trend (veya aşağı trend) durumunda fiyatın 5 ve 15 periyotluk ortalamalara geri çekilip momentum dönüşünde giriş yapmak. Kitap bunu gün içi kurulum olarak tarif ediyor ancak sayısal kriter vermiyor.",
+    "zaman_dilimi": "5m"
+   }
+  ]
+ },
+ {
+  "no": "S049",
+  "tetik": "KS",
+  "ek_kosul": "FTARAF",
+  "yon": "T",
+  "cikis": "KS",
+  "periyot": "9/13/50",
+  "kartlar": [
+   {
+    "aday_no": 135,
+    "kart_id": "b-kartlar#43",
+    "kaynak": "Swing Trading Kuralları - Paul Welch (51 sayfa) - @eseckal",
+    "baslik": "Üç EMA ile teyitli trend girişi (9/13/50)",
+    "kural": "9 EMA, 13 EMA'yı yukarı keserse ve 13 EMA 50 EMA'nın üstündeyse uzun giriş; tersi için kısa. Çıkış, 9 EMA'nın 13 EMA'nın altına inmesiyle olur. Kitap bunu kural olarak sunuyor ancak test verisi veya performans iddiası yok.",
+    "zaman_dilimi": "1h, 4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S050",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "FK",
+  "periyot": "9/13/50",
+  "kartlar": [
+   {
+    "aday_no": 136,
+    "kart_id": "b-kartlar#45",
+    "kaynak": "SWING TRADING",
+    "baslik": "Fiyat ortalamalarının kesişimiyle trend yön değişimi (9-13-50 EMA)",
+    "kural": "Kısa EMA'nın uzun EMA'yı yukarı kesmesini uzun, aşağı kesmesini kısa sinyal say; fiyatın EMA altına düşmesini uzun pozisyondan çıkış işareti al. Kitap bu kuralın doğruluğunu kanıtlamaz.",
+    "zaman_dilimi": "4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S051",
+  "tetik": "KS",
+  "ek_kosul": "BB",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "5/8/13",
+  "kartlar": [
+   {
+    "aday_no": 138,
+    "kart_id": "b-kartlar#53",
+    "kaynak": "3 Swing Trading Örneği (16 sayfa) - @eseckal",
+    "baslik": "5-8-13 ayarli hizli SMA ve Bollinger ile scalp",
+    "kural": "5 ve 8 barlik SMA'nin kesişimini yön, 13 barlik 2 std Bollinger'ı aşırı bölge olarak kullan; yalnızca yön ile uyumlu bant geri dönüşlerinde gir.",
+    "zaman_dilimi": "1m, 5m"
+   }
+  ]
+ },
+ {
+  "no": "S052",
+  "tetik": "GC",
+  "ek_kosul": "EGIM",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "50",
+  "kartlar": [
+   {
+    "aday_no": 139,
+    "kart_id": "b-kartlar#54",
+    "kaynak": "Swing Tradinge Giriş - T. Livingston (59 sayfa) - @eseckal",
+    "baslik": "Haftalik ortalamayi gunluk 50 MA ile yaklastirma",
+    "kural": "Gunluk 50 gunluk ortalamayi 10 haftalik ortalamanin yaklasigi olarak kullan; ortalama yukari egimliyken fiyat ortalamaya geri cekilip kapanisla yeniden yukari donerse long giris adayi yap.",
+    "zaman_dilimi": "1d"
+   }
+  ]
+ },
+ {
+  "no": "S053",
+  "tetik": "GC",
+  "ek_kosul": "ORB",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 143,
+    "kart_id": "b-kartlar#60",
+    "kaynak": "Pivotlar Formasyonlar ve Gün İçi Swing İşlemleri - M. William Scheier (224 sayfa) - @eseck",
+    "baslik": "200 EMA geri çekilme girişi (Kalıcı trend günü)",
+    "kural": "Güçlü ORB yönlü kırılımdan sonra trend devam ediyorsa, fiyat 200 EMA'ya geri çekildiğinde ve EMA'dan tepki verdiğinde trend yönünde giriş test edilir. Kalıcılık: ilk kırılım sonrası liderlik değişmeden kalıyorsa devam.",
+    "zaman_dilimi": "5m (giriş), 15m (trend teyidi)"
+   }
+  ]
+ },
+ {
+  "no": "S054",
+  "tetik": "GC",
+  "ek_kosul": "BIRIKIM",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "20",
+  "kartlar": [
+   {
+    "aday_no": 150,
+    "kart_id": "c-kartlar#38",
+    "kaynak": "Profesyonel Price Action Trading Rehberi - Kenny Brandon (65 sayfa) - @eseckal",
+    "baslik": "20 MA dokunuşu ile birikim alt bandında giriş",
+    "kural": "Sıkı birikim sırasında fiyatın 20 periyotlu hareketli ortalamaya dokunması, birikim dibinde uzun giriş için sinyal sayılıyor. Dokunuş sayısı ve ortalama eğimi ile birlikte, sadece ortalamaya dokunmanın tek başına anlamlı olup olmadığı walk-forward ile ölçülmeli.",
+    "zaman_dilimi": "1h, 4h"
+   }
+  ]
+ },
+ {
+  "no": "S055",
+  "tetik": "GC",
+  "ek_kosul": "TEPKI",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "21",
+  "kartlar": [
+   {
+    "aday_no": 159,
+    "kart_id": "c-kartlar#89",
+    "kaynak": "Price Action El Kitabı (68 sayfa) - @eseckal",
+    "baslik": "21 EMA dokunusunda tepki sinifi (dokun-sicra / nufuz / gelmeme)",
+    "kural": "Fiyat EMA21'e geldiginde uc durum ayrilir: dokunup sicrama, nufuz edip tersine donme, hic ulasmama. Kitap 'otomatik alim yok' diyor; bu nedenle tepki kodlanip olculmeli, dogrudan giris kurali sayilmamali.",
+    "zaman_dilimi": "1h, 4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S056",
+  "tetik": "GC",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "20/50",
+  "kartlar": [
+   {
+    "aday_no": 162,
+    "kart_id": "c-kartlar#108",
+    "kaynak": "Welcome to Your Roadmap To 3DPrinting!",
+    "baslik": "Dinamik seviye olarak 20/50 EMA destek-direnç",
+    "kural": "Trend yönünde fiyat 20 veya 50 EMA'ya geri çekilip bu seviyeden tepki verirse, EMA'yı dinamik destek/direnç kabul edip geri çekilme girişi test et.",
+    "zaman_dilimi": "1h, 4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S057",
+  "tetik": "FK",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "TS",
+  "periyot": "50",
+  "kartlar": [
+   {
+    "aday_no": 181,
+    "kart_id": "c-kartlar#235",
+    "kaynak": "Teknik Analiz Dersi (182 sayfa) - @eseckal",
+    "baslik": "Hareketli ortalama üzerinde kapanış kuralı",
+    "kural": "Fiyat uzun hareketli ortalamanın (ör. 50 periyot) üzerinde kapanırsa uzun, altında kapanırsa kısa yön kabul edilir. Basit trend takip kuralı olarak referans alınır.",
+    "zaman_dilimi": "4h ve 1d"
+   }
+  ]
+ },
+ {
+  "no": "S058",
+  "tetik": "OD",
+  "ek_kosul": "GAP",
+  "yon": "K",
+  "cikis": "Y",
+  "periyot": "MA5",
+  "kartlar": [
+   {
+    "aday_no": 189,
+    "kart_id": "d-kartlar#116",
+    "kaynak": "Güniçi Trading ile Servet Oluşturmak - Maddy (29 sayfa) - @eseckal",
+    "baslik": "Önceki gün kapanışı ve gap ile ertesi gün ters yön",
+    "kural": "Fiyat günlük 5 MA'dan uzaklaşmış ve ertesi gün yukarı gap açmışsa, kitap bu durumda kırmızı günlük mum olasılığını %90 iddia eder; bu iddiayı kendi verinizde test edin, doğrulanırsa ters yönde 5 dk girişi arayın.",
+    "zaman_dilimi": "1d sinyal, 5dk giriş"
+   }
+  ]
+ },
+ {
+  "no": "S059",
+  "tetik": "OD",
+  "ek_kosul": "ATR",
+  "yon": "K",
+  "cikis": "OR",
+  "periyot": "20/200",
+  "kartlar": [
+   {
+    "aday_no": 190,
+    "kart_id": "d-kartlar#116",
+    "kaynak": "Güniçi Trading ile Servet Oluşturmak - Maddy (29 sayfa) - @eseckal",
+    "baslik": "Fiyat-MA mesafesi ile ortalamaya dönüş",
+    "kural": "Fiyat 20 MA'dan (ve 200 MA'dan) yeterince uzaklaştığında, fiyatın ortalamaya geri döneceği varsayılır; uzaklık eşiği ATR cinsinden tanımlanıp kırılım sonrası test edilir.",
+    "zaman_dilimi": "5dk, 1s"
+   }
+  ]
+ },
+ {
+  "no": "S060",
+  "tetik": "KR",
+  "ek_kosul": "DIKDORTGEN",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "20/200",
+  "kartlar": [
+   {
+    "aday_no": 191,
+    "kart_id": "d-kartlar#116",
+    "kaynak": "Güniçi Trading ile Servet Oluşturmak - Maddy (29 sayfa) - @eseckal",
+    "baslik": "Dikdörtgen (konsolidasyon) kırılımı - FAB 4",
+    "kural": "20 MA, 200 MA, önceki kapanış ve gün içi aralık fiyat seviyeleri bir dikdörtgen oluşturur; fiyat bu dikdörtgeni kırdığında yönde girilir, stop önceki mum karşısına konur.",
+    "zaman_dilimi": "5dk veya 15dk"
+   }
+  ]
+ },
+ {
+  "no": "S061",
+  "tetik": "KS",
+  "ek_kosul": "HAC",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "20/50",
+  "kartlar": [
+   {
+    "aday_no": 192,
+    "kart_id": "d-kartlar#122",
+    "kaynak": "Volume Trading - Jayesh Shah (35 sayfa) - @eseckal",
+    "baslik": "Hareketli ortalama kesisiminde hacim onayi",
+    "kural": "Fiyatin 20 ve 50 periyotlu ortalamanin ustune gectigi mumda hacim ortalamanin uzerindeyse kesisimi onayli say; hacimsiz kesisimleri ayri etiketle.",
+    "zaman_dilimi": "4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S062",
+  "tetik": "KS",
+  "ek_kosul": "FTARAF",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "50/200",
+  "kartlar": [
+   {
+    "aday_no": 198,
+    "kart_id": "d-kartlar#177",
+    "kaynak": "Yüksek İvmeli Hisselerde İşlem Yapmayı Öğrenin - Matthew R. Kratter (59 sayfa) - @eseckal",
+    "baslik": "50/200 günlük SMA kesişimiyle trend girişi",
+    "kural": "50 günlük basit hareketli ortalama 200 günlük ortalamayı yukarı keserse ve kapanış 50 günlük ortalamanın üzerindeyse, ertesi açılışta long al.",
+    "zaman_dilimi": "1d"
+   }
+  ]
+ },
+ {
+  "no": "S063",
+  "tetik": "OD",
+  "ek_kosul": "VIX",
+  "yon": "K",
+  "cikis": "Y",
+  "periyot": "10",
+  "kartlar": [
+   {
+    "aday_no": 208,
+    "kart_id": "d-kartlar#217",
+    "kaynak": "Piyasa İndikatörleri - Richard Sipley (223 sayfa) - @eseckal",
+    "baslik": "VIX'in 10 gunluk hareketli ortalamadan yuzde 20 sapmasi",
+    "kural": "VIX, 10 gunluk hareketli ortalamasinin yuzde 20 ustune ciktiginda korku asiri kabul edilir; bu durumda piyasanin dibine yakin olasi alim firsati aranir. Tersine, VIX ani dusus yapinca kisa vadeli olumsuz getiri beklentisi zayif kalir.",
+    "zaman_dilimi": "1d (kitap gunluk veriyle calisiyor); kriptoya uyarlamak icin 4h/1d"
+   }
+  ]
+ },
+ {
+  "no": "S064",
+  "tetik": "KS",
+  "ek_kosul": "FTARAF",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "6/23",
+  "kartlar": [
+   {
+    "aday_no": 214,
+    "kart_id": "d-kartlar#374",
+    "kaynak": "Dinamit TNT Forex Sistemi (95 sayfa) - @eseckal",
+    "baslik": "EMA(6) / EMA(23) kesisimiyle trend yonu",
+    "kural": "Kisa EMA uzun EMA'yi yukari kesip ustunde kaldiginda yukari trend, asagi kestiginde ve altinda kaldiginda asagi trend kabul edilir. Fiyatin EMA'larin hangi tarafinda kaldigi ikinci onay olarak kullanilir.",
+    "zaman_dilimi": "1h"
+   }
+  ]
+ },
+ {
+  "no": "S065",
+  "tetik": "OD",
+  "ek_kosul": "ATR",
+  "yon": "K",
+  "cikis": "Y",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 216,
+    "kart_id": "d-kartlar#379",
+    "kaynak": "Büyük Hatalar - Michael Batnick (158 sayfa) - @eseckal",
+    "baslik": "Değer ile fiyat ayrımı: aşırı uzama",
+    "kural": "Fiyat uzun ortalamasından (ör. 200 EMA) belirli ATR katı uzaklaştığında ve momentum zayıflarken ters yönde giriş adayı üret; Graham'ın 'Bay Piyasa' benzetmesinin teknik karşılığı. Eşikler sabit değil, sadece aday olarak test edilir.",
+    "zaman_dilimi": "4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S066",
+  "tetik": "GC",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "5",
+  "kartlar": [
+   {
+    "aday_no": 225,
+    "kart_id": "d-kartlar#478",
+    "kaynak": "Hareketli Ortalamalar 101 - Borsada Para Kazandıracak İnanılmaz Sinyaller (76 sayfa) - @es",
+    "baslik": "5 EMA ile gün içi momentum geri alımı (scalp, düşük öncelik)",
+    "kural": "Kitabın '5 günlük EMA gün içinde nadiren kırılır' iddiasını 5m grafikte test et: fiyat 5 periyotluk EMA'yı aşağı kırdıktan sonra tekrar üstüne dönerse long gir. Kanıt yok, yalnızca hipotez.",
+    "zaman_dilimi": "5m (ileride scalp kolu için)"
+   }
+  ]
+ },
+ {
+  "no": "S067",
+  "tetik": "GC",
+  "ek_kosul": "SD",
+  "yon": "T",
+  "cikis": "OR",
+  "periyot": "10",
+  "kartlar": [
+   {
+    "aday_no": 226,
+    "kart_id": "d-kartlar#480",
+    "kaynak": "tooI_bill",
+    "baslik": "Standart sapma bandi geri cekilme (ortalama donus, trend yonunde)",
+    "kural": "5 dk'da 10 barlik hareketli ortalama ve +-1 standart sapma bandi. Bantlar trend yonunde egimliyse, alt banda degen geri cekilme trend yonunde alinir; hedef orta banda/karsi banda, stop kisa tutulur. Bant egimi bozulursa cikilir.",
+    "zaman_dilimi": "5m (1h trend filtresi ile)"
+   }
+  ]
+ },
+ {
+  "no": "S068",
+  "tetik": "OS",
+  "ek_kosul": "STO+EGIM",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "10",
+  "kartlar": [
+   {
+    "aday_no": 227,
+    "kart_id": "d-kartlar#480",
+    "kaynak": "tooI_bill",
+    "baslik": "Stokastik + hareketli ortalama trend filtreli kisa scalp (ANTI)",
+    "kural": "5 dk'da 10 barlik MA'nin egimi trend filtresi olarak kullanilir. Yavas stokastik (7 dk) MA'nin uzerine kesiyorsa alim, altina kesiyorsa satis yapilir. Kisa hedef ve 3 dakika zaman sinirli cikis uygulanir.",
+    "zaman_dilimi": "5m"
+   }
+  ]
+ },
+ {
+  "no": "S069",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "50/200",
+  "kartlar": [
+   {
+    "aday_no": 229,
+    "kart_id": "d-kartlar#505",
+    "kaynak": "Algorithmic Trading For Beginners: Different Tools And Strategies Used In Algo Trading",
+    "baslik": "Dogrulanmamis tek kural: iki ortalama arasinda gecis",
+    "kural": "Kisa ve uzun hareketli ortalama kesisiminde islem ac. Kitapta 50 gunluk ve 200 gunluk ortalama ornegi verilir; bu cok basit bir trend takip kuralidir.",
+    "zaman_dilimi": "1d, 4h"
+   },
+   {
+    "aday_no": 314,
+    "kart_id": "d-kartlar#1680",
+    "kaynak": "Forex - David Borman (230 sayfa) - @eseckal",
+    "baslik": "200/50 gün hareketli ortalama çaprazı",
+    "kural": "50 günlük ortalama 200 günlüğü yukarı kestiğinde uzun, aşağı kestiğinde kısa yön almak. Kitap bunu örnek olarak veriyor, performans kanıtı sunmuyor.",
+    "zaman_dilimi": "1d"
+   },
+   {
+    "aday_no": 368,
+    "kart_id": "d-kartlar#2513",
+    "kaynak": "EMA_ların Gücü - Soulz (19 sayfa) - @eseckal",
+    "baslik": "Günlük 50/200 EMA altın/ölüm haçı",
+    "kural": "Günlük grafikte 50 EMA 200 EMA'yı yukarı kesince uzun, aşağı kesince kısa rejim varsayımı. Kitap bunu trend teyidi olarak sunuyor; gecikmeli bir sinyal olduğunu kendisi de kabul ediyor.",
+    "zaman_dilimi": "1d"
+   }
+  ]
+ },
+ {
+  "no": "S070",
+  "tetik": "GC",
+  "ek_kosul": "HTF",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "50",
+  "kartlar": [
+   {
+    "aday_no": 245,
+    "kart_id": "d-kartlar#761",
+    "kaynak": "Trading Sırları - Alwin Ng (97 sayfa) - @eseckal",
+    "baslik": "5 dakikalık scalp: çoklu zaman dilimi geri çekilme uyumu",
+    "kural": "5m'de 50 EMA geri çekilmesini, 1h/4h trend yönüyle hizalı olduğunda giriş olarak test etmek (kitabın Sniper sistemi gibi). Kısa vadeli kol olarak ileride değerlendirilebilir.",
+    "zaman_dilimi": "5m (1m-5m scalp, düşük öncelik)"
+   }
+  ]
+ },
+ {
+  "no": "S071",
+  "tetik": "OD",
+  "ek_kosul": "SD",
+  "yon": "K",
+  "cikis": "OR",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 258,
+    "kart_id": "d-kartlar#1092",
+    "kaynak": "Piyasaları Haritalamak - Borsa Analizi İçin Bir Rehber - Deborah Owen ve Robin Griffiths (",
+    "baslik": "200 günlük ortalamadan aşırı sapmada geri dönüş",
+    "kural": "Fiyat 200 periyotluk hareketli ortalamadan belirli bir yüzdeden (ör. standart sapma eşiği) fazla uzaklaştığında, ortalamaya dönüş yönünde işlem aç; geri dönüş hedefi ortalama seviyesidir.",
+    "zaman_dilimi": "1d (ana), 4h (doğrulama)"
+   }
+  ]
+ },
+ {
+  "no": "S072",
+  "tetik": "OD",
+  "ek_kosul": "GAP+HAC",
+  "yon": "K",
+  "cikis": "SH",
+  "periyot": "20",
+  "kartlar": [
+   {
+    "aday_no": 266,
+    "kart_id": "d-kartlar#1216",
+    "kaynak": "Trading Gaps",
+    "baslik": "Tükenme boşluğu ters yön (fade) testi",
+    "kural": "Güçlü yükselişten sonra, fiyat 20 MA'dan belirgin uzaktayken ve hacim artmışken yukarı boşlukla açılan hisseyi, açılışın ilk yarım saatindeki en yüksek seviyenin altında kısa sat; stop günün en yüksek seviyesinin biraz üstünde.",
+    "zaman_dilimi": "5m (giriş), 1d (bağlam)"
+   }
+  ]
+ },
+ {
+  "no": "S073",
+  "tetik": "GC",
+  "ek_kosul": "BB",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "5/10",
+  "kartlar": [
+   {
+    "aday_no": 268,
+    "kart_id": "d-kartlar#1238",
+    "kaynak": "BBMA - 1_ Forex Society - Türkçe ve İngilizce (92 sayfa) - @eseckal",
+    "baslik": "MA5/10 bant disi kapanis (Extreme A) sonrasi geri cekilme girisi",
+    "kural": "MA5 yuksek/dusuk degeri ust/alt Bollinger bandinin disina cikarsa (veya cok yaklasirsa) ve fiyat sonra MA5/10 seviyesine geri cekilirse, geri cekilme bitisinde trend yonunde giris ara. Kitabin 'extreme' tanimini mekanik olarak tanimlamak gerekiyor.",
+    "zaman_dilimi": "1h, 4h"
+   }
+  ]
+ },
+ {
+  "no": "S074",
+  "tetik": "ZB",
+  "ek_kosul": "BB",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "5/10",
+  "kartlar": [
+   {
+    "aday_no": 269,
+    "kart_id": "d-kartlar#1238",
+    "kaynak": "BBMA - 1_ Forex Society - Türkçe ve İngilizce (92 sayfa) - @eseckal",
+    "baslik": "Magic Extreme: MA5 ve MA10 ayni anda bant disinda",
+    "kural": "Kitabin 'en guclu' dedigi durum: hem MA5 hem MA10 ayni mumda ust/alt bandin disina cikarsa, bunu momentum sinyali olarak etiketle ve sonraki N mumda getiri dagilimini olc. Tek basina kural olarak kanitlanmamis; once istatistiksel test sart.",
+    "zaman_dilimi": "1h, 4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S075",
+  "tetik": "GC",
+  "ek_kosul": "BB+MUM",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "5/10",
+  "kartlar": [
+   {
+    "aday_no": 270,
+    "kart_id": "d-kartlar#1238",
+    "kaynak": "BBMA - 1_ Forex Society - Türkçe ve İngilizce (92 sayfa) - @eseckal",
+    "baslik": "Kisa vade (1m-5m) BBMA re-entry scalp varyanti",
+    "kural": "1m veya 5m grafikte bant disi kapanis + MA5/10 geri cekilmesi + onay mumu ile gun ici giris. Kitap bu zaman dilimlerini kapsamiyor; kural uyarlamasi gerekir.",
+    "zaman_dilimi": "1m, 5m (gun ici)"
+   }
+  ]
+ },
+ {
+  "no": "S076",
+  "tetik": "KS",
+  "ek_kosul": "RSI",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "20/20",
+  "kartlar": [
+   {
+    "aday_no": 274,
+    "kart_id": "d-kartlar#1286",
+    "kaynak": "Forex Gizli Trading Modeli - Rich Finegan (33 sayfa) - @eseckal",
+    "baslik": "EMA20/SMA20 kesisimi + RSI14 50 esigi onayi",
+    "kural": "EMA20 SMA20'nin ustune cikip fiyat EMA20'nin ustunde kapanirken RSI14 >= 50 ise al; tersi icin sat. RSI onayi yoksa sonraki mumu bekle.",
+    "zaman_dilimi": "1h"
+   }
+  ]
+ },
+ {
+  "no": "S077",
+  "tetik": "OD",
+  "ek_kosul": "BB",
+  "yon": "K",
+  "cikis": "OR",
+  "periyot": "20",
+  "kartlar": [
+   {
+    "aday_no": 283,
+    "kart_id": "d-kartlar#1381",
+    "kaynak": "Yüksek Kazanma Oranına Sahip İndikatör ile Trading El Kitabı - Robb Teally (136 sayfa) - @",
+    "baslik": "Bant dışı kapanış sonrası ortalamaya dönüş (kısa vade)",
+    "kural": "Fiyat Bollinger üst/alt bandının dışına kapanırsa, 20 SMA yönünde kısa vadeli dönüş beklenir; hedef ortalama, stop bant dışındaki uç nokta olur.",
+    "zaman_dilimi": "5m, 15m (gün içi scalp denemesi)"
+   }
+  ]
+ },
+ {
+  "no": "S078",
+  "tetik": "GC",
+  "ek_kosul": "MUM",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "34/55",
+  "kartlar": [
+   {
+    "aday_no": 290,
+    "kart_id": "d-kartlar#1440",
+    "kaynak": "Forex Day Trading - Gavin Wallace (69 sayfa) - @eseckal",
+    "baslik": "34/55 EMA bölgesine geri çekilme girişi",
+    "kural": "Trend yönünde fiyat 34 ve 55 EMA bandına geri çekilir ve bant içinde dönüş mumu oluşursa işlem açılır. Kitap tarzı görsel örneklere dayanıyor; istatistiksel kanıt yok.",
+    "zaman_dilimi": "1h, 4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S079",
+  "tetik": "ZB",
+  "ek_kosul": "BB",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "20",
+  "kartlar": [
+   {
+    "aday_no": 303,
+    "kart_id": "d-kartlar#1574",
+    "kaynak": "Bollinger Band Trading - Kazançlı Bir Trading Sistemi Nasıl Oluşturulur - Glenn Wilson (28",
+    "baslik": "Orta bant yonu ile trend filtresi",
+    "kural": "Fiyat orta bantin (20 SMA) ustunde kapanirken alt banda dokunus alim adayi, altinda kapanirken ust banda dokunus satis adayi olarak degerlendirilir. Kitap bu filtreyi ana kural olarak onerir, ama test sonucu vermez.",
+    "zaman_dilimi": "1h, 4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S080",
+  "tetik": "OS",
+  "ek_kosul": "RSI-EMA",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "21",
+  "kartlar": [
+   {
+    "aday_no": 304,
+    "kart_id": "d-kartlar#1576",
+    "kaynak": "Al ve Sat Günlük Trading Sinyalleri - 2022 Baskısı (61 sayfa) - @eseckal",
+    "baslik": "RSI ve hareketli ortalama çaprazı onayı",
+    "kural": "21 EMA veya 20 VWMA'nın üstüne RSI(14) çıkınca uzun, altına inince kısa sinyali. Kitap yalnızca örnek grafik veriyor; istatistik ya da test sonucu yok.",
+    "zaman_dilimi": "1h ve 4h"
+   }
+  ]
+ },
+ {
+  "no": "S081",
+  "tetik": "GC",
+  "ek_kosul": "MUM",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "20/50",
+  "kartlar": [
+   {
+    "aday_no": 307,
+    "kart_id": "d-kartlar#1608",
+    "kaynak": "Yakın Plan Piyasa Yapısı - Fiyat Hareketiyle İşlem Rehberi - Radar Bintara (153 sayfa) - @",
+    "baslik": "Yutan mum + EMA geri çekilme girişi",
+    "kural": "Yükseliş trendinde (20/50 EMA üstü, yüksek zirve/dip) fiyat EMA bölgesine geri çekilirse ve yükseliş yutan mum EMA üstünde kapanırsa, yutan mumun tamamen kapanışında gir; stop yutan mumun altında.",
+    "zaman_dilimi": "1h / 4h"
+   }
+  ]
+ },
+ {
+  "no": "S082",
+  "tetik": "KS",
+  "ek_kosul": "EGIM",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "15/40",
+  "kartlar": [
+   {
+    "aday_no": 320,
+    "kart_id": "d-kartlar#1754",
+    "kaynak": "İndikatörlerle Kazanç Sağlamak - Jeff Drake (50 sayfa) - @eseckal",
+    "baslik": "İki hareketli ortalama ile kırbaç azaltma",
+    "kural": "Tek MA yerine hızlı (15) ve yavaş (40) basit hareketli ortalama kesişimini yön onayı olarak kullan; yalnızca yavaş MA'nın yönünde işlem yap. Kitap, kırbaçların bu yöntemle azaldığını ama yatay piyasada yanlış sinyallerin sürdüğünü belirtiyor.",
+    "zaman_dilimi": "4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S083",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "TS",
+  "periyot": "3/6",
+  "kartlar": [
+   {
+    "aday_no": 326,
+    "kart_id": "d-kartlar#1830",
+    "kaynak": "Finansal Piyasada Trading Taktikleri - Performansı Artırmak İçin Matematiksel Yöntemler - ",
+    "baslik": "EMA3-EMA6 farki ile dakikalik scalp",
+    "kural": "Iki kisa EMA'nin farki isaret degistirdiginde islem acilir ve kisa bir zaman asimi veya ters kesisimle kapatilir. Kitap bu tur dakikalik kullanim icin veri sunmuyor; bu bir uyarlama onerisidir.",
+    "zaman_dilimi": "1m ve 5m"
+   }
+  ]
+ },
+ {
+  "no": "S084",
+  "tetik": "GC",
+  "ek_kosul": "HA",
+  "yon": "T",
+  "cikis": "IZ",
+  "periyot": "8",
+  "kartlar": [
+   {
+    "aday_no": 329,
+    "kart_id": "d-kartlar#1894",
+    "kaynak": "The Damn Wiki - Hari Seldon",
+    "baslik": "Kisa vadeli (scalp) 8 EMA geri cekilme ve Heikin-Ashi trend takibi",
+    "kural": "Trend yonunde 8 EMA'ya gelen geri cekilmede, Heikin-Ashi mumlari ayni yone dondugunde giris yapmak; HA mum rengi donene kadar pozisyonda kalmak. Yazar kendi sistemi olarak sunuyor, kanit yok.",
+    "zaman_dilimi": "1m-5m (kisa vade, dusuk oncelik)"
+   }
+  ]
+ },
+ {
+  "no": "S085",
+  "tetik": "MUM",
+  "ek_kosul": "PIN",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "100/200",
+  "kartlar": [
+   {
+    "aday_no": 330,
+    "kart_id": "d-kartlar#1911",
+    "kaynak": "Kazandıran Forex Trading - Forex_te Kazanmak için Günde 10 Dakika - Giorgio Strani (39 say",
+    "baslik": "Pin bar + SMA100/200 trend filtresi",
+    "kural": "Fiyat 200 SMA'nın yukarısındaysa (ve 100 SMA yukarı eğimliyse) yalnızca destek seviyesinde yükseliş pin barına long; tersi için short. Pin bar gövdesi küçük, bir ucunda uzun fitil olmalı.",
+    "zaman_dilimi": "4s ve 1g"
+   }
+  ]
+ },
+ {
+  "no": "S086",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "10/50",
+  "kartlar": [
+   {
+    "aday_no": 334,
+    "kart_id": "d-kartlar#2035",
+    "kaynak": "Day Trade Forex Sistemi (44 sayfa) - @eseckal",
+    "baslik": "5dk EMA10/EMA50 kesisimi ile yon filtresi",
+    "kural": "EMA10, EMA50'nin ustundeyse sadece long, altindaysa sadece short sinyali kabul etmek; kesisim yonunde giris yapmak.",
+    "zaman_dilimi": "5m (1h/4h trend filtresiyle birlikte)"
+   }
+  ]
+ },
+ {
+  "no": "S087",
+  "tetik": "GC",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "50/200",
+  "kartlar": [
+   {
+    "aday_no": 336,
+    "kart_id": "d-kartlar#2071",
+    "kaynak": "Forex Eğitimi - Market Makers Method (22 sayfa) - @eseckal",
+    "baslik": "Sıfırlama (reset) sonrası devam kuralı",
+    "kural": "Trend en az 3 gün sürdükten sonra fiyat son swing düşüğünü (yükselişte) kırmadan dar bir geri çekilme yapar ve bu geri çekilme EMA 50/200 bölgesine değerse, trend yönünde devam girişi ara.",
+    "zaman_dilimi": "1h karar, 4h trend"
+   }
+  ]
+ },
+ {
+  "no": "S088",
+  "tetik": "KS",
+  "ek_kosul": "SAAT",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "5/13",
+  "kartlar": [
+   {
+    "aday_no": 337,
+    "kart_id": "d-kartlar#2071",
+    "kaynak": "Forex Eğitimi - Market Makers Method (22 sayfa) - @eseckal",
+    "baslik": "Saat penceresine bağlı giriş (Londra benzeri)",
+    "kural": "Belirli UTC saat aralığında (kitap 'Londra yakalama' diyor) oluşan EMA 5/13 kesişimlerini, bu saat dışındaki kesişimlere göre ayrı istatistikle karşılaştır; anlamlı fark yoksa kuralı at.",
+    "zaman_dilimi": "15m"
+   }
+  ]
+ },
+ {
+  "no": "S089",
+  "tetik": "OD",
+  "ek_kosul": "GAP+VWAP",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "5",
+  "kartlar": [
+   {
+    "aday_no": 339,
+    "kart_id": "d-kartlar#2090",
+    "kaynak": "Day Trading - Carole Christensen (88 sayfa) - @eseckal",
+    "baslik": "Gap sonrası sert satış ve VWAP üstü toparlanma ile uzun giriş",
+    "kural": "Açılışta güçlü yukarı gap yapan ve ilk dakikalarda sert düşen bir hisse, VWAP veya 5 dakikalık hareketli ortalama üstünde konsolide olduktan sonra, konsolidasyonun yüksek hacimli yeni 5 dakikalık zirvesi kırılınca long açılır. Stop, konsolidasyonun altındadır.",
+    "zaman_dilimi": "1m-5m, gün içi"
+   }
+  ]
+ },
+ {
+  "no": "S090",
+  "tetik": "GC",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "15",
+  "kartlar": [
+   {
+    "aday_no": 344,
+    "kart_id": "d-kartlar#2145",
+    "kaynak": "TRADING SYSTEM COMPLETO: Come Sfruttare Al Massimo Un Trend di Mercato (Italian Edition)",
+    "baslik": "Trend yonunde 15 periyotluk MA'yi giris referansi olarak kullanma",
+    "kural": "Trend yukariyken fiyatin 15 periyotluk MA'ya geri cekilip tekrar yukari donmesi (ve tersi) giris adayi olarak isaretlenir; giris emri kisa vadeli P.max/P.min kirilim seviyesine konur.",
+    "zaman_dilimi": "1d; test icin 4h"
+   }
+  ]
+ },
+ {
+  "no": "S091",
+  "tetik": "MUM",
+  "ek_kosul": "CEKIC+STO",
+  "yon": "K",
+  "cikis": "Y",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 346,
+    "kart_id": "d-kartlar#2205",
+    "kaynak": "Mum Formasyonları İçin Dürüst Bir Rehber - Hedefe Yönelik Trading - Llewelyn James - Oriji",
+    "baslik": "Formasyon + asiri alim/satim + kritik seviye birlesimi",
+    "kural": "Cekic formasyonunu yalnizca stokastik asiri satimdayken ve fiyat 200 gunluk ortalamaya yakinken isleme al. Kitapta bu kurulumun 131 olaydan %58 kazanc ve ortalama %0.60 (5 gun) verdigi iddia ediliyor; bunu once maliyetsiz ve hindsight'siz yeniden dogrula.",
+    "zaman_dilimi": "1d"
+   }
+  ]
+ },
+ {
+  "no": "S092",
+  "tetik": "FK",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "TS",
+  "periyot": "10AY",
+  "kartlar": [
+   {
+    "aday_no": 348,
+    "kart_id": "d-kartlar#2220",
+    "kaynak": "Yeni Günlük Trader Avantajı - Jon D. Markman (302 sayfa) - @eseckal",
+    "baslik": "10 aylık hareketli ortalama üst kırılımı",
+    "kural": "Fiyat, uzun süre altında kaldıktan sonra 10 aylık (yaklaşık 210 günlük) SMA'nın üstüne kapanırsa uzun yönlü, altına kapanırsa çıkış/kısa filtre olarak kullan. Kitap bunun basit ama etkili olduğunu iddia ediyor, test sonucu vermiyor.",
+    "zaman_dilimi": "1d (haftalık kapanışla teyit)"
+   }
+  ]
+ },
+ {
+  "no": "S093",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "10/21",
+  "kartlar": [
+   {
+    "aday_no": 353,
+    "kart_id": "d-kartlar#2271",
+    "kaynak": "Forexten Para Kazanın - Stephen Benjamin (42 sayfa) - @eseckal",
+    "baslik": "1m-5m EMA kesisimi scalp (dusuk oncelik)",
+    "kural": "Hizli EMA (ornegin 10) yavas EMA'yi (ornegin 21) yukari kestiginde long, asagi kestiginde short al. Kisa vadeli kol olarak sadece simulasyonda test et, canli kullanima alma.",
+    "zaman_dilimi": "1m, 5m"
+   }
+  ]
+ },
+ {
+  "no": "S094",
+  "tetik": "GC",
+  "ek_kosul": "STO",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 355,
+    "kart_id": "d-kartlar#2288",
+    "kaynak": "G7 system",
+    "baslik": "Yavaş stokastik (14/7/3) ve 200 SMA ile trend-uyumlu geri çekilme filtresi",
+    "kural": "Fiyat 200 periyotlu SMA'nın yönünde iken, yavaş stokastik aşırı bölgeden çıkıp yön lehine döndüğünde geri çekilme girişi aday olarak işaretlenmeli; bu koşul trend geri çekilmesi stratejisine ek filtre olarak test edilmeli.",
+    "zaman_dilimi": "1h ve 4h"
+   }
+  ]
+ },
+ {
+  "no": "S095",
+  "tetik": "GC",
+  "ek_kosul": "FIB",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 360,
+    "kart_id": "d-kartlar#2422",
+    "kaynak": "Boğa - Maggie Mahar (472 sayfa) - @eseckal",
+    "baslik": "Ayi rejiminde sahte toparlanma (bear rally) shortu",
+    "kural": "Fiyat 1d 200 EMA altindayken ve 1d egimi negatifken, toparlanmanin 1h/4h'te onceki dusus dalgasinin belirli bir Fibonacci oranina (or. %38-62) gelip oradan donmesini short adayi say; boga rejiminde bu sinyali devre disi birak. Kitap ayi piyasalarindaki kisa ralliler uzerine bolum acmis ama kesin kural vermiyor.",
+    "zaman_dilimi": "4h giris, 1d rejim"
+   }
+  ]
+ },
+ {
+  "no": "S096",
+  "tetik": "GC",
+  "ek_kosul": "MUM",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 367,
+    "kart_id": "d-kartlar#2513",
+    "kaynak": "EMA_ların Gücü - Soulz (19 sayfa) - @eseckal",
+    "baslik": "200 EMA yeniden test + birleşim sinyali",
+    "kural": "Fiyat 200 EMA'ya geri döndüğünde ve ters yönde tepki verdiğinde (örn. pin bar, hacim onayı) yönde işlem açmak. Kitap bunun %80-90 başarı verdiğini iddia ediyor, ancak hiçbir veri, örneklem veya test yok.",
+    "zaman_dilimi": "4h / 1d"
+   }
+  ]
+ },
+ {
+  "no": "S097",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "Y",
+  "periyot": "13/34",
+  "kartlar": [
+   {
+    "aday_no": 369,
+    "kart_id": "d-kartlar#2513",
+    "kaynak": "EMA_ların Gücü - Soulz (19 sayfa) - @eseckal",
+    "baslik": "15 dk'da 13/34 EMA kesişimi (agresif scalp)",
+    "kural": "15 dakikalık grafikte EMA13'ün EMA34'ü kesmesiyle işlem açmak ve EMA13'ü dinamik destek/direnç olarak kullanmak. Kitap sonuç vermiyor.",
+    "zaman_dilimi": "15m (kisa vadeli kol için ileride degerlendirilebilir)"
+   }
+  ]
+ },
+ {
+  "no": "S098",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "TS",
+  "periyot": "10/30",
+  "kartlar": [
+   {
+    "aday_no": 378,
+    "kart_id": "derin_kartlar#98",
+    "kaynak": "Korkuyu Al, Açgözlülüğü Sat - Traderlar İçin 7 Davranışsal Kantitatif Strateji - Larry Con",
+    "baslik": "Hareketli ortalama kesişimi ile yapısal trend takibi (10/30 SMA/EMA)",
+    "kural": "Yapısal olarak aşınan bir enstrümanda uzun süreli düşüş trendine binmek.",
+    "zaman_dilimi": ""
+   }
+  ]
+ },
+ {
+  "no": "S099",
+  "tetik": "KS",
+  "ek_kosul": "-",
+  "yon": "T",
+  "cikis": "KS",
+  "periyot": "50/250",
+  "kartlar": [
+   {
+    "aday_no": 391,
+    "kart_id": "ml-kartlar#25",
+    "kaynak": "Algorithmic Trading For Beginners: Different Tools And Strategies Used In Algo Trading",
+    "baslik": "50/250 gunluk hareketli ortalama kesisimi ile trend takibi",
+    "kural": "50 periyotluk ortalama 250 periyotlu ortalamanin ustune cikinca al, 200 periyotlu ortalamanin altina inince sat seklinde basit trend takibi. (Kitabin ornegi; kesin parametreler kitapta tutarli degil, 50/200 ifadesi de geciyor.)",
+    "zaman_dilimi": "1h, 4h, 1d"
+   }
+  ]
+ },
+ {
+  "no": "S100",
+  "tetik": "OS",
+  "ek_kosul": "RSI+MACD",
+  "yon": "T",
+  "cikis": "SH",
+  "periyot": "200",
+  "kartlar": [
+   {
+    "aday_no": 393,
+    "kart_id": "ml-kartlar#30",
+    "kaynak": "Algoritmik Trading Stratejileri - Scotty Ratford (83 sayfa) - @eseckal",
+    "baslik": "Kisa vadede (5m) RSI + 200 EMA + 1m MACD birlestirilmis scalp girisi",
+    "kural": "5 dakikalik RSI 30 altinda, fiyat 200 EMA ustunde ve 1 dakikalik MACD yukari kesisiyorsa uzun gir. Kitapta cikis: RSI 70 alti dusus veya %1 ters hareket.",
+    "zaman_dilimi": "1m-5m (kisa vadeli, gun ici)"
+   }
+  ]
+ }
+]

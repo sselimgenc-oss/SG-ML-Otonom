@@ -71,3 +71,18 @@ Bu kurallar kartta yazmıyor; en makul yorum seçildi ve kodda `NOT` ile işaret
 - Maks. düşüş, bar kapanışlı mark-to-market eşdeğeridir; bar içi tepe-dip kayıpları yansımaz.
 - Kaldıraç, fonlama, vade kaydırma (roll) maliyeti, vergi ve likidite modellenmedi.
 - Hacim filtreleri kullanılmadı (G2 ve kartlardaki hacim teyitleri).
+
+## S001–S100 (periyotlu_100.json) varsayımları
+
+Bu bölüm `s100.py` için geçerlidir. Periyotlar kartta yazdığı gibi kullanılır; aşağıdakiler kartta sayısal olmayan kısımların yaklaşımlarıdır. Her stratejinin hangi yaklaşımla koşulduğu `SONUC_100.md` içindeki "Uygulama notu" sütununda yazar.
+
+- **MA türü:** SMA/EMA ayrımı yok sayıldı (`ETIKET_KODLARI.md`); tüm MA'lar EMA.
+- **Periyot "?":** kartta yok. Hızlı MA için 20, yavaş MA için 50, uzun MA için 200 kullanıldı.
+- **Aylık periyot (10AY):** 10 × 21 = 210 işlem günü (S092).
+- **Tetik ailesi:** KS = iki MA kesişimi; FK = fiyat MA kesişimi; GC = MA'ya geri çekilme + boğa/ayı kapanış; KR = MA kırılımı (PIVOT tokenı varsa pivot kırılımı); ZB = EMA(High/Low) zarf kırılımı veya BB bant kırılımı; OD = ±2 SD bant dönüşü (ATR tokenı varsa 2 ATR sapma); DZ = MA dizilimi oluşumu; SK = bant genişliği %20 sıkışma + SMA20 kırılımı (N = ilk periyot, yoksa 20); OS = osilatör eşik geçişi (RSI2 10/90, stokastik 20/80, MACD 0, CCI ±100, %R, %B, RSI(14) 30/70 varsayılan); MUM = yutan mum / pin bar / inside bar / terk edilmiş bebek (1d gap yaklaşımı).
+- **OS ve MUM kapıları:** periyot varsa, long yalnız fiyat son periyot MA'sının üstündeyse, short tersi.
+- **Ek koşul tokenları:** HHHL (MA1>MA2), EGIM (5 bar MA eğimi), HTF (fiyat EMA200 tarafı; 4s'de de 200 bar, yani üst zaman dilimi değil), FTARAF (fiyat son MA tarafı, kart açık değil), RSI(14)>50, STO (K<80 long / K>20 short), MACD histogram işareti, CCI işareti, ADX>20, ATR genişlemesi, BB orta bant tarafı, HA rengi, DZ hizalaması.
+- **Uygulanmayan tokenlar:** hacim (CMF, HAC) ve kartta sayısal olmayan bağlamlar (REJIM, ENDEKS, SAAT, SAPMA, UZATMA, BIRIKIM, TEPKI, FIB, IKIBACAK, TUKENME, ZARF1 vb.) uygulanmadı; her biri `SONUC_100.md` notlarında ayrıca yazar.
+- **Çıkış kodları:** TS, KS, SH, Y = ters sinyal (flip) + 2 ATR stop. SH'nin kartta sayısal stop/hedefi yok, ortak kural kullanıldı. FK ve IZ = fiyat MA(P0) karşı tarafa geçince çık. OR = SMA20'ye dönüşte çık. OS = RSI(14) 70/30'da çık (varsayım). EGIM = MA(P0) eğim dönüşünde çık.
+- **Test edilemeyenler (7):** S053 (ORB), S058 (gap eşiği kartta yok), S063 (VIX verisi yok), S072 ve S089 (dakikalık gap/VWAP), S088 (UTC saat penceresi sayısal değil), S098 (kural yok).
+- **Veri ve süre:** 1m/5m/15m kartlar 1d/4s verisinde koşuldu; zaman dilimi uyumsuzluğu notu `SONUC_100.md`'dedir.
