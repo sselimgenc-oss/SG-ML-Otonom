@@ -21,14 +21,9 @@ NAME = "bos"
 def _param_specs() -> tuple[ParamSpec, ...]:
     out = []
     for name, d in L.PARAM_SPECS.items():
-        lesson = name in L.LESSON_PARAMS
         out.append(ParamSpec(
             name=name, kind="float" if d["kind"] == "float" else "choice",
-            lo=d.get("lo"), hi=d.get("hi"), choices=d.get("choices"), default=getattr(S.DEFAULT_SIGNAL_PARAMS, name),
-            lesson_adjustable=lesson,
-            lesson_bounds=tuple(L.LESSON_BOUNDS_DEFAULT[name]) if lesson else None,
-            step=L.LESSON_STEP[name] if lesson else None,
-            scope=tuple(L.LESSON_SCOPE[name]) if lesson else None))
+            lo=d.get("lo"), hi=d.get("hi"), choices=d.get("choices"), default=getattr(S.DEFAULT_SIGNAL_PARAMS, name)))
     return tuple(out)
 
 

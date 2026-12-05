@@ -10,6 +10,8 @@ Side = Literal["long", "short"]
 OrderSide = Literal["buy", "sell"]
 Role = Literal["entry", "stop", "target", "exit"]
 Kind = Literal["last", "mark"]
+# Kaydedilen elenmis adaylar (kurulum var, sinyal yok): gates, strategy_runner ve ml1_gate ortak kullanir
+FILTERED_SKIPS = ("stop_width", "rr_below_min")
 ExitReason = Literal["stop", "target", "trail_stop", "regime_flip", "time_stop", "manual",
                      "force_exit", "liquidation", "other"]
 

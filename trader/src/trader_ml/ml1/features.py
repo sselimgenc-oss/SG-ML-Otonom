@@ -237,7 +237,7 @@ def build_features_chunked(chunks, lookup_factory: Callable[[str], "BarsLookup |
 
 def assemble(parts: list[pd.DataFrame]) -> pd.DataFrame:
     """Cift basina slim tablolari tek tabloya birlestirir (sutun sutun; gecici bellek ~1 sutun), CAT_COLS category (kategoriler siralidir),
-    satirlar (decision_ts, arm_id, pair) sirasina dizilir (CandidateTable.read ile ayni sira -> egitimde esit-zaman sirasi ayni)."""
+    satirlar (decision_ts, arm_id, pair) sirasina dizilir."""
     parts = [p for p in parts if len(p)]
     if not parts:
         return pd.DataFrame()

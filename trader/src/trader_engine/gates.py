@@ -28,12 +28,12 @@ from . import seans_disi as SD
 from . import stop_tabani as ST
 from .state import StateStore, parse_iso_z
 from .strategy_runner import SignalFrame, SignalRow
-from .types import SymbolRules
+from .types import FILTERED_SKIPS, SymbolRules
 
 log = logging.getLogger("engine.gates")
 
 _YUKLENMEDI = object()
-_FILTERED_SKIPS = ("stop_width", "rr_below_min")
+_FILTERED_SKIPS = FILTERED_SKIPS
 
 
 @dataclass(frozen=True)

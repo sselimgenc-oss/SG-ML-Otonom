@@ -40,6 +40,8 @@ from trader_ml.ml1 import model as M
 from trader_ml.ml1.model import design_matrix as _design_matrix      # test `M` yerine SimpleNamespace koyabilir: ayri takma ad
 from trader_ml.ml1.model import feature_names as _feature_names
 
+from .types import FILTERED_SKIPS
+
 log = logging.getLogger("engine.ml1")
 
 ESIK_ALTI, AYNI_OLAY, PAKET_YOK = "ml1_esik_alti", "ml1_ayni_olay", "ml1_paket_yok"
@@ -48,7 +50,7 @@ LEDGER_NEDENI = {ESIK_ALTI: "ml_filter", AYNI_OLAY: "ml_filter", PAKET_YOK: "ml_
 K_BARS = F.K_BARS
 TAMPON_OMRU = timedelta(days=K_BARS + 1)                      # en uzun konfluans penceresi: k x 1g; +1 gun pay
 CRIT_ARALIGI = timedelta(hours=1)
-_FILTRELENMIS = ("stop_width", "rr_below_min")                # defterde aday olmayan (sinyal=False) satirlar
+_FILTRELENMIS = FILTERED_SKIPS                                # defterde aday olmayan (sinyal=False) satirlar
 _ROOT = Path(__file__).resolve().parents[2]
 KOS_PAKET_ALT = Path("ml1") / "ml1_package.json"
 

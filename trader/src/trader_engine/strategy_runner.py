@@ -24,13 +24,13 @@ from .bars import (ARM_TFS, BARS_PER_DAY_4H, MIN_CONTIG_ARM, STARTUP_BARS_ARM, W
 from .marketdata.sources import MarketView
 from .position_manager import ExitContext
 from .strategies.base import Strategy, StrategyContext, StrategyError, validate_row, validate_table
-from .types import Position
+from .types import FILTERED_SKIPS, Position
 from .vol_tahmin import vol_ozellikleri
 
 log = logging.getLogger("engine.runner")
 PENCERE_DELIK_KIPI = "say"          # Paket 2: pencere ici delik YALNIZ sayilir (sonuc degismez); kapiya cevirme ayri deploy + sahip onayi (config anahtari yok)
 _OHLC = ["open", "high", "low", "close"]
-_FILTERED_SKIPS = ("stop_width", "rr_below_min")   # gates._FILTERED_SKIPS ile ayni (kaydedilen elenmis adaylar)
+_FILTERED_SKIPS = FILTERED_SKIPS
 
 
 @dataclass(frozen=True)

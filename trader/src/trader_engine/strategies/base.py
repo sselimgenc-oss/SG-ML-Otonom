@@ -34,10 +34,6 @@ class ParamSpec:
     hi: float | None
     choices: tuple | None
     default: object
-    lesson_adjustable: bool
-    lesson_bounds: tuple[float, float] | None
-    step: float | None
-    scope: tuple[str, ...] | None
 
 
 @dataclass(frozen=True)

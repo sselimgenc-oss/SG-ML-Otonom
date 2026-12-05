@@ -204,8 +204,7 @@ def _param_specs(drop=()):
             continue
         out.append(base.ParamSpec(
             name=k, kind=v["kind"], lo=v.get("lo"), hi=v.get("hi"), choices=v.get("choices"),
-            default=getattr(signals.DEFAULT_SIGNAL_PARAMS, k), lesson_adjustable=bool(v["lesson"]),
-            lesson_bounds=v.get("bounds"), step=v.get("step"), scope=v.get("scope")))
+            default=getattr(signals.DEFAULT_SIGNAL_PARAMS, k)))
     return tuple(out)
 
 
