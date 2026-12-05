@@ -27,7 +27,7 @@ __all__ = ["VERSION", "HORIZON_BARS", "PLAN_HORIZON_BARS", "TARGET_R", "FEE_RATE
            "ARM_TF_MS", "BASE_SLIP", "arm_rows", "arm_candidates", "arm_scorecard", "arm_virtual_bankroll"]
 
 VERSION = 2                          # 2: plan ufku 48 mum; target yanlis tarafta -> invalid_plan
-# --- etiket sabitleri (kilit bayragi trader_engine.holdout / trader_ml.config kopyalariyla testle esit); etiket degisirse VERSION artar
+# --- etiket sabitleri (kilit bayragi trader_engine.holdout kopyasiyla testle esit); etiket degisirse VERSION artar
 HORIZON_BARS = 72
 PLAN_HORIZON_BARS = 48                # `plan` yontemi: planlanan stop/hedef icin ders kaniti ufku (<= HORIZON_BARS)
 TARGET_R = 2.0

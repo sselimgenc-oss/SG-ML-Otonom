@@ -1,5 +1,5 @@
 """DD-12 WP-13 bagimsiz sartname testleri: "Alinsaydi ve kurulum karnesi" (spec docs/motor/dd12-capraz-varlik-spec.md
-§9 WP-13 satiri, D-T19 ve D-T22 kurulum dersi; sahip kararlari arastirma/otonom-arastirma/tasarim-kararlari.md).
+§9 WP-13 satiri, D-T19 ve D-T22 kurulum dersi; sahip kararlari trader/docs/devir/tasarim-kararlari.md).
 
 Sahip kararlari:
   * Asgari aday esigi yok; kurulum ac/kapa sonumlu etkiyle calisir, shrink_n varsayilani 0 (sonumsuz), -3 R kurali.

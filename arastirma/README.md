@@ -9,9 +9,10 @@ Daha önce 6 ayrı yerde duran araştırma malzemesi 5 Aralık 2026'da burada to
 | `kurallar/yeni-kollar/` | `fikirler/yeni-kollar/` | LLM ile PDF'ten çıkarılmış kural setleri (kurallar, pa, pa_opus, pa_sonnet) ve çıkarım betikleri |
 | `kurallar/pa_test/` | `surumler/0312-kitap-kurallar/pa_test/` | Kuralları koda dökme yönergesi, test protokolü, test kodu |
 | `kurallar/katalog.csv` | yeni | **Tüm kurallar tek tabloda**: 4.696 kural, tekrar grupları |
+| `kurallar/price-action-kural-katalogu.md` | `otonom-trading-arastirma/` | Elle yazılmış PA kural kataloğu (58 kural, `eski_kollar_ham.csv` ile aynı) |
 | `kurallar/katalog_ozet.md` | yeni | Kaynak başına sayılar, tekrar analizi |
 | `fikirler/` | `fikirler/` | 23 Kasım fikir tabloları, ajan görev sonuçları, düzeltme kayıtları |
-| `otonom-arastirma/` | `otonom-trading-arastirma/` | GitHub otonom bot taramaları (Tur 3-6), motor/ML tasarımları, karar notları, dış denetim |
+| `otonom-arastirma/` | `otonom-trading-arastirma/` | GitHub otonom bot taramaları (Tur 3-6) ve dış kaynak notları. Projenin kendi tasarım belgeleri `trader/docs/` altına taşındı |
 | `araclar/` | `arsiv-tarama/` ve yeni | Kitap tarama/kart betikleri, `katalog_olustur.py`, `sayfa_cakisma.py` |
 
 **Taşınmayanlar:** `.github/kol-arastirma/` ve `.github/kol-test/` workflow'ların istem dosyalarıdır; `.github` altında kalmaları gerekir. `trader/research/` ise motorun kendi analiz kodudur.

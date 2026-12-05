@@ -1,7 +1,7 @@
 # DD-7 — Yasak (ban) kalıcılığı (uygulama şartnamesi v1, 18 Kasım 2026)
 
 **Hazırlayan:** mentor · **Taban:** `claude/charming-hawking-ab5w5q` @ `6071ce3` (DD-2 ve DD-8 birleşmiş)
-**Kaynak:** `arastirma/otonom-arastirma/dis-denetim/triyaj-2026-11-18.md` — O2 (triyajın DD-7'ye atadığı tek madde; dört alt başlık: kalıcı dosya, CRIT + elle yol, OI toplayıcı kısma, ağırlık eşiğinde giriş reddi).
+**Kaynak:** `trader/docs/denetim/dis-denetim/triyaj-2026-11-18.md` — O2 (triyajın DD-7'ye atadığı tek madde; dört alt başlık: kalıcı dosya, CRIT + elle yol, OI toplayıcı kısma, ağırlık eşiğinde giriş reddi).
 **Hedef:** canlıdan önce birleşmiş olmak. Canlı çalışmıyor; bu paket para riski taşımaz.
 
 Bu belge davranışı tanımlar. Test yazan ajan uygulamayı görmeden yalnız bu belgedeki adlara (dosya adı, alan, sabit, sayaç, çıkış kodu, hata kodu, işlev imzası) dayanır; bu adlar **sözleşmedir**.

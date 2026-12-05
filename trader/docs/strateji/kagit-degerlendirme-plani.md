@@ -7,7 +7,7 @@
 
 **Yazan:** mentor · **Durum:** ön kayıt. Kağıt işlem (30 Kasım 2026) başlamadan yazıldı; kağıt başladıktan sonra bu belgedeki hiçbir sayı, formül ya da kural sonuca bakılarak değiştirilmez. Değişiklik gerekiyorsa §9'daki yol izlenir.
 
-**Kaynak:** `arastirma/otonom-arastirma/repo-denetim-onay-listesi.md` madde 1 ve 3 (denetim kimlikleri D-07, B-09, D-01, D-04, B-14, D-12, B-26); `tasarim-kararlari.md` 17 Kasım kayıtları.
+**Kaynak:** `trader/docs/devir/repo-denetim-onay-listesi.md` madde 1 ve 3 (denetim kimlikleri D-07, B-09, D-01, D-04, B-14, D-12, B-26); `tasarim-kararlari.md` 17 Kasım kayıtları.
 
 ## 0. Bu belge ne değildir
 

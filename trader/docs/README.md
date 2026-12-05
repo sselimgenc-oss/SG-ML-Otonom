@@ -15,16 +15,25 @@
 
 Kökte kalanlar: `guncel-rakamlar.md` (en güncel ölçümler).
 
+**Tasarım belgeleri de burada (5 Aralık'ta `arastirma/otonom-arastirma/` altından taşındı):**
+- `motor/`: `motor-tasarimi.md`, `mimari-taslak.md`, `backtest-raporu-v1.md`
+- `ml/`: `ml-faz-tasarimi.md`, `ml-guclendirme-plani.md`, `aile-ml-spec.md` (eskiden `motor/` altındaydı)
+- `strateji/`: `strateji-v1.md`, `strateji-iyilestirme-plani.md`, `karar-notu-strateji-2026-11-18.md`
+- `risk/`: `risk-kademe-kurali.md`
+- `devir/`: `faz-plani.md`, `tasarim-kararlari.md`, `parca-plani-denetim.md`, `repo-denetim-onay-listesi.md`
+- `denetim/dis-denetim/`: 17-18 Kasım dış denetim raporu ve triyajlar
+
 ## ML kod haritası
-ML kodu şu an beş yere dağılmış durumda. Kod taşınmadı, çünkü import yolları ve yaklaşık 300 test dosyası etkilenir. Birleştirme ayrı bir iş olarak ele alınmalı.
+Katmanlar bilerek ayrı: `trader_ml/ml1` ML çekirdeği, `trader_engine/ml1_*` motorun ona köprüsü. Kilit bayrağının tek kaynağı `trader_engine.holdout.KILIT_ACIK`.
 
 | Yer | Görev | Durum |
 |---|---|---|
 | `src/trader_engine/ml1_ogren.py`, `ml1_gate.py`, `ml1_sanal.py`, `holdout.py` | Canlı öğrenme, kapı, sanal etiket, holdout | **Kullanımda** |
 | `src/trader_core/ml_package.py`, `ml1_gorunum.py`, `drift_monitor.py` | Model paketi, görünüm, drift izleme | Kullanımda |
-| `src/trader_ml/ml1/` | Çevrimdışı tablo/eğitim/değerlendirme | Fable denetimi: etiket üretemiyor, fiilen ölü |
-| `src/trader_ml/walkforward.py` | Purged walk-forward ızgarası | Çağıran yok, ölü |
+| `src/trader_ml/ml1/` | Model, özellik, grup, hız (motor kullanır); çevrimdışı tablo/eğitim | Kullanımda. `train.py`/`table.py` yolu etiket üretemiyor (Fable madde 6) |
 | `research/ml1/`, `research/pbo_*.py`, `holdout_muhur.py` | Araştırma betikleri | Tek seferlik |
-| `paket/ortak_ogrenme/` | Paylaşılan öğrenme paketi (ders, karne, drift) | Ders sistemi kaldırıldı; kısmen eski |
+| `paket/ortak_ogrenme/` | Başka botla paylaşılan öğrenme paketi (ders, karne, drift) | Uyum testleriyle korunuyor |
+
+Kaldırılan (5 Aralık): `trader_ml/walkforward.py`, `guards.py`, `config.py`. Motor kullanmıyordu; yalnızca kendi testleri çağırıyordu.
 
 Ayrıntı: `denetim/fable-strateji-denetimi-2026-12-05.md`, madde 6 ve 9.

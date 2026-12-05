@@ -5,7 +5,7 @@
 
 > 18 Kasım: kullanıcı kararıyla değişti. LLM aylık bütçe **10 USD** (19 Kasım kullanıcı kararı: 30 USD önerisi geri alındı, tavan 10 USD kalır; veto 0,25 $/gün geçersiz); veto payı kaldırıldı (LLM veto yok); LLM aday önerisi açık, günlük adet sınırı yok.
 
-Kaynak kararlar: `arastirma/otonom-arastirma/tasarim-kararlari.md` ("15–16 Kasım kararları", Claude API bütçesi maddesi ve MVP ek notu: limit dolarsa yeni işlem açılmaz, açık pozisyonlar SL/TP ile yönetilmeye devam eder), `mimari-taslak.md` (parça 5: analist + veto + harcama koruması; dosya yok/bayat/limit dolu → giriş yok), `research_notes/diger-hesap/gorev9_claude_api_maliyet.md` (fiyat tablosu, `usage` alanları, 400/429 davranışı, hata sınıfları).
+Kaynak kararlar: `trader/docs/devir/tasarim-kararlari.md` ("15–16 Kasım kararları", Claude API bütçesi maddesi ve MVP ek notu: limit dolarsa yeni işlem açılmaz, açık pozisyonlar SL/TP ile yönetilmeye devam eder), `mimari-taslak.md` (parça 5: analist + veto + harcama koruması; dosya yok/bayat/limit dolu → giriş yok), `research_notes/diger-hesap/gorev9_claude_api_maliyet.md` (fiyat tablosu, `usage` alanları, 400/429 davranışı, hata sınıfları).
 
 Modül: `src/trader_core/budget.py`. Yalnızca standart kütüphane (`sqlite3`, `json`, `decimal`, `dataclasses`, `datetime`, `os`, `uuid`); anthropic SDK, pandas/numpy ve freqtrade import edilmez. Modül **hiçbir HTTP çağrısı yapmaz** ve **API anahtarını okumaz**; yalnızca "bu çağrıya izin var mı, ne kadar harcandı" sorusunu yanıtlar. Hata durumunda her zaman kapalı (fail-closed): bütçe doğrulanamıyorsa Claude çağrısı yapılmaz.
 
