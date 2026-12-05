@@ -13,6 +13,18 @@
 - Parametre optimizasyonu yok. Yetersiz örnek: işlem sayısı < 30 (satırda **yetersiz** olarak işaretli).
 - Kartta olmayan kurallar için kullanılan varsayımlar `README.md` içinde listelenmiştir.
 
+## Veri kaynakları (her seri için; `indir_log.json` ve yüklenen dosyadan)
+
+| Seri | Kaynak / sembol | İlk bar | Son bar | Bar sayısı |
+|---|---|---|---|---|
+| BTC 1d | Binance data-api.binance.vision / BTCUSDT | 2019-01-01 00:00:00 | 2026-12-05 00:00:00 | 2896 |
+| BTC 4h | Binance data-api.binance.vision / BTCUSDT | 2019-01-01 00:00:00 | 2026-12-05 20:00:00 | 17371 |
+| ETH 1d | Binance data-api.binance.vision / ETHUSDT | 2019-01-01 00:00:00 | 2026-12-05 00:00:00 | 2896 |
+| ETH 4h | Binance data-api.binance.vision / ETHUSDT | 2019-01-01 00:00:00 | 2026-12-05 20:00:00 | 17371 |
+| XAUUSD 1d (GC=F) | Yahoo chart API / GC=F | 2019-01-02 05:00:00 | 2026-12-04 05:00:00 | 1996 |
+| Brent 1d (BZ=F) | Yahoo chart API / BZ=F | 2019-01-02 05:00:00 | 2026-12-04 05:00:00 | 1996 |
+| SPX500 1d (^GSPC) | Yahoo chart API / ^GSPC | 2019-01-02 14:30:00 | 2026-12-04 14:30:00 | 1993 |
+
 ## Özet: dış örneklemde profit factor > 1,2 (≥30 işlem) enstrüman sayısı
 
 | Strateji | Geçen enstrüman sayısı | Enstrümanlar |
@@ -45,6 +57,67 @@
 | G17 SMA20'den 2 ATR sapma, ters yön | 0 | - |
 | F6 Sermaye eğrisi SMA(10) üstü | 0 | - |
 | E2 SMA10 iz süren çıkış | 0 | - |
+
+Geçen (PF > 1,2, ≥30 işlem) dış örneklem satırları, her biri betik çıktısından:
+
+| Strateji | Seri | İşlem | PF | Toplam getiri | Maks. düşüş | Al-ve-tut getiri |
+|---|---|---|---|---|---|---|
+| G4 Fiyat-SMA20 kesişimi | BTC 1d | 112 | 1.64 | 139.56% | -49.43% | 2.95% |
+| G5 RSI14 / EMA21(RSI) çaprazı | BTC 1d | 164 | 1.34 | 88.08% | -48.39% | 2.95% |
+| G6 EMA20 geri çekilme | BTC 1d | 127 | 1.54 | 98.82% | -48.82% | 2.95% |
+| G8 EMA20 geri çekilme + mum onayı | BTC 1d | 50 | 2.29 | 222.81% | -50.02% | 2.95% |
+| G10 EMA20 üstü pivot kırılımı | BTC 1d | 44 | 1.96 | 156.32% | -40.82% | 2.95% |
+| G11a HMA(40) kapanış kırılımı | BTC 1d | 144 | 1.44 | 125.58% | -51.53% | 2.95% |
+| G11b SMA5 %0,1 eşik + RSI5 kırılımı | BTC 1d | 140 | 1.49 | 103.38% | -41.99% | 2.95% |
+| G14 MA zarfı (EMA5 High/Low) | BTC 1d | 96 | 1.43 | 68.86% | -54.21% | 2.95% |
+| G15 Yüzde bantlı EMA20 (%1) | BTC 1d | 71 | 1.84 | 149.16% | -42.53% | 2.95% |
+| G16 BBMA sadeleştirme (MA5/MA10 + SMA20) | BTC 1d | 40 | 1.95 | 135.58% | -63.18% | 2.95% |
+| G19 KAMA kesişimi | BTC 1d | 146 | 1.44 | 94.07% | -40.31% | 2.95% |
+| G1 Hızlı/yavaş EMA20/50 çaprazı (referans) | BTC 4h | 116 | 1.78 | 182.13% | -42.76% | 3.15% |
+| G2 Çapraz + RSI14/MACD onayı | BTC 4h | 108 | 1.41 | 62.10% | -41.53% | 3.15% |
+| G3 EMA50/200 altın/ölüm haçı | BTC 4h | 35 | 2.08 | 80.47% | -40.16% | 3.15% |
+| G7 EMA50 geri çekilme | BTC 4h | 38 | 3.93 | 493.69% | -32.36% | 3.15% |
+| G16 BBMA sadeleştirme (MA5/MA10 + SMA20) | BTC 4h | 279 | 1.25 | 79.89% | -50.34% | 3.15% |
+| F1 Fiyat-EMA50 tarafı | BTC 4h | 116 | 1.78 | 182.13% | -42.76% | 3.15% |
+| F2 EMA200 rejim | BTC 4h | 65 | 1.99 | 104.83% | -31.65% | 3.15% |
+| F3 MA dizilimi EMA20>50>200 | BTC 4h | 41 | 1.74 | 35.17% | -37.15% | 3.15% |
+| F4 EMA50-100 bandında işlem yok | BTC 4h | 103 | 1.92 | 209.67% | -40.87% | 3.15% |
+| F5 Yavaş MA (EMA50) eğimi | BTC 4h | 105 | 1.46 | 71.25% | -41.56% | 3.15% |
+| E1 Ters çaprazda çıkış (flat) | BTC 4h | 77 | 1.97 | 144.26% | -36.92% | 3.15% |
+| G4 Fiyat-SMA20 kesişimi | ETH 1d | 107 | 1.62 | 222.66% | -51.52% | -41.33% |
+| G5 RSI14 / EMA21(RSI) çaprazı | ETH 1d | 192 | 1.29 | 55.66% | -78.13% | -41.33% |
+| G6 EMA20 geri çekilme | ETH 1d | 108 | 2.16 | 676.48% | -38.22% | -41.33% |
+| G10 EMA20 üstü pivot kırılımı | ETH 1d | 48 | 1.41 | 48.05% | -55.37% | -41.33% |
+| G11a HMA(40) kapanış kırılımı | ETH 1d | 138 | 1.45 | 157.40% | -60.96% | -41.33% |
+| G11b SMA5 %0,1 eşik + RSI5 kırılımı | ETH 1d | 123 | 1.49 | 160.28% | -58.04% | -41.33% |
+| G12 Sahte kırılım tuzağı (EMA20) | ETH 1d | 30 | 2.61 | 197.24% | -55.77% | -41.33% |
+| G14 MA zarfı (EMA5 High/Low) | ETH 1d | 90 | 1.43 | 94.34% | -54.83% | -41.33% |
+| G15 Yüzde bantlı EMA20 (%1) | ETH 1d | 82 | 1.60 | 175.74% | -49.57% | -41.33% |
+| G16 BBMA sadeleştirme (MA5/MA10 + SMA20) | ETH 1d | 38 | 2.26 | 298.70% | -56.91% | -41.33% |
+| G19 KAMA kesişimi | ETH 1d | 129 | 1.67 | 292.10% | -55.42% | -41.33% |
+| G1 Hızlı/yavaş EMA20/50 çaprazı (referans) | ETH 4h | 125 | 1.71 | 310.80% | -52.53% | -41.38% |
+| G2 Çapraz + RSI14/MACD onayı | ETH 4h | 118 | 1.68 | 246.31% | -52.53% | -41.38% |
+| G3 EMA50/200 altın/ölüm haçı | ETH 4h | 33 | 2.18 | 119.13% | -63.50% | -41.38% |
+| G7 EMA50 geri çekilme | ETH 4h | 44 | 3.35 | 728.79% | -46.77% | -41.38% |
+| G8 EMA20 geri çekilme + mum onayı | ETH 4h | 343 | 1.32 | 173.51% | -51.35% | -41.38% |
+| G9 Sıkışma sonrası bant kırılımı | ETH 4h | 120 | 1.40 | 81.17% | -57.95% | -41.38% |
+| G10 EMA20 üstü pivot kırılımı | ETH 4h | 281 | 1.29 | 133.16% | -70.55% | -41.38% |
+| G12 Sahte kırılım tuzağı (EMA20) | ETH 4h | 255 | 1.30 | 88.11% | -67.45% | -41.38% |
+| G16 BBMA sadeleştirme (MA5/MA10 + SMA20) | ETH 4h | 283 | 1.35 | 190.84% | -52.99% | -41.38% |
+| F1 Fiyat-EMA50 tarafı | ETH 4h | 125 | 1.71 | 310.80% | -52.53% | -41.38% |
+| F2 EMA200 rejim | ETH 4h | 73 | 1.81 | 175.85% | -45.30% | -41.38% |
+| F3 MA dizilimi EMA20>50>200 | ETH 4h | 47 | 1.65 | 65.26% | -42.97% | -41.38% |
+| F4 EMA50-100 bandında işlem yok | ETH 4h | 102 | 1.57 | 148.23% | -50.99% | -41.38% |
+| F5 Yavaş MA (EMA50) eğimi | ETH 4h | 118 | 1.84 | 412.61% | -51.50% | -41.38% |
+| E1 Ters çaprazda çıkış (flat) | ETH 4h | 86 | 2.11 | 426.22% | -42.94% | -41.38% |
+| G11b SMA5 %0,1 eşik + RSI5 kırılımı | XAUUSD 1d (GC=F) | 87 | 1.22 | 16.71% | -32.49% | 82.42% |
+| G12 Sahte kırılım tuzağı (EMA20) | XAUUSD 1d (GC=F) | 34 | 2.09 | 44.95% | -26.27% | 82.42% |
+| G15 Yüzde bantlı EMA20 (%1) | XAUUSD 1d (GC=F) | 44 | 1.24 | 14.00% | -33.85% | 82.42% |
+| G16 BBMA sadeleştirme (MA5/MA10 + SMA20) | XAUUSD 1d (GC=F) | 31 | 1.59 | 27.42% | -20.61% | 82.42% |
+| G11b SMA5 %0,1 eşik + RSI5 kırılımı | Brent 1d (BZ=F) | 103 | 1.25 | 18.69% | -45.24% | 18.61% |
+| G6 EMA20 geri çekilme | SPX500 1d (^GSPC) | 67 | 1.34 | 15.85% | -14.29% | 53.69% |
+| G15 Yüzde bantlı EMA20 (%1) | SPX500 1d (^GSPC) | 35 | 1.21 | 6.49% | -22.78% | 53.69% |
+| G18 Bant dışı kapanış -> bant içi (ortalamaya dönüş) | SPX500 1d (^GSPC) | 37 | 1.42 | 18.55% | -19.36% | 53.69% |
 
 ## Tüm sonuçlar (strateji × seri × dönem)
 
@@ -462,16 +535,8 @@
 | SPX500 1d (^GSPC) | İç | 2020-01-02 | 2023-12-29 | 1006 | 46.92% | -33.92% |
 | SPX500 1d (^GSPC) | Dış | 2024-01-02 | 2026-12-04 | 735 | 53.69% | -18.90% |
 
-## Sonuç özeti (kısa)
+## Uyarılar
 
-- **Kapsam:** 28 varyant (20 giriş, 6 filtre, 2 çıkış) × 7 seri; iç örneklem 2020–2023, dış örneklem 2024–bugün. Parametre optimizasyonu yapılmadı.
-- **Dış örneklemde 3 veya daha fazla enstrümanda PF > 1,2 ve ≥ 30 işlem** (bir enstrüman, herhangi bir zaman diliminde geçerse sayıldı):
-  - **G11b** SMA5 %0,1 eşik + RSI5 (4 enstrüman: BTC 1d, ETH 1d, XAU, Brent): PF BTC 1d 1,49, ETH 1d 1,49; XAU 1,22 ve Brent 1,25 ise getiri zayıf (+%17, +%19). BTC/ETH 4h'de PF < 1.
-  - **G15** Yüzde bantlı EMA20 (%1) (4 enstrüman: BTC 1d, ETH 1d, BTC/ETH 4h dışında XAU 1,24 ve SPX 1,21): 4h'de PF 1,18–1,19 (eşiğin altında), Brent PF < 1.
-  - **G6** EMA20 geri çekilme (3 enstrüman: BTC 1d 1,54, ETH 1d 2,16, SPX 1,34): BTC 4h, ETH 4h ve Brent'te PF < 1.
-  - **G16** BBMA sadeleştirme (3 enstrüman: BTC 1d 1,95, ETH 1d 2,26, XAU 1,59): 4h'de BTC/ETH PF 1,25–1,35 ile geçiyor; Brent ve SPX geçmiyor.
-- **Diğer:** Dış örneklemde 2 enstrümanda geçenler çoğunlukla G1 (referans çapraz), G2, G3, G4, G5, G7, G8, G10, G11a, G12, G14, G19 ve F1–F5, E1. G13, G17, F6 ve E2 hiçbir enstrümanda geçmedi.
-- **Al-ve-tut karşılaştırması:** Dış örneklemde BTC 1d +%2,9 ve ETH 1d −%41; XAU +%82, Brent +%19, SPX +%54. Geçen stratejilerin çoğu getiride al-ve-tutun altında kaldı; PF > 1,2 olsa da dış örneklemde mutlak getiri küçüktür (XAU ve Brent'te +%14 ile +%19 arası).
-- **Yetersiz örnek:** İşlem sayısı 30'un altında olan tüm satırlar tabloda işaretli. G7, G13, F6 ve bazı filtrelerde dış örneklemde 30'dan az işlem var; PF'leri (ör. G7 BTC 4h PF 3,9) güvenilir değil.
-- **Bağımsız not:** F1 (fiyat-EMA50 tarafı) 24 kesişim olayının hiçbirini bloke etmediği için G1 ile birebir aynı sonuç verdi. Bu filtre bu kurulumda bağlayıcı değil.
-- **Uyarı:** 196 kombinasyonda çoklu test düzeltmesi yapılmadı. PF > 1,2 geçişlerinin bir kısmı şans olabilir. Ayrıca dış örneklemde geçen kurallar günlük (1d) grafikte yoğunlaşıyor; 4h sonuçları çoğunlukla zayıf. Bu sonuçlar bir strateji seçimi veya canlı kullanım önerisi değildir.
+- 28 varyant × 7 seri kombinasyonunda çoklu test düzeltmesi yapılmadı; dış örneklemde PF eşiğini geçen bazı satırlar şans olabilir.
+- Yukarıdaki geçen satırların çoğu günlük (1d) seriden; 4h satırları tabloda ayrıca bakılmalı.
+- Bu tablolar bir strateji seçimi veya canlı kullanım önerisi değildir.

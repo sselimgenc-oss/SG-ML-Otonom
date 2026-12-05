@@ -6,6 +6,7 @@ Komut: python3 calistir.py   (önce python3 indir.py)
 from __future__ import annotations
 
 import csv
+import json
 import math
 from pathlib import Path
 
@@ -54,11 +55,16 @@ def fmt(x, pct=True, d=2):
 def main() -> None:
     rows = []
     bh_rows = []
+    info = []
+    log = json.loads((DATA / "indir_log.json").read_text(encoding="utf-8")) if (DATA / "indir_log.json").exists() else {}
     for label, ad, inst, cost in SERIES:
         df = load(ad)
         if df is None:
             print("VERİ YOK:", ad)
+            info.append({"seri": label, "durum": "veri yok (indirilemedi)"})
             continue
+        info.append({"seri": label, "kaynak": log.get(ad, {}).get("kaynak", "?") + " / " + log.get(ad, {}).get("sembol", "?"),
+                     "ilk": str(df.index[0]), "son": str(df.index[-1]), "bar": len(df)})
         sigs = build_all(df)
         o, h, l, c = (df[k].to_numpy(float) for k in ("open", "high", "low", "close"))
         idx = df.index
@@ -81,11 +87,11 @@ def main() -> None:
     out = pd.DataFrame(rows)
     out.to_csv(HERE / "sonuc.csv", index=False)
     pd.DataFrame(bh_rows).to_csv(HERE / "al_ve_tut.csv", index=False)
-    write_md(out, pd.DataFrame(bh_rows))
+    write_md(out, pd.DataFrame(bh_rows), info)
     print("yazıldı: sonuc.csv, al_ve_tut.csv, SONUC.md")
 
 
-def write_md(out: pd.DataFrame, bh: pd.DataFrame) -> None:
+def write_md(out: pd.DataFrame, bh: pd.DataFrame, info: list) -> None:
     L = []
     L.append("# MA stratejileri geri testi: SONUC\n")
     L.append("Üretim: `calistir.py` (bu dosyanın tabloları `sonuc.csv`'den üretilmiştir).\n")
@@ -98,6 +104,14 @@ def write_md(out: pd.DataFrame, bh: pd.DataFrame) -> None:
     L.append("- İç örneklem 2020-01-01..2023-12-31; dış örneklem 2024-01-01..veri sonu. Her dönem sıfır pozisyonla başlar; göstergeler tüm geçmişle ısınır.")
     L.append("- Parametre optimizasyonu yok. Yetersiz örnek: işlem sayısı < 30 (satırda **yetersiz** olarak işaretli).")
     L.append("- Kartta olmayan kurallar için kullanılan varsayımlar `README.md` içinde listelenmiştir.\n")
+    L.append("## Veri kaynakları (her seri için; `indir_log.json` ve yüklenen dosyadan)\n")
+    L.append("| Seri | Kaynak / sembol | İlk bar | Son bar | Bar sayısı |\n|---|---|---|---|---|")
+    for x in info:
+        if "durum" in x:
+            L.append(f"| {x['seri']} | {x['durum']} | - | - | - |")
+        else:
+            L.append(f"| {x['seri']} | {x['kaynak']} | {x['ilk']} | {x['son']} | {x['bar']} |")
+    L.append("")
 
     # dış örneklem özet tablosu: strateji x enstrüman (en iyi seri)
     L.append("## Özet: dış örneklemde profit factor > 1,2 (≥30 işlem) enstrüman sayısı\n")
@@ -115,6 +129,11 @@ def write_md(out: pd.DataFrame, bh: pd.DataFrame) -> None:
     for s, k, names in summ:
         L.append(f"| {s} | {k} | {names or '-'} |")
     L.append("")
+    L.append("Geçen (PF > 1,2, ≥30 işlem) dış örneklem satırları, her biri betik çıktısından:\n")
+    L.append("| Strateji | Seri | İşlem | PF | Toplam getiri | Maks. düşüş | Al-ve-tut getiri |\n|---|---|---|---|---|---|---|")
+    for _, r in dis[(dis.pf > 1.2) & (~dis.yetersiz) & (dis.pf != float("inf"))].iterrows():
+        L.append(f"| {r.strateji} | {r.seri} | {int(r.n)} | {r.pf:.2f} | {fmt(r.ret)} | {fmt(r.mdd)} | {fmt(r.bh_ret)} |")
+    L.append("")
 
     # ana tablo
     L.append("## Tüm sonuçlar (strateji × seri × dönem)\n")
@@ -131,6 +150,10 @@ def write_md(out: pd.DataFrame, bh: pd.DataFrame) -> None:
     for _, r in bh.iterrows():
         L.append(f"| {r.seri} | {r.donem.split(' ')[0]} | {r.bas} | {r.son} | {int(r.bar)} | {fmt(r.bh_ret)} | {fmt(r.bh_mdd)} |")
     L.append("")
+    L.append("## Uyarılar\n")
+    L.append("- 28 varyant × 7 seri kombinasyonunda çoklu test düzeltmesi yapılmadı; dış örneklemde PF eşiğini geçen bazı satırlar şans olabilir.")
+    L.append("- Yukarıdaki geçen satırların çoğu günlük (1d) seriden; 4h satırları tabloda ayrıca bakılmalı.")
+    L.append("- Bu tablolar bir strateji seçimi veya canlı kullanım önerisi değildir.\n")
     (HERE / "SONUC.md").write_text("\n".join(L), encoding="utf-8")
 
 
