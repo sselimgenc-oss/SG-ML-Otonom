@@ -1,7 +1,7 @@
 # Kitap kartları
 
 PDF kitaplığından LLM ile çıkarılmış özet kartlar. Kitapların kendisi değil; konu, puan ve projeye uyarlanmış fikir özetleri.
-Yerel dosya yolları ve ham (okunamamış) LLM çıktıları kaldırıldı.
+Yalnızca yerel dosya yolları (`dosya` alanı) kaldırıldı; başka hiçbir alan değiştirilmedi. `hata: json_okunamadi` olan 2 kartın içeriği `ham` alanındadır (kırpılmış JSON).
 
 | Dosya | Kart | İçerik |
 |---|---|---|
