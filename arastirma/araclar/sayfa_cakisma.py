@@ -43,3 +43,14 @@ for ids in multi:
         for b in range(a + 1, len(s)): pair[(s[a], s[b])] += 1
 print(f"olasi tekrar grubu: {len(multi)}, kapsanan kural: {sum(map(len, multi))}")
 for (a, b), n in pair.most_common(): print(f"  {a} x {b}: {n}")
+
+# katalog_ozet.md'deki ek bolumu (yeniden) yaz: katalog_olustur.py ozeti bastan yazdigi icin her kosuda eklenir
+oz = K / "katalog_ozet.md"
+BAS = "## Ek: kitap + sayfa tabanlı olası tekrarlar"
+metin = oz.read_text(encoding="utf-8").split("\n" + BAS)[0].rstrip("\n")
+satirlar = ", ".join(f"{a.replace('.jsonl','').replace('.csv','')} × {b.replace('.jsonl','').replace('.csv','')} {n}" for (a, b), n in pair.most_common())
+metin += (f"\n\n{BAS} (`araclar/sayfa_cakisma.py`)\n"
+          "Kelime benzerliği aynı kuralın farklı ifadelerini kaçırıyor. Bu yüzden ikinci bir sinyal eklendi: farklı kaynaklarda aynı kitap, aynı sayfa (±1) ve uyumlu yön.\n"
+          f"Sonuç: **{len(multi)} olası tekrar grubu, {sum(map(len, multi))} kural** (`olasi_tekrar_grubu` sütunu). Kaynak çiftlerine göre grup sayısı: {satirlar}.\n"
+          "Bu gruplar \"olası\" tekrardır: aynı sayfada birden fazla farklı kural olabilir. Kesin karar için grup içi okuma gerekir.\n")
+oz.write_text(metin, encoding="utf-8")

@@ -15,3 +15,7 @@ __pycache__/
 *~
 .DS_Store
 Thumbs.db
+
+# Üretilmiş test çıktıları (5 Aralık temizliği)
+arastirma/kurallar/pa_test/sonuc/saglamlik/
+arastirma/kurallar/pa_test/sonuc/detay*.csv
