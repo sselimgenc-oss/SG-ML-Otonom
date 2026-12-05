@@ -1,4 +1,4 @@
-"""Anlik goruntu (docs/panel-spec.md §13): kendi kendine yeten, damgali, sirsiz, agsiz."""
+"""Anlik goruntu (docs/arayuz/panel-spec.md §13): kendi kendine yeten, damgali, sirsiz, agsiz."""
 from pathlib import Path
 import json
 import re

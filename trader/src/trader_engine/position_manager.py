@@ -138,7 +138,7 @@ def evaluate_exit(pos: Position, ctx: ExitContext | None) -> ExitDecision:
     return _NONE
 
 
-# ---------------------------------------------------------------------- cikis kipleri (docs/cikis-kipleri-spec.md)
+# ---------------------------------------------------------------------- cikis kipleri (docs/strateji/cikis-kipleri-spec.md)
 def apply_exit_modes(pos: Position, ctx: ExitContext | None, dec: ExitDecision, modes) -> ExitDecision:
     """Basa-bas kipi: karar zaten cikis ise dokunmaz; aksi halde en iyi uc `be_trigger_r` R'ye ulastiysa stop girise (+maliyet)
     sikilastirilir (iz suren stopla siki olan kazanir). Kip yoksa/kapaliysa `dec` ayni nesne doner (bayt bayt ayni davranis)."""

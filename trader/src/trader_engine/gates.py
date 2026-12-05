@@ -208,7 +208,7 @@ class EntryGate:
         self.entry_ref_fn = entry_ref_fn
         self.counters: Counter = Counter()
         self.session_off: Mapping[str, Collection[str]] | Callable[[], Mapping[str, Collection[str]]] | None = None  # DD-12 D-T7: dersin kapattigi seanslar (sinif|cift -> etiketler); yok = hepsi acik
-        # Kagitta rejim etiketi kurali girisi YALNIZ atlatabilir (docs/etiket-kurallari-spec.md); sabit kural (otomatik acma/kapama yok).
+        # Kagitta rejim etiketi kurali girisi YALNIZ atlatabilir (docs/strateji/etiket-kurallari-spec.md); sabit kural (otomatik acma/kapama yok).
         # etiket_cfg = dogrulanmis cfg.etiket_kurallari ({} = kapali).
         self.etiket_cfg: Mapping | None = None
         self.seans_takvimi_yolu: str | None = None             # None = config/seans_takvimi.json (varsayilan); testler yol verir

@@ -1,4 +1,4 @@
-"""Anlik goruntu (docs/panel-spec.md §13): verisi gomulu, tek, kendi kendine yeten HTML.
+"""Anlik goruntu (docs/arayuz/panel-spec.md §13): verisi gomulu, tek, kendi kendine yeten HTML.
 
 Canli sunucuyla AYNI uc noktalar (server.build_api) cagrilir; mantik cogaltilmaz. Ag yok, sir yok:
 cikti yalniz panelin zaten gosterdigi verileri icerir. Bayatlik seridi sayfada, uretim damgasindan istemci tarafinda hesaplanir.

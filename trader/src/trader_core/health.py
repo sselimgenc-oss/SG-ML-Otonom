@@ -1,4 +1,4 @@
-"""Saglik izleme: saf degerlendirme, uyari planlama, dis nabiz gonderici. Bkz. docs/saglik-spec.md (v1).
+"""Saglik izleme: saf degerlendirme, uyari planlama, dis nabiz gonderici. Bkz. docs/operasyon/saglik-spec.md (v1).
 
 Girdi kaynagi: kendi motorumuzun `status.json` dosyasi (`ApiProbe` adi tarihsel; alanlari
 `scripts/health_run.py::probe_status` doldurur). Bkz. spec "Motor uyarlamasi".
@@ -93,7 +93,7 @@ class ApiProbe:
     last_candle_open: datetime | None = None
     open_trade_ids: tuple[int, ...] | None = None
     dry_run: bool | None = None
-    # Motor status.json alanlari (docs/saglik-spec.md "Motor uyarlamasi"); None = bilgi yok/saglanmadi.
+    # Motor status.json alanlari (docs/operasyon/saglik-spec.md "Motor uyarlamasi"); None = bilgi yok/saglanmadi.
     gate_code: str | None = None          # status.gate.code ("ok", "kill", "degraded", ...)
     kill: bool | None = None              # status.kill
     ledger_errors: int | None = None      # status.counters.ledger_errors (surec basindan beri)
@@ -146,7 +146,7 @@ class ContainerProbe:
 
 @dataclass(frozen=True)
 class MarketProbe:
-    """Piyasa verisi olcumleri (docs/saglik-spec.md Bolum 15). `*_state`: "ok" | "missing" | "unreadable"."""
+    """Piyasa verisi olcumleri (docs/operasyon/saglik-spec.md Bolum 15). `*_state`: "ok" | "missing" | "unreadable"."""
     feed_status_state: str = "missing"
     feed_status_at: datetime | None = None            # feed-status.json `ts`
     db_state: str = "missing"                         # market.sqlite

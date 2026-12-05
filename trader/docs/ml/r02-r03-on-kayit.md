@@ -4,7 +4,7 @@
 
 **Durum: derlem v2 henüz YOK.** Bu belge, derlem sunucuda kurulmadan ve kimse tek satırını görmeden yazıldı (geçmiş 2021-01 → 2026-04 şu an indiriliyor). Hiçbir veri dosyası okunmadı; kilitli dönem (2026-05-01 ve sonrası) okunmadı. Aşağıdaki her tanım koşudan önce sabittir; sonuç görüldükten sonra hiçbiri değişmez. Kapı eşikleri (`trader_ml/config.py`: `GATE`, `THRESHOLD_GRID`, `MIN_TAKEN_FRAC`, `BURN_IN_THRESHOLD`) **aynen** kalır; bu belge eşik gevşetmez.
 
-Dayanak: `otonom-trading-arastirma/ml-guclendirme-plani.md` §3.0, §3.1, §3.2, §3.2.1; `ml-faz-tasarimi.md` §3.4 ve §3.4a (r01 ön kaydı; "bağlayıcı evren yalnız alınan işlemler" kuralı burada da geçerlidir). Çelişki olursa `tasarim-kararlari.md` geçerlidir.
+Dayanak: `arastirma/otonom-arastirma/ml-guclendirme-plani.md` §3.0, §3.1, §3.2, §3.2.1; `ml-faz-tasarimi.md` §3.4 ve §3.4a (r01 ön kaydı; "bağlayıcı evren yalnız alınan işlemler" kuralı burada da geçerlidir). Çelişki olursa `tasarim-kararlari.md` geçerlidir.
 
 Defter: `research/ml_trial_registry.csv`'ye iki satır bu belgeyle birlikte eklendi (bkz. §9).
 

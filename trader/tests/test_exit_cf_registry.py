@@ -1,4 +1,4 @@
-"""docs/cikis-karsi-olgu-spec.md 0: on kayit. `research/trial_registry.csv` icinde `exitcf-v1` satiri olmadan ilk gercek kosu YASAK.
+"""docs/strateji/cikis-karsi-olgu-spec.md 0: on kayit. `research/trial_registry.csv` icinde `exitcf-v1` satiri olmadan ilk gercek kosu YASAK.
 Sunucuda research/ yoktur; bu test depoda satirin varligini ve surum eslesmesini zorlar."""
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Panelin anlik goruntusunu uretir ve Cloudflare Workers'a yayimlar (kilitsiz, yalniz okuma; bkz. docs/panel-spec.md §13).
+# Panelin anlik goruntusunu uretir ve Cloudflare Workers'a yayimlar (kilitsiz, yalniz okuma; bkz. docs/arayuz/panel-spec.md §13).
 # Fikir/yapi 1L3A deploy/pano_yayinla.sh'den uyarlandi (kullanicinin kendi kodu).
 # Anahtarlar /etc/trader-panel-cf.env dosyasindan (systemd EnvironmentFile) gelir; bu betik onlari asla yazdirmaz.
 # 20 Kasim kullanici karari: pano kilitsiz (parola ve Cloudflare Access yok); Worker yalniz GET/HEAD kabul eder.

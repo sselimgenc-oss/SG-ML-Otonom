@@ -1,4 +1,4 @@
-"""docs/cikis-kipleri-spec.md 6: karsi-olgu gece isine cikis kipleri (exitcf-v2). Sentetik, elle hesapli yollar; kilitli donem disi."""
+"""docs/strateji/cikis-kipleri-spec.md 6: karsi-olgu gece isine cikis kipleri (exitcf-v2). Sentetik, elle hesapli yollar; kilitli donem disi."""
 from __future__ import annotations
 
 import csv

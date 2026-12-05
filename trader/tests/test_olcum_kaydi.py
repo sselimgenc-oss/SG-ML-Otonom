@@ -1,4 +1,4 @@
-"""P1-0: olcum kayit defteri (`trader_engine.olcumler`) ile `docs/inceleme-200.md` birebir; ozet.json; hata yalitimi; tek-seferlik satir."""
+"""P1-0: olcum kayit defteri (`trader_engine.olcumler`) ile `docs/arayuz/inceleme-200.md` birebir; ozet.json; hata yalitimi; tek-seferlik satir."""
 from __future__ import annotations
 
 import dataclasses
@@ -18,7 +18,7 @@ from olcum_destek import D0, Gorunum, islem, sahte_ogren, seri_1dk  # noqa: E402
 from trader_engine import ml1_sanal as SN  # noqa: E402
 from trader_engine import olcumler as OL  # noqa: E402
 
-DOC = ROOT / "docs" / "inceleme-200.md"
+DOC = ROOT / "docs" / "arayuz" / "inceleme-200.md"
 KIMLIK = re.compile(r"`([a-z0-9_]+)`")
 ZAMAN = {"veri": "veri yetince", "canli": "canlı"}
 CEVRIMDISI = "cevrimdisi"          # kayit defterinde OLMAYAN, onceden yazilmis kurali olan cevrimdisi arastirma satirlari (zaman: "çevrimdışı")

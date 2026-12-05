@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader alinmayan sinyal gece isi (%i; tek seferlik)
-Documentation=file:///opt/trader/docs/alinmayan-sinyal-spec.md
+Documentation=file:///opt/trader/docs/strateji/alinmayan-sinyal-spec.md
 OnFailure=trader-health-fail@%n.service
 
 [Service]

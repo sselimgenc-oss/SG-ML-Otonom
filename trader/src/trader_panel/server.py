@@ -1,4 +1,4 @@
-"""Salt okunur HTTP sunucusu: stdlib ThreadingHTTPServer, yalniz GET/HEAD, yalniz 127.0.0.1 (docs/panel-spec.md §1, §4, §6, §10).
+"""Salt okunur HTTP sunucusu: stdlib ThreadingHTTPServer, yalniz GET/HEAD, yalniz 127.0.0.1 (docs/arayuz/panel-spec.md §1, §4, §6, §10).
 
 - Bind adresi dogrulanir; farkliysa baslamaz. `Host` basligi 127.0.0.1:<port> / localhost:<port> disinda ise 400.
 - Eszamanli is en cok 8 (semafor); istek basina zaman asimi (calisma suresi + soket); yanit boyutu ustu.

@@ -1,4 +1,4 @@
-"""Piyasa verisi olcumu (salt okunur). Bkz. docs/saglik-spec.md Bolum 15.
+"""Piyasa verisi olcumu (salt okunur). Bkz. docs/operasyon/saglik-spec.md Bolum 15.
 
 `market.sqlite` yalnizca `mode=ro` URI ile acilir; `trader_engine` iceri aktarilmaz. Hicbir istisna disari sizmaz:
 okunamayan girdi `*_state="unreadable"` ya da `None` olur (health.evaluate bunu fail-closed degerlendirir).

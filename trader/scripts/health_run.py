@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Saglik runner (docs/saglik-spec.md Bolum 8). Her 5 dk systemd timer ile calisir; daemon degildir.
+"""Saglik runner (docs/operasyon/saglik-spec.md Bolum 8). Her 5 dk systemd timer ile calisir; daemon degildir.
 
 Salt okuma: motorun `status.json` dosyasi (learner), salt okunur sqlite. Islem acmaz, defter yazmaz, bot baslatmaz.
 Cikis kodlari: 0 saglikli+nabiz gitti; 10 CRIT/UNKNOWN (nabiz yok); 11 saglikli ama nabiz gonderilemedi;

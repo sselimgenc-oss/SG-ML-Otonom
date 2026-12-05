@@ -1,4 +1,4 @@
-"""Piyasa verisi alarmlari (docs/saglik-spec.md Bolum 15): gecici dosya + sqlite fikstürleri, saat enjekte."""
+"""Piyasa verisi alarmlari (docs/operasyon/saglik-spec.md Bolum 15): gecici dosya + sqlite fikstürleri, saat enjekte."""
 import importlib.util
 import json
 import sqlite3

@@ -1,4 +1,4 @@
-"""Telegram: bildirim, komut ve gunluk rapor (docs/telegram-spec.md). Yalniz stdlib + `requests`.
+"""Telegram: bildirim, komut ve gunluk rapor (docs/arayuz/telegram-spec.md). Yalniz stdlib + `requests`.
 
 Giden: `TelegramNotifier` (spool + dogrudan, `dedup_key` zorunlu). Gelen: `TelegramDaemon` (long polling, tek chat,
 yalniz ozel sohbet, iki adimli kod onayi). Motor bu modulu ice aktarmaz; Telegram ticareti

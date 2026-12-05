@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader panosu (salt okunur, yalniz 127.0.0.1:8787; erisim SSH tuneli ile)
-Documentation=file:///opt/trader/docs/panel-spec.md
+Documentation=file:///opt/trader/docs/arayuz/panel-spec.md
 # Botlardan bagimsiz: botlar kapaliyken de acilir, "veri yok" gosterir
 StartLimitIntervalSec=600
 StartLimitBurst=5

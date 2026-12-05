@@ -1,5 +1,5 @@
 """Madde 20 + 19d: uctan uca zincir (sinyal -> veto -> risk -> emir -> defter), TAMAMEN cevrimdisi.
-Sartname: docs/e2e-spec.md. Sentetik 15m/1h/4h + fonlama verisi (tmp, 2025; kilitli donem 2026-05..2026-10 OKUNMAZ);
+Sartname: docs/operasyon/e2e-spec.md. Sentetik 15m/1h/4h + fonlama verisi (tmp, 2025; kilitli donem 2026-05..2026-10 OKUNMAZ);
 ag yok, anahtar yok, LLM yok."""
 from __future__ import annotations
 

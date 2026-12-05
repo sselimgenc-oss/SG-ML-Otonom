@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader gunluk sapma izleyicisi (%i; tek seferlik, salt okunur)
-Documentation=file:///opt/trader/docs/kagit-degerlendirme-plani.md
+Documentation=file:///opt/trader/docs/strateji/kagit-degerlendirme-plani.md
 OnFailure=trader-health-fail@%n.service
 
 [Service]

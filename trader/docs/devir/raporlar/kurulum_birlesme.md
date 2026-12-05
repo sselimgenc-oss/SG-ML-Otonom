@@ -273,7 +273,7 @@ Bu dört maddeyle birleştirme bir **yeniden adlandırma** olur; hiçbir giriş,
 
 - Her satırda kurulum adı (`arm_id`), 63 sayılık girdi dizisi ve özellik sürümü (`oz`) duruyor.
 - Yeni girdi eklenmezse: satırlar uyumlu kalır. Yalnız ad değişir (ör. H2-MINI → T1-GERI3, tetik = mini). Grup değiştiren üç ailede eski satırların grup işaretleri aynı betikle düzeltilir. İş mekaniktir, addan türetilir.
-- Yeni girdi eklenirse: girdi listesi değiştiği için mevcut paket geçersiz olur, tüm satırlara yeni sütun yazılır (addan türetilebilir), model yeniden eğitilir. Ayrıca "model girdileri ilgili ölçüm 'öner' demeden değişmez" kuralına (`docs/inceleme-200.md`) aykırıdır.
+- Yeni girdi eklenirse: girdi listesi değiştiği için mevcut paket geçersiz olur, tüm satırlara yeni sütun yazılır (addan türetilebilir), model yeniden eğitilir. Ayrıca "model girdileri ilgili ölçüm 'öner' demeden değişmez" kuralına (`docs/arayuz/inceleme-200.md`) aykırıdır.
 - Öğrenme aşamasında alınan gerçek işlemler çoğunlukla zaten ailenin öncelikli üyesi adına yazılmıştır; etkilenen gerçek satır çok az olur.
 
 ### 8.4 Ne zaman: öneri

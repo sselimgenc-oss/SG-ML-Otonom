@@ -8,7 +8,7 @@ import pandas as pd
 
 R = Path(__file__).resolve().parent
 ROOT = R.parent
-OUT = ROOT.parent / "otonom-trading-arastirma" / "backtest-raporu-v1.md"
+OUT = ROOT.parent / "arastirma/otonom-arastirma" / "backtest-raporu-v1.md"
 runs = {p.stem: json.loads(p.read_text()) for p in sorted((R / "runs").glob("*.json"))}
 
 

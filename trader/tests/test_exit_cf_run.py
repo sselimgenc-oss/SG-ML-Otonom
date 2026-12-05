@@ -1,4 +1,4 @@
-"""docs/cikis-karsi-olgu-spec.md 9 test 3, 6, 7: gece isi (run_once), depo, idempotans, bekleme, kilitli donem, salt okunur yollar."""
+"""docs/strateji/cikis-karsi-olgu-spec.md 9 test 3, 6, 7: gece isi (run_once), depo, idempotans, bekleme, kilitli donem, salt okunur yollar."""
 from __future__ import annotations
 
 import sqlite3

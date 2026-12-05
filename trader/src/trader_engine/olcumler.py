@@ -2,7 +2,7 @@
 sonucunu ogrenici `agirlik_fn` ile okur ve sanal agirligi yalnizca DUSURUR). Kural dondurma: giris/cikis, tekilleştirme anahtari, model girdileri,
 etiket bu modulden etkilenmez.
 
-Cikti yeri TEK: `var/learner/olcum/ozet.json` (+ ham satirlar `satirlar-YYYY-MM.jsonl`, 14 ay). Belge: `docs/inceleme-200.md` (soru, olcum, ne zaman,
+Cikti yeri TEK: `var/learner/olcum/ozet.json` (+ ham satirlar `satirlar-YYYY-MM.jsonl`, 14 ay). Belge: `docs/arayuz/inceleme-200.md` (soru, olcum, ne zaman,
 onceden yazilmis karar kurali); belge ile `KAYIT` birebir ayni olmak zorunda (`tests/test_olcum_kaydi.py`).
 Her olcum `try/except` icindedir: hata motoru dusurmez, `ozet.json`'da o olcumun blogu `durum: "hata"` olur. Saat: yalniz enjekte edilen karar zamani `D`.
 
@@ -42,7 +42,7 @@ YENIDEN_DENE = pd.Timedelta(hours=1)
 KIYAS_PENCERE = 500              # `golge_gercek` ozeti en yeni bu kadar cozulmus satirdan
 _AD_RE = re.compile(r"^[a-z0-9_]+$")
 BANT_MIN_N = 15                  # `kalibrasyon` monotonluk: bu kadar islemi olmayan bant sayilmaz
-# Deneme defteri (`docs/deneme-defteri.md`) ile AYNI olmak zorunda (tests/test_deneme_defteri.py). Her yeni kurulum/ayar denemesi once defterde satir olur.
+# Deneme defteri (`docs/ml/deneme-defteri.md`) ile AYNI olmak zorunda (tests/test_deneme_defteri.py). Her yeni kurulum/ayar denemesi once defterde satir olur.
 DENEME_SAYISI = 131
 TEMIZ_SINAV_BASI = "2026-11-26T20:00:00+00:00"   # bagimsiz (temiz) sinav baslangici: 26.11.2026 sifirlamasindan sonraki ilk karar (defter dogrulamasi belgede)
 KAYMA_ESIK = 0.25
@@ -60,7 +60,7 @@ class Olcum:
     baslik: str = ""              # kisa Turkce ad (<= 40 karakter)
     aciklama: str = ""            # ne yaptigi, TEK sade cumle
     karar_noktasi: str = ""       # tetik, kisa metin
-    karar_kurali: str = ""        # `docs/inceleme-200.md` hucresiyle BIREBIR ayni metin
+    karar_kurali: str = ""        # `docs/arayuz/inceleme-200.md` hucresiyle BIREBIR ayni metin
     yarar_kurali: str = ""        # "ise yariyor mu"nun onceden yazilmis kurali, tek cumle
     grup: str = ""                # panel ana basligi (GRUPLAR'dan biri)
 
@@ -115,7 +115,7 @@ def _hucre(t: str) -> str:
 
 
 def belge_tablosu() -> str:
-    """`docs/inceleme-200.md` tablosu (elle yazilmaz): `KAYIT` sirasiyla olcum basina TEK satir + `CEVRIMDISI` + bos satir + `BIRLESIK_KURAL`."""
+    """`docs/arayuz/inceleme-200.md` tablosu (elle yazilmaz): `KAYIT` sirasiyla olcum basina TEK satir + `CEVRIMDISI` + bos satir + `BIRLESIK_KURAL`."""
     satir = ["| soru | ölçüm | grup | ne zaman | karar kuralı (önceden yazıldı) |", "|---|---|---|---|---|"]
     for ad, o in KAYIT.items():
         satir.append(f"| {_hucre(o.soru)} | `{ad}` | {o.grup} | {ZAMAN_METNI[o.bakis]} | {_hucre(o.karar_kurali)} |")

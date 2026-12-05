@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Yeniden baslatma kurtarma kontrol listesi (docs/saglik-spec.md Bolum 7). SALT OKUNUR.
+"""Yeniden baslatma kurtarma kontrol listesi (docs/operasyon/saglik-spec.md Bolum 7). SALT OKUNUR.
 
 Hicbir sey baslatmaz, duzeltmez, yazmaz (spool bosaltma dahil); kapiyi acmaz. Her adim:
 PASS | WARN | FAIL | UNKNOWN ve yapilacak elle islem. Cikis: 0 hepsi PASS/WARN, 2 FAIL/UNKNOWN var.

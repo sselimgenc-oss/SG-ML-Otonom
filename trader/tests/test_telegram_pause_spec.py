@@ -1,5 +1,5 @@
 """WP-B6 bagimsiz sartname testi: Telegram `/durdur` ve `/devam` (docs/motor/11-canli-broker.md §9.5 +
-docs/telegram-spec.md). Gerceklemeye (telegram.py / telegram_run.py) BAKILMADAN yazildi. Ag yok; sahte Telegram.
+docs/arayuz/telegram-spec.md). Gerceklemeye (telegram.py / telegram_run.py) BAKILMADAN yazildi. Ag yok; sahte Telegram.
 
 Duzenek tests/test_telegram_spec.py yardimcilarini yeniden kullanir (FakeTelegram, msg, write_status, ...).
 """

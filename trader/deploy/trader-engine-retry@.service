@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader motor acilis-kapisi yeniden deneme (%i)
-Documentation=file:///opt/trader/docs/hazirlik-denetimi.md
+Documentation=file:///opt/trader/docs/operasyon/hazirlik-denetimi.md
 
 [Service]
 Slice=trader.slice

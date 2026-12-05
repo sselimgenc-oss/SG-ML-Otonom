@@ -1,4 +1,4 @@
-"""Alinmayan sinyal gece isi (docs/alinmayan-sinyal-spec.md): sizinti guvenligi, bariyerler, ayni-mum kurali, idempotans, CLI."""
+"""Alinmayan sinyal gece isi (docs/strateji/alinmayan-sinyal-spec.md): sizinti guvenligi, bariyerler, ayni-mum kurali, idempotans, CLI."""
 from __future__ import annotations
 
 import json

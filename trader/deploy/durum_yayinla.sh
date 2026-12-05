@@ -23,7 +23,7 @@ repo="${DURUM_REPO:-git@github.com:sselimgenc-oss/SG-ML-Otonom.git}"
 anahtar="${DURUM_ANAHTAR:-${HOME:-/nonexistent}/.ssh/id_ed25519}"
 if [ "${DURUM_YEREL:-0}" != "1" ]; then
   if [ ! -s "$anahtar" ]; then
-    echo "durum-yayin: deploy anahtari yok ($anahtar); atlandi (kurulum: docs/sunucu-kurulum.md 'Canli durum dali')"
+    echo "durum-yayin: deploy anahtari yok ($anahtar); atlandi (kurulum: docs/operasyon/sunucu-kurulum.md 'Canli durum dali')"
     exit 0
   fi
   anahtar_dizin="$(dirname "$anahtar")"

@@ -1,4 +1,4 @@
-"""Panel yapilandirmasi ve uc nokta verileri (tum okumalar salt okunur; docs/panel-spec.md §3-§6, §10-§11).
+"""Panel yapilandirmasi ve uc nokta verileri (tum okumalar salt okunur; docs/arayuz/panel-spec.md §3-§6, §10-§11).
 
 Yalniz `trader_core.panel_data` (ve onun tuttugu ledger/budget/risk/health) kullanilir; `trader_engine` ve
 `telegram` ice aktarilmaz. Sir/ortam degiskeni okunmaz.

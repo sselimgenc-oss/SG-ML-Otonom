@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gece isi: alinmayan sinyallerin varsayimsal sonucu (docs/alinmayan-sinyal-spec.md) + kurulum karnesi ve kurulum dersi
+"""Gece isi: alinmayan sinyallerin varsayimsal sonucu (docs/strateji/alinmayan-sinyal-spec.md) + kurulum karnesi ve kurulum dersi
 (DD-12 WP-13). systemd timer `--once` calistirir.
 
 Defteri (var/<bot>/ledger.sqlite) ve var/market.sqlite'i yalnizca SALT OKUNUR acar; yalnizca var/<bot>/counterfactual.sqlite
@@ -189,7 +189,7 @@ def main(argv=None, *, now_fn=None) -> int:
         log.error("bozulmus calisma: %s", getattr(e, "code", type(e).__name__))
         print(json.dumps({"bot": args.bot, "status": "degraded", "code": getattr(e, "code", type(e).__name__)}))
         return EXIT_DEGRADED
-    if not args.dry_run:                                    # alinmayan x sonuc raporu (yalniz bilgi; hata isi bozmaz; docs/alinmayan-sonuc-spec.md)
+    if not args.dry_run:                                    # alinmayan x sonuc raporu (yalniz bilgi; hata isi bozmaz; docs/strateji/alinmayan-sonuc-spec.md)
         AS.yaz_defterden(Path(ledger_path), Path(out_path), args.bot, now, Path(ledger_path).parent.parent / "durum" / AS.DOSYA)
     out = {"bot": args.bot, "status": "ok", "dry_run": args.dry_run, **vars(r), **vars(sr)}
     if lesson_block is not None:

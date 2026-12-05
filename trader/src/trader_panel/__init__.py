@@ -1,1 +1,1 @@
-"""Salt okunur panel (pano) v1: tek surec, stdlib ThreadingHTTPServer (docs/panel-spec.md)."""
+"""Salt okunur panel (pano) v1: tek surec, stdlib ThreadingHTTPServer (docs/arayuz/panel-spec.md)."""

@@ -1,4 +1,4 @@
-"""WP-2 gunluk sapma izleyicisi: kabul testleri (spec: docs/kagit-degerlendirme-plani.md §4 + §8, docs/saglik-spec.md §16.6).
+"""WP-2 gunluk sapma izleyicisi: kabul testleri (spec: docs/strateji/kagit-degerlendirme-plani.md §4 + §8, docs/operasyon/saglik-spec.md §16.6).
 
 Bagimsiz test yazari: uygulama kodu OKUNMADI. Yalniz spec + commit edilmis defter semasi (trader_core.ledger) kullanildi.
 

@@ -1,6 +1,6 @@
 """Independent spec-based tests for trader_core.risk  (spec v2, 16 Kasim 2026).
 
-Written ONLY from docs/risk-kilidi-spec.md (not from the implementation).
+Written ONLY from docs/risk/risk-kilidi-spec.md (not from the implementation).
 
 Default config: max_trade_risk 2%, target 1.4%, fee 0.05% + slippage 0.05%
 (=> 0.001 per side), daily_max_loss 5% (of day-start equity), max_open_risk 6%,

@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader haftalik disk bakimi (sqlite WAL checkpoint/VACUUM + eski cikti temizligi; izin listesi, defterlere dokunmaz)
-Documentation=file:///opt/trader/docs/sunucu-kurulum.md
+Documentation=file:///opt/trader/docs/operasyon/sunucu-kurulum.md
 OnFailure=trader-health-fail@%n.service
 
 [Service]

@@ -1,4 +1,4 @@
-"""Cikis kipleri motor <-> karsi-olgu parite testi icin sentetik veri ve kosucu (docs/cikis-kipleri-spec.md 9).
+"""Cikis kipleri motor <-> karsi-olgu parite testi icin sentetik veri ve kosucu (docs/strateji/cikis-kipleri-spec.md 9).
 Yalniz sentetik 1 dk yolu; var/history yok; tarihler kilitli donemin disinda."""
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gunluk sapma izleyicisi (docs/kagit-degerlendirme-plani.md Bolum 4). systemd timer `--once` calistirir.
+"""Gunluk sapma izleyicisi (docs/strateji/kagit-degerlendirme-plani.md Bolum 4). systemd timer `--once` calistirir.
 
 Defteri yalnizca SALT OKUNUR acar; yalnizca <var>/<bot>/drift.json ve drift_state.json yazar. Telegram'a mesaj atmaz (tek gonderici:
 saglik kontrolunun drift_alert sonucu). Geri test calistirmaz, kilitli donem verisine dokunmaz.

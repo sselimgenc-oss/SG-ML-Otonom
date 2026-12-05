@@ -1,4 +1,4 @@
-"""DD-7 (yasak/ban kaliciligi) bagimsiz sartname testleri: docs/dd7-ban-kalicilik-spec.md (v1, 18 Kasim 2026).
+"""DD-7 (yasak/ban kaliciligi) bagimsiz sartname testleri: docs/risk/dd7-ban-kalicilik-spec.md (v1, 18 Kasim 2026).
 
 Bagimsiz test ajani; yalniz sartnameden (dosya/alan/sabit/sayac/cikis kodu/hata kodu/islev imzasi adlari), COMMITTED koddan (HEAD) ve
 mevcut test duzeneklerinden (fake_exchange, test_dd8_spec.Boot/DEnv, test_live_broker_impl_smoke.build, test_engine_01_spec.make_env,

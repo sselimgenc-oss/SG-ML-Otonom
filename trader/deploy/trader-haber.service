@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader ham haber + Fear & Greed toplayici (yalniz kayit; RSS -> var/veri/haber/; tek seferlik)
-Documentation=file:///opt/trader/docs/veri-toplama-spec.md
+Documentation=file:///opt/trader/docs/veri/veri-toplama-spec.md
 After=network-online.target
 Wants=network-online.target
 OnFailure=trader-health-fail@%n.service

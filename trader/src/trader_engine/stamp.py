@@ -1,5 +1,5 @@
 """DD-8 (O8): mod/hesap damgasi. `testnet`/`live` state'i ve defteri hangi moda+hesaba ait oldugunu soyler; yabanci ya da
-eksik dosyayla acilis EngineExit(8) ile reddedilir (borsaya istek gitmeden). Karar tablosu: docs/dd8-canli-baslangic-spec.md §2.2.
+eksik dosyayla acilis EngineExit(8) ile reddedilir (borsaya istek gitmeden). Karar tablosu: docs/operasyon/dd8-canli-baslangic-spec.md §2.2.
 
 `paper`: yalniz OKUR (var olan her damga yabancidir). `backtest`: hicbir sey yapilmaz (bu modul cagrilmaz).
 Damga hicbir yolla uzerine yazilmaz; yazim sirasi: ONCE state, SONRA defter (ters sira 4. satira dusup kendini kilitler).

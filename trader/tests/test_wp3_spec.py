@@ -1,4 +1,4 @@
-"""WP-3 independent acceptance tests, written from docs/defter-ek-alanlar-spec.md (section 12) only.
+"""WP-3 independent acceptance tests, written from docs/veri/defter-ek-alanlar-spec.md (section 12) only.
 
 Test ids in comments / test names map 1:1 to the spec numbers (D1..D16, E1..E14, S1..S16, M1..M10, K1..K6,
 T1..T7, P1..P4). Synthetic data only; no date inside the locked period [2026-05-01, 2026-11-01); the real-history
@@ -1936,7 +1936,7 @@ def test_P3_migration_speed(tmp_path):
     bk.backup(sqlite3.connect(str(tmp_path / "ref_backup.sqlite")))
     bk.close()
     t_backup = time.perf_counter() - t0
-    # P3 olcutu (docs/defter-ek-alanlar-spec.md): goc 3 -> 4, yedek haric <= 5 sn. Sonraki goclar (4 -> 5, 5 -> 6) tablo yeniden
+    # P3 olcutu (docs/veri/defter-ek-alanlar-spec.md): goc 3 -> 4, yedek haric <= 5 sn. Sonraki goclar (4 -> 5, 5 -> 6) tablo yeniden
     # kurar ve P3 kapsaminda degildir; zincirin tamami ayrica dogrulanir (sure olcutu yok).
     import shutil
     from trader_core import ledger as LG

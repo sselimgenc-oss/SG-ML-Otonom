@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ham haber + Fear & Greed toplayici (YALNIZ KAYIT; docs/veri-toplama-spec.md). Saatlik, tek seferlik.
+"""Ham haber + Fear & Greed toplayici (YALNIZ KAYIT; docs/veri/veri-toplama-spec.md). Saatlik, tek seferlik.
 
 Yazar: `<var>/veri/haber/haber.jsonl` ve `fng.jsonl` (yalniz-ekleme, tekillestirilmis). Karar yoluna GIRMEZ.
 Kaynak hatasi yutulur. Cikis: 0; 2 = yerel yazma hatasi.

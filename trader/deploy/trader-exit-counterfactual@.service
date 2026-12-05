@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader cikis karsi-olgusu gece isi (%i; tek seferlik, salt okunur kanit)
-Documentation=file:///opt/trader/docs/cikis-karsi-olgu-spec.md
+Documentation=file:///opt/trader/docs/strateji/cikis-karsi-olgu-spec.md
 OnFailure=trader-health-fail@%n.service
 
 [Service]

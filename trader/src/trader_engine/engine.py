@@ -185,7 +185,7 @@ class Engine:
         if cfg.mode in PAPER_SYSTEM_MODES:       # DD-12 WP-13: ders kapattigi kurulumlar (salt okunur dosya; yoksa hepsi acik); 23.11 kullanici karari: canli = kagit
             _arms_path = Path(cfg.ledger_path).parent / "arms_off.json"
             self.gate.arms_off = lambda: load_arms_off(_arms_path)
-            if cfg.etiket_kurallari:                                    # rejim etiketi kurali (sabit; girisi yalniz atlatabilir; docs/etiket-kurallari-spec.md)
+            if cfg.etiket_kurallari:                                    # rejim etiketi kurali (sabit; girisi yalniz atlatabilir; docs/strateji/etiket-kurallari-spec.md)
                 self.gate.etiket_cfg = cfg.etiket_kurallari
         self.reconciler = reconciler if reconciler is not None else self._make_reconciler()
         if getattr(signals, "last_exit_fn", False) is None:
@@ -2382,7 +2382,7 @@ class Engine:
 
     # ------------------------------------------------------------------ cikis kipleri (basa-bas / kismi kar alma)
     def _exit_modes(self, pos: Position):
-        """Pozisyonun cikis kipleri (yapilandirma + ders bayraklari; docs/cikis-kipleri-spec.md). Kip yoksa None."""
+        """Pozisyonun cikis kipleri (yapilandirma + ders bayraklari; docs/strateji/cikis-kipleri-spec.md). Kip yoksa None."""
         if not (self.is_paper or self.cfg.mode == "live") or (not self.cfg.exit_modes and not self._mode_flags):
             return None                                         # kipler kagit/geri test ve CANLI (23.11: canli = kagit); testnet: kapali
         return XM.resolve(self.cfg.exit_modes, pos.setup, pos.trigger_tf, self._mode_flags)

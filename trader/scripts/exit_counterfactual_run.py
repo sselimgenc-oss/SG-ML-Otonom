@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gece isi: cikis karsi-olgusu (docs/cikis-karsi-olgu-spec.md; plan 25c). systemd timer `--once` calistirir.
+"""Gece isi: cikis karsi-olgusu (docs/strateji/cikis-karsi-olgu-spec.md; plan 25c). systemd timer `--once` calistirir.
 
 KAPANMIS T1 islemlerinin giris sonrasi fiyat yolunu aktif `trail_atr` +/- adim ile yeniden oynatir; sonuc yalniz KANITTIR (ders
 menusune bilgi; hicbir sey bloklamaz). Defteri (var/<bot>/ledger.sqlite) ve var/market.sqlite'i yalnizca SALT OKUNUR acar; yalnizca

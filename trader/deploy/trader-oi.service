@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader OI ve long/short orani toplayici (ML-G7; Binance herkese acik /futures/data -> var/market.sqlite positioning_5m; tek seferlik)
-Documentation=file:///opt/trader/docs/sunucu-kurulum.md
+Documentation=file:///opt/trader/docs/operasyon/sunucu-kurulum.md
 After=network-online.target
 Wants=network-online.target
 OnFailure=trader-health-fail@%n.service

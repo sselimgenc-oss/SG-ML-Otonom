@@ -1,4 +1,4 @@
-"""Cikis kipleri (basa-bas / kismi kar alma) motor testleri (docs/cikis-kipleri-spec.md). Yalniz sentetik veri; var/history yok.
+"""Cikis kipleri (basa-bas / kismi kar alma) motor testleri (docs/strateji/cikis-kipleri-spec.md). Yalniz sentetik veri; var/history yok.
 Kapaliyken eski davranis, basa-bas tetigi, kismi kapanis muhasebesi, kagit = geri test paritesi."""
 from __future__ import annotations
 

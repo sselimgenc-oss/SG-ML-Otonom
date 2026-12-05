@@ -1,4 +1,4 @@
-"""Etiket kurallari (docs/etiket-kurallari-spec.md): yalniz SABIT rejim kurali; duygu/haber/otomatik mekanizma SILINDI (21 Kasim 2026)."""
+"""Etiket kurallari (docs/strateji/etiket-kurallari-spec.md): yalniz SABIT rejim kurali; duygu/haber/otomatik mekanizma SILINDI (21 Kasim 2026)."""
 from __future__ import annotations
 
 import json
