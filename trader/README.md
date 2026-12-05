@@ -1,13 +1,11 @@
 # Trader - Binance USDT-M vadeli islem botu
 
 Kendi motorumuzla (`trader_engine`) calisan, once sahte para (paper) sonra canli Binance global
-USDT-M vadeli islem botu. Iki ornek calisir:
+USDT-M vadeli islem botu. Tek ornek calisir: **learner**. Ogrenme ML1 uzerinden yapilir (`trader_engine/ml1_ogren.py`).
+Ikiz (twin) DD-12'de, ders sistemi 25 Kasim'da kaldirildi.
 
-- **learner (L)**: derslerin uygulandigi bot.
-- **twin (T)**: dondurulmus kopya; parametreleri asla degismez.
-
-Tasarim ve kararlar: `../otonom-trading-arastirma/` (`motor-tasarimi.md`, `tasarim-kararlari.md`),
-motor sartnameleri: `docs/motor/`.
+Belgeler: `docs/README.md` (motor, strateji, ml, risk, veri, arayuz, operasyon, denetim, devir).
+Tasarim ve kararlar: `docs/motor/motor-tasarimi.md`, `docs/devir/tasarim-kararlari.md`.
 
 ## Klasor yapisi
 
@@ -16,8 +14,13 @@ config/engine.*.json      motor ayarlari (base + bot/mod ustleri), budget.json, 
 deploy/                   systemd birimleri ve install.sh (sunucu kurulumu)
 shared/                   ortak dosyalar (KILL)
 src/trader_core/          cekirdek: risk, rejim, sinyal, defter, saglik, telegram
-src/trader_engine/        kendi motoru: feed, saat/bar, paper/canli broker, backtester
-research/                 arastirma araclari; research/reference/ degismez referans sonuclari
+src/trader_engine/        kendi motoru: feed, saat/bar, paper/canli broker, backtester, ML1 koprusu
+src/trader_ml/            ML1 model, ozellik ve grup kodu
+src/trader_reports/       salt okunur raporlar
+src/trader_panel/         web paneli
+paket/ortak_ogrenme/      baska botla paylasilan ogrenme paketi
+docs/                     belgeler (ana parcalara gore)
+research/                 arastirma araclari (backtest tanilama, PBO, holdout, ML1 paketleri)
 scripts/                  fetch_binance_vision.py, download_data.sh, smoke_binance.sh, servis girisleri
 var/                      calisma verisi (gitignore'da): var/history = gecmis feather verisi
 user_data/                bota ozel sqlite dosyalari (butce) (gitignore'da)
