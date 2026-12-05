@@ -1,0 +1,15 @@
+{
+  "schema": "panel/1",
+  "host": "127.0.0.1",
+  "port": 8787,
+  "status_path": "var/learner/status.json",
+  "ledger_path": "var/learner/ledger.sqlite",
+  "budget_config": "config/budget.json",
+  "health_state": "/var/lib/trader-health/state.json",
+  "kill_file": "shared/KILL",
+  "engine_config": "config/engine.base.json",
+  "health_stale_s": 900,
+  "cache_s": 5,
+  "request_timeout_s": 3,
+  "max_concurrent": 16
+}
