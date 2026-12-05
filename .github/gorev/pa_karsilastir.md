@@ -1,9 +1,9 @@
 Sen kidemli bir kantitatif arastirmaci ve yazilim mimarisin. Yalniz okuyabilirsin. Proje: Binance USDT-M vadeli botu "ML Otonom" (kod trader/; kagit = canli).
 KULLANICI ISTEGI: mevcut 7 price action kolunun (T1 R1 TF1 B1 H2 S1 F1; trader/src/trader_engine/strategies/arms/ ve trader_core/signals.py) KAPSAMADIGI, kitaplarda
 gecen price action setuplarini bul ve bota ekle.
-KAYNAK: fikirler/yeni-kollar/kurallar_pa.jsonl (18 kitap, 98 kural; netlik >= 3 olan ~51'i kodlanabilir). Ayrica fikirler/yeni-kollar/kurallar.jsonl icindeki
+KAYNAK: arastirma/kurallar/yeni-kollar/kurallar_pa.jsonl (18 kitap, 98 kural; netlik >= 3 olan ~51'i kodlanabilir). Ayrica arastirma/kurallar/yeni-kollar/kurallar.jsonl icindeki
 price action niteligindeki kurallar (destek-direnc, trend yapisi, seviye reddi; mum/formasyon etiketli olsa da).
-Formasyon kutuphanesi tasarimi (MF1/GF1/IN1; 42 formasyon): fikirler/gorev/2026-11-24-45474500845/gorev_sonuc.md (bu dalda yoksa `onceki/` disinda; Glob ile ara;
+Formasyon kutuphanesi tasarimi (MF1/GF1/IN1; 42 formasyon): arastirma/fikirler/gorev/2026-11-24-45474500845/gorev_sonuc.md (bu dalda yoksa `onceki/` disinda; Glob ile ara;
 bulamazsan yalniz kurallarla calis ve belirt).
 GOREV:
 1. Her PA kuralini grupla (setup). Her grup icin: kural/kitap sayisi; mevcut 7 koldan hangisiyle ayni / kismen ayni / HICBIRINDE YOK; kutuphanedeki 42 formasyondan biriyle ayni mi.

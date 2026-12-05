@@ -1,5 +1,5 @@
 """Veri toplama (YALNIZ KAYIT): Binance USDⓈ-M herkese acik piyasa-pozisyon uclari -> `var/veri/piyasa/` (yalniz-ekleme JSONL).
-Belirtim: docs/veri-toplama-spec.md. Bu veri HICBIR karar girdisi DEGILDIR (golge/ust lig hatti); motorun baska hicbir modulu bunu
+Belirtim: docs/veri/veri-toplama-spec.md. Bu veri HICBIR karar girdisi DEGILDIR (golge/ust lig hatti); motorun baska hicbir modulu bunu
 iceri almaz ve bu dizini okumaz (tests/test_veri_toplama.py zorlar).
 
 Uclar (period=1h, limit<=500; en fazla ~30 gun geriye): openInterestHist, globalLongShortAccountRatio, topLongShortPositionRatio,

@@ -78,7 +78,7 @@ jobs:
         run: |
           git config user.name "ajan-gorev"
           git config user.email "ajan-gorev@users.noreply.github.com"
-          d="fikirler/gorev/$(date -u +%F)-${{ github.run_id }}"; mkdir -p "$d"
+          d="arastirma/fikirler/gorev/$(date -u +%F)-${{ github.run_id }}"; mkdir -p "$d"
           mv gorev_sonuc.md maliyet.txt test_sonucu.txt "$d/" 2>/dev/null || true
           rm -rf onceki
           find . -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true

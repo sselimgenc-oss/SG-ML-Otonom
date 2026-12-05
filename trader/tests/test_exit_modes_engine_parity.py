@@ -1,4 +1,4 @@
-"""Cikis kipleri (basa-bas / kismi kar alma): MOTOR <-> KARSI-OLGU (exitcf-v2 `run_modes_once`) BIREBIR PARITE (docs/cikis-kipleri-spec.md 9).
+"""Cikis kipleri (basa-bas / kismi kar alma): MOTOR <-> KARSI-OLGU (exitcf-v2 `run_modes_once`) BIREBIR PARITE (docs/strateji/cikis-kipleri-spec.md 9).
 
 Yontem: sentetik 1 dk yoldan (rejim degisen suruklenme; 15m/1h/4h bundan turetilir) GERCEK motor geri testi (native, 1 dk adim, tetik
 `last`, kip ACIK) kosulur; cikan her islem icin karsi-olgu oynatimi (15 dk izgara, 1a ile ayni giris) AYNI islemin "kip acik"
@@ -22,7 +22,7 @@ import exit_modes_parity_support as P  # noqa: E402
 from trader_core import exit_counterfactual as EC  # noqa: E402
 from trader_core import exit_modes as XM  # noqa: E402
 
-GATE_MEDIAN_R = 0.001           # 1a parite kapisi (docs/cikis-karsi-olgu-spec.md sonu): medyan |dR|
+GATE_MEDIAN_R = 0.001           # 1a parite kapisi (docs/strateji/cikis-karsi-olgu-spec.md sonu): medyan |dR|
 GATE_MAX_R = 0.01               # tek islem ust siniri (sentetik veri; 1 dk <-> 15 dk dolum kaymasi)
 PRICE_RTOL = 1e-4
 

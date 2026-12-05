@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader Telegram komut dinleyici ve outbox bosaltici (tek daemon)
-Documentation=file:///opt/trader/docs/telegram-spec.md
+Documentation=file:///opt/trader/docs/arayuz/telegram-spec.md
 After=network-online.target
 Wants=network-online.target
 OnFailure=trader-health-fail@%n.service

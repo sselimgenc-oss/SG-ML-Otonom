@@ -1,8 +1,8 @@
-"""Gunluk sapma izleyicisi (WP-2) -- docs/kagit-degerlendirme-plani.md Bolum 4 ("kdp-v1") uygulamasi.
+"""Gunluk sapma izleyicisi (WP-2) -- docs/strateji/kagit-degerlendirme-plani.md Bolum 4 ("kdp-v1") uygulamasi.
 
 Saf standart kutuphane. SALT OKUNUR: defter `mode=ro` acilir; izleyici emir vermez, KILL/PAUSE yazmaz, parametre degistirmez,
 geri test calistirmaz, kilitli donem verisini okumaz, Telegram'a mesaj ATMAZ (tek gonderici saglik kontrolunun
-`drift_alert` sonucudur; docs/saglik-spec.md 16.6). Tek cikti: `<var>/<bot>/drift.json` (sema `drift/1`) ve kendi
+`drift_alert` sonucudur; docs/operasyon/saglik-spec.md 16.6). Tek cikti: `<var>/<bot>/drift.json` (sema `drift/1`) ve kendi
 durum dosyasi `<var>/<bot>/drift_state.json`.
 
 Pencere sifirlama kapsami (v1): `param_activations` (apply/rollback) ve status.json'dan gozlenen strateji surumu / ML kipi

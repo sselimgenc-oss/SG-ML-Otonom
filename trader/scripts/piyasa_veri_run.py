@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Piyasa pozisyon verisi toplayici (YALNIZ KAYIT; docs/veri-toplama-spec.md). Saatlik, tek seferlik.
+"""Piyasa pozisyon verisi toplayici (YALNIZ KAYIT; docs/veri/veri-toplama-spec.md). Saatlik, tek seferlik.
 
 Binance USDⓈ-M herkese acik GET uclari (anahtar yok) -> `<var>/veri/piyasa/<uc>/<SEMBOL>.jsonl` (yalniz-ekleme). 19 kripto cifti
 (engine.paper.json pairs - optional_pairs; yoksa engine.base.json). Ban dosyasi OI toplayicisiyla ortaktir. Cikis: 0 tamam; 2 kismi hata; 3 ban/429; 6 HTTP 451; 1 beklenmeyen.

@@ -71,7 +71,7 @@ jobs:
         run: |
           git config user.name "denetim-duzeltme"
           git config user.email "denetim-duzeltme@users.noreply.github.com"
-          d="fikirler/duzeltme/$(date -u +%F)-${{ github.run_id }}"; mkdir -p "$d"
+          d="arastirma/fikirler/duzeltme/$(date -u +%F)-${{ github.run_id }}"; mkdir -p "$d"
           for f in kademe_karar.md duzelt_notu.md test_sonucu.txt inceleme.md maliyet.txt degisiklik.diff; do mv "$f" "$d/" 2>/dev/null || true; done
           find . -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
           git checkout -B duzeltme-denetim

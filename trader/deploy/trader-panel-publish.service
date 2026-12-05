@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader panosu anlik goruntusu -> Cloudflare Worker (5 dk'da bir; zamanlayici ile)
-Documentation=file:///opt/trader/docs/panel-spec.md
+Documentation=file:///opt/trader/docs/arayuz/panel-spec.md
 
 [Service]
 Slice=trader.slice

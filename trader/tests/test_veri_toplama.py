@@ -1,4 +1,4 @@
-"""Veri toplama (haber + piyasa pozisyonu): YALNIZ KAYIT. Cozucu, tekillestirme, yalniz-ekleme ve 'karar girdisi degil' korumasi (docs/veri-toplama-spec.md)."""
+"""Veri toplama (haber + piyasa pozisyonu): YALNIZ KAYIT. Cozucu, tekillestirme, yalniz-ekleme ve 'karar girdisi degil' korumasi (docs/veri/veri-toplama-spec.md)."""
 from __future__ import annotations
 
 import importlib.util
@@ -203,7 +203,7 @@ def test_karar8_motor_yalniz_sinyal_dosyasini_okuyabilir():
     assert not _YASAK.search("var/learner/sinyal/sinyal.json")
     for kotu in ("var/veri/haber/haber.jsonl", "var/veri/haber", "haber.jsonl", "fng.jsonl", "veri_haber", "\"veri\" / \"haber\""):
         assert _YASAK.search(kotu), kotu
-    spec = (ROOT / "docs" / "veri-toplama-spec.md").read_text(encoding="utf-8")
+    spec = (ROOT / "docs" / "veri" / "veri-toplama-spec.md").read_text(encoding="utf-8")
     assert "KARAR-8" in spec and "asla okumaz" in spec
 
 

@@ -1,5 +1,5 @@
-"""Islem defteri ve parametre degisiklik gunlugu (sqlite3, stdlib). Bkz. docs/defter-spec.md (v1 + Revizyon 2-4, sema 4;
-sema 4 = docs/defter-ek-alanlar-spec.md).
+"""Islem defteri ve parametre degisiklik gunlugu (sqlite3, stdlib). Bkz. docs/veri/defter-spec.md (v1 + Revizyon 2-4, sema 4;
+sema 4 = docs/veri/defter-ek-alanlar-spec.md).
 
 Yalnizca ekleme (append-only), fail-closed. pandas/numpy ve dis cerceve import edilmez.
 """
@@ -130,7 +130,7 @@ PARAM_KEYS = tuple(PARAM_SPECS)
 OPTIONAL_PARAM_SPECS: dict[str, dict[str, Any]] = {
     "session_off": dict(kind="int", lo=0, hi=3, lesson=False, step=1, scope=("T1", "R1"), bounds=(0, 3), default=0),
     "post_stop_wait": dict(kind="int", lo=0, hi=3, lesson=False, step=1, scope=("T1", "R1"), bounds=(0, 3), default=0),
-    # Revizyon 7 (docs/cikis-kipleri-spec.md): cikis kipleri (0 kapali, 1 acik); yalniz kanit-yalniz ders girdisiyle (kullanici onayi) acilir
+    # Revizyon 7 (docs/strateji/cikis-kipleri-spec.md): cikis kipleri (0 kapali, 1 acik); yalniz kanit-yalniz ders girdisiyle (kullanici onayi) acilir
     "exit_breakeven": dict(kind="int", lo=0, hi=1, lesson=True, step=1, scope=("T1",), bounds=(0, 1), default=0),
     "exit_partial": dict(kind="int", lo=0, hi=1, lesson=True, step=1, scope=("T1",), bounds=(0, 1), default=0),
 }

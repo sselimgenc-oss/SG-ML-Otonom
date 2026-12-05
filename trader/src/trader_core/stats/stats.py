@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025 zero-was-here (Aurum v2)
 #
-# Mounted into this project as our own code (mentor decision, otonom-trading-arastirma/
+# Mounted into this project as our own code (mentor decision, arastirma/otonom-arastirma/
 # tasarim-kararlari.md, 16 Nov). Source: Aurum v2 aurum/research/stats.py,
 # commit 49f073dfdb2f8831e2fcb39b321c1a02bc4bba5f (MIT licensed; see THIRD_PARTY_NOTICES.md).
 # Local changes: scipy removed (norm cdf/sf/ppf/isf and skew/kurtosis re-implemented with

@@ -1,4 +1,4 @@
-"""Bagimsiz test seti: docs/saglik-spec.md (v1). Yalnizca spesifikasyondan yazildi.
+"""Bagimsiz test seti: docs/operasyon/saglik-spec.md (v1). Yalnizca spesifikasyondan yazildi.
 
 Kapsam: health.evaluate (Bolum 3, 13.1-13.7), birlestirme, plan_alerts (13.8),
 nabiz karari/zamanlama (Bolum 4, 13.9), Notifier, yedek (Bolum 6, 13.10),

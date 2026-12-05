@@ -1,5 +1,5 @@
 #!/bin/bash
-# OnFailure alarm betigi (docs/saglik-spec.md 8.4). Kullanim: health_fail.sh <basarisiz-birim>
+# OnFailure alarm betigi (docs/operasyon/saglik-spec.md 8.4). Kullanim: health_fail.sh <basarisiz-birim>
 # Yalniz logger + (varsa) HEARTBEAT_FAIL_URL'e GET. Adres komut satirina konmaz (curl --config stdin).
 # Yapilandirma yoksa "atlandi" yazip 0 ile cikar: alarm zinciri ikinci hata uretmesin.
 unit="${1:-bilinmeyen}"

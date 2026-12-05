@@ -1,4 +1,4 @@
-"""docs/cikis-karsi-olgu-spec.md 9 test 2 (motor paritesi, motorun ice aktarilabildigi test): ATR ve hizalanmis rejim dizileri,
+"""docs/strateji/cikis-karsi-olgu-spec.md 9 test 2 (motor paritesi, motorun ice aktarilabildigi test): ATR ve hizalanmis rejim dizileri,
 motorun strateji tablosuyla (`PriceActionV1.compute`) AYNI pencerede esit; kopya sabitler motorunkine esit."""
 from __future__ import annotations
 

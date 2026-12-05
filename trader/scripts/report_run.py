@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Salt okunur rapor paketi CLI'si (docs/rapor-paketi-spec.md). Yalniz --out dizinine yazar.
+"""Salt okunur rapor paketi CLI'si (docs/arayuz/rapor-paketi-spec.md). Yalniz --out dizinine yazar.
 
 Cikis kodlari: 0 basarili (bos veri dahil); 2 arguman/girdi hatasi; 3 holdout_locked.
 Test icin `main(argv, now_fn=, notifier=)` enjekte edilebilir.

@@ -1,4 +1,4 @@
-"""docs/cikis-karsi-olgu-spec.md 9 test 6 (CLI cikis kodlari, kayit, dry-run) ve test 7 (yazma yolu): scripts/exit_counterfactual_run.py."""
+"""docs/strateji/cikis-karsi-olgu-spec.md 9 test 6 (CLI cikis kodlari, kayit, dry-run) ve test 7 (yazma yolu): scripts/exit_counterfactual_run.py."""
 from __future__ import annotations
 
 import importlib.util

@@ -1,7 +1,7 @@
 """Independent spec-based tests for trader_core.indicators / trader_core.regime
 (spec v1, 16 Kasim 2026).
 
-Written ONLY from docs/rejim-spec.md (the implementation was not read).
+Written ONLY from docs/strateji/rejim-spec.md (the implementation was not read).
 
 Test data conventions
 ---------------------

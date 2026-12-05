@@ -1,6 +1,6 @@
 """WP-3 uygulama testleri (defter sema 4, olcum alanlari, golge/MtM saf islevleri, karsi-olgu eki, rapor paketi).
 
-`docs/defter-ek-alanlar-spec.md` ile yazildi; sartname testleri (`tests/test_wp3_spec.py`) AYRI dosyadir. Ag yok, sahte saat,
+`docs/veri/defter-ek-alanlar-spec.md` ile yazildi; sartname testleri (`tests/test_wp3_spec.py`) AYRI dosyadir. Ag yok, sahte saat,
 gecici dosyalar. Kilitli doneme (2026-05-01..2026-11-01) dusen tarih yok.
 """
 from __future__ import annotations

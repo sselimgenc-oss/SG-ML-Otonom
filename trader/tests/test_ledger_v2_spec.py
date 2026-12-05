@@ -1,4 +1,4 @@
-"""Schema-v2 tests for the trade ledger, written only from docs/defter-spec.md.
+"""Schema-v2 tests for the trade ledger, written only from docs/veri/defter-spec.md.
 
 ASSUMPTIONS (the spec has no literal v1 DDL):
 * The v1 database is hand-built with raw SQL from the column lists in spec

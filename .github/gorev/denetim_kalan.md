@@ -1,5 +1,5 @@
 Sen kidemli bir Python gelistiricisin. Proje: Binance USDT-M vadeli islem botu "ML Otonom" (calisma dizini depo koku; kod trader/, testler trader/tests; testleri `cd trader && ...` ile calistir).
-Derin denetim raporu: fikirler/denetim/rapor-2026-11-24.md ("Dogrulanan sorunlar" tablosu). 1-8, 10-12 ve 21 numarali maddeler ZATEN duzeltildi; dokunma.
+Derin denetim raporu: arastirma/fikirler/denetim/rapor-2026-11-24.md ("Dogrulanan sorunlar" tablosu). 1-8, 10-12 ve 21 numarali maddeler ZATEN duzeltildi; dokunma.
 Kullanici 25.11'de kalan maddelerin duzeltilmesini onayladi. Ayrica asagidaki EK maddeyi yap.
 
 KURALLAR:
@@ -19,6 +19,6 @@ ATLA (yalniz raporla, kod degistirme):
 
 EK (zorunlu, ilk yap): aile tavani giris kapisinda uctan uca test. Ayni ailede (or. MF1) `arm_family_max_positions` kadar (6) acik pozisyon varken ayni aileden 7. aday reddedilir (skip nedeni kayitli), ayni anda baska aileden (or. GF1) aday kabul edilir. Gercek giris kapisi / motor yolu uzerinden (saf yardimci degil). Kagit ve canli ayar degerleriyle.
 
-Bitince: otonom-trading-arastirma/tasarim-kararlari.md sonuna "25.11 denetim kalan maddeler" kaydi (her madde tek satir).
+Bitince: arastirma/otonom-arastirma/tasarim-kararlari.md sonuna "25.11 denetim kalan maddeler" kaydi (her madde tek satir).
 Testler: once ilgili dosyalar, sonunda `cd trader && python -m pytest -q -x -p no:cacheprovider` (tam takim). Hepsi gecmeli.
 Son mesajinda YALNIZ sade Turkce tablo: # | ne degisti | dosyalar | test. Altina: atlananlar ve nedeni; butce yuzunden kalanlar; tam takim sonucu.

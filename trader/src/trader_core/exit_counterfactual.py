@@ -1,4 +1,4 @@
-"""Cikis karsi-olgusu gece isi (plan 25c; docs/cikis-karsi-olgu-spec.md): KAPANMIS her T1 islemin giris sonrasi fiyat yolu,
+"""Cikis karsi-olgusu gece isi (plan 25c; docs/strateji/cikis-karsi-olgu-spec.md): KAPANMIS her T1 islemin giris sonrasi fiyat yolu,
 alternatif `trail_atr` degerleriyle yeniden oynatilir ("o degerle cikseydik net R ne olurdu"). Bir KANIT islemidir: panel/rapor
 bilgisidir (ders sistemi 25.11'de kaldirildi); hicbir sey bloklamaz, hicbir kurulumu kapatmaz, otomatik uygulanmaz.
 
@@ -32,7 +32,7 @@ __all__ = ["REGISTRY_ID", "VERSION", "PARAM", "ROLES", "RunResult", "ExitCfError
 REGISTRY_ID = "exitcf-v1"            # on kayit kimligi (research/trial_registry.csv); CLI --registry-id bu sabite esit degilse calismaz
 VERSION = 1                          # kural surumu: sabit/formul degisirse artar; ders yalniz en yuksek surumu okur
 PARAM = "trail_atr"
-MODES_REGISTRY_ID = "exitcf-v2"      # cikis kipleri (basa-bas / kismi) on kaydi; v1 satiri/sabitleri degismez (docs/cikis-kipleri-spec.md 6)
+MODES_REGISTRY_ID = "exitcf-v2"      # cikis kipleri (basa-bas / kismi) on kaydi; v1 satiri/sabitleri degismez (docs/strateji/cikis-kipleri-spec.md 6)
 MODES_VERSION = 2                    # ecf_modes kural surumu (v1 tablosundan bagimsiz); 2: kismi adet motorla ayni yuvarlama (parite, 19.11)
 MODES_VERSION_15M = 3                # 3 (24.11 kullanici karari, target_mode="resting"): basa-bas + kismi her 15 dk adiminda (kendi tf kapanisini beklemez)
 MODE_NAMES = ("breakeven", "partial")
@@ -94,7 +94,7 @@ def modes_version_from_config(config_dir=None) -> int | None:
 
 
 def registry_row() -> dict:
-    """research/trial_registry.csv icin on kayit satiri (docs/cikis-karsi-olgu-spec.md 0). Sunucuda research/ yoktur: satirin
+    """research/trial_registry.csv icin on kayit satiri (docs/strateji/cikis-karsi-olgu-spec.md 0). Sunucuda research/ yoktur: satirin
     varligini ve surum eslesmesini depo birim testi zorlar."""
     return {"id": REGISTRY_ID, "strategy": "TraderV1b", "params": json.dumps({"grid": "cur±LESSON_STEP", "params": ["trail_atr"]},
                                                                              ensure_ascii=False, separators=(",", ":")),
@@ -239,7 +239,7 @@ def replay_trail(*, side: str, entry_price: float, initial_stop: float, entry_ms
     mumundan itibaren gecerli; o mumun ACILISI zaten asmissa (would_trigger) -> trail_stop piyasa cikisi. 15 dk mumunda stop
     vurusu: long low<=stop / short high>=stop; ayni mumda her sey stop once; bosluk -> dolum mum acilisi; sonra stop kaymasi.
     Veri sonu (now) -> pending; veri deligi -> gap (gap_ms).
-    `modes` (docs/cikis-kipleri-spec.md; varsayilan None = kapali, davranis bayt bayt eski): basa-bas -> stop = iz stopu ile
+    `modes` (docs/strateji/cikis-kipleri-spec.md; varsayilan None = kapali, davranis bayt bayt eski): basa-bas -> stop = iz stopu ile
     `exit_modes.be_stop`un siki olani (1h kapanista, motorla ayni islev); kismi -> 1h kapanista tetik varsa D'den sonraki ilk
     15 dk acilisinda `pt_frac` kadari piyasada kapanir (bir kez; cikis karari verilmediyse), kalan surer.
     `qty` + `lot_rules` (adim, min adet, min notional; verilirse): kismi adet MOTORLA AYNI yuvarlamayla (`exit_modes.partial_qty`:
@@ -424,7 +424,7 @@ def price_result(res: ReplayResult, tr: TradeInput, *, taker_fee: float,
     if miss is not None:
         return {"status": "gap", "gap_ms": miss, "gap_kind": "funding"}
     if res.partial_ms is not None and res.partial_price is not None and res.partial_frac:
-        # kismi kar alma (docs/cikis-kipleri-spec.md): iki parca; funding adetle dogrusal (kalan parca tum sure, kapanan parca partial_ms'e dek)
+        # kismi kar alma (docs/strateji/cikis-kipleri-spec.md): iki parca; funding adetle dogrusal (kalan parca tum sure, kapanan parca partial_ms'e dek)
         f = float(res.partial_frac)
         fund_p, miss_p = funding_of(entry_ms, res.partial_ms)
         if miss_p is not None:
@@ -1198,7 +1198,7 @@ def registry_check(csv_path, registry_id: str | None = None) -> tuple[bool, str]
 
 
 def modes_registry_row() -> dict:
-    """exitcf-v2 on kayit satiri (docs/cikis-kipleri-spec.md 6): 2 alternatif (breakeven, partial) => n_trials katkisi 2."""
+    """exitcf-v2 on kayit satiri (docs/strateji/cikis-kipleri-spec.md 6): 2 alternatif (breakeven, partial) => n_trials katkisi 2."""
     return {"id": MODES_REGISTRY_ID, "strategy": "TraderV1b",
             "params": json.dumps({"modes": list(MODE_NAMES), "breakeven": {"trigger_r": XM.BE_TRIGGER_R, "offset_bps": XM.BE_OFFSET_BPS},
                                   "partial": {"trigger_r": XM.PT_TRIGGER_R, "frac": XM.PT_FRAC}},

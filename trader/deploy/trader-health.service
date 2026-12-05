@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader saglik kontrolu ve dis nabiz (tek seferlik)
-Documentation=file:///opt/trader/docs/saglik-spec.md
+Documentation=file:///opt/trader/docs/operasyon/saglik-spec.md
 After=docker.service network-online.target
 OnFailure=trader-health-fail@%n.service
 

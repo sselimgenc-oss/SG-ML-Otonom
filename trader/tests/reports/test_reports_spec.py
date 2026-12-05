@@ -1,4 +1,4 @@
-"""Rapor paketi (WP-4) kabul testleri: docs/rapor-paketi-spec.md §12, yalniz spesifikasyondan yazildi.
+"""Rapor paketi (WP-4) kabul testleri: docs/arayuz/rapor-paketi-spec.md §12, yalniz spesifikasyondan yazildi.
 
 Kara kutu yaklasimi: CLI (`scripts/report_run.py`) alt surecte kosulur; sentetik girdiler testte kurulur; cikti dosyalari
 (`rapor.json`, `rapor.md`, `cikis_islemler.csv`, `ozet.txt`) okunur. Spesifikasyon `stats.py` vb. icin islev adi vermedigi icin

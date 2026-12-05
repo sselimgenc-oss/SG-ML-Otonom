@@ -1,6 +1,6 @@
 # 02 — Ortak tipler, saat, bar aritmetiği, yapılandırma (spesifikasyon v1, 16 Kasım 2026)
 
-Kaynak kararlar: `otonom-trading-arastirma/motor-tasarimi.md` §1.0 (dış çerçeve yasağı), §2.2 (`types.py`, `clock.py`, `config.py`), §2.3 (Broker arayüzü tipleri), §2.5 (maliyet modeli), §3.1 (Faz A kapsamı). Bu birim **diğer tüm birimlerin ortak sözleşmesidir**: buradaki dataclass alanları ve fonksiyon imzaları donmuştur; değişiklik mentor onayı ve etkilenen birimlerin şartname revizyonu gerektirir. Bu belge kod, test ve commit içermez.
+Kaynak kararlar: `arastirma/otonom-arastirma/motor-tasarimi.md` §1.0 (dış çerçeve yasağı), §2.2 (`types.py`, `clock.py`, `config.py`), §2.3 (Broker arayüzü tipleri), §2.5 (maliyet modeli), §3.1 (Faz A kapsamı). Bu birim **diğer tüm birimlerin ortak sözleşmesidir**: buradaki dataclass alanları ve fonksiyon imzaları donmuştur; değişiklik mentor onayı ve etkilenen birimlerin şartname revizyonu gerektirir. Bu belge kod, test ve commit içermez.
 
 ## 1. Kararlar (özet)
 

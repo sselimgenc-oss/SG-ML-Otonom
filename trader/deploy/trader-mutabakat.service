@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader islem mutabakati (motor defteri = panel = Telegram; gunluk + her kurulum sonrasi; yalniz bilgi)
-Documentation=file:///opt/trader/docs/panel-spec.md
+Documentation=file:///opt/trader/docs/arayuz/panel-spec.md
 OnFailure=trader-health-fail@%n.service
 
 [Service]

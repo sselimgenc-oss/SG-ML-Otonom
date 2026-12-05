@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader piyasa pozisyon verisi toplayici (yalniz kayit; Binance herkese acik OI/funding/long-short/taker -> var/veri/piyasa/; saatlik tek seferlik)
-Documentation=file:///opt/trader/docs/veri-toplama-spec.md
+Documentation=file:///opt/trader/docs/veri/veri-toplama-spec.md
 After=network-online.target
 Wants=network-online.target
 OnFailure=trader-health-fail@%n.service

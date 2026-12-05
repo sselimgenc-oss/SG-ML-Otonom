@@ -1,4 +1,4 @@
-"""Alinmayan sinyallerin varsayimsal sonucu (plan 25a; docs/alinmayan-sinyal-spec.md).
+"""Alinmayan sinyallerin varsayimsal sonucu (plan 25a; docs/strateji/alinmayan-sinyal-spec.md).
 
 Atlanan her karar (`final_action='skipped'`, her `skip_reason`), karar mumunun kapanisindan sonraki 1 saatlik mumlarda
 yeniden oynatilir: (a) `barrier` = uclu bariyer (-1R stop, +2R hedef,

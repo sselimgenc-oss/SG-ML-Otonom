@@ -1,4 +1,4 @@
-"""Sema 3 (ML-0a, 19a; docs/defter-spec.md 3.3 ve 10.2): `ml_filter` atlama nedeni + `ml_score` sutunu, ekleyici goc 2 -> 3."""
+"""Sema 3 (ML-0a, 19a; docs/veri/defter-spec.md 3.3 ve 10.2): `ml_filter` atlama nedeni + `ml_score` sutunu, ekleyici goc 2 -> 3."""
 from __future__ import annotations
 
 import sqlite3

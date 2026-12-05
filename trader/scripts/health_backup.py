@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gunluk yedek (docs/saglik-spec.md Bolum 6). Yalnizca standart kutuphane.
+"""Gunluk yedek (docs/operasyon/saglik-spec.md Bolum 6). Yalnizca standart kutuphane.
 
 Kaynak veritabani kilitlenmez: salt okunur URI + sqlite3 Connection.backup(pages=-1). `cp` kullanilmaz.
 Cikis kodu: 0 hepsi basarili/atlandi; 20 en az bir dosya basarisiz; 1 beklenmeyen istisna.
@@ -265,7 +265,7 @@ _AY_RE = re.compile(r"-(\d{4}-\d{2})\.jsonl$")
 
 
 def _copy_ml1(var_dir, bot: str, day_dir) -> dict | None:
-    """ML1 ogrenme verisi + model arsivi + etkin paket + tohum paket + olcum ozeti yedegi (docs/saglik-spec.md Bolum 6). Hedef `day_dir/ml1_<bot>/` altinda
+    """ML1 ogrenme verisi + model arsivi + etkin paket + tohum paket + olcum ozeti yedegi (docs/operasyon/saglik-spec.md Bolum 6). Hedef `day_dir/ml1_<bot>/` altinda
     ayni goreli yol. Olmayan kaynak sessizce atlanir; `ml1_ogren/` hic yoksa None. Toplam > `ML1_YEDEK_MAKS` ise 2. grup jsonl'lerinin en eski aylari atlanir
     (girdide `atlanan`); arsiv ve paketler her zaman kopyalanir. Hata YUKSELIR (cagiran girdiyi ok=false yapar)."""
     root = Path(var_dir) / bot

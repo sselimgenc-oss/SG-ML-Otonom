@@ -1,6 +1,6 @@
 # Motor şartnameleri — indeks (Faz A, 16 Kasım 2026)
 
-Kaynak: `otonom-trading-arastirma/motor-tasarimi.md` (yetkili). Bu klasör tasarım §0'da vaat edilen `trader/docs/motor-spec.md`'nin yerini alır: **bir uygulanabilir birim = bir şartname**. Her şartname `risk-kilidi-spec.md` üslubundadır (Türkçe düzyazı, İngilizce tanımlayıcı, kesin imzalar, değişmezler, fail-closed kuralları, elle doğrulanabilir örnekler) ve **DOSYA SAHİPLİĞİ** listesi içerir; sahiplikler çakışmaz, birimler paralel gerçeklenebilir. Hiçbir belge kod, test ya da commit içermez; kod yok, mentor onayı olmadan kod başlamaz (§3.1 gün 16–17 kapısı).
+Kaynak: `arastirma/otonom-arastirma/motor-tasarimi.md` (yetkili). Bu klasör tasarım §0'da vaat edilen `trader/docs/motor-spec.md`'nin yerini alır: **bir uygulanabilir birim = bir şartname**. Her şartname `risk-kilidi-spec.md` üslubundadır (Türkçe düzyazı, İngilizce tanımlayıcı, kesin imzalar, değişmezler, fail-closed kuralları, elle doğrulanabilir örnekler) ve **DOSYA SAHİPLİĞİ** listesi içerir; sahiplikler çakışmaz, birimler paralel gerçeklenebilir. Hiçbir belge kod, test ya da commit içermez; kod yok, mentor onayı olmadan kod başlamaz (§3.1 gün 16–17 kapısı).
 
 ## 1. Birimler
 

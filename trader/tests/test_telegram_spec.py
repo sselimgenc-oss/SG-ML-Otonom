@@ -1,4 +1,4 @@
-"""Telegram modulu bagimsiz spec testleri (docs/telegram-spec.md). Ag yok; sahte Telegram (enjekte http_post)."""
+"""Telegram modulu bagimsiz spec testleri (docs/arayuz/telegram-spec.md). Ag yok; sahte Telegram (enjekte http_post)."""
 from __future__ import annotations
 
 import json

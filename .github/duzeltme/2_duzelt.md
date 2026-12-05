@@ -8,7 +8,7 @@ KURALLAR:
 - Ozet (hash) sabitlemesi olan testler (or. tests/engine/test_dd12_wp01_spec.py, test_dd12_wp18_impl.py, test_risk_ladder_impl.py digest) ayar ya da
   davranis degisince kirilir: bu kullanici karari oldugu icin degerleri GERCEK dosya ozetlerinden/kosudan yeniden hesapla ve yanina
   "24.11 kullanici karari: denetim duzeltmeleri" yorumu yaz.
-- otonom-trading-arastirma/tasarim-kararlari.md sonuna "24.11 denetim duzeltmeleri" kaydi ekle (her madde tek satir).
+- arastirma/otonom-arastirma/tasarim-kararlari.md sonuna "24.11 denetim duzeltmeleri" kaydi ekle (her madde tek satir).
 - git komutu CALISTIRMA (commit/push is akisinda yapilir).
 - Testleri calistir: once ilgili test dosyalari, sonunda `cd trader && python -m pytest -q -x -p no:cacheprovider` (tam takim, uzun surebilir). Hepsi gecmeli.
 

@@ -49,7 +49,7 @@ Kilitli donem (2026-05-01 -> 2026-11-01) reddedilir.
 ## Sunucu
 
 Binance ABD IP'lerini HTTP 451 ile engeller; sunucu Frankfurt'ta olmali. Kurulum: `deploy/install.sh`
-(`docs/sunucu-kurulum.md`). `./scripts/smoke_binance.sh` iki satirda da HTTP 200 beklenir.
+(`docs/operasyon/sunucu-kurulum.md`). `./scripts/smoke_binance.sh` iki satirda da HTTP 200 beklenir.
 
 ## Test
 

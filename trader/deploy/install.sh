@@ -270,7 +270,7 @@ if [ "$HAVE_REPO" -eq 1 ]; then
   as_trader git -C "$REPO_DIR" fetch --quiet origin "$BRANCH" || fail "Depo guncellenemedi (ag/anahtar?)."
 else
   as_trader git clone --quiet --branch "$BRANCH" "$CLONE_URL" "$REPO_DIR" \
-    || fail "Depo indirilemedi. Depo ozelse deploy anahtari gerekir: bkz. trader/docs/sunucu-kurulum.md"
+    || fail "Depo indirilemedi. Depo ozelse deploy anahtari gerekir: bkz. trader/docs/operasyon/sunucu-kurulum.md"
 fi
 as_trader git -C "$REPO_DIR" checkout --quiet --detach "$COMMIT" \
   || fail "COMMIT trader deposuna alinamadi (yerel degisiklik var mi?). $REPO_DIR icinde elle bakilmali."
@@ -544,7 +544,7 @@ enable_now trader-counterfactual@learner.timer   # alinmayan sinyal gece isi (23
 enable_now trader-exit-counterfactual@learner.timer   # cikis karsi-olgusu gece isi (23:40 UTC; plan 25c); defter/market salt okunur, var/<bot>/exit_counterfactual.sqlite tek yazar; yalniz kanit (panel/rapor bilgisi)
 enable_now trader-panel.service   # salt okunur pano: yalniz 127.0.0.1:8787, anahtar gerekmez
 
-# Kurulum isareti (docs/sunucu-kurulum.md 'Kurulum sonrasi koruma'): kod degistiyse motorlar yeniden baslamadan ONCE yazilir.
+# Kurulum isareti (docs/operasyon/sunucu-kurulum.md 'Kurulum sonrasi koruma'): kod degistiyse motorlar yeniden baslamadan ONCE yazilir.
 # Okuyanlar: saglik (ilk 15 dk yalniz olumcul uyari), trader-kurulum-gozcu (20 dk oz-kontrol, 60 dk izleme + otomatik geri alma).
 # tur: oto (oto_guncelle.sh) | elle | geri-al (trader-geri-al; izlenmez, dongu olmaz). onceki: geri alinacak surum.
 OTO_STATE_DIR="/var/lib/trader-oto-guncelle"
@@ -589,7 +589,7 @@ if has_value /etc/trader-telegram.env TELEGRAM_BOT_TOKEN && has_value /etc/trade
 else MISSING+=("/etc/trader-telegram.env -> TELEGRAM_BOT_TOKEN ve TELEGRAM_CHAT_ID (Telegram)"); fi
 # 25.11: ders servisi, gece islem notu ve M1 gece egitimi kaldirildi (yukaridaki emekli birim dongusu eski kopyalari temizler); haftalik ozet (anahtar yoksa no-op; butce payi haftalik_ozet) ayri zamanlayicidir
 # Evren 14 cift SABIT (sahip karari): aylik evren kaplamasi (trader-universe.*) YOK; birimler yukarida durdurulur/devre disi birakilir, enable_now YOK
-# Etiket/kural mekanizmasi 21 Kasim 2026'da KALDIRILDI ve geri gelmedi. Yeniden eklenen YALNIZ VERI TOPLAMA (23 Kasim 2026 karari; docs/veri-toplama-spec.md):
+# Etiket/kural mekanizmasi 21 Kasim 2026'da KALDIRILDI ve geri gelmedi. Yeniden eklenen YALNIZ VERI TOPLAMA (23 Kasim 2026 karari; docs/veri/veri-toplama-spec.md):
 # karar girdisi degildir; golge/ust lig hatti icin ham veri biriktirir. Eski birimler (var/durum/haber_v1.json yazani) yerini yenisine birakir.
 safe_tree_path "$TRADER_DIR/var/veri" "$TRADER_DIR/var/veri/haber" "$TRADER_DIR/var/veri/piyasa"
 install -d -m 0750 -o "$TRADER_USER" -g "$TRADER_USER" "$TRADER_DIR/var/veri" "$TRADER_DIR/var/veri/haber" "$TRADER_DIR/var/veri/piyasa"
@@ -617,7 +617,7 @@ install -d -m 0750 -o "$TRADER_USER" -g "$TRADER_USER" "$TRADER_DIR/var/durum/yo
 enable_now trader-yorumcu.timer
 if ! has_value /etc/trader-lesson.env ANTHROPIC_API_KEY_YORUMCU; then MISSING+=("/etc/trader-lesson.env  -> ANTHROPIC_API_KEY_YORUMCU (YZ yorumcu; yoksa gunluk rapor 'bugun rapor yok' yazar)"); fi
 # Canli durum yayini (saatlik; repo dali canli-durum, klasor ml/): yalniz SSH deploy anahtariyla; anahtar yoksa birim sessizce atlar.
-# Anahtar/known_hosts yeri: /var/lib/trader-durum-yayin/.ssh (StateDirectory). Kurulum adimlari: docs/sunucu-kurulum.md 'Canli durum dali'
+# Anahtar/known_hosts yeri: /var/lib/trader-durum-yayin/.ssh (StateDirectory). Kurulum adimlari: docs/operasyon/sunucu-kurulum.md 'Canli durum dali'
 enable_now trader-durum-yayin.timer
 # Haftalik disk bakimi (sqlite WAL checkpoint/VACUUM + eski cikti temizligi; izin listesi). unit ReadWritePaths (var) zaten yukarida olusur
 enable_now trader-bakim.timer

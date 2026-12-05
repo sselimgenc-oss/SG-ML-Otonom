@@ -1,4 +1,4 @@
-"""Risk kilidi: saf Python (stdlib) risk kuralları. Bkz. docs/risk-kilidi-spec.md (v2).
+"""Risk kilidi: saf Python (stdlib) risk kuralları. Bkz. docs/risk/risk-kilidi-spec.md (v2).
 
 Sabitler `RiskConfig` varsayılanlarındadır; bot `LOCKED_CFG` kullanır. `HARD_LIMITS`
 bu sınırlardan daha gevşek bir yapılandırma oluşturulmasını engeller.

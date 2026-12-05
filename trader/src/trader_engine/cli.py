@@ -935,7 +935,7 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "withdraw":
             q.add_argument("--equity", type=float, default=None)
         q.set_defaults(fn=_cmd_capital)
-    q = csub.add_parser("init-from-exchange")          # yalniz testnet: bakiye borsadan okunur (docs/sunucu-kurulum.md)
+    q = csub.add_parser("init-from-exchange")          # yalniz testnet: bakiye borsadan okunur (docs/operasyon/sunucu-kurulum.md)
     bot_args(q)
     env_arg(q)
     q.add_argument("--by", default=None, required=True)

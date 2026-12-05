@@ -61,7 +61,7 @@ def test_tutarlilik_weekly_oneshot_is_bounded_and_fits_slice():
 
 
 def test_veri_toplama_oneshots_are_bounded_and_fit_slice():
-    """Veri toplama (saatlik, yalniz kayit; docs/veri-toplama-spec.md): saf stdlib, 100M tavan; haber yalniz var/veri yazar."""
+    """Veri toplama (saatlik, yalniz kayit; docs/veri/veri-toplama-spec.md): saf stdlib, 100M tavan; haber yalniz var/veri yazar."""
     for ad, rw in (("haber", "/opt/trader/var/veri"), ("piyasa-veri", "/opt/trader")):
         m = _mem(f"trader-{ad}.service")
         assert m == 100
@@ -187,7 +187,7 @@ def test_install_uninstall_handle_slice_and_publish_stays_gated():
     # yayin zamanlayicisi Cloudflare anahtarlari dolmadan acilmaz (bellek verisi oncesi kapali kalir)
     assert not re.search(r"^enable_now trader-panel-publish\.timer", t, re.M)
     assert "has_value /etc/trader-panel-cf.env CLOUDFLARE_API_TOKEN" in t
-    doc = (DEPLOY.parent / "docs" / "sunucu-kurulum.md").read_text(encoding="utf-8")
+    doc = (DEPLOY.parent / "docs" / "operasyon" / "sunucu-kurulum.md").read_text(encoding="utf-8")
     assert "Bellek ölçümü" in doc and "systemd-cgtop" in doc and "MemoryCurrent" in doc and "900 MB" in doc
 
 

@@ -1,4 +1,4 @@
-"""Claude API harcama korumasi (butce) -- docs/butce-spec.md (v1) uygulamasi.
+"""Claude API harcama korumasi (butce) -- docs/risk/butce-spec.md (v1) uygulamasi.
 
 Yalnizca standart kutuphane. HTTP cagrisi yapmaz, API anahtarini okumaz.
 Her ic hata fail-closed: butce dogrulanamiyorsa Claude cagrisina izin verilmez.

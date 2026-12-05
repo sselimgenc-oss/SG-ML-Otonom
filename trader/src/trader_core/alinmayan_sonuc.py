@@ -2,7 +2,7 @@
 
 Satir bicimi CT `rejim_sonuc` ile AYNI: {etiket, n, kazanan, isabet_yuzde, toplam_pnl, ortalama_pnl}.
 BIRIM = R (USD DEGIL): alinmayan aday icin kagit boyut/dolum yoktur; "alinsaydi" sonucu `counterfactual.sqlite` `hyp_r_net` (R, maliyet dusulmus).
-`toplam_pnl`/`ortalama_pnl` alanlari bu raporda R'dir; karsilastirma satiri da R'dir (kapanan islemin `r_multiple`'i). Belirtim: docs/alinmayan-sonuc-spec.md.
+`toplam_pnl`/`ortalama_pnl` alanlari bu raporda R'dir; karsilastirma satiri da R'dir (kapanan islemin `r_multiple`'i). Belirtim: docs/strateji/alinmayan-sonuc-spec.md.
 Yontem `plan` (planlanan stop/hedef, 48 mum; version>=2). Sonucu olmayan aday (bekleyen, veri bosluğu, gecersiz plan) "cozulmedi" sayilir, uydurulmaz.
 """
 from __future__ import annotations

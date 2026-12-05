@@ -25,10 +25,10 @@
 # SOFTWARE.
 #
 # Modifications: NaN warm-up, state-carrying NaN policy, label set and all
-# classification rules are original to this project (see docs/rejim-spec.md).
+# classification rules are original to this project (see docs/strateji/rejim-spec.md).
 """Rejim etiketi (trend_up / trend_down / range / volatile / unclear).
 
-Kurallar docs/rejim-spec.md ile birebir aynidir. Ileriye bakmaz; hata durumunda
+Kurallar docs/strateji/rejim-spec.md ile birebir aynidir. Ileriye bakmaz; hata durumunda
 classify_last her zaman UNCLEAR (kapali) doner.
 """
 from __future__ import annotations

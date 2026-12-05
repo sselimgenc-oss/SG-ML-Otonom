@@ -116,9 +116,9 @@ class EngineConfig:
     cost_overrides: Mapping[str, Mapping[str, Mapping[str, float]]] = dataclasses.field(default_factory=dict)  # cift -> seans -> kayma bps (4.3)
     # --- DD-12 WP-11 (yalniz mode="paper"; varsayilan bos = onceki davranis) ---
     arms: tuple[str, ...] = ()                                # bilesik strateji kurulumlari: arm_id ("T1@1h") listesi; bos = stratejinin varsayilani
-    etiket_kurallari: Mapping[str, Any] = dataclasses.field(default_factory=dict)    # 20 Kasim: etiket kurallari (yalniz paper; bos = kapali; docs/etiket-kurallari-spec.md)
+    etiket_kurallari: Mapping[str, Any] = dataclasses.field(default_factory=dict)    # 20 Kasim: etiket kurallari (yalniz paper; bos = kapali; docs/strateji/etiket-kurallari-spec.md)
     # --- 23.11 kullanici karari: asama B esikleri (yalniz paper/live giris kapisi; bos/None = kapali) ---
-    exit_modes: Mapping[str, Mapping] = dataclasses.field(default_factory=dict)      # cikis kipleri (basa-bas / kismi kar); anahtar default|KURULUM|arm_id; bos = kapali (docs/cikis-kipleri-spec.md)
+    exit_modes: Mapping[str, Mapping] = dataclasses.field(default_factory=dict)      # cikis kipleri (basa-bas / kismi kar); anahtar default|KURULUM|arm_id; bos = kapali (docs/strateji/cikis-kipleri-spec.md)
     stop_tabani: Mapping[str, Any] = dataclasses.field(default_factory=dict)         # 27.11 sahip karari: stop tabani (tum kurulumlar; giris karari, boyuttan once); bos/aktif=false = eski davranis
     kume_risk: Mapping[str, Any] = dataclasses.field(default_factory=dict)           # 27.11 kume bazli ayni-yon risk tavani: {"aktif", "kumeler": {ad: {"ciftler", "ayni_yon"}}}; bos/aktif=false = eski davranis
     kasa_sifirla: Mapping[str, Any] = dataclasses.field(default_factory=dict)        # 01.12 aksam sahip karari (YALNIZ paper): tek seferlik kasa sifirlama {"id": str, "bakiye": float>0}; bos = yok

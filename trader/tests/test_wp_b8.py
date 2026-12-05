@@ -133,7 +133,7 @@ def test_testnet_unit_has_memory_cap_and_fits_slice_soft_cap():
 
 
 def test_docs_have_memory_note_and_testnet_env_path():
-    doc = (ROOT / "docs" / "sunucu-kurulum.md").read_text(encoding="utf-8")
+    doc = (ROOT / "docs" / "operasyon" / "sunucu-kurulum.md").read_text(encoding="utf-8")
     assert "/etc/trader-testnet.env" in doc and "trader-engine-testnet" in doc
     assert "systemd-cgtop" in doc and "MemoryPeak" in doc and "ENGINE_VAR_DIR" in doc and "PAUSE_FILE" in doc
     env = (DEPLOY / "trader-health.env.example").read_text(encoding="utf-8")

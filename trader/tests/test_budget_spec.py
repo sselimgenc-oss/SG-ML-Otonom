@@ -1,6 +1,6 @@
 """Independent spec-conformance tests for trader_core.budget.
 
-Written only from docs/butce-spec.md (v1, 16 Kasim 2026); the implementation
+Written only from docs/risk/butce-spec.md (v1, 16 Kasim 2026); the implementation
 was deliberately not read.  Section numbers in comments refer to that spec.
 
 Assumption about the injected clock (spec only says "clock enjekte edilebilir"):

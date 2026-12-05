@@ -1,4 +1,4 @@
-"""Veri toplama (YALNIZ KAYIT): ham haber ogeleri + Fear & Greed gecmisi -> `var/veri/haber/`. Belirtim: docs/veri-toplama-spec.md.
+"""Veri toplama (YALNIZ KAYIT): ham haber ogeleri + Fear & Greed gecmisi -> `var/veri/haber/`. Belirtim: docs/veri/veri-toplama-spec.md.
 
 Bu veri HICBIR karar girdisi DEGILDIR (kapi, kural, ML ozelligi, not): golge/ust lig hatti icin biriktirilir. trader_engine bu modulu
 iceri almaz (tests/test_veri_toplama.py bunu zorlar). Etiket/ton/kural YOKTUR; ham baslik, baglanti, ozet saklanir.

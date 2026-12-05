@@ -4,7 +4,7 @@ Kullanici kurali: kagit = canli, ikisi AYNI davranmali.
 SORUN (denetimde dogrulandi): risk kademesi kagitta enforce=False (yalniz gozlem), canlida enforce=True. Canlida risk %0,5'e inebiliyor, -%20 durmasi,
 taban durmasi ve aktarim eslestirmesi calisiyor; kagitta hicbiri calismiyor. Bak: trader/src/trader_engine/ladder.py (107, 204 civari),
 trader/src/trader_core/risk_ladder.py, trader/src/trader_engine/engine.py (2660 civari), trader/config/engine.paper.json ve engine.live.json,
-otonom-trading-arastirma/tasarim-kararlari.md (kademe ile ilgili kararlar).
+arastirma/otonom-arastirma/tasarim-kararlari.md (kademe ile ilgili kararlar).
 
 KULLANICI: "Bu karari Fable versin. %0,5 az gibi; %1 ikisinde de mantikli gibi." Islem basi temel risk zaten %1.
 

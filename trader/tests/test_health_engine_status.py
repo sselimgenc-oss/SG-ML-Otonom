@@ -1,4 +1,4 @@
-"""Saglik toplayicisi: motor status.json esleme testleri (docs/saglik-spec.md Bolum 14)."""
+"""Saglik toplayicisi: motor status.json esleme testleri (docs/operasyon/saglik-spec.md Bolum 14)."""
 import ast
 import importlib.util
 import json

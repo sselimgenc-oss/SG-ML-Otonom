@@ -1,4 +1,4 @@
-"""Panel (pano) icin yapisal, salt okunur veri yardimcilari (docs/panel-spec.md §3, §10, §11).
+"""Panel (pano) icin yapisal, salt okunur veri yardimcilari (docs/arayuz/panel-spec.md §3, §10, §11).
 
 Telegram bolum ureticilerinin (`section_ledger/budget`) yapisal karsiliklari: ayni formuller, ayni hata
 kodlari, ama metin yerine dict doner. `telegram.py` ice aktarilmaz (o modul `trader_engine`i ceker; panel yalniz

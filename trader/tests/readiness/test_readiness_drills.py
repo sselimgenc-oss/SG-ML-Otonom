@@ -287,7 +287,7 @@ def test_drill_gate_passes_with_all_rules_and_fresh_data_then_terminates_cleanly
         assert st["counters"]["rules_missing"] == 0 and st["counters"]["data_stale"] == 0
         assert st["bot"] == "learner" and st["mode"] == "paper" and st["kill"] is False
         # NOT: veto anahtari/belgesi yok iken de status.json `entries_open: true` der; veto reddi YALNIZ aday basina defterde
-        # (skip_reason=veto_missing/veto_stale) gorunur. Gercek zamanli veto alarmi yok (docs/hazirlik-denetimi.md OPEN-5).
+        # (skip_reason=veto_missing/veto_stale) gorunur. Gercek zamanli veto alarmi yok (docs/operasyon/hazirlik-denetimi.md OPEN-5).
         assert st["gate"] == {"ok": True, "code": "ok"} and st["entries_open"] is True
     finally:
         p.send_signal(signal.SIGTERM)

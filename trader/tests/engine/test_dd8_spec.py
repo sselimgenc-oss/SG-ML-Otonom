@@ -1,4 +1,4 @@
-"""DD-8 (canli baslangic guvenligi) bagimsiz sartname testleri: docs/dd8-canli-baslangic-spec.md (v1, 18 Kasim 2026).
+"""DD-8 (canli baslangic guvenligi) bagimsiz sartname testleri: docs/operasyon/dd8-canli-baslangic-spec.md (v1, 18 Kasim 2026).
 
 Bagimsiz test ajani; yalniz sartnameden (cikis kodlari, hata kodlari, sayac/kv adlari, islev imzalari), COMMITTED koddan (HEAD) ve
 mevcut test duzeneklerinden (fake_exchange, test_engine_live_spec.LiveEnv, test_live_broker_impl_smoke.build) yazildi.

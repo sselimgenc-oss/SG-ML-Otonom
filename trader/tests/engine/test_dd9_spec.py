@@ -1,4 +1,4 @@
-"""DD-9 (canli paket ve kurulum sertlestirme) bagimsiz sartname testleri: docs/dd9-canli-paket-spec.md (v1, 18 Kasim 2026).
+"""DD-9 (canli paket ve kurulum sertlestirme) bagimsiz sartname testleri: docs/operasyon/dd9-canli-paket-spec.md (v1, 18 Kasim 2026).
 
 Bagimsiz test ajani; yalniz sartnameden (dosya/ortam/anahtar/hata kodu/cikis kodu/islev imzasi adlari), COMMITTED koddan (HEAD) ve
 mevcut test duzeneklerinden (test_dd8_spec, test_telegram_spec, test_wp_b8, readiness_support yontemleri) yazildi. Gerceklemenin

@@ -1,4 +1,4 @@
-"""docs/cikis-karsi-olgu-spec.md 9 test 1: sentetik yollar (saf oynatim; elle hesapli degerler)."""
+"""docs/strateji/cikis-karsi-olgu-spec.md 9 test 1: sentetik yollar (saf oynatim; elle hesapli degerler)."""
 from __future__ import annotations
 
 import inspect

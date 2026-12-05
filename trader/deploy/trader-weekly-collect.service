@@ -1,6 +1,6 @@
 [Unit]
 Description=Trader haftalik YZ raporlari: bekleyen Message Batches sonuclarini topla (haftalik ozet yorumu + tur 1 yorumu; yeni gonderim yok, bitenler Telegram'a gider)
-Documentation=file:///opt/trader/docs/butce-spec.md
+Documentation=file:///opt/trader/docs/risk/butce-spec.md
 After=network-online.target
 Wants=network-online.target
 OnFailure=trader-health-fail@%n.service

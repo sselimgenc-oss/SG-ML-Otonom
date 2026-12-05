@@ -1,5 +1,5 @@
 Sen kidemli bir kantitatif arastirmaci ve elestirmensin. Yalniz okuyabilirsin.
-Uc yeni kol (MF1, GF1, IN1) tasarimi: fikirler/yeni-kollar/tasarim_v2.md. Kod: trader/research/yeni_kollar/. Gelistirme donemi geri test sonucu: sonuc_tur1/ozet.md ve sonuc_tur1/sonuc.json.
+Uc yeni kol (MF1, GF1, IN1) tasarimi: arastirma/kurallar/yeni-kollar/tasarim_v2.md. Kod: trader/research/yeni_kollar/. Gelistirme donemi geri test sonucu: sonuc_tur1/ozet.md ve sonuc_tur1/sonuc.json.
 Mevcut motor kollari: trader/src/trader_engine/strategies/arms/ (cakisma icin bak).
 
 GOREV:

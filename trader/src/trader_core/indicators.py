@@ -25,10 +25,10 @@
 # SOFTWARE.
 #
 # Modifications: NaN warm-up, state-carrying NaN policy, label set and all
-# classification rules are original to this project (see docs/rejim-spec.md).
+# classification rules are original to this project (see docs/strateji/rejim-spec.md).
 """Gosterge matematigi: EMA, SMA, true range, ATR (Wilder). Yalnizca pandas + numpy.
 
-Formuller ve NaN/isinma kurallari docs/rejim-spec.md ile birebir aynidir.
+Formuller ve NaN/isinma kurallari docs/strateji/rejim-spec.md ile birebir aynidir.
 """
 from __future__ import annotations
 

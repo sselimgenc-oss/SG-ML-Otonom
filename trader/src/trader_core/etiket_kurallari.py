@@ -1,6 +1,6 @@
 """Etiket kurallari (kagit): rejim etiketi bir girisi YALNIZ atlatabilir. Sabit kural (otomatik acma/kapama YOK).
 
-Saf mantik (ag/dosya yok, motor bagimliligi yok). Belirtim: docs/etiket-kurallari-spec.md.
+Saf mantik (ag/dosya yok, motor bagimliligi yok). Belirtim: docs/strateji/etiket-kurallari-spec.md.
 - Kural yalnizca "hayir" diyebilir: boyut/kaldirac/limit/stop degismez; yeni giris acilmaz.
 - Rejim bilinmiyorsa kural engellemez (fail-open) ve bunu sayar.
 - Duygu (Fear & Greed) / haber tonu hicbir karar girdisi degildir (kural, kapi, ML ozelligi): 21 Kasim 2026 kullanici karariyla SILINDI.

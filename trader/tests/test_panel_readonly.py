@@ -1,5 +1,5 @@
 """Salt okunur kanit: dosya sha256/mtime degismez, mode=ro yazma reddi, WAL kipinde (yazar acik / kapali / salt okunur
-dizin) salt okunur baglama. Sonuc docs/panel-spec.md §10 notunda."""
+dizin) salt okunur baglama. Sonuc docs/arayuz/panel-spec.md §10 notunda."""
 import hashlib
 import os
 import shutil

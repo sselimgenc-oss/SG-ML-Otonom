@@ -22,7 +22,7 @@ BASLANGIC DOSYALARI (gerekirse cagrilan/cagiran yerlere Grep ile git): {' '.join
 Ara:
 1. Ayar dosyasinda (trader/config/*.json) ya da kodda tanimli olup HIC okunmayan / hicbir etkisi olmayan degerler (olu ayar).
 2. Hic cagrilmayan ya da hep ayni sonucu veren kod (olu kod, etkisiz dal).
-3. Belgede (docstring, yorum, trader/docs, otonom-trading-arastirma/tasarim-kararlari.md) yazan davranis ile kodun gercek davranisinin farkli oldugu yerler.
+3. Belgede (docstring, yorum, trader/docs, arastirma/otonom-arastirma/tasarim-kararlari.md) yazan davranis ile kodun gercek davranisinin farkli oldugu yerler.
 4. Kagit ile canli arasinda farkli davranan yerler.
 5. Gercek hatalar: yanlis isaret/yon (long/short), birim hatasi (bps/yuzde, ms/s, UTC/TSI), sinir kosulu, bos veri, ileriye bakis (kapanmamis mum), cift sayim, yaris.
 6. Yanlis seyi dogrulayan ya da hicbir sey dogrulamayan testler (yalniz alanla ilgiliyse).

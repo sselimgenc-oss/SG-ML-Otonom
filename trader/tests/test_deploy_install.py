@@ -401,11 +401,11 @@ def test_counterfactual_units_and_install():
     t = (DEPLOY / "install.sh").read_text(encoding="utf-8")
     assert "enable_now trader-counterfactual@learner.timer" in t
     assert "enable_now trader-counterfactual@twin" not in t
-    assert (ROOT / "scripts/counterfactual_run.py").exists() and (ROOT / "docs/alinmayan-sinyal-spec.md").exists()
+    assert (ROOT / "scripts/counterfactual_run.py").exists() and (ROOT / "docs/strateji/alinmayan-sinyal-spec.md").exists()
 
 
 def test_exit_counterfactual_units_and_install():
-    """Cikis karsi-olgusu gece isi (25c; docs/cikis-karsi-olgu-spec.md 8): 23:40 UTC, alinmayan-sinyal 23:10'dan sonra, ders servisinden once;
+    """Cikis karsi-olgusu gece isi (25c; docs/strateji/cikis-karsi-olgu-spec.md 8): 23:40 UTC, alinmayan-sinyal 23:10'dan sonra, ders servisinden once;
     MemoryMax=256M (pandas ~70 MB), defter/market salt okunur, backtest yolu yok, ag/anahtar yok."""
     s = (DEPLOY / "trader-exit-counterfactual@.service").read_text(encoding="utf-8")
     tm = (DEPLOY / "trader-exit-counterfactual@.timer").read_text(encoding="utf-8")
@@ -425,7 +425,7 @@ def test_exit_counterfactual_units_and_install():
     assert "23:10:00 UTC" in cf and "RandomizedDelaySec=900" in cf and "23:10" < "23:40"            # 23:10 isi (+15 dk) 23:40'tan once biter
     t = (DEPLOY / "install.sh").read_text(encoding="utf-8")
     assert "enable_now trader-exit-counterfactual@learner.timer" in t and "enable_now trader-exit-counterfactual@twin" not in t
-    assert (ROOT / "scripts/exit_counterfactual_run.py").exists() and (ROOT / "docs/cikis-karsi-olgu-spec.md").exists()
+    assert (ROOT / "scripts/exit_counterfactual_run.py").exists() and (ROOT / "docs/strateji/cikis-karsi-olgu-spec.md").exists()
     assert "trader-exit-counterfactual@twin.timer" in t                                            # ikiz birimi (varsa) kapatilir
 
 

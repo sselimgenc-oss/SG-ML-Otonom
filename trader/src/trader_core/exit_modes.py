@@ -1,4 +1,4 @@
-"""Cikis kipleri (docs/cikis-kipleri-spec.md): basa-bas (breakeven) ve kismi kar alma (partial take-profit).
+"""Cikis kipleri (docs/strateji/cikis-kipleri-spec.md): basa-bas (breakeven) ve kismi kar alma (partial take-profit).
 
 Saf hesap (stdlib): motor (`trader_engine.position_manager` / `engine`) ve karsi-olgu oynatimi (`exit_counterfactual`) AYNI
 islevleri cagirir (kagit = geri test = oynatim; tek kaynak). pandas/numpy yok. Varsayilan KAPALI: kip verilmedikce hicbir

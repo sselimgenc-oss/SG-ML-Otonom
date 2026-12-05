@@ -1,4 +1,4 @@
-"""Cikis karsi-olgusu testleri icin ortak sentetik veri (docs/cikis-karsi-olgu-spec.md 9). Tarihler kilitli donemin disinda."""
+"""Cikis karsi-olgusu testleri icin ortak sentetik veri (docs/strateji/cikis-karsi-olgu-spec.md 9). Tarihler kilitli donemin disinda."""
 from __future__ import annotations
 
 import sqlite3

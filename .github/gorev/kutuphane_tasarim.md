@@ -8,7 +8,7 @@ KULLANICI KARARI (24.11, kesin): Uc yeni kol FORMASYON KUTUPHANESI olacak, tek s
 - BASLANGIC: HEPSI ACIK (zarar edenler dahil, 15m dahil); bot kagitta ogrenecek.
 
 KAYNAKLAR:
-- Kurallar: fikirler/yeni-kollar/kurallar.jsonl (69 kitap, 443 kural).
+- Kurallar: arastirma/kurallar/yeni-kollar/kurallar.jsonl (69 kitap, 443 kural).
 - Gecmis test (duz dosya olarak acildi): onceki/kosu/ altinda; v3 klasoru: setup_secimi.md, rapor.md, sonuc_v3_*/, yeni_kollar/ (12 setupun dedektorleri,
   ileriye bakissiz pivot, cikis simulasyonu). Onceki turlar da ayni yerde.
 - Motor: trader/src/trader_engine/strategies/arms/ (__init__.py kesif kurali "her kurulum tek dosya", find_arm), strategies/lab.py, engine.py (_entry_order, _pair_entries,

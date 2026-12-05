@@ -185,7 +185,7 @@ class BacktestSpec:
     env: str | None = None                      # tutarlilik raporu: "paper" -> kagit katmani (arms/kume/maliyet) + cok kurullu kaynak; None = eski yol
     wallet_start: float | None = None           # yalniz env ile: ozsermaye baslangici (kagit defterinden turetilir)
     flags: dict = field(default_factory=dict)
-    exit_modes: dict | None = None              # cikis kipleri (basa-bas/kismi; docs/cikis-kipleri-spec.md); None = kapali (eski davranis bayt bayt ayni)
+    exit_modes: dict | None = None              # cikis kipleri (basa-bas/kismi; docs/strateji/cikis-kipleri-spec.md); None = kapali (eski davranis bayt bayt ayni)
     target_mode: str | None = None              # 24.11: "resting" (hedef bekleyen emir; kagit/canli ile ayni) | "bar_close"; None = yapilandirma degeri (--env paper: "resting")
 
 

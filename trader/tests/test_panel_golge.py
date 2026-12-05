@@ -22,7 +22,7 @@ from trader_engine import olcumler as OL  # noqa: E402
 from trader_panel.data import PanelData, load_config  # noqa: E402
 
 STATIC = ROOT / "src" / "trader_panel" / "static"
-DOC = ROOT / "docs" / "inceleme-200.md"
+DOC = ROOT / "docs" / "arayuz" / "inceleme-200.md"
 
 
 def _ozet(tmp_path, ogren=None):

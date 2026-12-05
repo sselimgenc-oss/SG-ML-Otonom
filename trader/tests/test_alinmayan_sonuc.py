@@ -1,4 +1,4 @@
-"""Alinmayan sinyal x sonuc raporu (ml.alinmayan_sonuc.v1; docs/alinmayan-sonuc-spec.md). Sentetik (tmp_path), ag yok, kilitli donem/var/history yok."""
+"""Alinmayan sinyal x sonuc raporu (ml.alinmayan_sonuc.v1; docs/strateji/alinmayan-sonuc-spec.md). Sentetik (tmp_path), ag yok, kilitli donem/var/history yok."""
 import json
 
 import pytest

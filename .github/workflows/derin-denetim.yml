@@ -53,7 +53,7 @@ jobs:
             dosyalar: "trader/src/trader_ml trader/src/trader_core/ml_package.py trader/src/trader_engine/strategies/arms trader/deploy/trader-ml-retrain.timer trader/deploy/trader-ml-retrain.service"
           - id: surum
             ad: "Parametre surumleri (defter): kullanici surumu, etkinlestirme, ust surum zinciri, strateji etiketi, motor baslangic denetimi"
-            dosyalar: "trader/src/trader_core/ledger.py trader/src/trader_engine/engine.py trader/src/trader_engine/cli.py trader/docs/defter-spec.md"
+            dosyalar: "trader/src/trader_core/ledger.py trader/src/trader_engine/engine.py trader/src/trader_engine/cli.py trader/docs/veri/defter-spec.md"
           - id: alinsaydi
             ad: "Alinsaydi ve karsi-olgu: alinmayan sinyal sonuclari, cikis karsi-olgusu, arm_conflict raporu"
             dosyalar: "trader/src/trader_core/counterfactual.py trader/src/trader_core/exit_counterfactual.py trader/src/trader_core/alinmayan_sonuc.py trader/scripts/counterfactual_run.py trader/scripts/exit_counterfactual_run.py"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Telegram calistiricisi (docs/telegram-spec.md): `daemon` | `send` | `report`.
+"""Telegram calistiricisi (docs/arayuz/telegram-spec.md): `daemon` | `send` | `report`.
 
 Cikis: 0 basarili (spool'a dusme dahil); 1 yapilandirma/kullanim hatasi. Token hicbir yere yazilmaz.
 Test icin `main(argv, env=, http_post=, now_fn=, sleep=, stop=)` enjekte edilebilir.

@@ -1,4 +1,4 @@
-"""Deneme defteri (`docs/deneme-defteri.md`) ile `olcumler.DENEME_SAYISI` / `TEMIZ_SINAV_BASI` sabitleri ayni; sayi depodan dogrulanir."""
+"""Deneme defteri (`docs/ml/deneme-defteri.md`) ile `olcumler.DENEME_SAYISI` / `TEMIZ_SINAV_BASI` sabitleri ayni; sayi depodan dogrulanir."""
 from __future__ import annotations
 
 import csv
@@ -12,7 +12,7 @@ from trader_engine import olcumler as OL
 from trader_ml.ml1 import groups as G
 
 ROOT = Path(__file__).resolve().parents[1]
-DOC = (ROOT / "docs" / "deneme-defteri.md").read_text(encoding="utf-8")
+DOC = (ROOT / "docs" / "ml" / "deneme-defteri.md").read_text(encoding="utf-8")
 
 
 def test_belge_ve_sabitler_esit():
