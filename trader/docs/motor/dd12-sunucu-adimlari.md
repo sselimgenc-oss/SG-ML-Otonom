@@ -13,7 +13,7 @@ Yollar (kurulum betiğindeki gibi): kod `/home/trader/SG-Github-AB-proje/trader`
 ## Adım 1: Kodu GitHub'a gönderin (sizin bilgisayarınızda)
 
 1. Depoda DD-12 değişikliklerini commit edin. Commit mesajı örneği: `DD-12 WP-18: kapasite olcumu, M1 gece egitimi, evrenden cikan ciftler, kurulum`.
-2. Commit'i GitHub'a gönderin (`git push`). Dal: `claude/charming-hawking-ab5w5q`.
+2. Commit'i GitHub'a gönderin (`git push`). Dal: `main`.
 3. Commit kodunu kopyalayın (40 karakter). Komut: `git rev-parse HEAD`. Bu kodu aşağıda `<KOD>` yerine yazacaksınız.
 
 **Kontrol:** GitHub'da commit görünüyor ve kodu 40 karakter.

@@ -12,7 +12,7 @@ Hedef: mevcut droplet (FRA1, 1 vCPU, 2 GB RAM). Sunucuda calisan **baska proje b
 DigitalOcean paneli > droplet > **Access > Launch Droplet Console** ile konsolu acin, su satirlari yapistirip Enter'a basin:
 
 ```
-apt-get install -y -qq git && git clone --branch claude/charming-hawking-ab5w5q https://github.com/sselimgenc-oss/SG-Github-AB-proje.git /root/trader-kurulum && COMMIT=<KOD> bash /root/trader-kurulum/trader/deploy/install.sh
+apt-get install -y -qq git && git clone --branch main https://github.com/sselimgenc-oss/SG-Github-AB-proje.git /root/trader-kurulum && COMMIT=<KOD> bash /root/trader-kurulum/trader/deploy/install.sh
 ```
 
 **DD-9: kurulum her zaman tek bir surume sabitlenir.** `<KOD>` mentorun verdigi 40 karakterlik (kucuk harfli) commit kodudur; kisa kod, dal ya da etiket adi kabul edilmez, kod verilmeden kurulum yapilmaz (`/etc/trader-release` varsa onun `COMMIT=` satiri kullanilir). Kod yayin dalinda (`BRANCH` ucunun atasi) degilse kurulum hicbir sey degistirmeden durur. `install.sh` kodu root'un KENDI klonundan (`/usr/local/lib/trader-root/repo.git`) `git archive` ile `/usr/local/lib/trader-root/releases/<COMMIT>/` altina cikarir (root sahipli; `current` atomik baglanti); root birimleri (saglik, yedek, motor yeniden deneme) betikleri ve root'un kendi sanal ortamindan (`venv`, yalniz `requests` ve bagimliliklari, hash sabit) calistirir; `trader`in yazabildigi depodan root hicbir sey calistirmaz. Sonraki kurulumlarin olagan komutu: `COMMIT=<KOD> bash /usr/local/lib/trader-root/current/deploy/install.sh` (ilk gecista bir kez eski yol).

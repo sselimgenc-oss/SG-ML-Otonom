@@ -17,7 +17,7 @@ DEPLOY = ROOT / "deploy"
 SCRIPT = DEPLOY / "oto_guncelle.sh"
 GERI_AL = DEPLOY / "trader-geri-al"
 OTO_AC = DEPLOY / "trader-oto-ac"
-BRANCH = "claude/charming-hawking-ab5w5q"
+BRANCH = "main"
 TOKEN = "123456789:TESTTOKEN_abcdefghijklmnopqrstuvwxyz0123"   # sahte; yalniz test icin
 SK = "sk-ant-api03-SECRETKEYVALUE12345"                         # sahte; yalniz test icin
 

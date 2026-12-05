@@ -192,20 +192,6 @@ def test_impl06_metrics_example_and_registry(tmp_path):
     assert len(reg.read_text().splitlines()) == 3
 
 
-def test_impl06_crosscheck_identical_and_diff(ws):
-    assert _bt("--id", "x_compat", "--strategy", "fake_clean", *BASE) == 0
-    out = ws / "var/backtests/x_compat"
-    sys.path.insert(0, str(REPO / "research"))
-    try:
-        X = importlib.import_module("bt_crosscheck")
-    finally:
-        sys.path.pop(0)
-    rep = X.crosscheck(out, out, "x")
-    assert rep["passed"] and rep["unexplained"] == 0 and rep["accept"]["B"]["pct"] == 100.0
-    assert X.main(["--id", "x", "--ref-dir", str(out), "--engine-dir", str(out), "--out-dir", str(ws / "xo")]) == 0
-    assert (ws / "xo" / "x.json").exists() and (ws / "xo" / "x.md").exists()
-
-
 def test_impl06_fetch_1m_extension(tmp_path, monkeypatch):
     sys.path.insert(0, str(REPO / "scripts"))
     try:

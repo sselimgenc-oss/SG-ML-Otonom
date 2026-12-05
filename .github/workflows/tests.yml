@@ -7,7 +7,7 @@ name: tests
 # Belge-only gonderimler kosmaz; ard arda gonderimde eski kosu iptal edilir (dakika tasarrufu).
 on:
   push:
-    branches: [claude/charming-hawking-ab5w5q]
+    branches: [main]
     paths: ["trader/src/**", "trader/scripts/**", "trader/deploy/**", "trader/tests/**", "trader/research/**", "trader/requirements*", "trader/config/**", "trader/models/**", ".github/workflows/**"]
   workflow_dispatch:
   pull_request:

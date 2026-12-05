@@ -5,7 +5,7 @@ USDT-M vadeli islem botu. Tek ornek calisir: **learner**. Ogrenme ML1 uzerinden 
 Ikiz (twin) DD-12'de, ders sistemi 25 Kasim'da kaldirildi.
 
 Belgeler: `docs/README.md` (motor, strateji, ml, risk, veri, arayuz, operasyon, denetim, devir).
-Tasarim ve kararlar: `docs/motor/motor-tasarimi.md`, `docs/devir/tasarim-kararlari.md`.
+Tasarim kararlari: `docs/devir/tasarim-kararlari.md`. Motor birim sartnameleri: `docs/motor/00-index.md`.
 
 ## Klasor yapisi
 

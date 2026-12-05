@@ -13,12 +13,11 @@
 | `devir/` | Devir notu, karar kaydı, karşılaştırma raporları |
 | `standart/` | Ortak öğrenme paketi, Telegram ve günlük özet standartları |
 
-Kökte kalanlar: `guncel-rakamlar.md` (en güncel ölçümler).
+Kökte kalanlar: `guncel-rakamlar.md` (güncel durum özeti).
 
 **Tasarım belgeleri de burada (5 Aralık'ta `arastirma/otonom-arastirma/` altından taşındı):**
-- `motor/`: `motor-tasarimi.md`, `mimari-taslak.md`, `backtest-raporu-v1.md`
-- `ml/`: `ml-faz-tasarimi.md`, `ml-guclendirme-plani.md`, `aile-ml-spec.md` (eskiden `motor/` altındaydı)
-- `strateji/`: `strateji-v1.md`, `strateji-iyilestirme-plani.md`, `karar-notu-strateji-2026-11-18.md`
+- `ml/`: `ml-faz-tasarimi.md`, `ml-guclendirme-plani.md`
+- `strateji/`: `karar-notu-strateji-2026-11-18.md`
 - `risk/`: `risk-kademe-kurali.md`
 - `devir/`: `faz-plani.md`, `tasarim-kararlari.md`, `parca-plani-denetim.md`, `repo-denetim-onay-listesi.md`
 - `denetim/dis-denetim/`: 17-18 Kasım dış denetim raporu ve triyajlar

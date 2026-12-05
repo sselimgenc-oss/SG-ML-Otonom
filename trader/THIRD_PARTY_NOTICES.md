@@ -6,7 +6,7 @@
 - Copyright (c) 2026 danny123-sudo. MIT lisans metni ilgili dosyaların başında yer alır.
 
 ## freqtrade (GPL-3.0) — kaldırıldı (17 Kas 2026)
-- Artık çalıştırılmaz ve kodu bu depoda yoktur; kendi motorumuz (`trader_engine`) kullanılır. Yalnız dondurulmuş sonuç dosyaları salt veri olarak `research/reference/freqtrade-2026.10/` altında saklanır (kod değil). Son referans commit: `bfe5185`.
+- Artık çalıştırılmaz ve kodu bu depoda yoktur; kendi motorumuz (`trader_engine`) kullanılır. Dondurulmuş sonuç dosyaları da silindi.
 
 ## 1L3A panosu (kullanıcının kendi projesi)
 - Kaynak: `1l3a-proje/motor/canli/pano.py` (kullanıcının kendi deposu; yalnız okunarak kopyalandı, çalıştırılmadı), 2026-11-16.
