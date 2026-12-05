@@ -1,0 +1,22 @@
+modul,sembol,tf,hata
+pa_1294,AAPL,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/DOTUSDT_15m.parquet
+pa_1294,AAPL,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/DOTUSDT_15m.parquet
+pa_1294,MSFT,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/DOTUSDT_15m.parquet
+pa_1294,AAPL,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/DOTUSDT_15m.parquet
+pa_1294,MSFT,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/DOTUSDT_15m.parquet
+pa_1294,MSFT,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/DOTUSDT_15m.parquet
+pa_1294,GOOGL,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/DOTUSDT_15m.parquet
+pa_1294,GOOGL,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/DOTUSDT_15m.parquet
+pa_1294,GOOGL,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,AMZN,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,AMZN,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,AMZN,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,NVDA,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,NVDA,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,NVDA,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,META,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,META,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,META,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,TSLA,4h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,TSLA,1h,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
+pa_1294,TSLA,1d,FileNotFoundError: /tmp/claude-0/-home-user/e7a4ca7f-2079-5069-8ada-ea4ed3c50c7b/scratchpad/veri/LINKUSDT_15m.parquet
