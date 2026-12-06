@@ -107,3 +107,36 @@ def ic_mum(df): return (df.high < df.high.shift(1)) & (df.low > df.low.shift(1))
 def doji(df, oran=0.1): return govde(df) <= oran * (df.high - df.low)
 def nr(df, n=7):
     r = df.high - df.low; return r == r.rolling(n).min()
+
+
+# --- Kartta tanımı verilmeyen genel kavramlar için STANDART tanımlar (rehber kural 11) ---
+def trend_yonu(df, n=None):
+    """+1 yukarı trend, -1 aşağı, 0 yok. Standart: kapanış EMA(ma_uzun) üstünde VE EMA son 5 barda yükselmiş (tersi aşağı)."""
+    n = n or V["ma_uzun"]; e = ema(df.close, n); eg = e - e.shift(5)
+    return pd.Series(np.where((df.close > e) & (eg > 0), 1, np.where((df.close < e) & (eg < 0), -1, 0)), index=df.index)
+
+def asiri_hacim(df, n=None, k=None):
+    n = n or V["hacim_n"]; k = k or V["hacim_kat"]; return df.volume > k * df.volume.rolling(n).mean()
+
+def ust_tf(seri, df, kural="1W"):
+    """Üst zaman dilimi değeri: tamamlanmış üst periyodun son değeri (ileriye bakmadan). seri: df ile aynı index."""
+    s = seri.resample(kural, label="right", closed="right").last()
+    return s.reindex(df.index, method="ffill").shift(1)
+
+def pivot_noktalari(df, tur="klasik"):
+    """Bir önceki TAMAMLANMIŞ günün H/L/C'sinden pivotlar (1d veride önceki bar; 4h veride önceki UTC günü). Standart formüller."""
+    g = df.resample("1D").agg({"high": "max", "low": "min", "close": "last"}).dropna().shift(1)
+    g = g.reindex(df.index, method="ffill")
+    H, L, C = g.high, g.low, g.close; P = (H + L + C) / 3; R = H - L
+    if tur == "camarilla":
+        return pd.DataFrame({"R1": C + R*1.1/12, "R2": C + R*1.1/6, "R3": C + R*1.1/4, "R4": C + R*1.1/2,
+                             "S1": C - R*1.1/12, "S2": C - R*1.1/6, "S3": C - R*1.1/4, "S4": C - R*1.1/2, "P": P})
+    if tur == "fibonacci":
+        return pd.DataFrame({"P": P, "R1": P + .382*R, "R2": P + .618*R, "R3": P + R, "S1": P - .382*R, "S2": P - .618*R, "S3": P - R})
+    return pd.DataFrame({"P": P, "R1": 2*P - L, "S1": 2*P - H, "R2": P + R, "S2": P - R, "R3": H + 2*(P - L), "S3": L - 2*(H - P)})
+
+def ichimoku(df, a=9, b=26, c=52):
+    """Standart Ichimoku (9/26/52). Bulut, bugünden bilinen değerlerle b bar İLERİ çizilir; burada 'şu anki bulut' = b bar önce hesaplanan span'ler (shift(b)), ileriye bakmaz."""
+    ten = (df.high.rolling(a).max() + df.low.rolling(a).min()) / 2; kij = (df.high.rolling(b).max() + df.low.rolling(b).min()) / 2
+    sa = ((ten + kij) / 2).shift(b); sb = ((df.high.rolling(c).max() + df.low.rolling(c).min()) / 2).shift(b)
+    return pd.DataFrame({"tenkan": ten, "kijun": kij, "span_a": sa, "span_b": sb, "chikou_kosul": df.close > df.close.shift(b)})

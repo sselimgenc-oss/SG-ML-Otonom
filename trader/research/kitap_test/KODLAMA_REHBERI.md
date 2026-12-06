@@ -30,3 +30,9 @@ Dönen sözlükte `long_giris`/`short_giris`ten en az biri olmalı (bool Series,
    - kural gerçekten mekanikleştirilemiyor (gerekçesiyle)
 9. Her satırdaki id ya `STRATEJILER` ya `KODLANMADI` içinde olmalı; hiçbir id atlanmaz.
 10. Bitince `cd trader/research/kitap_test && python3 dogrula.py stratejiler/<ad>.py` çalıştır; HATA varsa düzelt, hepsi TAMAM olana kadar.
+
+## Ek kurallar (eksik tanımlar)
+11. Kart "trend", "yükseliş/düşüş trendi", "trend yönünde" diyor ama tanım vermiyorsa: `trend_yonu(df)` kullan. "Yüksek hacim" tanımsızsa `asiri_hacim(df)`. "Üst zaman dilimi" (haftalık/günlük teyit) tanımsızsa `ust_tf(...)` ile bir üst periyot (1d veri için haftalık, 4h için günlük). Eşik/periyot eksikliği TEK BAŞINA kodlamama nedeni DEĞİLDİR: VARSAYILAN'dan al, NOT'a yaz.
+12. Kart işlem yönünü belirtmiyorsa ve fikir doğası gereği simetrikse (kırılım, kesişim, sapma) iki yönü simetrik kodla; boğa/ayı formasyonu ise formasyonun yönünde kodla. NOT'a yaz.
+13. "Mekanikleştirilemiyor" yalnız kural metninde hiçbir giriş koşulu yoksa kullanılır (yalnız genel fikir/tavsiye).
+14. Pivot noktası (klasik/Camarilla/Fibonacci) ve Ichimoku: kartta formül/periyot yoksa ortak.py `pivot_noktalari`, `ichimoku` (standart formüller) kullanılır.
