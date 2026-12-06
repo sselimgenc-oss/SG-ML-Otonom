@@ -634,8 +634,8 @@ _reg("d-kartlar#948.0", s_948_0, "Lilliput = doji (gövde<=%10 aralık, ortak); 
 def s_948_1(df):
     big = (govde(df) > 2 * atr(df, V["atr_n"])).shift(1, fill_value=False); mid = ((df.open + df.close) / 2).shift(1); up = df.close.shift(1) > df.open.shift(1)
     pb = big & ((up & (df.low <= mid)) | (~up & (df.high >= mid)))
-    return {"long_giris": (pb & up & (df.close >= mid)) | (pb & ~up & (df.close > df.open) & False) | (pb & ~up & (df.close < mid)) & False | (pb & ~up & (df.close > mid)),
-            "short_giris": (pb & ~up & (df.close <= mid)) | (pb & up & (df.close < mid))}
+    return {"long_giris": (pb & up & (df.close >= mid)) | (pb & ~up & (df.close > mid)),
+            "short_giris": (pb & up & (df.close < mid)) | (pb & ~up & (df.close <= mid))}
 _reg("d-kartlar#948.1", s_948_1, "Dev mum = gövde > 2xATR(14); ilk bar orta noktaya (açılış-kapanış) dönerse: orta nokta korunursa devam yönünde, kırılırsa ters yönde." + _kisa())
 
 
