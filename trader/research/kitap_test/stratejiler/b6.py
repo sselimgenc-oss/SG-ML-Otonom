@@ -191,7 +191,7 @@ def _abcd_ozel(df, c_lo, c_hi, cd_oranlar):
         okc = (c >= c_lo * (1 - tol)) & (c <= c_hi * (1 + tol))
         okd = pd.concat([((r - h).abs() <= tol * h) for h in cd_oranlar], axis=1).any(axis=1)
         return _f(okc & okd & yeni & (z.yon == -1))
-    return _yn(f(df), f(_ayna(df)))
+    return _yn(f(df), f(_ob._ayna(df)))
 
 
 def _po3(df, ust, alt):
@@ -467,9 +467,9 @@ def _(df):
     return _d(l=y == 1, s=y == -1)
 
 
-@kayit("1125.2", "kartta yok → varsayılan: range_tespit aktif + asiri_hacim + dar bar (nr(7)); yön: range alt yarısında emilim → long, üst yarısında → short (birikim/dağıtım mantığı); iki yön")
+@kayit("1125.2", "kartta yok → varsayılan: range_tespit aktif + asiri_hacim + dar bar (aralık < SMA(aralık, n_bar=20); 'çok az hareket' kartta sayısız); yön: range alt yarısında emilim → long, üst yarısında → short (birikim/dağıtım mantığı); iki yön")
 def _(df):
-    r = range_tespit(df); u = r.aktif & asiri_hacim(df) & nr(df, 7)
+    r = range_tespit(df); u = r.aktif & asiri_hacim(df) & ((df.high - df.low) < sma(df.high - df.low, V["n_bar"]))
     return _d(l=u & (df.close < r.orta), s=u & (df.close > r.orta))
 
 
@@ -681,10 +681,10 @@ def _(df):
     return _d(l=sahte_kirilim(df, r.alt, -1), s=sahte_kirilim(df, r.ust, 1))
 
 
-@kayit("1260.0", "kartta yok → varsayılan: hız=roc_n=10 barlık getiri, ivme=hızın farkı; 'ardışık hızlanma'=son 10 barda hız>0 ve ivme>0, ivme<0'a dönüş (<=20 bar) ve son onaylı pivot dip kapanışla kırılınca; yalnız short")
+@kayit("1260.0", "kartta yok → varsayılan: hız=roc_n=10 barlık getiri, ivme=hızın farkı; 'ardışık hızlanma'=son pivot_n=5 barda hız>0 ve ivme>0, ivme<0'a dönüş (<=20 bar) ve son onaylı pivot dip kapanışla kırılınca; yalnız short")
 def _(df):
     v = df.close.pct_change(V["roc_n"]); a = v.diff()
-    hizli = ((v > 0) & (a > 0)).astype(int).rolling(V["roc_n"]).min() > 0
+    hizli = ((v > 0) & (a > 0)).astype(int).rolling(V["pivot_n"]).min() > 0
     return _d(s=_son(hizli, V["formasyon_bekleme"]) & (a < 0) & kirilim(df, son_pivotlar(df).dip1, -1))
 
 
@@ -1130,7 +1130,7 @@ def _(df):
         yk = lambda x: ((x - 1.27).abs() <= tol * 1.27) | ((x - 1.618).abs() <= tol * 1.618)
         yeni = (z.i1 != z.i1.shift(1)) | (z.p1 != z.p1.shift(1))
         return _f((z.yon == 1) & (z.p3 > z.p5) & (z.p1 > z.p3) & yk(d2 / c1) & yk(d3 / c2) & yeni)
-    y = _yn(f(_ayna(df)), f(df))
+    y = _yn(f(_ob._ayna(df)), f(df))
     return _d(l=y > 0, s=y < 0)
 
 
@@ -1141,7 +1141,7 @@ def _(df):
         xa = (z.p4 - z.p5).abs(); b = (z.p3 - z.p4).abs() / xa; dd = (z.p4 - z.p1).abs() / xa
         yeni = (z.i1 != z.i1.shift(1)) | (z.p1 != z.p1.shift(1))
         return _f((b >= 1.13 * (1 - tol)) & (b <= 1.618 * (1 + tol)) & (dd >= 0.886 * (1 - tol)) & (dd <= 1.13 * (1 + tol)) & yeni & (z.yon == -1))
-    y = _yn(f(df), f(_ayna(df)))
+    y = _yn(f(df), f(_ob._ayna(df)))
     return _d(l=y > 0, s=y < 0)
 
 
