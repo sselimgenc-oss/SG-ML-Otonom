@@ -1,0 +1,26 @@
+{
+ "BTC_1d": {
+  "durum": "tamam",
+  "kaynak": "binance BTCUSDT",
+  "son_bar": "2026-12-05 00:00:00+00:00",
+  "bar": 2896
+ },
+ "BTC_4h": {
+  "durum": "tamam",
+  "kaynak": "binance BTCUSDT",
+  "son_bar": "2026-12-06 04:00:00+00:00",
+  "bar": 17373
+ },
+ "ETH_4h": {
+  "durum": "tamam",
+  "kaynak": "binance ETHUSDT",
+  "son_bar": "2026-12-06 04:00:00+00:00",
+  "bar": 17373
+ },
+ "BRENT_1d": {
+  "durum": "tamam",
+  "kaynak": "yahoo BZ=F",
+  "son_bar": "2026-12-04 05:00:00+00:00",
+  "bar": 1996
+ }
+}
