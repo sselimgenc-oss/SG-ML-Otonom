@@ -766,10 +766,11 @@ def s_1965_6(df):
     return {"long_giris": mb & (df.close > ust), "short_giris": ms & (df.close < alt)}
 
 
-@reg("1979.2", "'aşırı uzaklaşma' = kapanış Bollinger(20,2) dışında; 'momentum zayıflıyor' = MACD(12,26,9) histogramının mutlak değeri küçülüyor; ortalamaya dönüş yönünde (üstte short, altta long)")
+@reg("1979.2", "'aşırı uzaklaşma' = son pivot_n=5 barda kapanış Bollinger(20,2) dışında; 'momentum zayıflıyor' = MACD(12,26,9) histogramı aynı işaretle küçülüyor (üstte h>0 ve düşüyor, altta h<0 ve yükseliyor); ortalamaya dönüş yönünde (üstte short, altta long)")
 def s_1979_2(df):
     lo, _, up = bollinger(df.close, V["bb_n"], V["bb_k"]); _, _, h = macd(df.close, *V["macd"])
-    return {"short_giris": (df.close > up) & (h < h.shift(1)), "long_giris": (df.close < lo) & (h > h.shift(1))}
+    k = V["pivot_n"]
+    return {"short_giris": _kenar(((df.close > up).rolling(k).max() > 0) & (h < h.shift(1)) & (h > 0)), "long_giris": _kenar(((df.close < lo).rolling(k).max() > 0) & (h > h.shift(1)) & (h < 0))}
 
 
 @reg("1993.4", "volatilite = ATR(14)/kapanış; 252 barlık yüzdelik sırası >%95 (kartta 252 gün, %95); sinyal tanımı yok: trend_yonu'nun tersi yönünde ortalamaya dönüş girişi (trend yukarı->short, aşağı->long)")
