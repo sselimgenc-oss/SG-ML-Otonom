@@ -1,0 +1,31 @@
+{
+ "oturum": "MA",
+ "strateji": 121,
+ "satir": 847,
+ "hata": [],
+ "test_edilemedi": {
+  "S053": "ORB (açılış aralığı) dakikalık/gün içi veri gerekiyor",
+  "S058": "gap eşiği ve MA5 uzaklık eşiği kartta sayısal değil; gün içi tetik yok",
+  "S063": "VIX verisi yok (indirilmedi)",
+  "S072": "açılışın ilk yarım saatindeki uç noktalar (dakikalık veri) gerekiyor",
+  "S088": "UTC saat penceresi kartta sayısal değil (Londra yakalama); 1d/4s'de hizalanamıyor",
+  "S089": "açılış gap + VWAP + 1m-5m gün içi veri gerekiyor",
+  "S098": "kartta uygulanabilir kural yok (\"uzun süreli düşüş trendi\" tanımsız)"
+ },
+ "nedensel_olmayan_satir": 0,
+ "veri_sha256": {
+  "BRENT_1d": "6ce837c550a6d1e167379c2eb8caf2665ae77bfb1243e92dbecb1c054f2d8b55",
+  "BTC_1d": "a96f7b762e1f148f94d17767fa95fbde69ac7f186c192414502f61f55f882e4f",
+  "BTC_4h": "2612d63da60ca8b07b27c622308b2a32b5e18e4eda52ef3029e7f33fbb90fa15",
+  "ETH_1d": "4613e3e5f63af33989d7ab27bc7a6b41f4abc0b16a8e3deabd5fe824eeaaf700",
+  "ETH_4h": "3a9888547ddf23235e7b69d99bde5bf206647256c0f2a2c3fdfcbafd901c4ab1",
+  "SPX_1d": "0e8b404837ef7acdb0a67b2d68d09452f122363136cd0b5f64f52ba2f5b761f0",
+  "XAU_1d": "0c80d629ac5f87ce5cb77e123f9275c15579e1ccaafb2ecef5ca1804e4b7097b"
+ },
+ "surum": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "pandas": "3.0.5"
+ },
+ "sure_sn": 9.3
+}
