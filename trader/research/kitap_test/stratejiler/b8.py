@@ -5,6 +5,7 @@ STRATEJILER, KODLANMADI, NOT = {}, {}, {}
 
 
 def _tam(kid):
+    if kid.startswith("ml"): return "ml-kartlar#" + kid[2:]
     return ("ml-kartlar#" + kid[1:]) if kid.startswith("m") else "d-kartlar#" + kid
 
 
@@ -837,10 +838,10 @@ def s_2378_2(df):
     return _d((sy == -1) & kirilim(df, s.tepe1, 1), (sy == 1) & kirilim(df, s.dip1, -1))
 
 
-@kayit("2382.3", "kapitülasyon: ayı rejimi (rejim=-1), asiri_hacim + RSI<rsi_alt(30) barı, ertesi bar önceki yükseğin üstünde kapanır (toparlanma); yalnız long; kartın detay kuralı yok")
+@kayit("2382.3", "kapitülasyon: ayı rejimi (rejim=-1), asiri_hacim + RSI<rsi_alt(30) barı, ertesi bar kapanışı kapitülasyon barı kapanışının üstünde (toparlanma; kartta ölçüt yok); yalnız long; kartın detay kuralı yok")
 def s_2382_3(df):
     cap = asiri_hacim(df) & (rsi(df.close, V["rsi_n"]) < V["rsi_alt"]) & (rejim(df) == -1)
-    return _d(cap.shift(1) & (df.close > df.high.shift(1)))
+    return _d(cap.shift(1) & (df.close > df.close.shift(1)))
 
 
 @kayit("2385.0", "donus_123 (kartta 1-2-3 düşüş sonrası: 3. dip 1'in üstünde ve 2. tepe kırılımı=long; aynası short); stop 1. nokta ve ölçülen hareket hedefi kodlanmadı")
