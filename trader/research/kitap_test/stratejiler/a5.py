@@ -56,9 +56,10 @@ _reg("d-kartlar#626.0", s_626_0, "Kırılım seviyesi = inside bar'ın önceki (
 def s_630_2(df):
     r = (df.high - df.low).replace(0, np.nan)
     yk = doji(df) & ((df.high - df.close) <= 0.1 * r); dk = doji(df) & ((df.close - df.low) <= 0.1 * r)
-    return {"long_giris": dk.shift(1, fill_value=False) & (df.close > df.high.shift(1)),
-            "short_giris": yk.shift(1, fill_value=False) & (df.close < df.low.shift(1))}
-_reg("d-kartlar#630.2", s_630_2, "doji oranı 0.1 (ortak.doji varsayılanı); 'kapanış yakın' = aralığın %10'u; 'tepe yakınında' bağlamı tanımsız, uygulanmadı; kırılım kapanışla.")
+    tr = trend_yonu(df)
+    return {"long_giris": dk.shift(1, fill_value=False) & (tr.shift(1) == -1) & (df.close > df.high.shift(1)),
+            "short_giris": yk.shift(1, fill_value=False) & (tr.shift(1) == 1) & (df.close < df.low.shift(1))}
+_reg("d-kartlar#630.2", s_630_2, "doji oranı 0.1 (ortak.doji varsayılanı); 'kapanış yakın' = aralığın %10'u; 'tepe/dip yakınında' = trend_yonu (yüksek kapanışlı doji için +1, düşük kapanışlı için -1); kırılım kapanışla.")
 
 
 def s_630_3(df):
@@ -112,8 +113,8 @@ _reg("d-kartlar#694.1", s_694_1, "doji oranı 0.1 (ortak varsayılan); kapanış
 
 
 def s_698_3(df):
-    return {"long_giris": cekic(df) & doji(df)}
-_reg("d-kartlar#698.3", s_698_3, "Yusufçuk = ortak.cekic (oran 2.0) & doji (0.1); 'düşüş sonrası' bağlamı tanımsız, uygulanmadı; yalnız long." )
+    return {"long_giris": cekic(df) & doji(df) & (trend_yonu(df) == -1)}
+_reg("d-kartlar#698.3", s_698_3, "Yusufçuk = ortak.cekic (oran 2.0) & doji (0.1); 'düşüş sonrası' = trend_yonu == -1 (ortak); yalnız long." )
 
 
 def s_698_5(df):
@@ -130,8 +131,8 @@ _reg("d-kartlar#704.2", s_704_2, "BB 20/2.0; kapanış bant dışı ve bant geni
 
 def s_744_4(df):
     yakin = df.high.shift(1) >= 0.99 * df.high.shift(1).rolling(V["kanal_n"]).max()
-    return {"short_giris": ayi_yutan(df) & yakin}
-_reg("d-kartlar#744.4", s_744_4, "Yalnız ayı yutan short; 'son yeni zirve' = önceki 20 bar (kanal_n) en yüksek high, %1 içinde (kartta); 'yükselen trend' bağlamı tanımsız, uygulanmadı.")
+    return {"short_giris": ayi_yutan(df) & yakin & (trend_yonu(df).shift(1) == 1)}
+_reg("d-kartlar#744.4", s_744_4, "Yalnız ayı yutan short; 'son yeni zirve' = önceki 20 bar (kanal_n) en yüksek high, %1 içinde (kartta); 'yükselen trend' = trend_yonu(df)==1 (önceki bar).")
 
 
 def s_753_1(df):
@@ -235,8 +236,9 @@ _reg("d-kartlar#954.0", s_954_0, "N = kanal_n 20; hacim > 1.5x önceki 20 mum or
 
 
 def s_962_0(df):
-    return {"long_giris": cekic(df) & doji(df), "short_giris": kayan_yildiz(df) & doji(df)}
-_reg("d-kartlar#962.0", s_962_0, "Dragonfly = cekic&doji, mezar taşı = kayan_yildiz&doji (oran 2.0, doji 0.1); 'trend sonrası' bağlamı tanımsız, uygulanmadı.")
+    tr = trend_yonu(df)
+    return {"long_giris": cekic(df) & doji(df) & (tr == -1), "short_giris": kayan_yildiz(df) & doji(df) & (tr == 1)}
+_reg("d-kartlar#962.0", s_962_0, "Dragonfly = cekic&doji, mezar taşı = kayan_yildiz&doji (oran 2.0, doji 0.1); 'trend sonrası' = trend_yonu (ortak).")
 
 
 def s_967_0(df):
@@ -278,8 +280,9 @@ _reg("d-kartlar#997.0", s_997_0, "250 barlık yeni zirve (close > önceki 250 ba
 
 def s_1023_1(df):
     k, _ = stoch(df, V["sto_k"], V["sto_d"]); _, sg, _ = macd(df.close, *V["macd"])
-    return {"long_giris": _kenar((k >= 20) & (k <= 40) & (sg > 0)), "short_giris": _kenar((k >= 60) & (k <= 80) & (sg < 0))}
-_reg("d-kartlar#1023.1", s_1023_1, "Stokastik (14,3) %K 20-40 (long) / 60-80 (short), MACD sinyal çizgisi sıfırın aynı tarafında; 'onay mumu' ve 'trend yönündeki geri çekilme' tanımsız, uygulanmadı." + _kisa())
+    tr = trend_yonu(df)
+    return {"long_giris": _kenar((k >= 20) & (k <= 40) & (sg > 0) & (tr == 1)), "short_giris": _kenar((k >= 60) & (k <= 80) & (sg < 0) & (tr == -1))}
+_reg("d-kartlar#1023.1", s_1023_1, "Stokastik (14,3) %K 20-40 (long) / 60-80 (short), MACD sinyal çizgisi sıfırın aynı tarafında; trend = trend_yonu(df) (ortak); 'onay mumu' tanımsız, uygulanmadı." + _kisa())
 
 
 def s_1029_5(df):
@@ -354,6 +357,356 @@ def s_1092_2(df):
     m = sma(df.close, 200); z = (df.close - m) / df.close.rolling(200).std()
     return {"long_giris": z < -V["bb_k"], "short_giris": z > V["bb_k"], "long_cikis": df.close >= m, "short_cikis": df.close <= m}
 _reg("d-kartlar#1092.2", s_1092_2, "200 SMA; sapma eşiği = 2.0 standart sapma (bb_k VARSAYILAN, kartta 'ör.'); çıkış ortalama seviyesi.")
+
+
+# ---------------- YENİDEN DEĞERLENDİRME (rehber kural 11-14) ----------------
+def _ust_kural(df):
+    d = pd.Series(df.index).diff().median()
+    return "1W" if d >= pd.Timedelta("1D") else "1D"
+
+
+def _ust_seri(df, fn):
+    """Üst zaman diliminde (1d veri için haftalık, 4h için günlük) fn(ohlcv)->Series; ileriye bakmadan df index'ine taşınır."""
+    k = _ust_kural(df)
+    w = df.resample(k, label="right", closed="right").agg({"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}).dropna()
+    return ust_tf(fn(w), df, k)
+
+
+def _ust_trend(df): return _ust_seri(df, trend_yonu)
+
+
+def _onceki_gun(df):
+    g = df.resample("1D").agg({"high": "max", "low": "min", "close": "last"}).dropna().shift(1)
+    return g.reindex(df.index, method="ffill")
+
+
+def _pivot_don(df, tur="klasik", S=("S1", "S2", "S3"), R=("R1", "R2", "R3"), mask_l=None, mask_s=None, konf=False):
+    pv = pivot_noktalari(df, tur); e = V["yuzde_esik"]; og = _onceki_gun(df).close; m = sma(df.close, V["ma_kisa"])
+    L = pd.Series(False, index=df.index); Sh = pd.Series(False, index=df.index)
+    for a, b in ((S, "L"), (R, "S")):
+        for n in a:
+            lv = pv[n]; kf = ((lv - m).abs() <= e * lv) | ((lv - og).abs() <= e * lv) if konf else True
+            if b == "L": L = L | (kf & (df.low <= lv * (1 + e)) & (df.close > lv))
+            else: Sh = Sh | (kf & (df.high >= lv * (1 - e)) & (df.close < lv))
+    if mask_l is not None: L = L & mask_l
+    if mask_s is not None: Sh = Sh & mask_s
+    return {"long_giris": L, "short_giris": Sh}
+
+
+def _uyumsuz2(df, osc, n=None, gizli=False):
+    n = n or V["pivot_n"]; out = []
+    for piv, boga in ((pivot_dip(df, n), True), (pivot_tepe(df, n), False)):
+        p = piv.dropna(); o = osc.shift(n).reindex(p.index)
+        if boga: e = (p > p.shift(1)) & (o < o.shift(1)) if gizli else (p < p.shift(1)) & (o > o.shift(1))
+        else: e = (p < p.shift(1)) & (o > o.shift(1)) if gizli else (p > p.shift(1)) & (o < o.shift(1))
+        out.append(e.reindex(df.index, fill_value=False).astype(bool))
+    return out[0], out[1]
+
+
+def s_596_2(df):
+    ic = ichimoku(df); t, k = ic.tenkan, ic.kijun; tr = trend_yonu(df)
+    return {"long_giris": (tr == 1) & (((df.low <= t) & (df.close > t)) | ((df.low <= k) & (df.close > k))),
+            "short_giris": (tr == -1) & (((df.high >= t) & (df.close < t)) | ((df.high >= k) & (df.close < k)))}
+_reg("d-kartlar#596.2", s_596_2, "Ichimoku 9/26 (ortak.ichimoku); rejim = trend_yonu(df) (ortak); Tenkan veya Kijun'a inip/çıkıp üstünde/altında kapanış.")
+
+
+def _tk_kesisim(df):
+    ic = ichimoku(df); return yukari_kesti(ic.tenkan, ic.kijun), asagi_kesti(ic.tenkan, ic.kijun)
+
+
+def s_596_6(df):
+    a, b = _tk_kesisim(df); return {"long_giris": a, "short_giris": b}
+_reg("d-kartlar#596.6", s_596_6, "Tenkan/Kijun kesişimi, ichimoku 9/26/52 (ortak)." + _kisa())
+
+
+def s_625_1(df):
+    u, m, l = bollinger(df.close, V["bb_n"], V["bb_k"])
+    ke = ema(df.close, 20); ka = atr(df, 20); ku, kl = ke + 1.5 * ka, ke - 1.5 * ka
+    sq = ((u < ku) & (l > kl)).shift(1, fill_value=False)
+    return {"long_giris": sq & (u > ku), "short_giris": sq & (l < kl)}
+_reg("d-kartlar#625.1", s_625_1, "BB 20/2.0 (VARSAYILAN), Keltner 20 / 1.5 ATR (kartta); sıkışma sonrası üst bant Keltner üstüne çıkarsa long, alt bant altına inerse short (simetrik, kural 12).")
+
+
+def s_629_1(df):
+    setup = ((df.close - df.close.shift(V["n_bar"])) > V["atr_kat"] * atr(df, V["atr_n"])) & asiri_hacim(df)
+    return {"short_giris": setup.shift(1, fill_value=False) & (df.close < df.close.shift(1))}
+_reg("d-kartlar#629.1", s_629_1, "N=n_bar 20, 'aşırı' = 2.0xATR(14) (VARSAYILAN), hacim = asiri_hacim (ortak); tetik: ertesi bar kapanışı önceki kapanışın altı; yalnız short.")
+
+
+def s_629_3(df):
+    b = ((df.high - df.low) > V["atr_kat"] * atr(df, V["atr_n"]).shift(1)) & asiri_hacim(df)
+    return {"long_giris": b & (df.close < df.open), "short_giris": b & (df.close > df.open)}
+_reg("d-kartlar#629.3", s_629_3, "Olay = aralık > 2.0xATR(14) ve asiri_hacim; yön kartta yok: simetrik, olay mumunun tersine giriş (kural 12).")
+
+
+def s_630_0(df):
+    return _pivot_don(df, "klasik", konf=True)
+_reg("d-kartlar#630.0", s_630_0, "Klasik pivot (ortak.pivot_noktalari); yakınlık = %1 (yuzde_esik); confluence = seviye önceki gün kapanışı veya SMA(20) ile %1 içinde; 'dönüş' seçildi: S seviyesinde düşüp üstünde kapanış long, R seviyesinde tersi short.")
+
+
+def s_630_4(df):
+    pv = pivot_noktalari(df, "klasik"); e = V["yuzde_esik"]
+    ns = sum(((df.low <= pv[n] * (1 + e))).astype(int) for n in ("S1", "S2", "S3")) > 0
+    nr = sum(((df.high >= pv[n] * (1 - e))).astype(int) for n in ("R1", "R2", "R3")) > 0
+    pl = (boga_yutan(df) | cekic(df)) & ns; ps = (ayi_yutan(df) | kayan_yildiz(df)) & nr
+    return {"long_giris": pl.shift(1, fill_value=False) & (df.close > df.high.shift(1)), "short_giris": ps.shift(1, fill_value=False) & (df.close < df.low.shift(1))}
+_reg("d-kartlar#630.4", s_630_4, "Klasik pivot, yakınlık %1; mum formasyonu (yutan/çekiç, kayan yıldız) pivot yakınında, ertesi bar kırılım kapanışı; hedef/stop sayısı yok, varsayılan." + _kisa())
+
+
+def s_647_4(df):
+    return {"long_giris": df.close > df.high.shift(1).rolling(3).max(), "short_giris": df.close < df.low.shift(1).rolling(3).min()}
+_reg("d-kartlar#647.4", s_647_4, "Kart 'bir ya da üç' diyor: 3 mumluk yapı kullanıldı; son 3 mumun en yüksek/en düşüğünün kapanışla kırılması, simetrik (kural 12).")
+
+
+def s_686_4(df):
+    k, d = stoch(df, V["sto_k"], V["sto_d"]); ut = _ust_trend(df)
+    return {"long_giris": yukari_kesti(k, d) & (k < V["sto_alt"]) & (ut == 1), "short_giris": asagi_kesti(k, d) & (k > V["sto_ust"]) & (ut == -1)}
+_reg("d-kartlar#686.4", s_686_4, "Stokastik (14,3), bölge 20/80 (VARSAYILAN); üst zaman dilimi trendi = ust_tf(trend_yonu) (1d veride haftalık).")
+
+
+def s_694_2(df):
+    return _pivot_don(df, "klasik", mask_l=(cekic(df) | boga_yutan(df)) & asiri_hacim(df), mask_s=(kayan_yildiz(df) | ayi_yutan(df)) & asiri_hacim(df))
+_reg("d-kartlar#694.2", s_694_2, "Klasik pivot (önceki gün H/L/C), yakınlık %1; reddetme mumu = çekiç/kayan yıldız/yutan, hacim artışı = asiri_hacim." + _kisa())
+
+
+def s_704_0(df):
+    _, _, h = macd(df.close, *V["macd"]); uh = _ust_seri(df, lambda w: macd(w.close, *V["macd"])[2])
+    return {"long_giris": _kenar((h > 0) & (uh > 0)), "short_giris": _kenar((h < 0) & (uh < 0))}
+_reg("d-kartlar#704.0", s_704_0, "Gösterge MACD (12,26,9) histogram işareti; üst zaman dilimi = ust_tf (1d veride haftalık); iki zaman diliminde aynı işaret olunca ilk bar giriş.")
+
+
+def s_744_6(df):
+    yuk = (df.close.shift(1) / df.close.shift(11) - 1) > V["yuzde_esik"]; dus = (df.close.shift(11) / df.close.shift(1) - 1) > V["yuzde_esik"]
+    return {"short_giris": yuk & (ayi_yutan(df) | kayan_yildiz(df)), "long_giris": dus & (boga_yutan(df) | cekic(df))}
+_reg("d-kartlar#744.6", s_744_6, "Son 10 mumda %X = yuzde_esik 1%; 'üst üste boğa mumları' sayısı tanımsız, ayrıca uygulanmadı; ters yönlü formasyon = yutan/çekiç/kayan yıldız.")
+
+
+def s_761_6(df):
+    e = ema(df.close, 50); ut = _ust_trend(df)
+    return {"long_giris": (ut == 1) & (df.low <= e) & (df.close > e), "short_giris": (ut == -1) & (df.high >= e) & (df.close < e)}
+_reg("d-kartlar#761.6", s_761_6, "EMA 50 (kartta); geri çekilme = EMA'ya inip üstünde kapanış; üst zaman dilimi trendi ust_tf(trend_yonu)." + _kisa())
+
+
+def s_788_3(df):
+    sp = (govde(df) > V["atr_kat"] * atr(df, V["atr_n"]).shift(1)).shift(1, fill_value=False)
+    mid = ((df.open + df.close) / 2).shift(1); up = df.close.shift(1) > df.open.shift(1)
+    return {"short_giris": sp & up & (df.close <= mid), "long_giris": sp & ~up & (df.close >= mid)}
+_reg("d-kartlar#788.3", s_788_3, "Ani hareket = gövde > 2.0xATR(14); önceki bar spike, bu bar kapanışı hareketin %50'sine (gövde orta noktasına) döndüyse tersine giriş; pencere 1 bar." + _kisa())
+
+
+def s_808_3(df):
+    ar = atr(df, V["atr_n"]); sq = (ar <= ar.rolling(V["n_bar"]).quantile(0.2)).shift(1, fill_value=False) & (ar > ar.shift(1))
+    u, l = donchian(df, V["kanal_n"])
+    return {"long_giris": sq & (df.close > u), "short_giris": sq & (df.close < l)}
+_reg("d-kartlar#808.3", s_808_3, "'ATR oranı eşik' = ATR(14) son 20 barın en düşük %20'sinde (eşik VARSAYILAN kuantil, kartta yok), sonra ATR yükselirse; yön = 20 bar high/low kapanış kırılımı (simetrik).")
+
+
+def s_813_2(df):
+    d = df.close.shift(1) - df.close.shift(1 + V["mom_n"]); b = V["atr_kat"] * atr(df, V["atr_n"]).shift(1); sakin = ~asiri_hacim(df)
+    return {"short_giris": (d > b) & sakin & (df.close < df.open), "long_giris": (d < -b) & sakin & (df.close > df.open)}
+_reg("d-kartlar#813.2", s_813_2, "'Kısa sürede' = mom_n 20 bar, eşik 2.0xATR(14); önceki bar aşırı hareket, bu barda hacim normal (asiri_hacim değil) ve karşı yönde kapanış mumu varsa tersine giriş." + _kisa())
+
+
+def s_819_3(df):
+    pv = pivot_noktalari(df, "camarilla")
+    return {"long_giris": (df.close > pv.R3) & (df.close.shift(1) < pv.S3), "short_giris": (df.close < pv.S3) & (df.close.shift(1) > pv.R3)}
+_reg("d-kartlar#819.3", s_819_3, "Camarilla (ortak, önceki gün); önceki kapanış S3 altı iken kapanış R3 üstü long, tersi short; stop karşı pivot kodlanamadı, varsayılan." + _kisa())
+
+
+def s_819_4(df):
+    pv = pivot_noktalari(df, "klasik"); ts = df.low <= pv.S1; tr_ = df.high >= pv.R1
+    fs = ts & ~ts.shift(1, fill_value=False); fr = tr_ & ~tr_.shift(1, fill_value=False)
+    ws = fs.shift(1, fill_value=False) | fs.shift(2, fill_value=False) | fs.shift(3, fill_value=False)
+    wr = fr.shift(1, fill_value=False) | fr.shift(2, fill_value=False) | fr.shift(3, fill_value=False)
+    return {"long_giris": ws & yukari_kesti(df.close, pv.S1), "short_giris": wr & asagi_kesti(df.close, pv.R1)}
+_reg("d-kartlar#819.4", s_819_4, "Klasik pivot S1/R1 (seviye seçimi kartta yok); ilk dokunuş sonrası 2-3 mum içinde kapanışla geri dönüş = red; ikinci dokunuş hipotezi test edilmez." + _kisa())
+
+
+def s_821_1(df):
+    return _pivot_don(df, "klasik")
+_reg("d-kartlar#821.1", s_821_1, "Klasik pivot (önceki periyot), yakınlık %1 (yuzde_esik); S seviyesinde red long, R seviyesinde red short; rastgele seviye kıyası test tarafında." + _kisa())
+
+
+def s_836_0(df):
+    mom = df.close - df.close.shift(V["mom_n"])
+    return {"long_giris": yukari_kesti(mom, 0), "short_giris": asagi_kesti(mom, 0)}
+_reg("d-kartlar#836.0", s_836_0, "MOM = close - close[mom_n=20]; sıfır geçişi yönünde giriş (simetrik, kural 12).")
+
+
+def s_844_0(df):
+    r = rsi(df.close, V["rsi_n"]); b, a = _uyumsuz(df, r); n = V["n_bar"]
+    lt = pivot_tepe(df, V["pivot_n"]).ffill(); ld = pivot_dip(df, V["pivot_n"]).ffill()
+    return {"long_giris": (b.rolling(n).max() > 0) & yukari_kesti(df.close, lt), "short_giris": (a.rolling(n).max() > 0) & asagi_kesti(df.close, ld)}
+_reg("d-kartlar#844.0", s_844_0, "RSI(14) uyumsuzluğu onaylı pivotlarla (pivot_n=5); uyumsuzluk son n_bar=20 bar içinde; kırılım = son swing tepe/dibinin kapanışla kırılması.")
+
+
+def s_844_2(df):
+    r = rsi(df.close, V["rsi_n"]); n = V["n_bar"]
+    return {"long_giris": yukari_kesti(r, 50) & (r.rolling(n).max() > 70), "short_giris": asagi_kesti(r, 50) & (r.rolling(n).min() < 30)}
+_reg("d-kartlar#844.2", s_844_2, "RSI(14); 'uzun süre' = son n_bar=20 barda RSI>70 (veya <30) görülmüş; sonra RSI 50'yi trend yönünde yeniden keserse giriş (50'ye geri çekilme dahil).")
+
+
+def s_844_3(df):
+    r = rsi(df.close, V["rsi_n"]); n = V["pivot_n"]; rd = pd.DataFrame({"high": r, "low": r}, index=df.index)
+    pt = pivot_tepe(rd, n).dropna(); pd_ = pivot_dip(rd, n).dropna()
+    h2 = pt.reindex(df.index).ffill(); h1 = pt.shift(1).reindex(df.index).ffill(); d2 = pd_.reindex(df.index).ffill()
+    l2 = pd_.reindex(df.index).ffill(); l1 = pd_.shift(1).reindex(df.index).ffill(); t2 = pt.reindex(df.index).ffill()
+    return {"short_giris": (h1 > V["rsi_ust"]) & (h2 < h1) & asagi_kesti(r, d2), "long_giris": (l1 < V["rsi_alt"]) & (l2 > l1) & yukari_kesti(r, t2)}
+_reg("d-kartlar#844.3", s_844_3, "RSI(14) pivotları (pivot_n=5, onaylı); 1=ilk uç aşırı bölgede (70/30), 3=ikinci uç aşamıyor; 2 seviyesi = en son onaylı karşı pivot; RSI 2 seviyesini kırınca giriş (fiyat teyidi ayrıca uygulanmadı).")
+
+
+def s_854_1(df):
+    m = sma(df.close, V["ma_kisa"]); dv = df.close - m; b = V["atr_kat"] * atr(df, V["atr_n"]); _, _, h = macd(df.close, *V["macd"])
+    rj = adx(df, V["adx_n"])[0] < V["adx_esik"]
+    return {"short_giris": (dv > b) & (h < h.shift(1)) & rj, "long_giris": (dv < -b) & (h > h.shift(1)) & rj}
+_reg("d-kartlar#854.1", s_854_1, "MA = SMA(20), eşik 2.0xATR(14); 'momentum zayıflaması' = MACD histogramı bir önceki bardan geri; trend rejimi (ADX>=25) kapalı." + _kisa())
+
+
+def s_859_4(df):
+    up = df.close > df.close.shift(1); dn = df.close < df.close.shift(1)
+    cu = up.groupby((~up).cumsum()).cumsum(); cd = dn.groupby((~dn).cumsum()).cumsum(); n = V["pivot_n"]
+    return {"short_giris": _kenar(cu >= n), "long_giris": _kenar(cd >= n)}
+_reg("d-kartlar#859.4", s_859_4, "N kartta yok: VARSAYILAN pivot_n=5 kullanıldı; N ardışık yükseliş sonrası short, düşüş sonrası long.")
+
+
+def s_902_0(df):
+    w = df.resample("1W").agg({"high": "max", "low": "min", "close": "last"}).dropna().shift(1).reindex(df.index, method="ffill")
+    P = (w.high + w.low + w.close) / 3; wid = (P != P.shift(1)).cumsum()
+    tc = (df.low <= P) & (df.high >= P); ilk = tc & (tc.groupby(wid).cumsum() == 1)
+    return {"short_giris": ilk & (df.close.shift(1) < P), "long_giris": ilk & (df.close.shift(1) > P)}
+_reg("d-kartlar#902.0", s_902_0, "Haftalık klasik pivot P=(H+L+C)/3 (önceki hafta); haftanın ilk teması, temas öncesi fiyat tarafının tersine giriş (limit emir yerine temas barı kapanışı); 15 pip (=%1.5) eşit hedef/stop kodlanamadı, varsayılan." + _kisa())
+
+
+def s_917_3(df):
+    r = _pivot_don(df, "camarilla", S=("S3",), R=("R3",)); pv = pivot_noktalari(df, "camarilla")
+    return {"long_giris": r["long_giris"] | yukari_kesti(df.close, pv.R4), "short_giris": r["short_giris"] | asagi_kesti(df.close, pv.S4)}
+_reg("d-kartlar#917.3", s_917_3, "Camarilla (ortak); tepki = S3/R3'te %1 yakınlıkta red; kırılım = R4/S4 kapanışla kırılması; 'dar bant' koşulu sayısal değil, uygulanmadı.")
+
+
+def s_919_4(df):
+    k, _ = stoch(df, V["sto_k"], V["sto_d"])
+    return {"long_giris": yukari_kesti(k, V["sto_alt"]), "short_giris": asagi_kesti(k, V["sto_ust"])}
+_reg("d-kartlar#919.4", s_919_4, "Osilatör kartta belirtilmemiş: Stokastik %K (14,3), 20/80; aşırı bölgeden çıkış anında giriş.")
+
+
+def s_929_0(df):
+    a, b = _tk_kesisim(df); ut = _ust_trend(df)
+    return {"long_giris": a & (ut == 1), "short_giris": b & (ut == -1)}
+_reg("d-kartlar#929.0", s_929_0, "Tenkan/Kijun kesişimi (ichimoku 9/26/52); daha yüksek zaman diliminde yön = ust_tf(trend_yonu).")
+
+
+def s_929_1(df):
+    ic = ichimoku(df); ust = ic[["span_a", "span_b"]].max(axis=1); alt = ic[["span_a", "span_b"]].min(axis=1)
+    return {"long_giris": yukari_kesti(df.close, ust), "short_giris": asagi_kesti(df.close, alt)}
+_reg("d-kartlar#929.1", s_929_1, "Bulut = ichimoku span_a/span_b (ortak); kapanışla bulut üstüne/altına geçiş; ATR puanlaması uygulanmadı (giriş koşulu değil).")
+
+
+def s_929_6(df):
+    a, b = _tk_kesisim(df); return {"long_giris": a, "short_giris": b}
+_reg("d-kartlar#929.6", s_929_6, "Tenkan/Kijun kesişimi, ichimoku 9/26/52 (parametre yeniden optimizasyonu yapılmadı); gün içi kapama zorunluluğu uygulanmadı." + _kisa())
+
+
+def s_934_0(df):
+    ur = _ust_seri(df, lambda w: (w.close - w.open)); t = 0.003
+    return {"long_giris": ((df.close.shift(1) > df.open.shift(1)) & (ur.shift(1) > 0)) & (df.close > df.close.shift(1) * (1 + t)),
+            "short_giris": ((df.close.shift(1) < df.open.shift(1)) & (ur.shift(1) < 0)) & (df.close < df.close.shift(1) * (1 - t))}
+_reg("d-kartlar#934.0", s_934_0, "Tek veri serisi: M5/M30/M15 mumları yerine baz mum + üst zaman dilimi mum rengi (ust_tf); tampon 3 pip = %0.3 (kural 6); önceki bar rengi yönünde kapanış tamponu aşılırsa giriş." + _kisa())
+
+
+def s_945_5(df):
+    ut = _ust_trend(df)
+    return {"long_giris": cekic(df) & (ut == 1), "short_giris": kayan_yildiz(df) & (ut == -1)}
+_reg("d-kartlar#945.5", s_945_5, "Tek mum = çekiç (long) / kayan yıldız (short), oran 2.0; üst zaman dilimi trendi aynı yönde (ust_tf(trend_yonu))." + _kisa())
+
+
+def _durgun(df, n, kosul):
+    hh = df.high.shift(1).rolling(n).max(); ll = df.low.shift(1).rolling(n).min()
+    return {"long_giris": kosul & (df.close > hh), "short_giris": kosul & (df.close < ll)}
+
+
+def s_948_0(df):
+    n = V["pivot_n"]; k = (doji(df).rolling(n).sum() == n).shift(1, fill_value=False)
+    r = _durgun(df, n, k); r["long_giris"] &= df.close > df.open; r["short_giris"] &= df.close < df.open
+    return r
+_reg("d-kartlar#948.0", s_948_0, "Lilliput = doji (gövde<=%10 aralık, ortak); 'birkaç' = pivot_n=5 (VARSAYILAN); sıkışma kırılımı = sıkışma aralığı dışında yönünde kapanan mum.")
+
+
+def s_948_1(df):
+    big = (govde(df) > 2 * atr(df, V["atr_n"])).shift(1, fill_value=False); mid = ((df.open + df.close) / 2).shift(1); up = df.close.shift(1) > df.open.shift(1)
+    pb = big & ((up & (df.low <= mid)) | (~up & (df.high >= mid)))
+    return {"long_giris": (pb & up & (df.close >= mid)) | (pb & ~up & (df.close > df.open) & False) | (pb & ~up & (df.close < mid)) & False | (pb & ~up & (df.close > mid)),
+            "short_giris": (pb & ~up & (df.close <= mid)) | (pb & up & (df.close < mid))}
+_reg("d-kartlar#948.1", s_948_1, "Dev mum = gövde > 2xATR(14); ilk bar orta noktaya (açılış-kapanış) dönerse: orta nokta korunursa devam yönünde, kırılırsa ters yönde." + _kisa())
+
+
+def s_962_1(df):
+    g = govde(df); alt = df[["open", "close"]].min(axis=1) - df.low; ust = df.high - df[["open", "close"]].max(axis=1); o = 2.0
+    ba = (alt >= o * g) & (g > 0); bu = (ust >= o * g) & (g > 0); e = V["yuzde_esik"]
+    return {"long_giris": ba & ba.shift(1, fill_value=False) & ((df.low - df.low.shift(1)).abs() <= e * df.close),
+            "short_giris": bu & bu.shift(1, fill_value=False) & ((df.high - df.high.shift(1)).abs() <= e * df.close)}
+_reg("d-kartlar#962.1", s_962_1, "Gölge/gövde >= 2.0 (ortak çekiç oranı), 2 ardışık mum; seviye benzerliği %1 (yuzde_esik); alt gölge birikimi long, üst gölge short.")
+
+
+def s_962_4(df):
+    n = V["pivot_n"]; rng = df.high.shift(1).rolling(n).max() - df.low.shift(1).rolling(n).min()
+    return _durgun(df, n, rng < V["atr_kat"] * atr(df, V["atr_n"]).shift(1))
+_reg("d-kartlar#962.4", s_962_4, "N = pivot_n 5, k = atr_kat 2.0 (VARSAYILAN): son N barın aralığı < 2xATR(14); kırılım = gruptan sonra grubun high/low'unun kapanışla kırılması.")
+
+
+def s_967_1(df):
+    m, _, _ = macd(df.close, *V["macd"]); b, a = _uyumsuz2(df, m, gizli=True); tr = trend_yonu(df)
+    return {"long_giris": b & (tr == 1), "short_giris": a & (tr == -1)}
+_reg("d-kartlar#967.1", s_967_1, "Gizli uyumsuzluk: MACD çizgisi, onaylı pivotlar (pivot_n=5), onay anında giriş; trend = trend_yonu (ortak).")
+
+
+def s_967_2(df):
+    m, _, _ = macd(df.close, *V["macd"]); b, a = _uyumsuz(df, m)
+    return {"long_giris": b, "short_giris": a}
+_reg("d-kartlar#967.2", s_967_2, "Klasik uyumsuzluk: MACD çizgisi, onaylı pivotlar (pivot_n=5); onay anında ters yönde giriş (kart 'ML özelliği' de diyor, burada giriş olarak).")
+
+
+def s_995_4(df):
+    ust = np.maximum(df.open, df.close); alt = np.minimum(df.open, df.close)
+    har = ((ust < ust.shift(1)) & (alt > alt.shift(1))).shift(1, fill_value=False)
+    return {"long_giris": har & (df.close > df.high.shift(2)), "short_giris": har & (df.close < df.low.shift(2))}
+_reg("d-kartlar#995.4", s_995_4, "Harami = gövdesi önceki gövdenin içinde; 'büyük mum' eşiği tanımsız, uygulanmadı; kırılım = önceki (büyük) mumun high/low'unun kapanışla kırılması.")
+
+
+def s_1048_4(df):
+    wr = (df.high - df.low) > V["atr_kat"] * atr(df, V["atr_n"]).shift(1)
+    up = df.close > df.close.shift(1); dn = df.close < df.close.shift(1)
+    cu = up.groupby((~up).cumsum()).cumsum(); cd = dn.groupby((~dn).cumsum()).cumsum(); n = V["pivot_n"]
+    return {"long_giris": wr & (df.close > df.open) & (cu >= n), "short_giris": wr & (df.close < df.open) & (cd >= n)}
+_reg("d-kartlar#1048.4", s_1048_4, "Geniş gün = aralık > 2.0xATR(14); run-day sayım eşiği kartta yok: pivot_n=5 ardışık yönlü kapanış; ikisi birlikte olunca yönünde giriş.")
+
+
+def s_1056_1(df):
+    return _pivot_don(df, "klasik")
+_reg("d-kartlar#1056.1", s_1056_1, "Klasik pivot (önceki periyot), yakınlık %1; S seviyesinde red long, R seviyesinde red short; seviyeye göre stop/hedef kodlanamadı, varsayılan.")
+
+
+def s_1063_0(df):
+    a, b = _tk_kesisim(df); return {"long_giris": a, "short_giris": b}
+_reg("d-kartlar#1063.0", s_1063_0, "Tenkan/Kijun kesişimi (ichimoku 9/26/52); bulut filtresi kartta isteğe bağlı, uygulanmadı.")
+
+
+def s_1114_1(df):
+    k = ichimoku(df).kijun; tr = trend_yonu(df)
+    return {"long_giris": (tr == 1) & (df.low <= k) & (df.close > k), "short_giris": (tr == -1) & (df.high >= k) & (df.close < k)}
+_reg("d-kartlar#1114.1", s_1114_1, "Kijun (26) ve trend_yonu (ortak); Kijun'a inip üstünde kapanış long, tersi short.")
+
+
+def s_1119_5(df):
+    og = _onceki_gun(df); sh = (df.high > og.high) & (df.close < og.high); sl = (df.low < og.low) & (df.close > og.low)
+    return {"short_giris": sh.shift(1, fill_value=False) & (df.close < df.open), "long_giris": sl.shift(1, fill_value=False) & (df.close > df.open)}
+_reg("d-kartlar#1119.5", s_1119_5, "Önceki gün H/L: aşılıp aynı barda içeri kapanış = süpürme; onay = sonraki mumun ters yönde renkle kapanması." + _kisa())
+
+
+def s_1128_0(df):
+    og = _onceki_gun(df); t = V["yuzde_esik"]
+    sh = (df.high > og.high * (1 + t)) & (df.close < og.high); sl = (df.low < og.low * (1 - t)) & (df.close > og.low)
+    return {"short_giris": sh, "long_giris": sl}
+_reg("d-kartlar#1128.0", s_1128_0, "Tampon kartta yok: yuzde_esik %1; önceki gün high/low tamponla aşılıp kapanış geri içeri = ters yönde giriş; hafta seviyesi ve hedef/stop kodlanamadı.")
 
 
 # ---------------- KODLANMADI ----------------
@@ -459,4 +812,6 @@ _K = {
 "1119.5": "onay mumu ve gün seviyesi tanımsız", "1128.0": "tampon tanımsız", "1128.1": "saat penceresi",
 "1140.3": "çoklu varlık",
 }
+for k in list(_K):
+    if 'd-kartlar#' + k in STRATEJILER: del _K[k]
 for k, v in _K.items(): KODLANMADI["d-kartlar#" + k] = v
