@@ -49,9 +49,11 @@ def kos(df: pd.DataFrame, s: dict, maliyet: float, bas, son):
             if h[i] >= stop: kapat(max(o[i], stop))
             elif hedef is not None and l[i] <= hedef: kapat(min(o[i], hedef))
         eqs.append(eq * ((1 + (c[i] / giris - 1) * pos) if pos else 1))
+    acik = (pos, giris, stop) if pos else (0, np.nan, np.nan)   # paper için: dönem sonunda açık pozisyon
     if pos: kapat(c[i1 - 1])
     t = np.array(islemler); eqa = np.array(eqs) if eqs else np.array([1.0])
     kaz = t[t > 0].sum(); kay = -t[t < 0].sum()
     return {"n": len(t), "kazanma": float((t > 0).mean()) if len(t) else np.nan,
             "pf": float(kaz / kay) if kay > 0 else (np.inf if kaz > 0 else np.nan),
-            "getiri": float(eq - 1), "maks_dusus": float((eqa / np.maximum.accumulate(eqa) - 1).min())}
+            "getiri": float(eq - 1), "maks_dusus": float((eqa / np.maximum.accumulate(eqa) - 1).min()),
+            "acik_yon": acik[0], "acik_giris": float(acik[1]), "acik_stop": float(acik[2])}
