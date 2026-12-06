@@ -62,7 +62,7 @@ Pivot kullanan her şey `pivot_n` bar gecikmelidir; `shift(-k)`, `center=True`, 
 | PLdot | `pldot(df)` |
 
 Notlar
-- Hedefi motorun `hedef_atr` alanına çevir: `(hedef - df.close).abs() / atr(df)` değerinin sinyal barlarındaki medyanı; çevrilemiyorsa hedefi `long_cikis` koşulu yap.
+- Motor hedefi yalnız sabit ATR katı (`hedef_atr`) olarak alır. Formasyonun `hedef` kolonu fiyat seviyesidir: `long_cikis = df.high >= hedef.ffill(limit=V["formasyon_bekleme"])` gibi çıkış koşuluna çevir; tüm seriden istatistik çıkarıp sabit kata çevirme (ileriye bakış olur).
 - Formasyon `sinyal` kolonları boyun/pivot kırılımıdır; "formasyon oluşunca gir" diyen kart da bunu kullanır (kırılmadan formasyon tamam sayılmaz).
 - Kodlanamaz (kartı atla, nedenini yaz): tam Elliott sayımı, Gann açıları, emir defteri/gerçek likidite, haber, korelasyon, tanımı kitaba bırakılmış kavramlar. Ayrıntı: `tanimlar.md` son bölüm.
 - Yeni fonksiyon eklersen `python test_ortak_b.py` geçmeli (ileriye bakmama).

@@ -609,10 +609,11 @@ def s_117_5(df):
     return _o(up & ~up.shift(1, fill_value=False) & (ut > 0), dn & ~dn.shift(1, fill_value=False) & (ut < 0))
 
 
-@K("120.0", "klasik pivot (önceki gün); R1 aşılırsa (önceki kapanış>R1) geri test: low<=R1 & kapanış>R1 -> long; S1 için short")
+@K("120.0", "klasik pivot (önceki gün); önceki barda kapanış o barın R1'ini aştıysa, bu barda kırılan seviyeye geri test (low<=R1[t-1] & kapanış>R1[t-1]) -> long; S1 için short")
 def s_120_0(df):
     p = pivot_noktalari(df); c = df.close
-    return _o((c.shift(1) > p.R1) & (df.low <= p.R1) & (c > p.R1), (c.shift(1) < p.S1) & (df.high >= p.S1) & (c < p.S1))
+    r1 = p.R1.shift(1); s1 = p.S1.shift(1)
+    return _o((c.shift(1) > r1) & (df.low <= r1) & (c > r1), (c.shift(1) < s1) & (df.high >= s1) & (c < s1))
 
 
 @K("127.1", "yüksek hacim=asiri_hacim; mumun aralığı n_bar bar geçerli; sonraki mumlar aralığa girer & hacim<ort/hacim_kat -> yön değişimi: aşağıdan gelirse short, yukarıdan gelirse long; kart kısa zaman dilimi")
@@ -815,9 +816,9 @@ def s_175_0(df):
     ic = ic_mum(df).shift(1); return _o(ic & (df.close > df.high.shift(2)), ic & (df.close < df.low.shift(2)))
 
 
-@K("177.0", "hızlı MA=EMA ma_kisa, eğim=EMA-EMA[1]; eğim>0 & fiyat altında -> long, eğim<0 & fiyat üstünde -> short; hedef sabit küçük pip sayısı yok->motor; kart kısa zaman dilimi")
+@K("177.0", "hızlı MA=SMA ma_kisa (EMA ile kural çelişir: EMA yükselirken fiyat hep üstte), eğim=SMA-SMA[1]; eğim>0 & fiyat altında -> long, eğim<0 & fiyat üstünde -> short; hedef sabit küçük pip sayısı yok->motor; kart kısa zaman dilimi")
 def s_177_0(df):
-    e = ema(df.close, V["ma_kisa"]); return _o((e > e.shift(1)) & (df.close < e), (e < e.shift(1)) & (df.close > e))
+    e = sma(df.close, V["ma_kisa"]); return _o((e > e.shift(1)) & (df.close < e), (e < e.shift(1)) & (df.close > e))
 
 
 def _bbrev(df, adxf):
