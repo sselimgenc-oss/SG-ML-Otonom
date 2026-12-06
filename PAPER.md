@@ -1,6 +1,6 @@
 # Paper test durumu (betik çıktısı: paper.py)
 
-Son koşu: 2026-12-06 10:53 UTC · Paper başlangıcı: 2026-12-07 · Stratejiler: adil testin aday listesi (10 tekil strateji, 14 kart).
+Son koşu: 2026-12-06 11:17 UTC · Paper başlangıcı: 2026-12-07 · Stratejiler: adil testin aday listesi (10 tekil strateji, 14 kart).
 
 Kanıtlanmış değil: adil testte çoklu test düzeltmesini geçemediler; rastgeleden iyi oldukları için izleniyorlar.
 Getiri: paper başlangıcından bugüne, maliyet dahil, açık pozisyon son kapanıştan değerlenmiş. Kaldıraç yok.
