@@ -1,0 +1,1420 @@
+id,sinif,neden
+a-kartlar#18.3,A,saat penceresi
+a-kartlar#24.1,A,saat penceresi
+a-kartlar#24.2,A,saat penceresi
+a-kartlar#28.4,A,saat penceresi
+a-kartlar#72.2,A,saat penceresi
+a-kartlar#76.2,A,saat penceresi
+a-kartlar#77.2,A,saat penceresi
+a-kartlar#88.3,A,saat penceresi
+a-kartlar#104.1,A,saat penceresi
+a-kartlar#104.2,A,saat penceresi
+a-kartlar#104.6,A,saat penceresi
+a-kartlar#128.1,A,saat penceresi
+a-kartlar#128.4,A,saat penceresi
+a-kartlar#134.1,A,saat penceresi
+a-kartlar#142.3,A,saat penceresi
+a-kartlar#151.2,A,saat penceresi
+a-kartlar#151.5,A,saat penceresi
+a-kartlar#154.1,A,saat penceresi
+a-kartlar#156.2,A,saat penceresi
+a-kartlar#163.1,A,saat penceresi
+a-kartlar#183.0,A,saat penceresi
+a-kartlar#183.1,A,saat penceresi
+a-kartlar#209.3,A,saat penceresi
+a-kartlar#210.1,A,saat penceresi
+a-kartlar#226.3,A,saat penceresi
+a-kartlar#226.6,A,saat penceresi
+a-kartlar#40.0,A,çoklu varlık
+a-kartlar#55.2,A,çoklu varlık
+a-kartlar#59.1,A,çoklu varlık
+a-kartlar#68.3,A,çoklu varlık
+a-kartlar#76.6,A,çoklu varlık
+a-kartlar#84.5,A,çoklu varlık
+a-kartlar#90.4,A,çoklu varlık
+a-kartlar#112.1,A,çoklu varlık
+a-kartlar#116.2,A,çoklu varlık
+a-kartlar#152.3,A,çoklu varlık
+a-kartlar#170.1,A,çoklu varlık
+a-kartlar#184.0,A,çoklu varlık
+a-kartlar#184.3,A,çoklu varlık
+a-kartlar#184.5,A,çoklu varlık
+a-kartlar#193.2,A,çoklu varlık
+a-kartlar#210.2,A,çoklu varlık
+a-kartlar#212.4,A,çoklu varlık
+a-kartlar#218.5,A,çoklu varlık
+a-kartlar#15.0,A,vadeli verisi yok
+a-kartlar#89.2,A,vadeli verisi yok
+a-kartlar#157.2,A,vadeli verisi yok
+a-kartlar#59.2,A,çoklu varlık + vadeli verisi yok
+a-kartlar#156.3,A,çoklu varlık + vadeli verisi yok
+a-kartlar#184.2,A,çoklu varlık + vadeli verisi yok
+a-kartlar#5.0,A,filtre: giriş yok
+a-kartlar#13.0,A,filtre: giriş yok
+a-kartlar#30.0,A,filtre: giriş yok
+a-kartlar#34.1,A,filtre: giriş yok
+a-kartlar#34.4,A,filtre: giriş yok
+a-kartlar#43.0,A,filtre: giriş yok
+a-kartlar#43.3,A,filtre: giriş yok
+a-kartlar#44.3,A,filtre: giriş yok
+a-kartlar#54.4,A,filtre: giriş yok
+a-kartlar#54.6,A,filtre: giriş yok
+a-kartlar#65.0,A,filtre: giriş yok
+a-kartlar#84.0,A,filtre: giriş yok
+a-kartlar#84.3,A,filtre: giriş yok
+a-kartlar#86.0,A,filtre: giriş yok
+a-kartlar#96.1,A,filtre: giriş yok
+a-kartlar#114.1,A,filtre: giriş yok
+a-kartlar#137.1,A,filtre: giriş yok
+a-kartlar#143.0,A,filtre: giriş yok
+a-kartlar#145.0,A,filtre: giriş yok
+a-kartlar#149.3,A,filtre: giriş yok
+a-kartlar#173.0,A,filtre: giriş yok
+a-kartlar#189.0,A,filtre: giriş yok
+a-kartlar#190.5,A,filtre: giriş yok
+a-kartlar#200.0,A,filtre: giriş yok
+a-kartlar#209.0,A,filtre: giriş yok
+a-kartlar#211.0,A,filtre: giriş yok
+a-kartlar#218.2,A,filtre: giriş yok
+a-kartlar#223.0,A,filtre: giriş yok
+a-kartlar#127.2,A,filtre: giriş yok
+a-kartlar#62.2,A,filtre: giriş yok
+a-kartlar#47.1,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#62.4,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#67.6,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#84.2,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#105.2,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#111.1,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#117.1,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#121.0,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#121.1,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#139.6,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#149.5,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#168.3,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#177.1,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#179.2,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#201.1,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#202.4,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#204.2,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#209.1,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#215.1,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#216.3,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#57.3,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#130.4,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#123.3,A,risk/çıkış/emir yönetimi: giriş yok
+a-kartlar#233.0,A,filtre: giriş yok
+a-kartlar#239.5,A,filtre: giriş yok
+a-kartlar#243.0,A,filtre: giriş yok
+a-kartlar#244.1,A,filtre: giriş yok
+a-kartlar#248.0,A,filtre: giriş yok
+a-kartlar#248.4,A,filtre: giriş yok
+a-kartlar#265.0,A,filtre: giriş yok
+a-kartlar#267.0,A,filtre: giriş yok
+a-kartlar#298.0,A,filtre: giriş yok
+a-kartlar#304.1,A,"filtre: giriş yok (onay koşulu, tek başına giriş değil)"
+a-kartlar#309.1,A,filtre: giriş yok
+a-kartlar#323.0,A,filtre: giriş yok
+a-kartlar#327.2,A,filtre: giriş yok
+a-kartlar#329.0,A,filtre: giriş yok
+a-kartlar#343.0,A,filtre: giriş yok
+a-kartlar#346.0,A,filtre: giriş yok
+a-kartlar#346.1,A,filtre: giriş yok
+b-kartlar#21.0,A,filtre: giriş yok
+b-kartlar#26.0,A,filtre: giriş yok
+b-kartlar#26.4,A,filtre: giriş yok
+b-kartlar#37.0,A,filtre: giriş yok
+b-kartlar#38.0,A,filtre: giriş yok
+b-kartlar#42.0,A,filtre: giriş yok
+b-kartlar#44.2,A,filtre: giriş yok
+b-kartlar#35.1,A,filtre: giriş yok
+c-kartlar#11.2,A,filtre: giriş yok
+c-kartlar#15.1,A,filtre: giriş yok
+c-kartlar#28.1,A,filtre: giriş yok
+c-kartlar#28.4,A,filtre: giriş yok
+c-kartlar#29.0,A,filtre: giriş yok
+c-kartlar#39.0,A,filtre: giriş yok
+c-kartlar#41.1,A,filtre: giriş yok
+c-kartlar#44.0,A,filtre: giriş yok
+c-kartlar#51.0,A,filtre: giriş yok
+a-kartlar#236.1,A,filtre: giriş yok (çıkış modu seçimi)
+a-kartlar#236.4,A,filtre: giriş yok (zaman bazlı çıkış)
+a-kartlar#245.1,A,filtre: giriş yok (yalnız çıkış kuralı)
+a-kartlar#251.1,A,filtre: giriş yok (emir iptal kuralı)
+a-kartlar#249.3,A,filtre: giriş yok (pozisyon boyutu/kademeli giriş)
+a-kartlar#297.1,A,filtre: giriş yok (risk-ödül filtresi)
+a-kartlar#300.4,A,filtre: giriş yok (kısmi kâr/çıkış)
+a-kartlar#325.3,A,filtre: giriş yok (eşik ayarı/filtre)
+b-kartlar#3.0,A,filtre: giriş yok (yalnız çıkış kuralı)
+b-kartlar#25.4,A,filtre: giriş yok (emir yürütme (limit))
+b-kartlar#32.2,A,filtre: giriş yok (pozisyon yönetimi (breakeven))
+b-kartlar#52.4,A,filtre: giriş yok (yalnız kısmi kâr/çıkış)
+c-kartlar#24.0,A,filtre: giriş yok (ölçüm/filtre)
+a-kartlar#275.4,A,filtre: giriş yok (yalnız kısmi kapama/çıkış)
+a-kartlar#330.5,A,"filtre: giriş yok (günlük sinyal tanımı yok, yalnız giriş inceltme)"
+c-kartlar#45.4,A,filtre: giriş yok (pozisyon boyutu/ekleme)
+c-kartlar#30.2,A,filtre: giriş yok (kural metninde giriş koşulu yok (çapalı eğri tanımsız))
+a-kartlar#234.0,A,saat penceresi
+a-kartlar#234.1,A,saat penceresi
+a-kartlar#240.0,A,saat penceresi
+a-kartlar#251.4,A,saat penceresi
+a-kartlar#253.6,A,saat penceresi
+a-kartlar#256.0,A,saat penceresi
+a-kartlar#256.1,A,saat penceresi
+a-kartlar#256.6,A,saat penceresi
+a-kartlar#262.2,A,saat penceresi
+a-kartlar#288.5,A,saat penceresi
+a-kartlar#319.0,A,saat penceresi
+a-kartlar#322.5,A,saat penceresi
+a-kartlar#329.1,A,saat penceresi
+a-kartlar#333.0,A,saat penceresi
+a-kartlar#347.0,A,saat penceresi
+b-kartlar#14.2,A,saat penceresi
+b-kartlar#19.1,A,saat penceresi
+b-kartlar#52.1,A,saat penceresi
+b-kartlar#57.3,A,saat penceresi
+b-kartlar#60.1,A,saat penceresi
+b-kartlar#60.2,A,saat penceresi
+b-kartlar#60.3,A,saat penceresi
+b-kartlar#60.5,A,saat penceresi
+b-kartlar#61.4,A,saat penceresi
+b-kartlar#67.1,A,saat penceresi
+c-kartlar#5.0,A,saat penceresi
+c-kartlar#17.6,A,saat penceresi
+c-kartlar#24.6,A,saat penceresi
+c-kartlar#34.7,A,saat penceresi
+c-kartlar#41.2,A,saat penceresi
+c-kartlar#44.5,A,saat penceresi
+c-kartlar#44.7,A,saat penceresi
+c-kartlar#45.3,A,saat penceresi
+c-kartlar#49.0,A,saat penceresi
+a-kartlar#231.1,A,çoklu varlık
+a-kartlar#231.2,A,çoklu varlık
+a-kartlar#238.4,A,çoklu varlık
+a-kartlar#285.7,A,çoklu varlık
+a-kartlar#292.1,A,çoklu varlık
+a-kartlar#302.0,A,çoklu varlık
+a-kartlar#303.2,A,çoklu varlık
+a-kartlar#303.5,A,çoklu varlık
+a-kartlar#340.1,A,çoklu varlık
+a-kartlar#340.5,A,çoklu varlık
+a-kartlar#343.1,A,çoklu varlık
+b-kartlar#27.2,A,çoklu varlık
+b-kartlar#46.3,A,çoklu varlık
+b-kartlar#49.4,A,çoklu varlık
+b-kartlar#54.0,A,çoklu varlık
+b-kartlar#58.1,A,çoklu varlık
+b-kartlar#61.0,A,çoklu varlık
+c-kartlar#17.0,A,çoklu varlık
+c-kartlar#17.1,A,çoklu varlık
+c-kartlar#33.0,A,çoklu varlık
+c-kartlar#33.6,A,çoklu varlık
+c-kartlar#35.3,A,çoklu varlık
+c-kartlar#36.0,A,çoklu varlık
+a-kartlar#280.0,A,vadeli verisi yok
+a-kartlar#303.1,A,vadeli verisi yok
+b-kartlar#46.2,A,vadeli verisi yok
+c-kartlar#8.1,A,vadeli verisi yok
+c-kartlar#51.4,A,alt zaman dilimi (1m/5m) verisi yok; tek df ile 3 zaman dilimi kurulamaz
+c-kartlar#57.5,A,filtre: giriş yok
+c-kartlar#57.6,A,saat penceresi
+c-kartlar#58.1,A,filtre: giriş yok
+c-kartlar#61.1,A,saat penceresi
+c-kartlar#61.2,A,saat penceresi
+c-kartlar#61.3,A,saat penceresi
+c-kartlar#62.2,A,filtre: giriş yok
+c-kartlar#63.0,A,filtre: giriş yok
+c-kartlar#63.5,A,filtre: giriş yok
+c-kartlar#64.3,A,filtre: giriş yok
+c-kartlar#65.4,A,filtre: giriş yok
+c-kartlar#69.1,A,çoklu varlık
+c-kartlar#74.3,A,vadeli verisi yok
+c-kartlar#76.2,A,vadeli verisi yok
+c-kartlar#77.3,A,filtre: giriş yok
+c-kartlar#82.1,A,saat penceresi
+c-kartlar#83.1,A,çoklu varlık
+c-kartlar#84.0,A,saat penceresi
+c-kartlar#84.1,A,çoklu varlık
+c-kartlar#86.0,A,filtre: giriş yok
+c-kartlar#89.5,A,"giriş kuralı değil: kart tepki sınıflaması diyor, giriş koşulu yok"
+c-kartlar#92.6,A,saat penceresi
+c-kartlar#101.3,A,filtre: giriş yok
+c-kartlar#101.5,A,saat penceresi
+c-kartlar#105.2,A,filtre: giriş yok
+c-kartlar#106.6,A,"formasyon tanımı yok: 'aynı formasyon kuralları' genel tavsiye, giriş koşulu yok"
+c-kartlar#113.1,A,saat penceresi
+c-kartlar#115.0,A,saat penceresi
+c-kartlar#117.2,A,çoklu varlık
+c-kartlar#117.5,A,çoklu varlık
+c-kartlar#120.0,A,filtre: giriş yok
+c-kartlar#120.5,A,alt zaman dilimi (15m) verisi yok; 1h+15m ikili kurulamaz
+c-kartlar#122.2,A,çoklu varlık
+c-kartlar#126.0,A,saat penceresi
+c-kartlar#131.2,A,filtre: giriş yok
+c-kartlar#132.1,A,filtre: giriş yok
+c-kartlar#134.1,A,saat penceresi
+c-kartlar#136.3,A,filtre: giriş yok
+c-kartlar#137.0,A,çoklu varlık
+c-kartlar#142.5,A,saat penceresi; çoklu varlık
+c-kartlar#143.5,A,saat penceresi
+c-kartlar#146.1,A,"ölçüm/istatistik önerisi, giriş koşulu yok"
+c-kartlar#149.0,A,filtre: giriş yok
+c-kartlar#149.4,A,filtre: giriş yok
+c-kartlar#152.4,A,filtre: giriş yok
+c-kartlar#158.7,A,filtre: giriş yok
+c-kartlar#160.0,A,saat penceresi
+c-kartlar#161.0,A,çoklu varlık
+c-kartlar#161.1,A,saat penceresi
+c-kartlar#164.4,A,filtre: giriş yok
+c-kartlar#170.1,A,saat penceresi
+c-kartlar#172.0,A,filtre: giriş yok
+c-kartlar#174.3,A,beş sinyalin tanımı kartta yok; yalnız genel fikir
+c-kartlar#182.3,A,filtre: giriş yok
+c-kartlar#184.0,A,çoklu varlık
+c-kartlar#184.4,A,çoklu varlık
+c-kartlar#187.3,A,saat penceresi
+c-kartlar#188.0,A,saat penceresi
+c-kartlar#188.4,A,filtre: giriş yok
+c-kartlar#193.5,A,filtre: giriş yok
+c-kartlar#196.0,A,saat penceresi
+c-kartlar#196.1,A,saat penceresi
+c-kartlar#196.4,A,saat penceresi
+c-kartlar#197.1,A,saat penceresi
+c-kartlar#197.2,A,vadeli verisi yok
+c-kartlar#200.2,A,saat penceresi
+c-kartlar#201.0,A,çoklu varlık
+c-kartlar#201.1,A,çoklu varlık
+c-kartlar#204.2,A,meta rejim aktivasyonu: kendi giriş sinyali yok
+c-kartlar#205.4,A,saat penceresi
+c-kartlar#205.6,A,saat penceresi
+c-kartlar#218.5,A,"formasyon tanımı yok ('yukarıdaki kalıplar' atıf), giriş koşulu yok"
+c-kartlar#224.5,A,çoklu varlık
+c-kartlar#224.6,A,saat penceresi
+c-kartlar#226.3,A,saat penceresi
+c-kartlar#233.4,A,saat penceresi
+d-kartlar#3.1,A,çıkış kuralı testi: giriş yok
+d-kartlar#6.0,A,filtre: giriş yok
+d-kartlar#10.2,A,yalnız stop yönetimi: giriş yok
+d-kartlar#13.0,A,çoklu varlık
+d-kartlar#19.0,A,saat penceresi
+d-kartlar#25.1,A,sinyalsiz sabit aralıklı alım (DCA): giriş sinyali yok
+d-kartlar#35.3,A,saat penceresi
+d-kartlar#38.5,A,filtre: giriş yok
+d-kartlar#38.6,A,saat penceresi
+d-kartlar#41.3,A,saat penceresi
+d-kartlar#42.2,A,giriş ölçeklendirme/DCA: giriş sinyali yok
+d-kartlar#50.0,A,filtre: giriş yok
+d-kartlar#50.2,A,"sepet içi göreli düşüş sıralaması gerekir (çoklu varlık), tek varlıkla kurulamaz"
+d-kartlar#54.4,A,saat penceresi
+d-kartlar#55.3,A,filtre: giriş yok
+d-kartlar#62.1,A,saat penceresi
+d-kartlar#70.0,A,filtre: giriş yok
+d-kartlar#79.0,A,saat penceresi
+d-kartlar#79.1,A,saat penceresi
+d-kartlar#82.0,A,filtre: giriş yok
+d-kartlar#84.1,A,filtre: giriş yok
+d-kartlar#89.0,A,saat penceresi
+d-kartlar#89.2,A,saat penceresi
+d-kartlar#94.1,A,saat penceresi
+d-kartlar#103.0,A,yalnız zaman bazlı çıkış kuralı: giriş yok
+d-kartlar#110.4,A,saat penceresi
+d-kartlar#115.3,A,çoklu varlık
+d-kartlar#116.1,A,saat penceresi
+d-kartlar#124.1,A,yalnız zaman bazlı çıkış kuralı: giriş yok
+d-kartlar#130.0,A,saat penceresi
+d-kartlar#135.1,A,yalnız çıkış/giriş-yasağı kuralı: kendi giriş sinyali yok
+d-kartlar#138.6,A,çoklu varlık
+d-kartlar#142.4,A,saat penceresi
+d-kartlar#144.2,A,filtre: giriş yok
+d-kartlar#144.4,A,saat penceresi
+d-kartlar#144.6,A,saat penceresi
+d-kartlar#145.0,A,ATR ile varlık eleme/sıralama: giriş yok (çoklu varlık filtresi)
+d-kartlar#145.2,A,çoklu varlık
+d-kartlar#148.2,A,çoklu varlık
+d-kartlar#150.3,A,genel tetik+filtre şablonu: somut tetik/filtre yok
+d-kartlar#151.1,A,filtre: giriş yok
+d-kartlar#162.2,A,ML özelliği/ileri getiri ölçümü: giriş yok
+d-kartlar#164.2,A,saat penceresi
+d-kartlar#165.0,A,saat penceresi
+d-kartlar#166.5,A,saat penceresi
+d-kartlar#167.0,A,saat penceresi
+d-kartlar#171.0,A,yalnız izleyen stop (çıkış) kuralı: giriş yok
+d-kartlar#171.1,A,filtre: giriş yok
+d-kartlar#173.0,A,çoklu varlık
+d-kartlar#174.2,A,çoklu varlık
+d-kartlar#177.1,A,filtre: giriş yok
+d-kartlar#184.4,A,çoklu varlık
+d-kartlar#186.2,A,saat penceresi
+d-kartlar#194.5,A,saat penceresi
+d-kartlar#208.4,A,saat penceresi
+d-kartlar#211.0,A,filtre: giriş yok
+d-kartlar#211.1,A,filtre: giriş yok
+d-kartlar#211.5,A,saat penceresi
+d-kartlar#212.3,A,saat penceresi
+d-kartlar#213.6,A,saat penceresi
+d-kartlar#214.3,A,filtre: giriş yok
+d-kartlar#214.4,A,filtre: giriş yok
+d-kartlar#222.2,A,filtre: giriş yok
+d-kartlar#223.5,A,filtre: giriş yok
+d-kartlar#225.1,A,vadeli verisi yok
+d-kartlar#227.2,A,saat penceresi
+d-kartlar#229.3,A,filtre: giriş yok
+d-kartlar#233.3,A,saat penceresi
+d-kartlar#235.4,A,saat penceresi
+d-kartlar#242.2,A,saat penceresi
+d-kartlar#244.0,A,saat penceresi
+d-kartlar#247.1,A,filtre: giriş yok
+d-kartlar#247.2,A,"mekanikleştirilemiyor: giriş koşulu yok (stop sonrası yeniden giriş, orijinal giriş koşulu kartta tanımsız)"
+d-kartlar#261.2,A,saat penceresi
+d-kartlar#263.6,A,saat penceresi
+d-kartlar#267.2,A,filtre: giriş yok
+d-kartlar#270.1,A,saat penceresi
+d-kartlar#278.2,A,filtre: giriş yok
+d-kartlar#295.2,A,saat penceresi
+d-kartlar#296.0,A,çoklu varlık
+d-kartlar#296.3,A,çoklu varlık
+d-kartlar#303.5,A,saat penceresi
+d-kartlar#303.6,A,saat penceresi
+d-kartlar#313.1,A,filtre: giriş yok
+d-kartlar#316.7,A,filtre: giriş yok
+d-kartlar#325.0,A,saat penceresi
+d-kartlar#325.1,A,saat penceresi
+d-kartlar#326.5,A,saat penceresi
+d-kartlar#333.2,A,filtre: giriş yok
+d-kartlar#334.3,A,filtre: giriş yok
+d-kartlar#337.2,A,vadeli verisi yok
+d-kartlar#337.3,A,saat penceresi
+d-kartlar#337.5,A,çoklu varlık
+d-kartlar#338.0,A,filtre: giriş yok (yalnız etiketleme)
+d-kartlar#340.5,A,filtre: giriş yok
+d-kartlar#352.3,A,filtre: giriş yok
+d-kartlar#358.1,A,filtre: giriş yok
+d-kartlar#364.1,A,vadeli verisi yok
+d-kartlar#364.4,A,filtre: giriş yok
+d-kartlar#365.2,A,saat penceresi
+d-kartlar#370.3,A,filtre: giriş yok
+d-kartlar#370.4,A,filtre: giriş yok
+d-kartlar#371.6,A,filtre: giriş yok
+d-kartlar#381.4,A,filtre: giriş yok
+d-kartlar#382.2,A,filtre: giriş yok
+d-kartlar#382.3,A,filtre: giriş yok
+d-kartlar#382.5,A,filtre: giriş yok
+d-kartlar#384.4,A,filtre: giriş yok
+d-kartlar#384.5,A,filtre: giriş yok
+d-kartlar#389.0,A,saat penceresi
+d-kartlar#389.1,A,saat penceresi
+d-kartlar#400.1,A,filtre: giriş yok
+d-kartlar#403.0,A,saat penceresi
+d-kartlar#403.1,A,filtre: giriş yok
+d-kartlar#404.1,A,filtre: giriş yok
+d-kartlar#404.2,A,saat penceresi
+d-kartlar#406.5,A,filtre: giriş yok
+d-kartlar#407.6,A,filtre: giriş yok
+d-kartlar#409.4,A,filtre: giriş yok
+d-kartlar#414.5,A,çoklu varlık
+d-kartlar#424.1,A,filtre: giriş yok
+d-kartlar#424.2,A,saat penceresi
+d-kartlar#425.0,A,çoklu varlık
+d-kartlar#426.1,A,filtre: giriş yok
+d-kartlar#427.0,A,filtre: giriş yok
+d-kartlar#437.1,A,filtre: giriş yok (boyut/özellik)
+d-kartlar#439.3,A,filtre: giriş yok
+d-kartlar#447.1,A,mekanikleştirilemiyor: giriş koşulu yok (yalnız hedef/stop mesafesi)
+d-kartlar#447.5,A,saat penceresi
+d-kartlar#449.2,A,saat penceresi
+d-kartlar#449.3,A,saat penceresi
+d-kartlar#450.3,A,saat penceresi
+d-kartlar#451.0,A,saat penceresi
+d-kartlar#451.1,A,saat penceresi
+d-kartlar#454.2,A,çoklu varlık
+d-kartlar#455.1,A,saat penceresi
+d-kartlar#459.4,A,çoklu varlık
+d-kartlar#460.7,A,saat penceresi
+d-kartlar#462.3,A,saat penceresi
+d-kartlar#465.0,A,çoklu varlık
+d-kartlar#468.0,A,filtre: giriş yok
+d-kartlar#471.6,A,filtre: giriş yok
+d-kartlar#473.1,A,saat penceresi
+d-kartlar#476.1,A,saat penceresi
+d-kartlar#476.2,A,saat penceresi
+d-kartlar#476.3,A,saat penceresi
+d-kartlar#477.4,A,filtre: giriş yok
+d-kartlar#478.0,A,filtre: giriş yok
+d-kartlar#478.3,A,filtre: giriş yok
+d-kartlar#479.0,A,filtre: giriş yok
+d-kartlar#479.3,A,saat penceresi
+d-kartlar#480.0,A,saat penceresi
+d-kartlar#480.1,A,saat penceresi
+d-kartlar#482.0,A,çoklu varlık
+d-kartlar#483.4,A,çoklu varlık
+d-kartlar#485.2,A,filtre: giriş yok
+d-kartlar#486.1,A,filtre: giriş yok
+d-kartlar#489.3,A,saat penceresi
+d-kartlar#489.6,A,çoklu varlık
+d-kartlar#506.2,A,saat penceresi
+d-kartlar#510.6,A,filtre: giriş yok
+d-kartlar#512.1,A,çoklu varlık
+d-kartlar#521.0,A,filtre: giriş yok
+d-kartlar#541.2,A,saat penceresi
+d-kartlar#542.4,A,saat penceresi
+d-kartlar#554.1,A,saat penceresi
+d-kartlar#557.3,A,filtre: giriş yok
+d-kartlar#562.6,A,saat penceresi
+d-kartlar#567.0,A,filtre: giriş yok
+d-kartlar#568.0,A,saat penceresi
+d-kartlar#568.5,A,saat penceresi
+d-kartlar#569.3,A,saat penceresi
+d-kartlar#569.5,A,filtre: giriş yok
+d-kartlar#570.0,A,filtre: giriş yok
+d-kartlar#570.3,A,çoklu varlık
+d-kartlar#571.2,A,filtre: giriş yok
+d-kartlar#572.3,A,saat penceresi
+d-kartlar#576.0,A,vadeli verisi yok
+d-kartlar#579.0,A,saat penceresi
+d-kartlar#582.2,A,filtre: giriş yok
+d-kartlar#582.3,A,filtre: giriş yok
+d-kartlar#585.2,A,vadeli verisi yok
+d-kartlar#591.0,A,saat penceresi
+d-kartlar#604.0,A,saat penceresi
+d-kartlar#620.0,A,vadeli verisi yok
+d-kartlar#620.1,A,çoklu varlık
+d-kartlar#625.0,A,filtre: giriş yok
+d-kartlar#630.1,A,filtre: giriş yok
+d-kartlar#631.0,A,filtre: giriş yok (üst zaman dilimi)
+d-kartlar#631.3,A,filtre: giriş yok
+d-kartlar#635.0,A,vadeli verisi yok
+d-kartlar#644.7,A,çıkış kuralı: giriş yok
+d-kartlar#645.1,A,filtre: giriş yok
+d-kartlar#645.3,A,çıkış kuralı: giriş yok
+d-kartlar#645.4,A,saat penceresi
+d-kartlar#647.0,A,filtre: giriş yok
+d-kartlar#647.1,A,çoklu varlık
+d-kartlar#658.3,A,saat penceresi
+d-kartlar#658.5,A,saat penceresi
+d-kartlar#659.0,A,çoklu varlık
+d-kartlar#662.1,A,saat penceresi
+d-kartlar#662.2,A,saat penceresi
+d-kartlar#664.0,A,filtre: giriş yok
+d-kartlar#664.1,A,filtre: giriş yok
+d-kartlar#668.0,A,saat penceresi
+d-kartlar#668.4,A,çoklu varlık
+d-kartlar#668.5,A,saat penceresi
+d-kartlar#669.5,A,Ichimoku periyodu kartta yok ve üst zaman dilimi filtresi
+d-kartlar#674.3,A,çoklu varlık
+d-kartlar#681.3,A,saat penceresi
+d-kartlar#683.2,A,çıkış/yönetim kuralı: giriş yok
+d-kartlar#686.0,A,çıkış kuralı: giriş yok
+d-kartlar#686.1,A,çıkış kuralı: giriş yok
+d-kartlar#689.0,A,çoklu varlık
+d-kartlar#693.0,A,saat penceresi
+d-kartlar#693.4,A,filtre: giriş yok
+d-kartlar#694.3,A,saat penceresi
+d-kartlar#699.0,A,çoklu varlık
+d-kartlar#717.0,A,saat penceresi
+d-kartlar#717.2,A,saat penceresi
+d-kartlar#735.0,A,filtre: giriş yok
+d-kartlar#745.3,A,çoklu varlık
+d-kartlar#758.0,A,filtre: giriş yok (bulut periyodu kartta yok)
+d-kartlar#760.1,A,vadeli verisi yok
+d-kartlar#768.6,A,çoklu varlık
+d-kartlar#776.1,A,filtre: giriş yok
+d-kartlar#779.1,A,çoklu varlık
+d-kartlar#781.1,A,filtre: giriş yok
+d-kartlar#782.1,A,filtre: giriş yok (risk kuralı)
+d-kartlar#787.1,A,filtre: giriş yok
+d-kartlar#788.4,A,saat penceresi
+d-kartlar#807.7,A,saat penceresi
+d-kartlar#819.0,A,etiket/özellik: giriş yok
+d-kartlar#820.1,A,filtre: giriş yok (risk kuralı)
+d-kartlar#821.2,A,saat penceresi
+d-kartlar#821.3,A,saat penceresi
+d-kartlar#828.2,A,emir geçerlilik kuralı: giriş yok
+d-kartlar#829.3,A,çıkış kuralı: giriş yok
+d-kartlar#829.5,A,saat penceresi
+d-kartlar#829.6,A,filtre: giriş yok
+d-kartlar#831.2,A,filtre: giriş yok
+d-kartlar#832.4,A,çoklu varlık
+d-kartlar#846.4,A,saat penceresi
+d-kartlar#846.5,A,saat penceresi
+d-kartlar#854.0,A,saat penceresi
+d-kartlar#857.0,A,açılış boşluğunda giriş: sinyal barı kapanışında bilinemez (motor sonraki bar açılışında girer)
+d-kartlar#857.1,A,çoklu varlık
+d-kartlar#857.2,A,açılış boşluğunda giriş: sinyal barı kapanışında bilinemez
+d-kartlar#863.2,A,Hilbert/sinewave formülü kartta yok
+d-kartlar#864.3,A,saat penceresi
+d-kartlar#867.0,A,vadeli verisi yok
+d-kartlar#869.0,A,saat penceresi
+d-kartlar#873.4,A,çıkış kuralı: giriş yok
+d-kartlar#875.1,A,çoklu varlık
+d-kartlar#892.0,A,filtre: giriş yok
+d-kartlar#899.0,A,filtre: giriş yok
+d-kartlar#899.3,A,risk kuralı: giriş yok
+d-kartlar#917.0,A,saat penceresi
+d-kartlar#917.2,A,saat penceresi
+d-kartlar#921.2,A,saat penceresi
+d-kartlar#922.0,A,saat penceresi
+d-kartlar#922.2,A,onay mantığı tanımsız
+d-kartlar#926.0,A,saat penceresi
+d-kartlar#927.0,A,saat penceresi
+d-kartlar#927.2,A,filtre: giriş yok
+d-kartlar#942.3,A,vadeli verisi yok
+d-kartlar#948.5,A,saat penceresi
+d-kartlar#954.6,A,saat penceresi
+d-kartlar#961.3,A,saat penceresi
+d-kartlar#963.5,A,saat penceresi
+d-kartlar#972.3,A,filtre: giriş yok (risk kuralı)
+d-kartlar#976.0,A,çıkış kuralı: giriş yok
+d-kartlar#976.1,A,risk/stop kuralı: giriş yok
+d-kartlar#976.2,A,çıkış kuralı: giriş yok
+d-kartlar#976.6,A,çıkış kuralı: giriş yok
+d-kartlar#977.1,A,saat penceresi
+d-kartlar#986.0,A,saat penceresi
+d-kartlar#990.0,A,çoklu varlık
+d-kartlar#994.5,A,saat penceresi (takvim)
+d-kartlar#995.3,A,filtre: giriş yok
+d-kartlar#995.5,A,saat penceresi
+d-kartlar#997.1,A,filtre: giriş yok
+d-kartlar#1009.5,A,vadeli verisi yok
+d-kartlar#1011.1,A,saat penceresi
+d-kartlar#1011.2,A,saat penceresi
+d-kartlar#1022.2,A,filtre: giriş yok
+d-kartlar#1022.4,A,saat penceresi
+d-kartlar#1023.0,A,filtre: giriş yok
+d-kartlar#1025.0,A,saat penceresi
+d-kartlar#1029.1,A,çıkış kuralı: giriş yok
+d-kartlar#1030.1,A,filtre: giriş yok
+d-kartlar#1030.3,A,saat penceresi
+d-kartlar#1032.0,A,filtre: giriş yok
+d-kartlar#1032.4,A,saat penceresi
+d-kartlar#1032.6,A,etiket: giriş yok
+d-kartlar#1034.4,A,saat penceresi (takvim)
+d-kartlar#1041.1,A,filtre: giriş yok
+d-kartlar#1041.2,A,çıkış kuralı: giriş yok
+d-kartlar#1051.0,A,çoklu varlık
+d-kartlar#1056.2,A,filtre: giriş yok
+d-kartlar#1056.3,A,filtre: giriş yok (onay)
+d-kartlar#1057.0,A,saat penceresi (takvim)
+d-kartlar#1062.0,A,çoklu varlık
+d-kartlar#1062.2,A,çoklu varlık
+d-kartlar#1068.0,A,filtre: giriş yok
+d-kartlar#1073.0,A,çoklu varlık
+d-kartlar#1075.0,A,saat penceresi (takvim)
+d-kartlar#1075.3,A,saat penceresi (takvim)
+d-kartlar#1078.0,A,pozisyon yönetimi: giriş yok
+d-kartlar#1080.0,A,saat penceresi (takvim)
+d-kartlar#1086.0,A,saat penceresi
+d-kartlar#1086.2,A,çıkış kuralı karşılaştırması: giriş yok
+d-kartlar#1090.1,A,filtre: giriş yok
+d-kartlar#1091.1,A,"yön yok, mekanikleştirilemiyor"
+d-kartlar#1091.7,A,filtre/seviye: giriş yok
+d-kartlar#1092.0,A,saat penceresi (takvim)
+d-kartlar#1099.5,A,filtre/etiket: giriş yok
+d-kartlar#1100.4,A,çıkış kuralı: giriş yok
+d-kartlar#1112.1,A,filtre: giriş yok
+d-kartlar#1113.1,A,filtre: giriş yok
+d-kartlar#1115.1,A,vadeli verisi yok
+d-kartlar#1128.1,A,saat penceresi
+d-kartlar#1140.3,A,çoklu varlık
+d-kartlar#1170.0,A,saat penceresi
+d-kartlar#1170.1,A,saat penceresi
+d-kartlar#1177.4,A,filtre: giriş yok
+d-kartlar#1181.4,A,filtre: giriş yok
+d-kartlar#1190.4,A,saat penceresi
+d-kartlar#1191.0,A,filtre: giriş yok
+d-kartlar#1198.3,A,filtre: giriş yok
+d-kartlar#1208.0,A,filtre: giriş yok
+d-kartlar#1208.2,A,filtre: giriş yok
+d-kartlar#1208.3,A,filtre: giriş yok
+d-kartlar#1208.4,A,filtre: giriş yok
+d-kartlar#1213.0,A,saat penceresi
+d-kartlar#1216.2,A,saat penceresi
+d-kartlar#1216.6,A,saat penceresi
+d-kartlar#1229.2,A,filtre: giriş yok
+d-kartlar#1230.2,A,filtre: giriş yok
+d-kartlar#1241.3,A,saat penceresi
+d-kartlar#1241.4,A,saat penceresi
+d-kartlar#1249.1,A,vadeli verisi yok
+d-kartlar#1253.6,A,filtre: giriş yok
+d-kartlar#1258.2,A,vadeli verisi yok
+d-kartlar#1260.2,A,vadeli verisi yok
+d-kartlar#1270.3,A,saat penceresi
+d-kartlar#1270.6,A,saat penceresi
+d-kartlar#1271.0,A,filtre: giriş yok
+d-kartlar#1271.1,A,filtre: giriş yok
+d-kartlar#1271.3,A,filtre: giriş yok
+d-kartlar#1271.4,A,filtre: giriş yok
+d-kartlar#1275.5,A,saat penceresi
+d-kartlar#1287.5,A,saat penceresi
+d-kartlar#1287.6,A,saat penceresi
+d-kartlar#1288.1,A,filtre: giriş yok
+d-kartlar#1289.0,A,filtre: giriş yok
+d-kartlar#1290.6,A,saat penceresi
+d-kartlar#1304.2,A,filtre: giriş yok
+d-kartlar#1310.0,A,çoklu varlık
+d-kartlar#1310.5,A,çoklu varlık
+d-kartlar#1314.1,A,filtre: giriş yok
+d-kartlar#1327.3,A,saat penceresi
+d-kartlar#1333.3,A,saat penceresi
+d-kartlar#1338.4,A,saat penceresi
+d-kartlar#1344.5,A,filtre: giriş yok
+d-kartlar#1347.0,A,çoklu varlık
+d-kartlar#1347.3,A,saat penceresi
+d-kartlar#1365.4,A,saat penceresi
+d-kartlar#1384.0,A,filtre: giriş yok
+d-kartlar#1389.1,A,vadeli verisi yok
+d-kartlar#1392.2,A,saat penceresi
+d-kartlar#1396.3,A,çoklu varlık
+d-kartlar#1401.6,A,filtre: giriş yok
+d-kartlar#1403.0,A,vadeli verisi yok
+d-kartlar#1422.1,A,filtre: giriş yok
+d-kartlar#1424.1,A,filtre: giriş yok
+d-kartlar#1431.2,A,çoklu varlık
+d-kartlar#1431.3,A,filtre: giriş yok
+d-kartlar#1440.3,A,saat penceresi
+d-kartlar#1444.0,A,vadeli verisi yok
+d-kartlar#1454.1,A,filtre: giriş yok
+d-kartlar#1457.4,A,saat penceresi
+d-kartlar#1466.0,A,saat penceresi
+d-kartlar#1471.0,A,saat penceresi
+d-kartlar#1484.4,A,filtre: giriş yok
+d-kartlar#1489.4,A,filtre: giriş yok
+d-kartlar#1501.0,A,çoklu varlık
+d-kartlar#1501.1,A,çoklu varlık
+d-kartlar#1502.2,A,filtre: giriş yok
+d-kartlar#1512.4,A,filtre: giriş yok
+d-kartlar#1513.4,A,filtre: giriş yok
+d-kartlar#1519.5,A,filtre: giriş yok
+d-kartlar#1526.5,A,filtre: giriş yok
+d-kartlar#1529.2,A,vadeli verisi yok
+d-kartlar#1538.3,A,filtre: giriş yok
+d-kartlar#1540.4,A,saat penceresi
+d-kartlar#1547.5,A,vadeli verisi yok
+d-kartlar#1560.0,A,filtre: giriş yok
+d-kartlar#1579.3,A,saat penceresi
+d-kartlar#1580.2,A,filtre: giriş yok
+d-kartlar#1585.1,A,çoklu varlık
+d-kartlar#1587.3,A,saat penceresi
+d-kartlar#1596.0,A,vadeli verisi yok
+d-kartlar#1601.0,A,filtre: giriş yok
+d-kartlar#1601.3,A,filtre: giriş yok
+d-kartlar#1610.2,A,filtre: giriş yok
+d-kartlar#1611.0,A,çoklu varlık
+d-kartlar#1611.2,A,çoklu varlık
+d-kartlar#1613.1,A,filtre: giriş yok
+d-kartlar#1615.0,A,saat penceresi
+d-kartlar#1621.2,A,saat penceresi
+d-kartlar#1621.3,A,filtre: giriş yok
+d-kartlar#1625.0,A,çoklu varlık
+d-kartlar#1626.3,A,saat penceresi
+d-kartlar#1628.2,A,filtre: giriş yok
+d-kartlar#1630.1,A,filtre: giriş yok
+d-kartlar#1641.4,A,çoklu varlık
+d-kartlar#1642.6,A,saat penceresi
+d-kartlar#1645.0,A,filtre: giriş yok
+d-kartlar#1645.5,A,filtre: giriş yok
+d-kartlar#1645.6,A,filtre: giriş yok
+d-kartlar#1648.4,A,filtre: giriş yok
+d-kartlar#1650.2,A,saat penceresi
+d-kartlar#1650.5,A,saat penceresi
+d-kartlar#1660.2,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1661.3,A,filtre: giriş yok (yalnız long adaylarını kapatma/boyut düşürme)
+d-kartlar#1666.3,A,saat penceresi
+d-kartlar#1666.5,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1669.0,A,saat penceresi
+d-kartlar#1669.1,A,saat penceresi
+d-kartlar#1671.1,A,çoklu varlık
+d-kartlar#1681.0,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1681.3,A,saat penceresi
+d-kartlar#1686.0,A,filtre: giriş yok (sinyal değil; DCA/al-tut/ölçüm karşılaştırması)
+d-kartlar#1686.2,A,filtre: giriş yok (sinyal değil; DCA/al-tut/ölçüm karşılaştırması)
+d-kartlar#1689.1,A,çoklu varlık
+d-kartlar#1692.2,A,saat penceresi
+d-kartlar#1693.3,A,saat penceresi
+d-kartlar#1699.3,A,vadeli verisi yok
+d-kartlar#1701.1,A,saat penceresi
+d-kartlar#1708.7,A,"filtre: giriş yok (trend sinyalini süzer, kendi girişi yok)"
+d-kartlar#1709.1,A,çoklu varlık
+d-kartlar#1712.1,A,saat penceresi
+d-kartlar#1712.4,A,filtre: giriş yok (sinyal değil; DCA/al-tut/ölçüm karşılaştırması)
+d-kartlar#1714.1,A,vadeli verisi yok
+d-kartlar#1715.3,A,saat penceresi
+d-kartlar#1716.1,A,filtre: giriş yok (mevcut aday sinyali teyit eder)
+d-kartlar#1722.0,A,çoklu varlık
+d-kartlar#1727.2,A,vadeli verisi yok
+d-kartlar#1735.3,A,filtre: giriş yok (trend girişlerini atlama)
+d-kartlar#1747.1,A,vadeli verisi yok
+d-kartlar#1747.3,A,filtre: giriş yok (sahte kırılım ayıklama)
+d-kartlar#1750.3,A,"mekanikleştirilemiyor: yalnız genel ilke, temel giriş sinyali tanımsız"
+d-kartlar#1754.0,A,filtre: giriş yok (yatay MACD konsolidasyonunda sinyal engelleme)
+d-kartlar#1777.0,A,vadeli verisi yok
+d-kartlar#1778.2,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1780.4,A,çoklu varlık
+d-kartlar#1786.3,A,saat penceresi
+d-kartlar#1788.3,A,saat penceresi
+d-kartlar#1788.4,A,filtre: giriş yok (long/short sinyallerini eleme)
+d-kartlar#1789.4,A,filtre: giriş yok (maliyet/hedef oranı kuralı)
+d-kartlar#1789.5,A,saat penceresi
+d-kartlar#1796.0,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1807.1,A,saat penceresi
+d-kartlar#1807.2,A,saat penceresi
+d-kartlar#1807.5,A,saat penceresi
+d-kartlar#1808.0,A,vadeli verisi yok
+d-kartlar#1815.1,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1816.0,A,filtre: giriş yok (sinyal değil; DCA/al-tut/ölçüm karşılaştırması)
+d-kartlar#1819.0,A,çoklu varlık
+d-kartlar#1819.1,A,çoklu varlık
+d-kartlar#1819.4,A,çoklu varlık
+d-kartlar#1819.5,A,çoklu varlık
+d-kartlar#1827.3,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1832.4,A,saat penceresi
+d-kartlar#1833.0,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1843.3,A,saat penceresi
+d-kartlar#1843.4,A,filtre: giriş yok (trend sinyallerini azaltma)
+d-kartlar#1850.1,A,çoklu varlık
+d-kartlar#1852.1,A,vadeli verisi yok
+d-kartlar#1857.2,A,saat penceresi
+d-kartlar#1857.3,A,saat penceresi
+d-kartlar#1869.0,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1870.0,A,çoklu varlık
+d-kartlar#1884.4,A,filtre: giriş yok (sinyal dışlama)
+d-kartlar#1889.0,A,saat penceresi
+d-kartlar#1889.1,A,saat penceresi
+d-kartlar#1891.2,A,filtre: giriş yok (sinyal değil; DCA/al-tut/ölçüm karşılaştırması)
+d-kartlar#1892.1,A,filtre: giriş yok (sinyal değil; DCA/al-tut/ölçüm karşılaştırması)
+d-kartlar#1894.0,A,çoklu varlık
+d-kartlar#1898.1,A,filtre: giriş yok (aday sinyali pivot mesafesine göre kategorileme)
+d-kartlar#1898.3,A,saat penceresi
+d-kartlar#1898.4,A,saat penceresi
+d-kartlar#1912.6,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1927.0,A,çoklu varlık
+d-kartlar#1927.1,A,çoklu varlık
+d-kartlar#1929.3,A,saat penceresi
+d-kartlar#1930.3,A,vadeli verisi yok
+d-kartlar#1938.3,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1951.0,A,saat penceresi
+d-kartlar#1951.1,A,çoklu varlık
+d-kartlar#1951.3,A,saat penceresi
+d-kartlar#1957.0,A,filtre: giriş yok (sinyal değil; DCA/al-tut/ölçüm karşılaştırması)
+d-kartlar#1982.0,A,filtre: giriş yok (kovalama giriş filtresi)
+d-kartlar#1983.3,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#1993.0,A,"filtre: giriş yok (strateji ağırlığı/rejim seçimi, kendi giriş koşulu yok)"
+d-kartlar#1998.2,A,saat penceresi
+d-kartlar#1998.3,A,saat penceresi
+d-kartlar#2002.4,A,çoklu varlık
+d-kartlar#2012.0,A,saat penceresi
+d-kartlar#2019.1,A,saat penceresi
+d-kartlar#2023.3,A,saat penceresi
+d-kartlar#2025.1,A,vadeli verisi yok
+d-kartlar#2025.5,A,saat penceresi
+d-kartlar#2035.0,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#2036.6,A,filtre: giriş yok (sinyal değil; DCA/al-tut/ölçüm karşılaştırması)
+d-kartlar#2048.3,A,filtre: giriş yok (karşıt-trend sinyalleri onaya bağlama)
+d-kartlar#2063.1,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#2065.0,A,saat penceresi
+d-kartlar#2065.1,A,saat penceresi
+d-kartlar#2067.5,A,saat penceresi
+d-kartlar#2068.1,A,"mekanikleştirilemiyor: yönsüz 'hareket geliyor' bahsi, kartta hiçbir giriş yönü/koşulu yok"
+d-kartlar#2069.3,A,filtre: giriş yok (yeni trend girişlerini azaltma)
+d-kartlar#2070.1,A,saat penceresi
+d-kartlar#2070.4,A,saat penceresi
+d-kartlar#2071.0,A,saat penceresi
+d-kartlar#2071.5,A,saat penceresi
+d-kartlar#2072.0,A,saat penceresi
+d-kartlar#2073.2,A,filtre: giriş yok (beklenen değer filtresi)
+d-kartlar#2078.1,A,çoklu varlık
+d-kartlar#2078.2,A,vadeli verisi yok
+d-kartlar#2090.2,A,saat penceresi
+d-kartlar#2091.0,A,çoklu varlık
+d-kartlar#2091.1,A,çoklu varlık
+d-kartlar#2096.5,A,çoklu varlık
+d-kartlar#2102.5,A,saat penceresi
+d-kartlar#2107.0,A,saat penceresi
+d-kartlar#2107.1,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#2127.0,A,çoklu varlık
+d-kartlar#2136.0,A,çoklu varlık
+d-kartlar#2136.4,A,çoklu varlık
+d-kartlar#2141.1,A,saat penceresi
+d-kartlar#2151.0,A,vadeli verisi yok
+d-kartlar#2154.1,A,çoklu varlık
+d-kartlar#2154.2,A,çoklu varlık
+d-kartlar#2154.3,A,saat penceresi
+d-kartlar#2155.2,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#2158.1,A,filtre: giriş yok (işlem sıklığı sınırı)
+d-kartlar#2158.3,A,vadeli verisi yok
+d-kartlar#2158.4,A,vadeli verisi yok
+d-kartlar#2167.5,A,filtre: giriş yok (yeniden giriş engeli)
+d-kartlar#2170.2,A,filtre: giriş yok (sessiz dönemde sinyal bastırma)
+d-kartlar#2184.5,A,saat penceresi
+d-kartlar#2195.1,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#2203.1,A,filtre: giriş yok (yalnız çıkış/boyut/pozisyon yönetimi kuralı)
+d-kartlar#2203.3,A,saat penceresi
+d-kartlar#2209.1,A,"filtre: giriş yok (haftalık/günlük yön filtresi, 15m tetik kartta tanımsız)"
+d-kartlar#2209.2,A,filtre: giriş yok (rejim tanımı; giriş sinyalleri başka stratejilerden)
+d-kartlar#2209.4,A,saat penceresi
+d-kartlar#2219.0,A,vadeli verisi yok
+d-kartlar#2220.0,A,filtre: giriş yok (rejim filtresi)
+d-kartlar#2221.1,A,filtre: giriş yok (formasyon filtresi)
+d-kartlar#2223.5,A,saat penceresi
+d-kartlar#2226.1,A,filtre: giriş yok (ölçüm/filtre adayı)
+d-kartlar#2241.2,A,saat penceresi
+d-kartlar#2242.2,A,filtre: giriş yok (yalnız ölçüm)
+d-kartlar#2242.3,A,filtre: giriş yok (long kapatan rejim filtresi)
+d-kartlar#2244.1,A,"filtre: giriş yok (Kagi yön filtresi, mum formasyonu başka)"
+d-kartlar#2246.2,A,filtre: giriş yok (yalnız kâr alma/çıkış kuralı)
+d-kartlar#2246.4,A,çoklu varlık
+d-kartlar#2246.5,A,vadeli verisi yok
+d-kartlar#2248.2,A,çoklu varlık
+d-kartlar#2252.3,A,vadeli verisi yok
+d-kartlar#2257.2,A,saat penceresi
+d-kartlar#2267.1,A,çoklu varlık
+d-kartlar#2268.2,A,saat penceresi
+d-kartlar#2271.0,A,filtre: giriş yok (yalnız MA periyot eşlemesi)
+d-kartlar#2272.0,A,filtre: giriş yok (yalnız çıkış kuralı)
+d-kartlar#2278.2,A,vadeli verisi yok
+d-kartlar#2281.7,A,çoklu varlık
+d-kartlar#2288.4,A,filtre: giriş yok (yalnız açık pozisyon koruma tetikleyicisi)
+d-kartlar#2289.2,A,saat penceresi
+d-kartlar#2299.4,A,filtre: giriş yok (piramitleme/boyut)
+d-kartlar#2299.6,A,filtre: giriş yok (işlem hızı ön filtresi)
+d-kartlar#2303.2,A,filtre: giriş yok (pozisyon boyutlandırma)
+d-kartlar#2303.3,A,filtre: giriş yok (çıkış karşılaştırması)
+d-kartlar#2310.3,A,filtre: giriş yok (inside day filtresi)
+d-kartlar#2310.6,A,saat penceresi
+d-kartlar#2319.3,A,saat penceresi
+d-kartlar#2322.0,A,saat penceresi
+d-kartlar#2333.0,A,filtre: giriş yok (aktivite filtresi)
+d-kartlar#2340.0,A,filtre: giriş yok (Ichimoku yön filtresi)
+d-kartlar#2341.3,A,filtre: giriş yok (çoklu zaman dilimi yön filtresi)
+d-kartlar#2347.2,A,saat penceresi
+d-kartlar#2350.0,A,saat penceresi
+d-kartlar#2350.3,A,saat penceresi
+d-kartlar#2351.0,A,vadeli verisi yok
+d-kartlar#2360.2,A,saat penceresi
+d-kartlar#2360.3,A,çoklu varlık
+d-kartlar#2375.3,A,filtre: giriş yok (onay koşulu karşılaştırması)
+d-kartlar#2381.1,A,filtre: giriş yok (kademeli boyut)
+d-kartlar#2382.6,A,çoklu varlık
+d-kartlar#2388.2,A,filtre: giriş yok (risk boyutlandırma)
+d-kartlar#2390.4,A,saat penceresi
+d-kartlar#2392.1,A,saat penceresi
+d-kartlar#2396.2,A,filtre: giriş yok (hacim filtresi)
+d-kartlar#2396.4,A,saat penceresi
+d-kartlar#2397.4,A,çoklu varlık
+d-kartlar#2398.0,A,filtre: giriş yok (yeni giriş engeli)
+d-kartlar#2401.4,A,vadeli verisi yok
+d-kartlar#2403.1,A,"filtre: giriş yok (aday sinyal onayı, aday tanımsız)"
+d-kartlar#2409.2,A,filtre: giriş yok (yalnız çıkış kuralları)
+d-kartlar#2409.5,A,"mekanikleştirilemiyor: 'yukarıda tanımlanan formasyonlar' kartta yok, giriş koşulu yok"
+d-kartlar#2421.2,A,filtre: giriş yok (aday sıralama/seçim)
+d-kartlar#2421.5,A,çoklu varlık
+d-kartlar#2426.5,A,"filtre: giriş yok (üst TF yön filtresi, seviye dönüşü tanımsız)"
+d-kartlar#2428.0,A,filtre: giriş yok (MACD rejim filtresi)
+d-kartlar#2433.4,A,saat penceresi
+d-kartlar#2438.2,A,çoklu varlık
+d-kartlar#2444.2,A,saat penceresi
+d-kartlar#2454.0,A,çoklu varlık
+d-kartlar#2454.1,A,çoklu varlık
+d-kartlar#2454.2,A,saat penceresi
+d-kartlar#2457.5,A,çoklu varlık
+d-kartlar#2457.6,A,saat penceresi
+d-kartlar#2459.2,A,vadeli verisi yok
+d-kartlar#2462.3,A,filtre: giriş yok (MA trend filtresi)
+d-kartlar#2463.3,A,"filtre: giriş yok (üst TF yön filtresi, formasyon tanımsız)"
+d-kartlar#2467.3,A,saat penceresi
+d-kartlar#2470.2,A,vadeli verisi yok
+d-kartlar#2472.6,A,saat penceresi
+d-kartlar#2475.0,A,saat penceresi
+d-kartlar#2477.0,A,saat penceresi
+d-kartlar#2479.0,A,çoklu varlık
+d-kartlar#2479.3,A,çoklu varlık
+d-kartlar#2479.5,A,çoklu varlık
+d-kartlar#2485.2,A,filtre: giriş yok (işlem sıklığı sınırı)
+d-kartlar#2486.3,A,saat penceresi
+d-kartlar#2490.0,A,saat penceresi
+d-kartlar#2498.1,A,çoklu varlık
+d-kartlar#2501.0,A,filtre: giriş yok (çelişki kapısı)
+d-kartlar#2501.3,A,filtre: giriş yok (yalnız stop/hedef yerleşimi)
+d-kartlar#2501.4,A,saat penceresi
+d-kartlar#2502.5,A,saat penceresi
+d-kartlar#2504.0,A,filtre: giriş yok (piramitleme)
+d-kartlar#2504.1,A,çoklu varlık
+d-kartlar#2504.3,A,filtre: giriş yok (nakit modu filtresi)
+d-kartlar#2507.1,A,çoklu varlık
+d-kartlar#2508.0,A,saat penceresi
+d-kartlar#2508.1,A,saat penceresi
+d-kartlar#2509.6,A,saat penceresi
+d-kartlar#2511.3,A,saat penceresi
+d-kartlar#2512.1,A,filtre: giriş yok (hacim filtresi)
+d-kartlar#2514.4,A,saat penceresi
+d-kartlar#2516.1,A,filtre: giriş yok (trend sürekliliği ağırlık filtresi)
+d-kartlar#2524.3,A,çoklu varlık
+d-kartlar#2528.4,A,filtre: giriş yok (stop yerleşimi/boyut)
+d-kartlar#2534.2,A,filtre: giriş yok (izleyen stop)
+d-kartlar#2541.0,A,saat penceresi
+d-kartlar#2541.1,A,saat penceresi
+d-kartlar#2542.3,A,vadeli verisi yok
+d-kartlar#2542.7,A,saat penceresi
+d-kartlar#2546.0,A,filtre: giriş yok (rejim etiketi; eşikler/ giriş yok)
+ml-kartlar#1.0,A,vadeli verisi yok
+ml-kartlar#2.0,A,saat penceresi
+ml-kartlar#2.2,A,saat penceresi
+ml-kartlar#3.1,A,mekanikleştirilemiyor: rejime göre açılacak kırılım/geri çekilme stratejilerinin giriş koşulu kartta yok
+ml-kartlar#4.2,A,saat penceresi
+ml-kartlar#5.4,A,saat penceresi
+ml-kartlar#8.0,A,filtre: giriş yok (çıkış karşılaştırması)
+ml-kartlar#8.1,A,çoklu varlık
+ml-kartlar#8.3,A,filtre: giriş yok (yalnız çıkış kuralı)
+ml-kartlar#8.5,A,filtre: giriş yok (trend filtresi)
+ml-kartlar#11.1,A,çoklu varlık
+ml-kartlar#12.7,A,çoklu varlık
+ml-kartlar#24.4,A,saat penceresi
+ml-kartlar#27.3,A,saat penceresi
+ml-kartlar#30.4,A,"mekanikleştirilemiyor: 1 dakikalık MACD (alt zaman dilimi verisi) gerekir, yalnız tek zaman dilimi var"
+ml-kartlar#31.0,A,"filtre: giriş yok (çıkış karşılaştırması, formasyon tanımsız)"
+ml-kartlar#31.2,A,filtre: giriş yok (trend filtresi)
+ml-kartlar#35.1,A,"mekanikleştirilemiyor: formasyon kartta tanımsız, giriş koşulu yok"
+ml-kartlar#36.1,A,çoklu varlık
+ml-kartlar#40.2,A,filtre: giriş yok (yalnız ATR çıkış/stop)
+ml-kartlar#40.3,A,saat penceresi
+ml-kartlar#42.2,A,filtre: giriş yok (DCA/boyut)
+a-kartlar#15.1,B,çoklu varlık (M)
+a-kartlar#33.4,B,tanımsız kavram: Gatekeeper (kitap tanımı yok; zaman+fiyat Fibonacci ölçüsü kartta verilmemiş)
+a-kartlar#38.0,B,filtre: giriş yok (trend sınıflandırması; kartta giriş koşulu yok)
+a-kartlar#41.3,B,saat penceresi (Z)
+a-kartlar#41.5,B,saat penceresi (Z)
+a-kartlar#44.0,B,filtre: giriş yok (kâr hedefi/çıkış kuralı)
+a-kartlar#64.0,B,saat penceresi (Z)
+a-kartlar#64.1,B,saat penceresi (Z)
+a-kartlar#68.5,B,çoklu varlık (M)
+a-kartlar#74.4,B,filtre: giriş yok (HTF yapı uyumu filtresi)
+a-kartlar#78.3,B,filtre: giriş yok (kısmi kapama hedefi)
+a-kartlar#91.2,B,"filtre: giriş yok (Fibonacci bölge filtresi, kendi giriş kuralı yok)"
+a-kartlar#95.0,B,filtre: giriş yok (trend çizgisi geçerlilik filtresi)
+a-kartlar#96.4,B,filtre: giriş yok (dalga yönü filtresi)
+a-kartlar#105.1,B,"tanımsız kavram: MAC (kartta tanım yok, 'tam tanım eksik')"
+a-kartlar#116.4,B,filtre: giriş yok (geri çekilme derinliği sınıflandırması; derinlik aralığı kartta yok)
+a-kartlar#118.3,B,tanımsız kavram: elmas formasyonu (ortak_b/tanimlar.md'de tanım yok)
+a-kartlar#126.1,B,filtre: giriş yok (dokunuş sayısı güç skoru)
+a-kartlar#130.1,B,filtre: giriş yok (ızgara emir yönetimi)
+a-kartlar#130.3,B,filtre: giriş yok (ızgara sınırlama)
+a-kartlar#134.2,B,"tanımsız kavram: tek baskı / single print (TPO/emir akışı verisi, OHLCV'de yok)"
+a-kartlar#135.1,B,"tanımsız kavram: Wolf wave (ortak_b'de tanım yok, kart de nicelleştirmiyor)"
+a-kartlar#138.3,B,saat penceresi (Z)
+a-kartlar#138.5,B,saat penceresi (Z)
+a-kartlar#140.0,B,tanımsız kavram: Gann açıları
+a-kartlar#140.3,B,tanımsız kavram: Gann açıları
+a-kartlar#143.5,B,filtre: giriş yok (kısmi kâr alma ve yeniden giriş = pozisyon yönetimi)
+a-kartlar#151.1,B,"tanımsız kavram: zayıf yüksek/düşük (fazlalık/excess; piyasa profili/TPO kavramı, tanım yok)"
+a-kartlar#151.7,B,filtre: giriş yok (profil seviyeleri yalnız ek filtre)
+a-kartlar#153.0,B,filtre: giriş yok (trend çizgisi çizim tanımı)
+a-kartlar#153.4,B,filtre: giriş yok (5m çizgi kesişimini yoksayma filtresi)
+a-kartlar#154.3,B,saat penceresi (Z)
+a-kartlar#163.4,B,filtre: giriş yok (sinyal sırası/olgunluk filtresi)
+a-kartlar#168.0,B,tanımsız kavram: nokta-şekil (point-and-figure) grafiği (tanimlar.md/ortak_b'de tanım yok)
+a-kartlar#175.1,B,saat penceresi (Z)
+a-kartlar#187.0,B,filtre: giriş yok (Fibonacci 0.75 çıkış kuralı)
+a-kartlar#189.3,B,"tanımsız kavram: V/Z deseni (kart 'kurallar muğlak, tanım netleştirilmeden test edilemez')"
+a-kartlar#194.1,B,filtre: giriş yok (rejime göre yön oranı/boyut)
+a-kartlar#201.2,B,saat penceresi (Z)
+a-kartlar#219.1,B,filtre: giriş yok (Fibonacci projeksiyon hedefi / çıkış)
+a-kartlar#232.3,B,filtre: giriş yok (kanal karşı çizgi hedef/çıkış kuralı)
+a-kartlar#235.0,B,filtre: giriş yok (HTF yapı filtresi)
+a-kartlar#235.1,B,filtre: giriş yok (HTF yapı filtresi)
+a-kartlar#252.7,B,filtre: giriş yok (S/R işaretleme ve dokunma sayısı filtresi)
+a-kartlar#254.1,B,filtre: giriş yok (medyan çizgiye ulaşılamama hedef kuralı; giriş koşulu kartta yok)
+a-kartlar#254.5,B,"tanımsız kavram: Andrews 'hedefe ilk/ikinci dokunuş' (C pivotu hedefi, 254.1'in tanımsız ön koşuluna bağlı)"
+a-kartlar#258.2,B,filtre: giriş yok (Fibonacci uzantı kâr hedefleri)
+a-kartlar#259.1,B,filtre: giriş yok (bacak sayısına göre boyut/kâr alma)
+a-kartlar#265.4,B,tanımsız kavram: günlük seans Değer Alanı 'kabul' (TPO/seans profili; kart '1d seans tanımıyla test edilebilir')
+a-kartlar#265.5,B,"filtre: giriş yok (kartta yalnız başlık, kural yok)"
+a-kartlar#271.0,B,filtre: giriş yok (SAR ile trend çizgisi çizim tanımı)
+a-kartlar#272.1,B,filtre: giriş yok (EMA uzatmasına göre kâr alma/azaltma)
+a-kartlar#277.2,B,saat penceresi (Z)
+a-kartlar#280.4,B,vadeli verisi yok (F)
+a-kartlar#288.1,B,saat penceresi (Z)
+a-kartlar#288.4,B,saat penceresi (Z)
+a-kartlar#288.6,B,saat penceresi (Z)
+a-kartlar#300.7,B,saat penceresi (Z)
+a-kartlar#302.5,B,filtre: giriş yok (yalnız çıkış kuralı)
+a-kartlar#305.2,B,filtre: giriş yok
+a-kartlar#308.6,B,filtre: giriş yok
+a-kartlar#319.1,B,saat penceresi (Z)
+a-kartlar#319.4,B,saat penceresi (Z)
+a-kartlar#327.0,B,filtre: giriş yok
+a-kartlar#334.5,B,saat penceresi (Z)
+b-kartlar#1.3,B,tanımsız kavram: Fibonacci kanalı (89 ort. etrafında %8-%55 oranlarının neye göre alındığı kartta/tanimlarda yok)
+b-kartlar#2.2,B,filtre: giriş yok (salınım sayım kuralı)
+b-kartlar#7.0,B,filtre: giriş yok (bacak tanımı sınırlaması)
+b-kartlar#12.1,B,filtre: giriş yok (hedef projeksiyonu)
+b-kartlar#12.4,B,filtre: giriş yok (üst TF yön filtresi)
+b-kartlar#15.1,B,saat penceresi (Z)
+b-kartlar#21.1,B,tanımsız kavram: QMAC (kuyruk teorisi; kitapta matematiksel tanım yok)
+b-kartlar#39.1,B,filtre: giriş yok (yalnız hedef: kanal genişliği)
+b-kartlar#40.0,B,filtre: giriş yok (üst/alt zaman dilimi hiyerarşisi)
+b-kartlar#57.1,B,saat penceresi (Z)
+b-kartlar#57.2,B,filtre: giriş yok (5. dalga bitişinde kâr alma kuralı)
+b-kartlar#58.3,B,filtre: giriş yok (aday sinyal sınıflandırma)
+b-kartlar#61.5,B,saat penceresi (Z)
+c-kartlar#3.2,B,filtre: giriş yok (yalnız hedef: fib projeksiyonu)
+c-kartlar#7.3,B,filtre: giriş yok (zaman stopu/filtre)
+c-kartlar#13.1,B,tanımsız kavram: nokta-şekil (P&F) grafiği (kutu boyutu/dönüş eşiği değerleri kartta yok)
+c-kartlar#19.0,B,filtre: giriş yok (yalnız formasyon hedefi)
+c-kartlar#23.2,B,tanımsız kavram: zarf (kitabın tanımladığı sabit bant tanımı yok; giriş teyidi/filtre)
+c-kartlar#32.1,B,filtre: giriş yok (üst TF yön filtresi)
+c-kartlar#38.7,B,saat penceresi (Z)
+c-kartlar#44.6,B,tanımsız kavram: 'profil' (kartta tanım yok; profilin tersi yöndeki mum belirsiz)
+c-kartlar#45.2,B,filtre: giriş yok (yalnız hedef: kanal genişliği)
+c-kartlar#47.1,B,filtre: giriş yok (yalnız hedef: ölçülü hareket)
+c-kartlar#52.2,B,filtre: giriş yok (geçici/dönüş sınıflandırması)
+c-kartlar#53.3,B,saat penceresi (Z)
+c-kartlar#53.4,B,tanımsız kavram: 1-2-3 seviye sayımı (kaçıncı seviye olduğu kartta/tanimlarda tanımlı değil)
+c-kartlar#55.2,B,filtre: giriş yok (yalnız hedef kümelenmesi)
+c-kartlar#56.1,B,filtre: giriş yok (formasyon geçersizlik kuralı)
+c-kartlar#56.2,B,filtre: giriş yok (formasyon geçersizlik eşiği)
+c-kartlar#56.3,B,filtre: giriş yok (sahte kırılım sayısı güven ayarı)
+c-kartlar#60.1,B,tanımsız kavram: '50 seviyesi' (50 SMA/%50 fib/yuvarlak 50 belirsiz; kartta tanım yok)
+c-kartlar#60.3,B,filtre: giriş yok (analiz/hedef tahmini)
+c-kartlar#65.0,B,filtre: giriş yok (yapı gücü etiketi/ML özelliği)
+c-kartlar#70.3,B,filtre: giriş yok (üst TF seviye yakınlığı filtresi)
+c-kartlar#71.1,B,filtre: giriş yok (premium/discount filtresi)
+c-kartlar#72.5,B,tanımsız kavram: IQM (görmezden gelinen QM bölgesi; kitapta bölge tanımı yok)
+c-kartlar#73.0,B,"filtre: giriş yok (kademeli zaman dilimi hizalaması, giriş tetikleyicisi yok)"
+c-kartlar#78.3,B,tanımsız kavram: Alligator eğim ayrışması (hangi çizginin eğiminin osilatör alınacağı kartta yok; Alligator ortak.py'de tanımlı değil)
+c-kartlar#113.0,B,saat penceresi (Z)
+c-kartlar#119.4,B,saat penceresi (Z)
+c-kartlar#138.6,B,saat penceresi (Z)
+c-kartlar#168.1,B,saat penceresi (Z)
+c-kartlar#195.4,B,saat penceresi (Z)
+c-kartlar#202.5,B,saat penceresi (Z)
+c-kartlar#206.0,B,saat penceresi (Z)
+c-kartlar#208.0,B,saat penceresi (Z)
+c-kartlar#122.1,B,çoklu varlık (M)
+c-kartlar#129.1,B,çoklu varlık (M)
+c-kartlar#141.1,B,çoklu varlık (M)
+c-kartlar#134.2,B,vadeli verisi yok (F)
+c-kartlar#235.1,B,vadeli verisi yok (F)
+c-kartlar#150.5,B,tanımsız kavram: tam Elliott sayımı (3. dalga sonrası düzeltme/dalga 4 etiketlemesi; tanimlar.md yalnız tek dereceli itki5 ve dalga3 tanımlar)
+c-kartlar#177.7,B,tanımsız kavram: Gann zaman döngüleri (Fibonacci zaman aralıkları)
+c-kartlar#95.1,B,filtre: giriş yok — yalnız hedef/kısmi kâr kuralı (Fibonacci uzantı hedefleri)
+c-kartlar#107.4,B,filtre: giriş yok — yalnız uyum filtresi (formasyon belirtilmemiş)
+c-kartlar#109.2,B,filtre: giriş yok — yalnız risk işareti/filtre (tükenme bayrağı)
+c-kartlar#117.4,B,filtre: giriş yok — gösterge gecikmesi ölçümü (meta analiz)
+c-kartlar#119.0,B,filtre: giriş yok — yalnız hedef kuralı (ölçülü hareket)
+c-kartlar#127.2,B,filtre: giriş yok — yalnız çıkış kuralı (tükenme boşluğu)
+c-kartlar#127.3,B,filtre: giriş yok — yalnız hedef kuralı (kaçak boşluk ölçümü)
+c-kartlar#130.2,B,filtre: giriş yok — yalnız hedef/ölçüm tanımı (P&F kutu sayımı)
+c-kartlar#137.3,B,filtre: giriş yok — yalnız öncelik/ağırlık filtresi
+c-kartlar#139.3,B,filtre: giriş yok — yalnız swing/trend tanımı (Magee temel nokta)
+c-kartlar#145.1,B,filtre: giriş yok — yalnız çıkış kuralı
+c-kartlar#158.3,B,filtre: giriş yok — yalnız sınıflandırma (boşluk türü)
+c-kartlar#162.1,B,filtre: giriş yok — yalnız üst TF yön filtresi
+c-kartlar#172.4,B,filtre: giriş yok — yalnız özellik/uyarı (kısa aday olarak kullanılmaz)
+c-kartlar#190.0,B,filtre: giriş yok — yalnız üst TF yön filtresi
+c-kartlar#192.0,B,filtre: giriş yok — yalnız üst TF yön filtresi
+c-kartlar#199.1,B,filtre: giriş yok — yalnız boşluk ayrımı önerisi (sinyal yok)
+c-kartlar#208.3,B,filtre: giriş yok — yalnız hedef kuralı (eşit tepe/dip TP)
+c-kartlar#211.0,B,filtre: giriş yok — yalnız üst TF yön filtresi
+c-kartlar#214.0,B,filtre: giriş yok — yalnız üst TF yön filtresi
+c-kartlar#234.0,B,filtre: giriş yok — yalnız çok ölçekli trend filtresi
+d-kartlar#8.6,B,"tanımsız kavram: tam Elliott sayımı (3 bacaklı düzeltme sayımı, fraktal dalga sayımı)"
+d-kartlar#20.4,B,çoklu varlık (M)
+d-kartlar#30.0,B,vadeli verisi yok (F); çoklu varlık (M)
+d-kartlar#49.0,B,filtre: giriş yok
+d-kartlar#54.5,B,filtre: giriş yok
+d-kartlar#63.0,B,saat penceresi (Z)
+d-kartlar#63.2,B,filtre: giriş yok
+d-kartlar#63.6,B,filtre: giriş yok
+d-kartlar#66.2,B,filtre: giriş yok
+d-kartlar#76.1,B,filtre: giriş yok
+d-kartlar#84.3,B,vadeli verisi yok (F); çoklu varlık (M)
+d-kartlar#91.2,B,filtre: giriş yok
+d-kartlar#91.5,B,tanımsız kavram: tam Elliott sayımı (4. dalga tahmini)
+d-kartlar#99.1,B,filtre: giriş yok
+d-kartlar#105.1,B,filtre: giriş yok
+d-kartlar#111.4,B,vadeli verisi yok (F)
+d-kartlar#119.0,B,filtre: giriş yok
+d-kartlar#119.2,B,saat penceresi (Z)
+d-kartlar#131.0,B,filtre: giriş yok
+d-kartlar#131.1,B,filtre: giriş yok
+d-kartlar#131.2,B,filtre: giriş yok
+d-kartlar#131.3,B,saat penceresi (Z)
+d-kartlar#153.1,B,filtre: giriş yok
+d-kartlar#166.0,B,çoklu varlık (M)
+d-kartlar#171.2,B,filtre: giriş yok
+d-kartlar#171.3,B,çoklu varlık (M)
+d-kartlar#171.4,B,filtre: giriş yok
+d-kartlar#180.5,B,saat penceresi (Z)
+d-kartlar#185.1,B,filtre: giriş yok
+d-kartlar#185.2,B,filtre: giriş yok
+d-kartlar#186.1,B,vadeli verisi yok (F)
+d-kartlar#187.4,B,vadeli verisi yok (F)
+d-kartlar#190.1,B,filtre: giriş yok
+d-kartlar#190.4,B,saat penceresi (Z)
+d-kartlar#192.4,B,filtre: giriş yok
+d-kartlar#197.3,B,filtre: giriş yok
+d-kartlar#201.3,B,filtre: giriş yok
+d-kartlar#210.2,B,çoklu varlık (M)
+d-kartlar#219.0,B,çoklu varlık (M)
+d-kartlar#225.5,B,filtre: giriş yok
+d-kartlar#232.1,B,filtre: giriş yok
+d-kartlar#255.3,B,tanımsız kavram: haber (haber bülteni öncesi koşul)
+d-kartlar#263.3,B,filtre: giriş yok
+d-kartlar#263.4,B,saat penceresi (Z)
+d-kartlar#281.1,B,saat penceresi (Z)
+d-kartlar#281.5,B,saat penceresi (Z)
+d-kartlar#283.5,B,saat penceresi (Z)
+d-kartlar#286.2,B,filtre: giriş yok
+d-kartlar#318.2,B,filtre: giriş yok
+d-kartlar#318.5,B,saat penceresi (Z)
+d-kartlar#325.3,B,saat penceresi (Z)
+d-kartlar#333.5,B,filtre: giriş yok
+d-kartlar#338.3,B,saat penceresi (Z)
+d-kartlar#338.4,B,saat penceresi (Z)
+d-kartlar#341.0,B,vadeli verisi yok (F)
+d-kartlar#341.2,B,filtre: giriş yok
+d-kartlar#341.3,B,filtre: giriş yok
+d-kartlar#344.2,B,filtre: giriş yok
+d-kartlar#349.3,B,saat penceresi (Z)
+d-kartlar#350.2,B,filtre: giriş yok
+d-kartlar#355.0,B,filtre: giriş yok
+d-kartlar#359.1,B,filtre: giriş yok
+d-kartlar#365.0,B,filtre: giriş yok
+d-kartlar#368.1,B,filtre: giriş yok
+d-kartlar#369.1,B,filtre: giriş yok
+d-kartlar#369.5,B,saat penceresi (Z)
+d-kartlar#385.0,B,filtre: giriş yok
+d-kartlar#385.5,B,saat penceresi (Z)
+d-kartlar#404.5,B,filtre: giriş yok
+d-kartlar#410.0,B,filtre: giriş yok
+d-kartlar#410.1,B,filtre: giriş yok
+d-kartlar#417.3,B,filtre: giriş yok
+d-kartlar#427.4,B,filtre: giriş yok
+d-kartlar#430.3,B,filtre: giriş yok
+d-kartlar#439.4,B,filtre: giriş yok
+d-kartlar#447.4,B,tanımsız kavram: tam Elliott sayımı (genişleyen formasyonda dalga sayımı)
+d-kartlar#449.1,B,filtre: giriş yok
+d-kartlar#451.2,B,saat penceresi (Z)
+d-kartlar#197.6,B,vadeli verisi yok (F)
+d-kartlar#481.0,B,filtre: giriş yok
+d-kartlar#483.3,B,filtre: giriş yok
+d-kartlar#486.2,B,filtre: giriş yok
+d-kartlar#487.2,B,çoklu varlık (M)
+d-kartlar#497.3,B,çoklu varlık (M)
+d-kartlar#541.0,B,filtre: giriş yok
+d-kartlar#541.6,B,filtre: giriş yok
+d-kartlar#552.2,B,filtre: giriş yok
+d-kartlar#560.3,B,tanımsız kavram: Elliott köşegen üçgen (3-3-3-3-3 dalga sayımı)
+d-kartlar#562.4,B,tanımsız kavram: nokta ve şekil grafiği (sütun/kutu dönüş eşiği ortak tanımda yok)
+d-kartlar#562.5,B,saat penceresi (Z)
+d-kartlar#568.1,B,saat penceresi (Z)
+d-kartlar#579.2,B,saat penceresi (Z)
+d-kartlar#609.0,B,filtre: giriş yok
+d-kartlar#662.5,B,vadeli verisi yok (F)
+d-kartlar#662.6,B,vadeli verisi yok (F)
+d-kartlar#670.0,B,filtre: giriş yok
+d-kartlar#679.5,B,filtre: giriş yok
+d-kartlar#689.5,B,çoklu varlık (M)
+d-kartlar#694.4,B,çoklu varlık (M)
+d-kartlar#702.0,B,filtre: giriş yok
+d-kartlar#714.1,B,filtre: giriş yok
+d-kartlar#714.6,B,filtre: giriş yok
+d-kartlar#730.1,B,filtre: giriş yok
+d-kartlar#735.1,B,filtre: giriş yok
+d-kartlar#777.3,B,filtre: giriş yok
+d-kartlar#794.0,B,filtre: giriş yok
+d-kartlar#805.0,B,saat penceresi (Z)
+d-kartlar#807.0,B,saat penceresi (Z)
+d-kartlar#807.1,B,saat penceresi (Z)
+d-kartlar#807.3,B,tanımsız kavram: TPO/tek fiyat seviyesi (profil kuyruğu)
+d-kartlar#811.0,B,filtre: giriş yok
+d-kartlar#818.2,B,vadeli verisi yok (F)
+d-kartlar#824.2,B,filtre: giriş yok
+d-kartlar#829.1,B,filtre: giriş yok
+d-kartlar#832.2,B,çoklu varlık (M)
+d-kartlar#838.1,B,filtre: giriş yok
+d-kartlar#839.0,B,saat penceresi (Z)
+d-kartlar#839.3,B,filtre: giriş yok
+d-kartlar#841.2,B,filtre: giriş yok
+d-kartlar#863.0,B,filtre: giriş yok
+d-kartlar#863.5,B,filtre: giriş yok
+d-kartlar#873.0,B,filtre: giriş yok
+d-kartlar#874.4,B,filtre: giriş yok
+d-kartlar#883.2,B,tanımsız kavram: Elliott kesik 5. dalga (ortak tanım 5>3 şartlı)
+d-kartlar#901.1,B,filtre: giriş yok
+d-kartlar#902.4,B,filtre: giriş yok
+d-kartlar#913.5,B,tanımsız kavram: 3/5 adımlı geri çekilme dalga sayımı
+d-kartlar#926.3,B,çoklu varlık (M)
+d-kartlar#952.1,B,çoklu varlık (M)
+d-kartlar#932.5,B,filtre: giriş yok
+d-kartlar#949.1,B,filtre: giriş yok
+d-kartlar#997.5,B,filtre: giriş yok
+d-kartlar#998.3,B,filtre: giriş yok
+d-kartlar#1003.2,B,filtre: giriş yok
+d-kartlar#1022.1,B,filtre: giriş yok
+d-kartlar#1056.5,B,saat penceresi (Z)
+d-kartlar#1331.5,B,saat penceresi (Z)
+d-kartlar#1359.5,B,saat penceresi (Z)
+d-kartlar#1362.4,B,saat penceresi (Z)
+d-kartlar#1420.0,B,saat penceresi (Z)
+d-kartlar#1420.1,B,saat penceresi (Z)
+d-kartlar#1420.2,B,saat penceresi (Z)
+d-kartlar#1168.5,B,vadeli verisi yok (F)
+d-kartlar#1359.2,B,çoklu varlık (M)
+d-kartlar#1108.0,B,tanımsız kavram: tam Elliott sayımı (5 dalga + 3 dalga düzeltme türleri)
+d-kartlar#1206.4,B,tanımsız kavram: tam Elliott sayımı
+d-kartlar#1298.4,B,tanımsız kavram: tam Elliott sayımı (kesilmiş 5. dalga; elliott() yalnız p1>p3 itkisini tanımlar)
+d-kartlar#1317.2,B,tanımsız kavram: tam Elliott sayımı (ABC düzeltme dalgası)
+d-kartlar#1264.5,B,tanımsız kavram: Gann (zaman-fiyat simetrisi)
+d-kartlar#1180.4,B,tanımsız kavram: haber/temel (kazanç sürprizi)
+d-kartlar#1307.6,B,tanımsız kavram: haber/temel (haber sonrası tepki)
+d-kartlar#1327.5,B,tanımsız kavram: bump-and-run (ortak tanım yok)
+d-kartlar#1331.2,B,tanımsız kavram: P&F (nokta-şekil) grafiği (ortak tanım yok)
+d-kartlar#1350.1,B,tanımsız kavram: P&F (nokta-şekil) sayımı; ayrıca giriş yok
+d-kartlar#1350.5,B,tanımsız kavram: P&F (nokta-şekil) grafiği (ortak tanım yok)
+d-kartlar#1396.2,B,tanımsız kavram: P&F (nokta-şekil) sayımı; ayrıca giriş yok (yalnız hedef)
+d-kartlar#1303.2,B,tanımsız kavram: LVN (hacim_profili yalnız poc/vah/val verir; düşük hacim bölgesi tanımı yok)
+d-kartlar#1468.1,B,tanımsız kavram: log-periyodik imza; ayrıca yalnız risk azaltma/kapanış tetikleyicisi (giriş yok)
+d-kartlar#1026.0,B,filtre: giriş yok (seviye onayı filtresi)
+d-kartlar#1048.5,B,filtre: giriş yok (yalnız hedef/çıkış)
+d-kartlar#1053.0,B,filtre: giriş yok (örnekleme yöntemi)
+d-kartlar#1061.1,B,filtre: giriş yok (yalnız Fibonacci uzantı hedefi)
+d-kartlar#1077.1,B,filtre: giriş yok (yalnız hedef projeksiyonu)
+d-kartlar#1079.0,B,"filtre: giriş yok (dürtüsel/düzeltici etiketleme, giriş kuralı yok)"
+d-kartlar#1091.4,B,filtre: giriş yok (seviye kümelenmesi karşılaştırması)
+d-kartlar#1109.1,B,filtre: giriş yok (sinyal filtresi karşılaştırması)
+d-kartlar#1117.1,B,filtre: giriş yok (yalnız hedef/kısmi kapama)
+d-kartlar#1125.1,B,"filtre: giriş yok (evre sınıflandırması, eşik yok)"
+d-kartlar#1140.1,B,filtre: giriş yok (kırılım sonrası kalma süresi ölçümü)
+d-kartlar#1144.3,B,filtre: giriş yok (tanım karşılaştırması)
+d-kartlar#1158.5,B,filtre: giriş yok (yalnız çıkış zamanlaması)
+d-kartlar#1163.0,B,filtre: giriş yok (giriş zamanlaması karşılaştırması)
+d-kartlar#1164.1,B,filtre: giriş yok (yalnız trend yönü filtresi)
+d-kartlar#1166.1,B,filtre: giriş yok (seviye yakınlığı başarı karşılaştırması)
+d-kartlar#1172.5,B,filtre: giriş yok (tepki ölçümü)
+d-kartlar#1197.4,B,filtre: giriş yok (ölçek tutarlılığı karşılaştırması)
+d-kartlar#1216.3,B,filtre: giriş yok (yalnız hedef ölçümü)
+d-kartlar#1219.0,B,filtre: giriş yok (yalnız ölçülü hareket hedefi)
+d-kartlar#1255.1,B,"filtre: giriş yok (range ilan koşulu, işlem kuralı yok)"
+d-kartlar#1264.3,B,filtre: giriş yok (Fibonacci zaman; yön ve giriş koşulu yok)
+d-kartlar#1275.4,B,filtre: giriş yok (adım sayısı ek özellik)
+d-kartlar#1280.0,B,filtre: giriş yok (yalnız üst TF yön filtresi)
+d-kartlar#1280.1,B,"filtre: giriş yok (faz etiketi, giriş koşulu yok)"
+d-kartlar#1287.0,B,filtre: giriş yok (bölge puanlaması)
+d-kartlar#1287.1,B,filtre: giriş yok (seviyede kalma süresi ilişkisi ölçümü)
+d-kartlar#1288.2,B,filtre: giriş yok (yalnız üst TF trend filtresi)
+d-kartlar#1290.4,B,"filtre: giriş yok (nicelleştirilmemiş kavram, eşik/giriş yok)"
+d-kartlar#1317.0,B,filtre: giriş yok (Elliott kural doğrulama filtresi)
+d-kartlar#1348.4,B,filtre: giriş yok (yalnız üst TF uyum filtresi)
+d-kartlar#1360.3,B,filtre: giriş yok (1-2-3 / ABCD karşılaştırması)
+d-kartlar#1362.2,B,filtre: giriş yok (öncü gösterge iddiası ölçümü)
+d-kartlar#1383.4,B,filtre: giriş yok (kartta açıkça yalnız filtre)
+d-kartlar#1410.0,B,filtre: giriş yok (yalnız üst TF yön filtresi)
+d-kartlar#1434.0,B,filtre: giriş yok (VSA okuma; yön ve giriş koşulu yok)
+d-kartlar#1460.2,B,filtre: giriş yok (süre özelliği ölçümü)
+d-kartlar#1480.2,B,filtre: giriş yok (gölge kümesi; işlem yönü belirsiz)
+d-kartlar#1506.0,B,filtre: giriş yok (alt zaman dilimi long/short adayı kartta tanımlı değil; yalnız HTF yapı filtresi)
+d-kartlar#1534.6,B,tanımsız kavram: tam Elliott sayımı (ABC düzeltme dalga etiketleme)
+d-kartlar#1539.1,B,filtre: giriş yok (bölge birleştirme / çakışma derecesi özelliği; giriş sinyali yok)
+d-kartlar#1555.4,B,"filtre: giriş yok (günlük bölgeyi saatlik mumla daraltma = bölge hassaslaştırma, giriş sinyali yok)"
+d-kartlar#1575.1,B,filtre: giriş yok (P/b hacim profili şekli yalnız yön filtresi; giriş koşulu yok)
+d-kartlar#1579.0,B,tanımsız kavram: TPO / piyasa profili tek fiyat satırı (OHLCV'de yok)
+d-kartlar#1579.6,B,"filtre: giriş yok (kartta kesin kural yok, yalnız uyarı filtresi)"
+d-kartlar#1587.0,B,filtre: giriş yok (alt TF aday sinyali kartta tanımlı değil; yalnız HTF yön filtresi)
+d-kartlar#1613.2,B,filtre: giriş yok (kovalama filtresi; kendi giriş sinyali yok)
+d-kartlar#1615.3,B,saat penceresi (Z)
+d-kartlar#1626.1,B,filtre: giriş yok (rejim ayrımı; giriş sinyali yok)
+d-kartlar#1657.4,B,"filtre: giriş yok (yön/giriş koşulu yok; 'tik' tanımsız, yalnız olay sonrası dağılım ölçümü)"
+d-kartlar#1692.0,B,saat penceresi (Z)
+d-kartlar#1692.1,B,vadeli verisi yok (F)
+d-kartlar#1694.0,B,filtre: giriş yok (hedef konfluansı sinyal filtresi; kendi giriş sinyali yok)
+d-kartlar#1697.0,B,saat penceresi (Z)
+d-kartlar#1697.6,B,saat penceresi (Z)
+d-kartlar#1713.3,B,tanımsız kavram: üç sürücü (Three Drives) ortak_b'de tanımlı değil
+d-kartlar#1715.0,B,filtre: giriş yok (kartta yalnız rejime göre mod ayrımı; giriş kuralı yok)
+d-kartlar#1717.1,B,filtre: giriş yok (taban süresi sınırı bölge geçerlilik/sıralama filtresi)
+d-kartlar#1717.4,B,saat penceresi (Z)
+d-kartlar#1720.1,B,çoklu varlık (M)
+d-kartlar#1720.2,B,çoklu varlık (M)
+d-kartlar#1724.4,B,filtre: giriş yok (seviye geçerlilik filtresi)
+d-kartlar#1751.0,B,filtre: giriş yok (desen oran toleransı parametre kuralı; giriş sinyali yok)
+d-kartlar#1752.2,B,"filtre: giriş yok (gösterge uzunluğu ayarlama; giriş sinyali yok, Hilbert/otokorelasyon döngü ölçümü de tanımsız)"
+d-kartlar#1758.0,B,tanımsız kavram: kartta oran listesi kitaba bırakılmış; 'bağımsız Fibonacci seviyeleri kümesi' için ortak_b'de birden çok bacak tanımı yok
+d-kartlar#1786.2,B,filtre: giriş yok (yön onayı filtresi; sinyal kartta yok)
+d-kartlar#1801.1,B,filtre: giriş yok (kısmi kapama hedefi; çıkış kuralı)
+d-kartlar#1801.2,B,filtre: giriş yok (hedef/R:R hesabı)
+d-kartlar#1801.5,B,filtre: giriş yok (sahte kırılım stratejisine ek doğrulama bağlamı)
+d-kartlar#1822.0,B,filtre: giriş yok (S/R'yi bölge sayma tanımı; giriş sinyali yok)
+d-kartlar#1822.1,B,filtre: giriş yok (n'inci testte sinyal ağırlığı azaltma)
+d-kartlar#1847.2,B,filtre: giriş yok (kademeli giriş / pozisyon yönetimi)
+d-kartlar#1887.1,B,filtre: giriş yok (hedef/çıkış kuralı)
+d-kartlar#1887.6,B,filtre: giriş yok (üst TF sinyali kartta tanımlı değil; yalnız giriş iyileştirme)
+d-kartlar#1909.6,B,"filtre: giriş yok (Feynman-Kac olasılık filtresi; ortak'ta tanım yok, giriş sinyali yok)"
+d-kartlar#1915.4,B,filtre: giriş yok (stop sonrası ikinci giriş = işlem yönetimi/test kolu)
+d-kartlar#1917.4,B,tanımsız kavram: Gann açıları / fan
+d-kartlar#1921.1,B,filtre: giriş yok (premium/discount yalnız alım/satım bölgesi filtresi)
+d-kartlar#1927.4,B,filtre: giriş yok (stop yerleştirme / risk kuralı)
+d-kartlar#1929.4,B,saat penceresi (Z)
+d-kartlar#1942.0,B,filtre: giriş yok (I-box yatay sayım hedef hesabı; giriş sinyali yok)
+d-kartlar#1942.1,B,filtre: giriş yok (3 kutulu dikey sayım hedefi)
+d-kartlar#1943.2,B,filtre: giriş yok (sahte kırılım rejim etiketi; giriş sinyali yok)
+d-kartlar#1951.4,B,filtre: giriş yok (yuvarlak seviye tepki oranı ölçümü; yön/giriş koşulu yok)
+d-kartlar#1960.4,B,filtre: giriş yok (sınıflandırma; yan trend kabul edilmez)
+d-kartlar#1961.4,B,filtre: giriş yok (piyasa fazı sınıflandırması)
+d-kartlar#1983.2,B,filtre: giriş yok (kovalama filtresi)
+d-kartlar#1986.0,B,filtre: giriş yok (4s dürtü yön filtresi; alt TF formasyon sinyali kartta tanımlı değil)
+d-kartlar#2001.3,B,filtre: giriş yok (hedef/uzantı hesabı; giriş sinyali kartta tanımlı değil)
+d-kartlar#2007.2,B,filtre: giriş yok (çıkış/stop kuralı)
+d-kartlar#2008.3,B,filtre: giriş yok (R:R filtresi; Elliott seviyeleri stop/hedef)
+d-kartlar#2026.0,B,tanımsız kavram: tam Elliott sayımı (5-3-5 zigzag düzeltme etiketleme)
+d-kartlar#2026.1,B,tanımsız kavram: tam Elliott sayımı (B dalgası / ABC)
+d-kartlar#2026.4,B,tanımsız kavram: tam Elliott sayımı (zigzag türü 2. dalga)
+d-kartlar#2044.4,B,filtre: giriş yok (dalga hedefi/stop R:R filtre girdisi)
+d-kartlar#2050.0,B,filtre: giriş yok (HH/HL trend etiketi yalnız yön filtresi)
+d-kartlar#2055.2,B,filtre: giriş yok (Hagopian asimetrisi ölçümü; giriş koşulu yok)
+d-kartlar#2065.5,B,filtre: giriş yok (üç itme / stop avı örüntüsü ölçümü; giriş koşulu yok)
+d-kartlar#2090.0,B,saat penceresi (Z)
+d-kartlar#2223.4,B,saat penceresi (Z)
+d-kartlar#2350.5,B,saat penceresi (Z)
+d-kartlar#2393.0,B,saat penceresi (Z)
+d-kartlar#2393.1,B,saat penceresi (Z)
+d-kartlar#2393.6,B,saat penceresi (Z)
+d-kartlar#2440.4,B,saat penceresi (Z)
+d-kartlar#2445.3,B,saat penceresi (Z)
+d-kartlar#2477.4,B,saat penceresi (Z)
+d-kartlar#2490.1,B,saat penceresi (Z)
+d-kartlar#2382.0,B,çoklu varlık (M)
+d-kartlar#2382.5,B,çoklu varlık (M)
+d-kartlar#2422.0,B,çoklu varlık (M)
+d-kartlar#2464.5,B,vadeli verisi yok (F)
+d-kartlar#2097.5,B,"filtre: giriş yok (uzun bellekli oynaklık rejim filtresi, kendi giriş sinyali yok)"
+d-kartlar#2111.1,B,"filtre: giriş yok (yalnız çıkış/kısmi kâr hedefi, giriş yok)"
+d-kartlar#2152.0,B,"filtre: giriş yok (sayım eleme filtresi, giriş yok)"
+d-kartlar#2181.0,B,"filtre: giriş yok (premium/discount yalnız sinyal süzgeci, giriş yok)"
+d-kartlar#2190.1,B,"filtre: giriş yok (yalnız hedef/kısmi kapama, giriş yok)"
+d-kartlar#2216.2,B,"filtre: giriş yok (yalnız kaçınma filtresi, giriş yok)"
+d-kartlar#2232.0,B,"filtre: giriş yok (Fibonacci bar sayısı yalnız özellik/filtre, giriş yok)"
+d-kartlar#2239.4,B,"filtre: giriş yok (hedef/plan tanımı, giriş koşulu yok)"
+d-kartlar#2290.0,B,"filtre: giriş yok (trend hasarı ölçümü, giriş yok)"
+d-kartlar#2290.1,B,"filtre: giriş yok (trend zayıflama uyarısı/boyut azaltma, giriş yok)"
+d-kartlar#2290.5,B,"filtre: giriş yok (trend hasarı ölçümü, giriş yok)"
+d-kartlar#2304.0,B,"filtre: giriş yok (birleşik Fibonacci küme filtresi, giriş yok)"
+d-kartlar#2310.5,B,"filtre: giriş yok (günlük yapı yön filtresi, giriş yok)"
+d-kartlar#2370.2,B,"filtre: giriş yok (Fibonacci zaman çizgileri yalnız özellik, giriş yok)"
+d-kartlar#2385.1,B,"filtre: giriş yok (yalnız hedef/kısmi kâr, giriş yok)"
+d-kartlar#2413.0,B,"filtre: giriş yok (medyan çizgisi yalnız çerçeve/filtre, giriş yok)"
+d-kartlar#2426.1,B,"filtre: giriş yok (momentum solması yalnız zayıflatma filtresi, giriş yok)"
+d-kartlar#2435.1,B,"filtre: giriş yok (geri çekilme oran filtresi, giriş yok)"
+d-kartlar#2449.2,B,"filtre: giriş yok (çizgi geçerlilik filtresi, giriş yok)"
+d-kartlar#2454.3,B,"filtre: giriş yok (zaman-fiyat hedef tahmini, giriş yok)"
+d-kartlar#2464.3,B,"filtre: giriş yok (piramitleme/boyut yönetimi, giriş yok)"
+d-kartlar#2470.1,B,"filtre: giriş yok (salınım sayısı etiketleme, giriş yok)"
+d-kartlar#2481.5,B,"filtre: giriş yok (kâr hedefi/kısmi kapama, giriş yok)"
+d-kartlar#2520.0,B,"filtre: giriş yok (bölge kalite filtresi, giriş yok)"
+d-kartlar#2520.2,B,"filtre: giriş yok (bölge yatay projeksiyonu hedef, giriş yok)"
+ml-kartlar#15.5,B,"filtre: giriş yok (yön asimetrisi strateji ağırlık filtresi, giriş yok)"
+d-kartlar#2147.5,B,tanımsız kavram: Elliott diagonal/yekun üçgen dalga içi sayımı (tanimlar.md Tanımlanamayanlar)
+d-kartlar#2152.2,B,tanımsız kavram: Elliott 5. dalga truncation sayımı (tanimlar.md Tanımlanamayanlar)
+d-kartlar#2152.4,B,tanımsız kavram: Elliott diagonal terminal dalga sayımı (tanimlar.md Tanımlanamayanlar)
+d-kartlar#2152.7,B,tanımsız kavram: Elliott mikro dürtü sayımı (tanimlar.md Tanımlanamayanlar)
+d-kartlar#2367.2,B,tanımsız kavram: Gann tarzı zaman döngüsü (tanimlar.md Tanımlanamayanlar)
+ml-kartlar#22.1,B,tanımsız kavram: Elliott düzeltme (ABC) sayımı (tanimlar.md Tanımlanamayanlar)
+ml-kartlar#22.4,B,tanımsız kavram: Elliott düzeltme (ABC) sayımı (tanimlar.md Tanımlanamayanlar)
