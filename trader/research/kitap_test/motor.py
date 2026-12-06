@@ -21,7 +21,9 @@ def _b(x, idx):
     return pd.Series(x, index=idx).fillna(False).astype(bool).to_numpy()
 
 
-def kos(df: pd.DataFrame, s: dict, maliyet: float, bas, son):
+def kos(df: pd.DataFrame, s: dict, maliyet: float, bas, son, kayit=None, egri=None):
+    """kayit: liste verilirse her işlem (giris_i, cikis_i, tip, yon, getiri) olarak eklenir; tip A=açılış, I=bar içi, K=dönem sonu kapanış.
+    egri: liste verilirse dönemin bar bar sermaye eğrisi (kapanışta, son bar dönem sonu kapanışı dahil) eklenir."""
     idx = df.index
     lg, sg = _b(s.get("long_giris"), idx), _b(s.get("short_giris"), idx)
     lc, sc = _b(s.get("long_cikis"), idx), _b(s.get("short_cikis"), idx)
@@ -29,28 +31,31 @@ def kos(df: pd.DataFrame, s: dict, maliyet: float, bas, son):
     a = _atr(df).to_numpy(); o, h, l, c = (df[x].to_numpy(float) for x in ("open", "high", "low", "close"))
     i0 = int(np.searchsorted(idx, pd.Timestamp(bas, tz="UTC"))); i1 = int(np.searchsorted(idx, pd.Timestamp(son, tz="UTC")))
     pos = 0; giris = stop = hedef = 0.0; islemler = []; eq = 1.0; eqs = []
-    def kapat(fiyat):
+    gi = 0
+    def kapat(fiyat, ci=0, tip="A"):
         nonlocal pos, eq
         r = (fiyat / giris - 1) * pos - 2 * maliyet   # giriş + çıkış maliyeti
+        if kayit is not None: kayit.append((gi, ci, tip, pos, r))
         islemler.append(r); eq *= (1 + r); pos = 0
     for i in range(i0, i1):
         if i > i0:                                   # önceki barın sinyali -> bu barın açılışı
             j = i - 1
-            if pos == 1 and (lc[j] or (ters and sg[j])): kapat(o[i])
-            elif pos == -1 and (sc[j] or (ters and lg[j])): kapat(o[i])
+            if pos == 1 and (lc[j] or (ters and sg[j])): kapat(o[i], i)
+            elif pos == -1 and (sc[j] or (ters and lg[j])): kapat(o[i], i)
             if pos == 0 and not np.isnan(a[j]) and (lg[j] != sg[j]):
-                pos = 1 if lg[j] else -1; giris = o[i]
+                pos = 1 if lg[j] else -1; giris = o[i]; gi = i
                 stop = giris - pos * k_stop * a[j]
                 hedef = giris + pos * float(k_hedef) * a[j] if k_hedef else None
         if pos == 1:                                 # bar içi stop / hedef (aynı barda ikisi: stop)
-            if l[i] <= stop: kapat(min(o[i], stop))
-            elif hedef is not None and h[i] >= hedef: kapat(max(o[i], hedef))
+            if l[i] <= stop: kapat(min(o[i], stop), i, "I")
+            elif hedef is not None and h[i] >= hedef: kapat(max(o[i], hedef), i, "I")
         elif pos == -1:
-            if h[i] >= stop: kapat(max(o[i], stop))
-            elif hedef is not None and l[i] <= hedef: kapat(min(o[i], hedef))
+            if h[i] >= stop: kapat(max(o[i], stop), i, "I")
+            elif hedef is not None and l[i] <= hedef: kapat(min(o[i], hedef), i, "I")
         eqs.append(eq * ((1 + (c[i] / giris - 1) * pos) if pos else 1))
     acik = (pos, giris, stop) if pos else (0, np.nan, np.nan)   # paper için: dönem sonunda açık pozisyon
-    if pos: kapat(c[i1 - 1])
+    if pos: kapat(c[i1 - 1], i1 - 1, "K")
+    if egri is not None: egri.extend(eqs[:-1] + [eq] if eqs else [])
     t = np.array(islemler); eqa = np.array(eqs) if eqs else np.array([1.0])
     kaz = t[t > 0].sum(); kay = -t[t < 0].sum()
     return {"n": len(t), "kazanma": float((t > 0).mean()) if len(t) else np.nan,

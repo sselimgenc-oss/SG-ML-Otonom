@@ -1,0 +1,51 @@
+{
+ "BRENT_1d": {
+  "kaynak": "Yahoo BZ=F (Brent) (kitap_test/data kopyası)",
+  "ilk": "2019-01-02 05:00:00+00:00",
+  "son": "2026-12-04 05:00:00+00:00",
+  "bar": 1996,
+  "sha256": "6ce837c550a6d1e167379c2eb8caf2665ae77bfb1243e92dbecb1c054f2d8b55"
+ },
+ "BTC_1d": {
+  "kaynak": "Binance BTCUSDT (kitap_test/data kopyası)",
+  "ilk": "2019-01-01 00:00:00+00:00",
+  "son": "2026-12-05 00:00:00+00:00",
+  "bar": 2896,
+  "sha256": "a96f7b762e1f148f94d17767fa95fbde69ac7f186c192414502f61f55f882e4f"
+ },
+ "BTC_4h": {
+  "kaynak": "Binance BTCUSDT (kitap_test/data kopyası)",
+  "ilk": "2019-01-01 00:00:00+00:00",
+  "son": "2026-12-05 20:00:00+00:00",
+  "bar": 17371,
+  "sha256": "2612d63da60ca8b07b27c622308b2a32b5e18e4eda52ef3029e7f33fbb90fa15"
+ },
+ "ETH_1d": {
+  "kaynak": "Binance ETHUSDT",
+  "ilk": "2019-01-01 00:00:00+00:00",
+  "son": "2026-12-05 00:00:00+00:00",
+  "bar": 2896,
+  "sha256": "4613e3e5f63af33989d7ab27bc7a6b41f4abc0b16a8e3deabd5fe824eeaaf700"
+ },
+ "ETH_4h": {
+  "kaynak": "Binance ETHUSDT",
+  "ilk": "2019-01-01 00:00:00+00:00",
+  "son": "2026-12-05 20:00:00+00:00",
+  "bar": 17371,
+  "sha256": "3a9888547ddf23235e7b69d99bde5bf206647256c0f2a2c3fdfcbafd901c4ab1"
+ },
+ "SPX_1d": {
+  "kaynak": "Yahoo ^GSPC (kitap_test/data kopyası)",
+  "ilk": "2019-01-02 14:30:00+00:00",
+  "son": "2026-12-04 14:30:00+00:00",
+  "bar": 1993,
+  "sha256": "0e8b404837ef7acdb0a67b2d68d09452f122363136cd0b5f64f52ba2f5b761f0"
+ },
+ "XAU_1d": {
+  "kaynak": "Yahoo GC=F (kitap_test/data kopyası)",
+  "ilk": "2019-01-02 05:00:00+00:00",
+  "son": "2026-12-04 05:00:00+00:00",
+  "bar": 1996,
+  "sha256": "0c80d629ac5f87ce5cb77e123f9275c15579e1ccaafb2ecef5ca1804e4b7097b"
+ }
+}

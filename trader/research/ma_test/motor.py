@@ -39,8 +39,13 @@ def _mdd(eq: np.ndarray) -> float:
     return float(np.min(eq / peak - 1.0))
 
 
-def simulate(o, h, l, c, sig: Sinyal, cost: float, i0: int, i1: int) -> Sonuc:
-    """[i0, i1) dilimi üzerinde simülasyon. Arrayler numpy float dizileridir."""
+def simulate(o, h, l, c, sig: Sinyal, cost: float, i0: int, i1: int, kayit=None, egri=None) -> Sonuc:
+    """[i0, i1) dilimi üzerinde simülasyon. Arrayler numpy float dizileridir.
+
+    kayit: liste verilirse her işlem (giris_i, cikis_i, tip, yon, getiri) olarak eklenir;
+    tip A=açılış, I=bar içi stop, K=dönem sonu kapanış.
+    egri: liste verilirse dönemin bar bar (kapanışta) sermaye eğrisi eklenir.
+    """
     atr = sig.atr.to_numpy(dtype=float)
     ev_up = sig.ev_up.to_numpy(bool)
     ev_dn = sig.ev_dn.to_numpy(bool)
@@ -61,10 +66,14 @@ def simulate(o, h, l, c, sig: Sinyal, cost: float, i0: int, i1: int) -> Sonuc:
     mtm = []                # i0..i1-1 için MTM eşdeğer
     eq_hist: list[float] = []
 
-    def close_pos(fill_raw: float, side: int) -> None:
+    entry_i = 0
+
+    def close_pos(fill_raw: float, side: int, ci: int = 0, tip: str = "A") -> None:
         nonlocal pos, eq_real
         exit_eff = fill_raw * (1 - cost) if side == 1 else fill_raw * (1 + cost)
         ret = exit_eff / entry_eff - 1 if side == 1 else entry_eff / exit_eff - 1
+        if kayit is not None:
+            kayit.append((entry_i, ci, tip, side, ret))
         trades.append(ret)
         eq_real *= (1 + ret)
         pos = 0
@@ -73,9 +82,10 @@ def simulate(o, h, l, c, sig: Sinyal, cost: float, i0: int, i1: int) -> Sonuc:
         # 1) bekleyen emri açılışta uygula
         if pending is not None and pending != pos:
             if pos != 0:
-                close_pos(o[i], pos)
+                close_pos(o[i], pos, i, "A")
             if pending != 0:
                 pos = pending
+                entry_i = i
                 entry_eff = o[i] * (1 + cost) if pos == 1 else o[i] * (1 - cost)
                 entry_raw = o[i]
                 a = atr[i - 1]
@@ -84,9 +94,9 @@ def simulate(o, h, l, c, sig: Sinyal, cost: float, i0: int, i1: int) -> Sonuc:
 
         # 2) stop kontrolü (bar içi)
         if pos == 1 and l[i] <= stop:
-            close_pos(min(o[i], stop), 1)
+            close_pos(min(o[i], stop), 1, i, "I")
         elif pos == -1 and h[i] >= stop:
-            close_pos(max(o[i], stop), -1)
+            close_pos(max(o[i], stop), -1, i, "I")
 
         # 3) MTM kapanış
         if pos == 1:
@@ -143,10 +153,12 @@ def simulate(o, h, l, c, sig: Sinyal, cost: float, i0: int, i1: int) -> Sonuc:
     # dönem sonu: açık pozisyonu son kapanıştan kapat
     if pos != 0:
         last = i1 - 1
-        close_pos(c[last], pos)
+        close_pos(c[last], pos, last, "K")
         if mtm:
             mtm[-1] = eq_real
 
+    if egri is not None:
+        egri.extend(mtm)
     eq_arr = np.array(mtm) if mtm else np.array([1.0])
     tr = np.array(trades) if trades else np.array([])
     n = len(tr)
