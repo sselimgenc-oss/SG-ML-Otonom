@@ -2,6 +2,8 @@
 
 > **18 Kasım (gece): kullanıcı kararıyla değişti.** Bu nottaki "A: Bekleyelim", K2 (v1b aynen, ikiz), K6/CANLI-K1, §2 ölçüt ve eşikleri, canlı seçenekleri (300/1000 USD, %0,5, 1500 USD tavan) **[ASKIDA — kullanıcı yeniden belirleyecek]**. Kâğıt: tek düz bot (ikiz/gölge yok), bütün aileler, 44 enstrüman, risk %1, ders ve ML ilk işlemden etkin; LLM veto yok. S2-1 (4s) durduruldu. Araştırma kayıtları (§3 maliyet/ön kayıt) araştırma dürüstlüğü olarak durur.
 
+
+> [Güncel config/engine.paper.json uyumu: 107 çift, max_open_risk=0.2, max_same_dir_risk=0.2, arms=0]
 **Kaynak:** `trader/docs/ml/r02-kapi-raporu.md` §6, `r03-kapi-raporu.md`, `tasarim-kararlari.md` (18 Kasım "açık karar"), `strateji-iyilestirme-plani.md`, `faz-plani.md`. Yeni geri test koşulmadı. Kilitli dönem (2026-05-01 → 2026-11-01) okunmadı.
 
 ## 0. Kullanıcı için özet

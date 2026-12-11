@@ -19,7 +19,8 @@ def _oku(ad):
 def test_kagit_ve_canli_ortak_blok_birebir_ayni(anahtar):
     p, c = _oku("engine.paper.json"), _oku("engine.live.json")
     assert anahtar in p and anahtar in c, anahtar
-    if anahtar == "risk":                                   # 01.12 aksam: canli ayri temkinli set; yalniz gunluk zarar farkli (paper 0.20 / canli 0.08)
-        assert (p[anahtar]["daily_max_loss"], c[anahtar]["daily_max_loss"]) == (0.20, 0.08)
-        p, c = {anahtar: {k: v for k, v in p[anahtar].items() if k != "daily_max_loss"}}, {anahtar: {k: v for k, v in c[anahtar].items() if k != "daily_max_loss"}}
+    if anahtar == "risk":                                   # KR-2: canli risk limitleri HARD_LIMITS ile hizali
+        assert (p[anahtar]["daily_max_loss"], c[anahtar]["daily_max_loss"]) == (0.20, 0.05)
+        assert (c[anahtar]["max_open_risk"], c[anahtar]["max_same_dir_risk"]) == (0.06, 0.04)
+        return
     assert p[anahtar] == c[anahtar], anahtar

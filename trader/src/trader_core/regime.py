@@ -322,8 +322,8 @@ def align_to_base(regime_df: pd.DataFrame, base_index, informative_hours=4) -> p
         pos = close_t.searchsorted(base_index, side="right") - 1
         ok = pos >= 0
         posc = np.where(ok, pos, 0)
-        age = base_index.to_numpy() - close_t.to_numpy()[posc]
-        ok &= age < delta.to_timedelta64()
+        age_ns = base_index.as_unit("ns").asi8 - close_t.as_unit("ns").asi8[posc]
+        ok &= age_ns < int(delta.value)
         idx = np.nonzero(ok)[0]
         src = posc[idx]
         out_reg[idx] = regime_df["regime"].to_numpy(dtype=object)[src]

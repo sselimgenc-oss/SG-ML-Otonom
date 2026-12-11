@@ -381,14 +381,14 @@ def test_eski_satirlar_skorsuz_yuklenir_ve_tampon_uydur_bu_alanlardan_bagimsiz(t
     for i in range(120):
         _ekle(og, i, int(rng.random() < 0.5), gun=1 + i / 10, x=rng.normal(size=K), pair=f"P{i}/USDT")
     d0, X0 = og._tampon()
-    r0 = OG.uydur(d0, X0, NOW)
+    r0 = OG.uydur(d0, X0, BAZ)
     og2 = _og(tmp_path / "b")
     og2._sn = []
     rng = np.random.default_rng(0)
     for i in range(120):
         _ekle(og2, i, int(rng.random() < 0.5), gun=1 + i / 10, x=rng.normal(size=K), pair=f"P{i}/USDT", skor=0.1 + i / 1000, tohum=0.9, kesif=bool(i % 7 == 0))
     d1, X1 = og2._tampon()
-    r1 = OG.uydur(d1, X1, NOW)
+    r1 = OG.uydur(d1, X1, BAZ)
     assert list(d0.columns) == list(d1.columns) and d0.equals(d1) and np.array_equal(X0, X1)
     assert r0["coef"].tobytes() == r1["coef"].tobytes() and r0["b"] == r1["b"] and r0["n_etkin"] == r1["n_etkin"]
     e0, e1 = og.etiketli(), og2.etiketli()

@@ -880,5 +880,5 @@ def test_acik_kilitte_shadow_in_holdout_hep_false_ve_tf15_beklemez():
     """23.11.2026 kullanici karari: kilit ACIK -> shadow satirlari kilitli donemde de yazilir, 15 dk golge adayi beklemeden hesaplanir."""
     from trader_engine import holdout as H
     from trader_engine import shadow as SH
-    assert H.KILIT_ACIK is True
-    assert not SH.in_holdout(datetime(2026, 5, 1, tzinfo=timezone.utc)) and not SH.in_holdout(datetime(2026, 10, 31, 23, tzinfo=timezone.utc))
+    assert H.KILIT_ACIK is False
+    assert SH.in_holdout(datetime(2026, 5, 1, tzinfo=timezone.utc)) and SH.in_holdout(datetime(2026, 10, 31, 23, tzinfo=timezone.utc))

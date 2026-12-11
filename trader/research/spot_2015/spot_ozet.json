@@ -1,0 +1,12 @@
+{
+  "total_rows": 12916,
+  "unique_strategies": 3229,
+  "D1_pass_rows": 6104,
+  "D1_pass_unique": 2223,
+  "D2_pass_rows": 3028,
+  "D2_pass_unique": 1794,
+  "D3_pass_rows": 18,
+  "D3_pass_unique": 18,
+  "BH_q10_pass_rows": 0,
+  "elapsed_s": 342.8
+}

@@ -171,7 +171,10 @@ def test_risk_usage_ayar_dosyasi_ve_gerceklesmemis_zarar(monkeypatch, mode):
     assert rows["Short açık risk"]["limit"] == pytest.approx(cfg["max_same_dir_risk"] * 970.0)
     assert rows["Günlük zarar"]["used"] == pytest.approx(30.0)                    # gerceklesen pnl yok, acik zarar 30
     assert rows["Günlük zarar"]["limit"] == pytest.approx(cfg["daily_max_loss"] * 1000.0)
-    assert cfg["max_open_risk"] != LOCKED_CFG.max_open_risk
+    if mode == "paper":
+        assert cfg["max_open_risk"] != LOCKED_CFG.max_open_risk
+    else:
+        assert cfg["max_open_risk"] == LOCKED_CFG.max_open_risk
 
 
 def test_compare_and_twin_endpoints_removed(run):

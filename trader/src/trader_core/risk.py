@@ -43,11 +43,11 @@ PAPER_LIMITS = {**HARD_LIMITS,
 # 23 Kasim 2026 kullanici karari: CANLI = KAGIT. Canli motor kagitla ayni risk sinirlarini kullanir (yalniz mode="live").
 # HARD_LIMITS ve PAPER_LIMITS degismez; testnet/geri test `HARD_LIMITS` ile kalir.
 LIVE_LIMITS = {**HARD_LIMITS,
-               "target_trade_risk": 0.01,    # 01.12.2026 aksam sahip karari: canli ayri temkinli set: risk %1, kaldirac 3, notional 2x
-               "max_notional_ratio": 2.0,
-               "daily_max_loss": 0.08,   # 01.12.2026 aksam sahip karari: canli gunluk zarar tavani %8 (HARD 0.05 kalir)
-               "max_open_risk": 0.24,
-               "max_same_dir_risk": 0.20}   # 30.11 sahip karari: hesap geneli ayni yon tavani %20 (HARD 0.04 kalir)
+               "target_trade_risk": 0.01,    # Denetim duzeltmesi (KR-2): canli sinirlar HARD_LIMITS altina/esitine cekildi
+               "max_notional_ratio": HARD_LIMITS["max_notional_ratio"],
+               "daily_max_loss": HARD_LIMITS["daily_max_loss"],
+               "max_open_risk": HARD_LIMITS["max_open_risk"],
+               "max_same_dir_risk": HARD_LIMITS["max_same_dir_risk"]}
 
 
 def _num(x, name: str = "değer") -> float:

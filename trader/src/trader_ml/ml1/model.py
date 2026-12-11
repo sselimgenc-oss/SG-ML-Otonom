@@ -159,7 +159,10 @@ def fit_logistic(Z: np.ndarray, y: np.ndarray, w: np.ndarray | None, ridge: floa
             wb = w[i:j]
             g += Ab.T @ (wb * (p - y[i:j]))
             H += (Ab * (wb * p * (1 - p))[:, None]).T @ Ab
-        step = np.linalg.solve(H, g)
+        try:
+            step = np.linalg.solve(H, g)
+        except np.linalg.LinAlgError:
+            step = np.linalg.lstsq(H, g, rcond=None)[0]
         beta -= step
         if np.max(np.abs(step)) < 1e-7:
             break
@@ -230,11 +233,17 @@ def verify_package(pkg) -> str | None:
         names = pkg["feature_names"]
         k = len(names)
         assert_no_leak(list(names))
-        if len(pkg["weights"]["coef"]) != k:
-            return "agirlik boyutu ozellik sayisina uymuyor"
+        coef = np.asarray(pkg["weights"]["coef"], float)
+        if len(coef) != k or not np.isfinite(coef).all():
+            return "agirlik boyutu veya degeri gecersiz"
+        if not np.isfinite(float(pkg["weights"]["intercept"])):
+            return "kesisim gecersiz"
         for key in ("fill", "mean", "std"):
-            if len(pkg["standardization"][key]) != k:
-                return f"standardizasyon.{key} boyutu uymuyor"
+            arr = np.asarray(pkg["standardization"][key], float)
+            if len(arr) != k or not np.isfinite(arr).all():
+                return f"standardizasyon.{key} gecersiz"
+            if key == "std" and not (arr > 0).all():
+                return "standardizasyon.std pozitif olmali"
         return None
     except Exception as e:  # noqa: BLE001 - dogrulayici asla firlatmaz
         return f"paket gecersiz: {type(e).__name__}: {e}"

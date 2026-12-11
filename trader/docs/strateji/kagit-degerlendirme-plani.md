@@ -3,6 +3,8 @@
 > 25 Kasım: sahip kararıyla ders sistemi KALDIRILDI (`trader_core/lesson.py`, `lesson_run`, gece notu, onay/ret akışı, panel/Telegram ders bölümleri; öğrenme ML1'e taşındı). Bu belgedeki ders/not/onay (`/ders`, `/onayla`, `/reddet`) bölümleri tarihsel kayıttır, geçerli değildir. Defterin parametre sürümü mekanizması (kullanıcı sürümü, etkinleştirme, `parent_version_id`) ve şeması AYNEN kalır.
 
 
+> [Güncel config/engine.paper.json uyumu: 107 çift, max_open_risk=0.2, max_same_dir_risk=0.2, arms=0]
+
 > 18 Kasım: kullanıcı kararıyla değişti. Kâğıt bot tek ve düzdür (ikiz/gölge/deney botu yok), 14 enstrüman (26 Kasım sadeleşmesi; 44 enstrüman tarihçedir), tüm aileler, ML ve ders ilk işlemden etkin, risk %1/16 pozisyon (20 Kasım: 24 pozisyon, toplam açık risk %24, aynı yön %16). Bu planın ikiz kıyası, gölge ve canlıya geçiş (CANLI-K1 vb.) ölçütleri **[ASKIDA — kullanıcı yeniden belirleyecek]**; yalnız kâğıt izleme/raporlama kısımları geçerlidir. Güncel rakamlar için `docs/guncel-rakamlar.md`.
 
 **Yazan:** mentor · **Durum:** ön kayıt. Kağıt işlem (30 Kasım 2026) başlamadan yazıldı; kağıt başladıktan sonra bu belgedeki hiçbir sayı, formül ya da kural sonuca bakılarak değiştirilmez. Değişiklik gerekiyorsa §9'daki yol izlenir.

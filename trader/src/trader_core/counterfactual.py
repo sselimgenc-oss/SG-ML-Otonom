@@ -34,7 +34,7 @@ TARGET_R = 2.0
 FEE_RATE = 0.0005                     # taraf basina
 SLIPPAGE_RATE = 0.0005                # taraf basina
 # 23.11.2026 kullanici karari: kilit ACIK (trader_engine.holdout.KILIT_ACIK'in kopyasi; esitlik testle denetlenir)
-KILIT_ACIK = True
+KILIT_ACIK = False  # Denetim duzeltmesi (KR-1): trader_engine.holdout.KILIT_ACIK ile esitlendi
 HOLDOUT_START = datetime(2026, 5, 1, tzinfo=timezone.utc)
 HOLDOUT_END = datetime(2026, 11, 1, tzinfo=timezone.utc)
 GAP_GRACE = timedelta(hours=24)       # ufuk dolduktan sonra bu kadar bekleyip hala eksik mum varsa 'data_gap' yazilir

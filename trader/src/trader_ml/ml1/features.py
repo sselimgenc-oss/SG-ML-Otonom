@@ -118,7 +118,6 @@ def bar_features(c: pd.DataFrame, lookup: BarsLookup, params: S.SignalParams | N
     out = pd.DataFrame(np.nan, index=c.index, columns=cols)
     if len(c) == 0:
         return out
-    pos_of = {ix: j for j, ix in enumerate(c.index)}
     for (pair, tf), sub in c.groupby(["pair", "tf"], sort=False):
         got = lookup(pair, tf)
         if got is None:

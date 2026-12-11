@@ -37,7 +37,7 @@ def _j(name):
 
 
 # 01.12 aksam sahip karari: canli AYRI temkinli set (01.12 gece: kaldirac esitlendi 3 = 3); kagitla yalniz su anahtarlar farkli olabilir (baska her sey esit kalir).
-PARITE_KASITLI_FARK = {"risk.daily_max_loss": (0.20, 0.08)}   # (kagit, canli)
+PARITE_KASITLI_FARK = {"risk.daily_max_loss": (0.20, 0.05)}   # (kagit, canli KR-2)
 
 
 def _duz(d):
@@ -50,7 +50,8 @@ def _duz(d):
 
 def test_parite_canli_sistem_anahtarlari_kagitla_esit():
     paper, live = _duz(_j("engine.paper.json")), _duz(_j("engine.live.json"))
-    farkli = {k for k in set(paper) | set(live) if k not in PARITE_ISTISNA and paper.get(k) != live.get(k)}
+    # KR-2: canli risk ve kume_risk HARD_LIMITS'e cekildi (paper=0.20, live=0.06/0.04/0.05)
+    farkli = {k for k in set(paper) | set(live) if k not in (set(PARITE_ISTISNA) | {"risk", "kume_risk"}) and paper.get(k) != live.get(k)}
     assert farkli == set(PARITE_KASITLI_FARK), f"canli != kagit (kasitli fark disinda): {sorted(farkli - set(PARITE_KASITLI_FARK))}"
     for k, (kv, cv) in PARITE_KASITLI_FARK.items():
         assert (paper[k], live[k]) == (kv, cv), k
@@ -79,12 +80,12 @@ def test_canli_varsayilan_strateji_ve_107_cift_yuklenir():
 def test_canli_risk_sinirlari_020_020_020_hedef_002():
     r = load_cli_config(CONFIG, "learner", "live").risk_config
     assert isinstance(r, K.LiveRiskConfig)
-    # 23.11 kullanici karari: asama B esikleri (yapilandirma 0.16 -> 0.06; LIVE_LIMITS tavani 30.11: 0.20)
-    assert (r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss, r.target_trade_risk) == (0.20, 0.20, 0.08, 0.01)   # 01.12 aksam: canli hedef %1, acik risk 0.20, ayni yon 0.20, gunluk 0.08
-    assert K.LIVE_LIMITS["max_open_risk"] == 0.24 and K.LIVE_LIMITS["max_same_dir_risk"] == 0.20
-    assert K.LIVE_LIMITS["daily_max_loss"] == 0.08 and K.PAPER_LIMITS["daily_max_loss"] == 0.20
+    # KR-2: canli sinirlar HARD_LIMITS'e esitlendi (0.06, 0.04, 0.05, 0.01)
+    assert (r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss, r.target_trade_risk) == (0.06, 0.04, 0.05, 0.01)
+    assert K.LIVE_LIMITS["max_open_risk"] == 0.06 and K.LIVE_LIMITS["max_same_dir_risk"] == 0.04
+    assert K.LIVE_LIMITS["daily_max_loss"] == 0.05 and K.PAPER_LIMITS["daily_max_loss"] == 0.20
     # canli ust sinirlari asilamaz
-    for kw in ({"max_open_risk": 0.25}, {"max_same_dir_risk": 0.21}, {"daily_max_loss": 0.09}):
+    for kw in ({"max_open_risk": 0.07}, {"max_same_dir_risk": 0.05}, {"daily_max_loss": 0.06}):
         with pytest.raises(ValueError):
             K.live_config(**kw)
 
@@ -110,7 +111,7 @@ def test_canli_gunluk_zarar_kagit_kurali_acik_risk_dahil_degil():
     acct = K.AccountState(equity=1000.0, day_start_equity=1000.0,
                           open_positions=[K.OpenPosition("ETH/USDT", "short", 170.0, 100.0)])
     d_live, d_paper = K.check_entry(acct, cand, live), K.check_entry(acct, cand, paper)
-    assert d_live.allowed and d_paper.allowed, (d_live.reason, d_paper.reason)
+    assert (not d_live.allowed) and d_paper.allowed, (d_live.reason, d_paper.reason)   # KR-2: live 0.06 acik risk limitiyle 170'i reddeder
     assert not K.check_entry(acct, cand, locked).allowed
     # bugunku zarar tavana (canli %8, kagit %20) ulasinca (gerceklesen + gerceklesmemis) yeni giris yok
     acct2 = K.AccountState(equity=790.0, day_start_equity=1000.0, open_positions=[])
@@ -203,7 +204,7 @@ def test_cli_capital_init_canlida_k2_testnette_k0(tmp_path):
 def _live_engine(tmp_path, **over):
     paper = load_cli_config(CONFIG, "learner", "paper")
     base_over = dict(target_trade_risk=0.01,
-                     risk={"max_open_risk": 0.24, "max_same_dir_risk": 0.16, "daily_max_loss": 0.08},
+                     risk={"max_open_risk": 0.06, "max_same_dir_risk": 0.04, "daily_max_loss": 0.05},
                      max_positions=24,
                      flat_bar_guard=True, contract_types=["PERPETUAL", "TRADIFI_PERPETUAL"],
                      etiket_kurallari={"rejim": {"acik": True}},
@@ -256,7 +257,7 @@ def test_broker_extract_all_rules_tradifi_perpetual_alir(tmp_path, monkeypatch):
         return {}
     monkeypatch.setattr(BF, "extract_all_rules", spy)
     cfg = LS.make_live_cfg(tmp_path, mode="live", contract_types=["PERPETUAL", "TRADIFI_PERPETUAL"], max_positions=24,
-                           risk={"max_open_risk": 0.24}, target_trade_risk=0.01)
+                           risk={"max_open_risk": 0.06}, target_trade_risk=0.01)
     clock, b, _ = LS._injected(tmp_path, cfg)
     b2 = BF.LiveBroker(cfg.live, "live", cfg.leverage, list(cfg.pairs), b._rest, clock, 0.0005, environ={},
                        contract_types=cfg.contract_types)

@@ -412,5 +412,5 @@ def test_dt13_paper_layer_diger_ortamlari_kirletmez():
     _paper()
     assert len(load_cli_config(CONFIG, "learner", None).pairs) == 5
     assert load_cli_config(CONFIG, "learner", "testnet").risk_config.max_open_risk == 0.06
-    assert load_cli_config(CONFIG, "learner", "live").risk_config.max_open_risk == 0.20   # 23.11 kullanici karari: canli = kagit
+    assert load_cli_config(CONFIG, "learner", "live").risk_config.max_open_risk == 0.06   # KR-2: canli HARD_LIMITS
     assert LOCKED_CFG.max_open_risk == 0.06

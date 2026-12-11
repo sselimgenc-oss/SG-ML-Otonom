@@ -12,7 +12,7 @@ from .errors import EngineError
 
 # 23.11.2026 kullanici karari ("ac"): 2026-05-01 -> 2026-11-01 donemi egitim/arastirma/rapor/motor tarafinda okunabilir.
 # Bagimsiz sinav hakki bilerek terk edildi (research/holdout/muhur.json acildi=true). True iken hicbir kilit/atlama calismaz.
-KILIT_ACIK = True
+KILIT_ACIK = False  # Denetim duzeltmesi (KR-1): bagimsiz holdout kilidi yeniden etkinlestirildi
 
 HOLDOUT = (datetime(2026, 5, 1, tzinfo=timezone.utc), datetime(2026, 11, 1, tzinfo=timezone.utc))
 

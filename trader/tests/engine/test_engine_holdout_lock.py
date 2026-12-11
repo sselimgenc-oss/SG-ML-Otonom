@@ -37,19 +37,21 @@ def _d(y, m, d):
 
 
 def test_kilit_acik_bayragi():
-    assert H.KILIT_ACIK is True
+    assert H.KILIT_ACIK is False
 
 
 def test_acik_kilitte_check_holdout_gecer():
-    H.check_holdout(_d(2026, 5, 1), _d(2026, 11, 1))
-    H.check_holdout(_d(2026, 10, 1), _d(2026, 10, 2))
-    assert not H.in_holdout(_d(2026, 6, 1))
+    with pytest.raises(H.BacktestArgError):
+        H.check_holdout(_d(2026, 5, 1), _d(2026, 11, 1))
+    with pytest.raises(H.BacktestArgError):
+        H.check_holdout(_d(2026, 10, 1), _d(2026, 10, 2))
+    assert H.in_holdout(_d(2026, 6, 1))
 
 
 def test_acik_kilitte_run_range_holdout_icinde_bar_okumaya_gecer():
-    # kilit reddi yok -> ilk view erisimi (_Touched) gelir
+    # kilit kapali (KR-1) -> backtest holdout icinde reddedilir
     for s, e in ((_d(2026, 10, 1), _d(2026, 10, 2)), (_d(2026, 4, 30), _d(2026, 5, 2)), (_d(2026, 10, 31), _d(2026, 11, 2))):
-        with pytest.raises(_Touched):
+        with pytest.raises(H.BacktestArgError):
             _engine("backtest").run_range(s, e)
 
 

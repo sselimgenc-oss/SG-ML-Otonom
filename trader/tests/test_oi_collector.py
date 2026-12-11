@@ -81,11 +81,11 @@ def kilitli(monkeypatch):
 
 def test_acik_kilitte_pencere_bolunmez_ve_satir_yazilir(tmp_path):
     H0, H1 = C.HOLDOUT_START_MS, C.HOLDOUT_END_MS
-    assert C.KILIT_ACIK is True and not C.in_holdout(H0)
-    assert C.clip_windows(H0 - 10 * C.PERIOD_MS, H1 + 10 * C.PERIOD_MS) == [(H0 - 10 * C.PERIOD_MS, H1 + 10 * C.PERIOD_MS)]
-    assert C.clip_windows(H0 + 1, H1 - 1) == [(H0 + 1, H1 - 1)]
+    assert C.KILIT_ACIK is False and C.in_holdout(H0)
+    assert C.clip_windows(H0 - 10 * C.PERIOD_MS, H1 + 10 * C.PERIOD_MS) == [(H0 - 10 * C.PERIOD_MS, H0 - 1), (H1, H1 + 10 * C.PERIOD_MS)]
+    assert C.clip_windows(H0 + 1, H1 - 1) == []
     db = _db(tmp_path)
-    assert C.upsert(db, "BTC/USDT", [{"ts": H0 + C.PERIOD_MS, "oi": 1.0}, {"ts": H1, "oi": 2.0}], 1) == 2
+    assert C.upsert(db, "BTC/USDT", [{"ts": H0 + C.PERIOD_MS, "oi": 1.0}, {"ts": H1, "oi": 2.0}], 1) == 1
 
 
 @pytest.mark.usefixtures("kilitli")
@@ -208,7 +208,7 @@ def test_script_main_end_to_end_with_fake_client(tmp_path):
     assert rc == 0 and len(calls) >= 5
     assert {p for p, _ in calls} == {v[0] for v in C.ENDPOINTS.values()}
     n = sqlite3.connect(db).execute("SELECT COUNT(*) FROM positioning_5m").fetchone()[0]
-    assert 8000 < n < 9000          # kilit ACIK (23.11.2026): 30 gunluk geri pencere (~8640 satir) kilitli doneme dusse de tam yazilir
+    assert 1500 < n < 2000          # KR-1 kilit KAPALI: NOW oncesi 30 gunun holdout kismi kirpilir, post-holdout (~1697 satir) yazilir
     pairs, mdb = RUN.load_pairs_and_db(ROOT / "config")
     assert len(pairs) == 5 and mdb.endswith("trader/var/market.sqlite")
 

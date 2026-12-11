@@ -35,11 +35,12 @@ def feature_vector(o, h, l, c, i: int, side: str):
     s = SIDE_SIGN[side]
     lo = i - WINDOW + 1
     ow, hw, lw, cw = o[lo:i + 1], h[lo:i + 1], l[lo:i + 1], c[lo:i + 1]
-    atr = atr_at(h, l, c, i)
+    tr = np.maximum(hw[1:] - lw[1:], np.maximum(np.abs(hw[1:] - cw[:-1]), np.abs(lw[1:] - cw[:-1])))
+    atr = float(tr[-ATR_LEN:].mean())
     rng = float(hw[-1] - lw[-1])
     if not (np.isfinite(atr) and atr > 0 and rng > 0):
         return None
-    tr_mean = float(np.maximum(hw[1:] - lw[1:], np.maximum(np.abs(hw[1:] - cw[:-1]), np.abs(lw[1:] - cw[:-1]))).mean())
+    tr_mean = float(tr.mean())
     last = float(cw[-1])
     rets = [s * (last - float(cw[-1 - k])) / atr for k in LAGS]
     body = s * (last - float(ow[-1])) / rng

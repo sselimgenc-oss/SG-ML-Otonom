@@ -83,7 +83,8 @@ def test_ayar_yuklenir_ve_risk_config_kume_tasir():
     assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.20, "hisse": 0.20, "emtia": 0.10}      # 01.12 sahip karari
     from evren_destek import EMTIA, HISSE_50, KRIPTO
     assert {n: set(p) for n, p, _c in rc.kume_risk} == {"kripto": set(KRIPTO), "hisse": set(HISSE_50), "emtia": set(EMTIA)}
-    assert load_cli_config(CONFIG, "learner", "live").risk_config.kume_risk == rc.kume_risk
+    live_kr = load_cli_config(CONFIG, "learner", "live").risk_config.kume_risk
+    assert {n: c for n, _p, c in live_kr} == {"kripto": 0.04, "hisse": 0.04, "emtia": 0.04}
 
 
 @pytest.mark.parametrize("mod", [
@@ -103,7 +104,10 @@ def test_ayar_dogrulama(mod):
 
 
 def test_paper_live_kume_esit():
-    assert json.loads((CONFIG / "engine.paper.json").read_text())["kume_risk"] == json.loads((CONFIG / "engine.live.json").read_text())["kume_risk"]
+    p = json.loads((CONFIG / "engine.paper.json").read_text())["kume_risk"]
+    l = json.loads((CONFIG / "engine.live.json").read_text())["kume_risk"]
+    assert set(p["kumeler"]) == set(l["kumeler"])
+    assert all(l["kumeler"][k]["ayni_yon"] == 0.04 for k in l["kumeler"])
 
 
 # ---------------------------------------------------------------- Hiz

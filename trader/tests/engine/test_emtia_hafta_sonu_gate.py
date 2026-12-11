@@ -53,7 +53,9 @@ def _kur(tmp_path, mode, takvim=None):
     state.open_positions = lambda: []   # type: ignore[method-assign]
     broker = SimpleNamespace(account=lambda: SimpleNamespace(equity=1000.0, wallet=1000.0))
     rules = lambda p: SymbolRules(p, p.replace("/", ""), 0.01, 0.001, 0.001, 1e9, 5.0)  # noqa: E731
-    g = EntryGate(dataclasses.replace(CFG, mode=mode, risk={**CFG.risk, "daily_max_loss": 0.08} if mode == "live" else CFG.risk),   # 01.12 aksam: canli gunluk 0.08
+    live_risk = {"max_open_risk": 0.06, "max_same_dir_risk": 0.04, "daily_max_loss": 0.05, "target_trade_risk": 0.01}
+    live_kr = {**CFG.kume_risk, "kumeler": {k: {**v, "ayni_yon": 0.04} for k, v in CFG.kume_risk["kumeler"].items()}}
+    g = EntryGate(dataclasses.replace(CFG, mode=mode, risk={**CFG.risk, **live_risk} if mode == "live" else CFG.risk, kume_risk=live_kr if mode == "live" else CFG.kume_risk),
                   led, state, Killswitch(str(tmp_path / "KILL"), clock), NoVeto(), clock,
                   broker, rules)
     if takvim is not None:

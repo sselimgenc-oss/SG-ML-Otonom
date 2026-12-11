@@ -50,7 +50,7 @@ MAX_TRADES_PER_RUN = 2000            # EXIT_CF_MAX_TRADES_PER_RUN
 GRID_MIN = 15                        # stop vurusu 15 dk mumlarla oynatilir
 GAP_GRACE = timedelta(hours=24)
 # 23.11.2026 kullanici karari: kilit ACIK (trader_engine.holdout.KILIT_ACIK'in kopyasi; esitlik testle denetlenir)
-KILIT_ACIK = True
+KILIT_ACIK = False  # Denetim duzeltmesi (KR-1): trader_engine.holdout.KILIT_ACIK ile esitlendi
 HOLDOUT_START = datetime(2026, 5, 1, tzinfo=timezone.utc)      # trader_engine.holdout.HOLDOUT'un kopyasi (esitlik testi)
 HOLDOUT_END = datetime(2026, 11, 1, tzinfo=timezone.utc)
 MARKET_SCHEMA_VERSION = 1            # trader_engine.marketdata.store.SCHEMA_VERSION kopyasi

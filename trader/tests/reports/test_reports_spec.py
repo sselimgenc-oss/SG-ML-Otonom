@@ -601,8 +601,8 @@ def test_h1_run_level_lock_acik_kilitte_kosu_okunur(tmp_path):
     (run / "meta.json").write_text(json.dumps({"period": [T("2026-04-01"), T("2026-06-01")], "pairs": ["BTC/USDT"], "trigger_tf": "1h"}))
     (run / "ledger.sqlite").write_bytes(b"BU BIR SQLITE DEGIL - okunursa hata verir")
     r = go_bt(tmp_path, run)
-    assert r.rc != 3, r.text                       # kilit reddi (holdout_locked, kod 3) yok; bozuk defter artik okunmaya calisilir
-    assert "holdout_locked" not in r.text
+    assert r.rc == 3, r.text                       # KR-1 kilit kapali: holdout_locked (kod 3)
+    assert "holdout_locked" in r.text
 
 
 def _holdout_trades():
@@ -621,10 +621,10 @@ def test_h2_h4_row_level_filter_and_counter(tmp_path):
     r = go(sc, now="2026-11-17T00:00:00Z")
     assert r.rc == 0, r.text
     rows = r.csv_rows()
-    assert set(rows) == {"A", "B", "C", "D", "E"}
-    assert r.summary["holdout_skipped"] == 0
-    assert r.js["counters"]["holdout_skipped"] == 0
-    assert "Kilitli dönem" not in r.md and "atlanan satır" not in r.md
+    assert set(rows) == {"B", "D"}
+    assert r.summary["holdout_skipped"] == 3
+    assert r.js["counters"]["holdout_skipped"] == 3
+    assert "Kilitli dönem" in r.md
 
 
 def test_h2_decision_rows_filtered(tmp_path):
@@ -636,8 +636,8 @@ def test_h2_decision_rows_filtered(tmp_path):
     sc = scenario(tmp_path, dec, [], cf=cf)
     r = go(sc, now="2026-11-17T00:00:00Z")
     assert r.rc == 0, r.text
-    assert r.summary["n_decisions"] == 4                 # kilit acik: kilitli donem kararlari da okunur
-    assert r.summary["holdout_skipped"] == 0
+    assert r.summary["n_decisions"] == 2
+    assert r.summary["holdout_skipped"] == 2
 
 
 def test_h3_market_holdout_bars_never_influence_results(tmp_path):
@@ -697,8 +697,8 @@ def test_h5_header_line_and_2026_partial(tmp_path):
     sc = scenario(tmp_path, [], tr)
     r = go(sc, now="2026-11-17T00:00:00Z")
     assert r.rc == 0, r.text
-    assert "Kilitli dönem" not in r.md and "okunmadı" not in r.md      # kilit acik: kilit metni uretilmez
-    assert "kısmi (yıl devam ediyor)" in r.md
+    assert "Kilitli dönem" in r.md
+    assert "kısmi (kilitli dönem hariç)" in r.md
 
 
 # ================================================================================================ I: istatistik
@@ -1417,7 +1417,7 @@ def test_c1_json_and_md_warnings(tmp_path):
     keys = list(js)
     assert keys == sorted(keys)
     md = r.md
-    assert "Kilitli dönem" not in md                           # kilit acik (23.11.2026): kilit uyarisi uretilmez
+    assert "Kilitli dönem" in md
     order = ["Bu rapor ayar değiştirmez; geçmişe bakarak 'keşke' okuması içerir.",
              "Alınmayan sinyallerin sonucu (karşı-olgu) üst sınırdır: emir gerçekleşmesi, sonraki kapılar ve gerçek çıkış kuralı hesaba katılmaz (varsayım).",
              "Çıkış sonrası yol ve 'trend ödedi' etiketi geleceği kullanır; yalnız değerlendirmedir."]

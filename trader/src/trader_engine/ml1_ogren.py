@@ -101,7 +101,7 @@ def uydur(d: pd.DataFrame, X: np.ndarray, simdi: datetime, *, yari_omur_gun: flo
     simdi_ns = pd.Timestamp(simdi).as_unit("ns").value
     ts = pd.DatetimeIndex(d["decision_ts"]).as_unit("ns").asi8
     yas_gun = (simdi_ns - ts) / 86_400e9
-    keep = np.flatnonzero(yas_gun <= pencere_gun)
+    keep = np.flatnonzero((yas_gun >= 0) & (yas_gun <= pencere_gun))
     if len(keep) == 0:
         return None
     keep = keep[np.lexsort((d["k"].to_numpy()[keep], ts[keep]))]          # kanonik sira
@@ -187,6 +187,14 @@ def _kiyas_hesapla(p: np.ndarray, y: np.ndarray, pr: np.ndarray, sha12: str | No
             "fark_se": r6(se), "fark_alt": None if ort is None or se is None else r6(ort - 1.96 * se), "auc_yeni": r6(a_y), "auc_ref": r6(a_r)}
 
 
+def _w_log_loss(p: np.ndarray, y: np.ndarray, w: np.ndarray) -> float | None:
+    if len(y) == 0 or not np.any(w > 0):
+        return None
+    pc = np.clip(p, 1e-9, 1 - 1e-9)
+    l = -(y * np.log(pc) + (1.0 - y) * np.log(1.0 - pc))
+    return round(float(np.average(l, weights=w)), 6)
+
+
 def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_agirlik=1.0, deneme=1, ayar=None, kiyas_pkg=None) -> dict:
     if len(d) == 0:
         return {"gecti": False, "neden": "sinama_yetersiz_veri"}
@@ -195,7 +203,8 @@ def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_a
     z_k = sinama_z(deneme, ay)
     simdi_ns = pd.Timestamp(simdi).as_unit("ns").value
     ts = pd.DatetimeIndex(d["decision_ts"]).as_unit("ns").asi8
-    keep = np.flatnonzero((simdi_ns - ts) / 86_400e9 <= pencere_gun)
+    yas_gun = (simdi_ns - ts) / 86_400e9
+    keep = np.flatnonzero((yas_gun >= 0) & (yas_gun <= pencere_gun))
     keep = keep[np.lexsort((d["k"].to_numpy()[keep], ts[keep]))]
     keep = keep[-int(maks_satir):]
     n = len(keep)
@@ -215,7 +224,7 @@ def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_a
     gercek_m = ~dd["sanal"].to_numpy(bool) if "sanal" in dd.columns else None
     sinirlar = [int(ts_k[n - (K - j) * m]) for j in range(K)] + [None]
     dilimler: list[dict] = []
-    P, Y, P0, GM, PR = [], [], [], [], []
+    P, Y, P0, W, GM, PR = [], [], [], [], [], []
     kiyas_pkg_, kiyas_ozet = None, None
     if kiyas_pkg is not None:                                                     # D3: referans paket (callable: ilk dilimin basi -> paket | None)
         try:
@@ -228,7 +237,7 @@ def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_a
         t_b = sinirlar[j]
         h = (ts_k >= t_b) if sinirlar[j + 1] is None else ((ts_k >= t_b) & (ts_k < sinirlar[j + 1]))
         egit = (ts_k < t_b) & ~np.isin(ev, ev[h]) & (ex_ns < t_b)          # olay ambargosu + etiket ufku arindirmasi
-        dl: dict = {"n_egitim": int(egit.sum()), "n_sinama": int(h.sum()), "ll_model": None, "ll_taban": None, "auc": None, "gecti": False,
+        dl: dict = {"n_egitim": int(egit.sum()), "n_sinama": int(h.sum()), "ll_model": None, "ll_taban": None, "ll_model_w": None, "ll_taban_w": None, "auc": None, "gecti": False,
                     "sinir_ts": pd.Timestamp(t_b, unit="ns", tz="UTC").isoformat()}
         dilimler.append(dl)
         if not h.any():
@@ -238,12 +247,16 @@ def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_a
         if r_e is None:
             continue
         y_h = y_all[h]
+        w_h = agirliklar(dd[h].reset_index(drop=True), simdi, yari_omur_gun=yari_omur_gun, sanal_agirlik=sanal_agirlik)
         p = M._sigmoid(M.standardize(Xk[h], r_e["st"]) @ r_e["coef"] + r_e["b"])      # kapiyla ayni puanlama yolu: z kirpmasi YOK
         p0 = float(np.clip(y_all[egit].mean(), 1e-6, 1 - 1e-6))
         ll_m, ll_t, auc = M.log_loss(p, y_h), M.log_loss(np.full(len(y_h), p0), y_h), _auc(p, y_h)
-        dl.update({"ll_model": round(ll_m, 6), "ll_taban": round(ll_t, 6), "auc": None if not np.isfinite(auc) else round(auc, 6), "taban_oran": round(p0, 6)})
+        ll_mw = _w_log_loss(p, y_h, w_h)
+        ll_tw = _w_log_loss(np.full(len(y_h), p0), y_h, w_h)
+        dl.update({"ll_model": round(ll_m, 6), "ll_taban": round(ll_t, 6), "ll_model_w": ll_mw, "ll_taban_w": ll_tw,
+                   "auc": None if not np.isfinite(auc) else round(auc, 6), "taban_oran": round(p0, 6)})
         dl["gecti"] = bool(len(np.unique(y_h)) == 2 and ll_m < ll_t and auc > 0.5)
-        P.append(p), Y.append(y_h), P0.append(np.full(len(y_h), p0))
+        P.append(p), Y.append(y_h), P0.append(np.full(len(y_h), p0)), W.append(w_h)
         if kiyas_pkg_ is not None:
             PR.append(M._sigmoid(M.standardize(Xk[h], kiyas_pkg_["standardization"]) @ np.asarray(kiyas_pkg_["weights"]["coef"], float)
                                  + float(kiyas_pkg_["weights"]["intercept"])))
@@ -254,13 +267,16 @@ def _sina(d, X, simdi, *, yari_omur_gun, pencere_gun, maks_satir, ridge, sanal_a
     if not P:
         out["neden"] = "sinama_egitim_uydurulamadi"
         return out
-    p, y, p0 = np.concatenate(P), np.concatenate(Y), np.concatenate(P0)
+    p, y, p0, w_all = np.concatenate(P), np.concatenate(Y), np.concatenate(P0), np.concatenate(W)
     ll_m, ll_t, auc = M.log_loss(p, y), M.log_loss(p0, y), _auc(p, y)
+    ll_mw = _w_log_loss(p, y, w_all)
+    ll_tw = _w_log_loss(p0, y, w_all)
     n1 = float((y > 0.5).sum())
     n0 = float(len(y) - n1)
     se0 = math.sqrt((n1 + n0 + 1.0) / (12.0 * n1 * n0)) if n1 > 0 and n0 > 0 else float("nan")
     gerekli = 0.5 + z_k * se0 if np.isfinite(se0) else None
-    out.update({"n_sinama": int(len(y)), "ll_model": round(ll_m, 6), "ll_taban": round(ll_t, 6), "auc": None if not np.isfinite(auc) else round(auc, 6),
+    out.update({"n_sinama": int(len(y)), "ll_model": round(ll_m, 6), "ll_taban": round(ll_t, 6), "ll_model_w": ll_mw, "ll_taban_w": ll_tw,
+                "auc": None if not np.isfinite(auc) else round(auc, 6),
                 "taban_oran": next((x["taban_oran"] for x in reversed(dilimler) if "taban_oran" in x), None),
                 "auc_gerekli": None if gerekli is None else round(gerekli, 6)})
     if GM:

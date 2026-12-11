@@ -128,7 +128,9 @@ def test_sinir_ve_max_kaldirac():
 
 def _gate(tmp_path, mode):
     e = G._kur(tmp_path)
-    e.g.cfg = dataclasses.replace(G.CFG, mode=mode, leverage=3, risk={**G.CFG.risk, "daily_max_loss": 0.08} if mode == "live" else G.CFG.risk)   # 30.11: kagit/canli kaldirac 5; bu testler 3x geometrisiyle kapi mekanigini sinar
+    live_risk = {"max_open_risk": 0.06, "max_same_dir_risk": 0.04, "daily_max_loss": 0.05, "target_trade_risk": 0.01}
+    live_kr = {**G.CFG.kume_risk, "kumeler": {k: {**v, "ayni_yon": 0.04} for k, v in G.CFG.kume_risk["kumeler"].items()}}
+    e.g.cfg = dataclasses.replace(G.CFG, mode=mode, leverage=3, risk={**G.CFG.risk, **live_risk} if mode == "live" else G.CFG.risk, kume_risk=live_kr if mode == "live" else G.CFG.kume_risk)
     e.g._etiket_karari = lambda *a, **k: None
     return e
 

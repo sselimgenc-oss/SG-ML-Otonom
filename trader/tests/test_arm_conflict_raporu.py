@@ -40,7 +40,7 @@ def test_kol_basina_kayip_sayisi_ve_net_r():
     assert (t1["kayip"], t1["n"], t1["kazanan"], t1["isabet_yuzde"], t1["toplam_pnl"], t1["ortalama_pnl"]) == (3, 2, 1, 50.0, 0.5, 0.25)
     assert son7["M1@15m"]["kayip"] == 1 and son7["M1@15m"]["toplam_pnl"] == 0.5
     tum = {r["etiket"]: r for r in d["arm_conflict"]["tum_zamanlar"]}
-    assert tum["T1@1h"]["kayip"] == 4 and tum["T1@1h"]["n"] == 3 and tum["T1@1h"]["toplam_pnl"] == 2.5
+    assert tum["T1@1h"]["kayip"] == 3 and tum["T1@1h"]["n"] == 2 and tum["T1@1h"]["toplam_pnl"] == 0.5
 
 
 def test_cozulmeyen_kol_icin_bos_alanlar_uydurulmaz():

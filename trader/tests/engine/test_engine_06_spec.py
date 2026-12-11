@@ -274,7 +274,7 @@ def test_cli_module_entry_exit_code_holdout(ws):
     env = dict(os.environ, PYTHONPATH=str(REPO / "src"))
     p = subprocess.run([sys.executable, "-m", "trader_engine", "backtest", "--id", "sub", "--period",
                         "20260501-20260601"], cwd=ws.root, env=env, capture_output=True, text=True, timeout=120)
-    assert "holdout_locked" not in (p.stdout + p.stderr), p.stderr[-500:]      # 23.11.2026: kilit acik -> kilit reddi yok (veri yoksa baska kod)
+    assert p.returncode == 2 and "holdout_locked" in (p.stdout + p.stderr), p.stderr[-500:]
 
 
 # ===================================================================== 2. strateji secimi (kayit defteri adi)

@@ -143,10 +143,10 @@ def kilitli(monkeypatch):
 
 def test_acik_kilitte_varsayilan_pencere_yok():
     hs, he = EC.to_ms(EC.HOLDOUT_START), EC.to_ms(EC.HOLDOUT_END)
-    assert EC.KILIT_ACIK is True
-    assert EC.holdout_hit(hs, he) is False and EC.holdout_hit(hs - 5, hs + 5) is False
-    assert EC._split_ranges(hs - 5, he + 5) == [(hs - 5, he + 5)]
-    assert EC.holdout_hit(hs, he, (EC.HOLDOUT_START, EC.HOLDOUT_END)) is True      # acik `holdout` argumani yine uygulanir
+    assert EC.KILIT_ACIK is False
+    assert EC.holdout_hit(hs, he) is True and EC.holdout_hit(hs - 5, hs + 5) is True
+    assert EC._split_ranges(hs - 5, he + 5) == [(hs - 5, hs), (he, he + 5)]
+    assert EC.holdout_hit(hs, he, (EC.HOLDOUT_START, EC.HOLDOUT_END)) is True
 
 
 @pytest.mark.usefixtures("kilitli")
