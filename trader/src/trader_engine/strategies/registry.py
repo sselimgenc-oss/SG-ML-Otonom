@@ -7,11 +7,12 @@ from collections.abc import Mapping
 
 from .base import Strategy, StrategyError
 from .bos import NAME as _BOS_NAME, make_bos
+from .neon_v1 import NAME as _NEON_NAME, make_neon_v1
 
 __all__ = ["StrategyError", "list_strategies", "get_strategy", "parse_label", "make_label", "register"]
 
 # Sifirdan baslangic: yalniz `bos` (sinyal uretmeyen varsayilan) kayitlidir. Yeni stratejiler `register(ad, fabrika)` ile eklenir.
-_FACTORIES: dict = {_BOS_NAME: make_bos}
+_FACTORIES: dict = {_BOS_NAME: make_bos, _NEON_NAME: make_neon_v1}
 _NAME_RE = re.compile(r"[a-z][a-z0-9_]{0,39}")
 _LABEL_RE = re.compile(r"strategy:([a-z][a-z0-9_]{0,39})@(\S+)")
 DEFAULT_NAME = _BOS_NAME

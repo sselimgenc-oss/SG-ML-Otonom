@@ -1,1 +1,6 @@
-{"bot": "learner"}
+{
+  "bot": "learner",
+  "pairs": ["BTC/USDT", "XAU/USDT"],
+  "optional_pairs": ["XAU/USDT"],
+  "strategy": "neon_v1"
+}
