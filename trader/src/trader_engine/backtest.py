@@ -340,6 +340,7 @@ class BacktestRunner:
         kw = dict(mode="backtest", bot="learner", strategy=s.strategy, cost=cost,
                   target_trade_risk=(K.LOCKED_CFG.target_trade_risk if s.target_trade_risk is None else s.target_trade_risk),
                   record_filtered_candidates=bool(s.record_filtered),
+                  optional_pairs=(),  # DD-12 WP-01: opsiyonel çiftler yalnız çalışan paper evreninde anlamlıdır
                   shadow_blocks=(("regime", "r1_disabled", "same_bar_reentry") if s.record_shadow else ()))
         if s.pairs:
             kw["pairs"] = tuple(canon_pair(p) for p in s.pairs)

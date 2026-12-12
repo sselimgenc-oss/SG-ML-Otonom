@@ -29,6 +29,12 @@ PARITE_ISTISNA = {
     "kasa_sifirla": "01.12 aksam: tek seferlik KAGIT kasa sifirlama isareti; canli desteklemez (config reddeder)",
     "tam_sifirla": "03.12: tek seferlik KAGIT tam sifirlama isareti; canli desteklemez (config reddeder)",
     "bot": "kagit dosyasi bot adini acik yazar; canli bot adini engine.learner.json'dan alir (ayni: learner)",
+    "strategy": "paper Neon v1; live mevcut bos stratejisini korur",
+    "pairs": "paper iki pariteye daraltilir; live genis evreni korur",
+    "optional_pairs": "paper ve live farkli veri gereksinimlerine sahiptir",
+    "clusters": "evren kapsamiyla birlikte degisir",
+    "cost_overrides": "yalniz paper evrenindeki enstrumanlar icin",
+    "wallet_start": "paper ilk kurulum bakiyesi 2000; live ayri profilde kalir",
 }
 
 
@@ -65,14 +71,17 @@ def test_parite_canliya_ozgu_anahtarlar_canlida_kalir():
     assert live["live"]["expected_wallet_max"] == 2000.0 and live["live"]["account_tag"] == "canli-alt1"
 
 
-def test_canli_varsayilan_strateji_ve_107_cift_yuklenir():
+def test_live_genis_evreni_korur_paper_neon_iki_cift_yukler():
     live, paper = load_cli_config(CONFIG, "learner", "live"), load_cli_config(CONFIG, "learner", "paper")
     assert live.mode == "live" and live.strategy == "bos"
-    assert len(live.pairs) == 107 and "INJ/USDT" in live.pairs and list(live.pairs) == list(paper.pairs)
+    assert len(live.pairs) == 107 and "INJ/USDT" in live.pairs
+    assert paper.pairs == ("BTC/USDT", "XAU/USDT") and paper.strategy == "neon_v1"
+    assert paper.optional_pairs == ("XAU/USDT",)
     assert len(live.optional_pairs) == 88 and set(live.optional_pairs) <= set(live.pairs)   # eski hisse verisi acilisi bloklamaz
     assert live.contract_types == ("PERPETUAL", "TRADIFI_PERPETUAL")
     assert live.max_positions == 50 and live.flat_bar_guard is True   # 24.11 kullanici karari: max_positions 36 -> 14 (kagit = canli)
-    assert live.clusters == paper.clusters and live.cost_overrides == paper.cost_overrides
+    assert len(live.clusters) == 5 and set(paper.clusters) == {"kripto_buyuk", "metal"}
+    assert live.cost_overrides and paper.cost_overrides == {}
     assert live.etiket_kurallari == paper.etiket_kurallari
     assert live.exit_modes == paper.exit_modes          # canli kagitla ayni cikis kiplerini kullanir (istisna yok)
 
@@ -394,7 +403,8 @@ def test_kagit_ve_canli_capital_floor_tutusu_ayni_dizide_ayni(tmp_path):
 def test_max_positions_50_sahip_karari_ve_hesap_tavani(mode):
     from trader_engine import arm_guard as AG
     cfg = load_cli_config(CONFIG, "learner", mode)
-    assert cfg.max_positions == 50 and len(cfg.pairs) == 107      # 01.12 sahip karari: en cok 50 acik pozisyon (cift sayisindan bagimsiz)
+    assert cfg.max_positions == 50
+    assert len(cfg.pairs) == (2 if mode == "paper" else 107)
     assert AG.account_full(50, 50) is True and AG.account_full(49, 50) is False
 
 

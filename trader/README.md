@@ -1,7 +1,7 @@
 # Trader - Binance USDT-M vadeli islem botu
 
 Kendi motorumuzla (`trader_engine`) calisan, once sahte para (paper) sonra canli Binance global
-USDT-M vadeli islem botu. Tek ornek calisir: **learner**. Ogrenme ML1 uzerinden yapilir (`trader_engine/ml1_ogren.py`).
+USDT-M vadeli islem botu. Tek ornek calisir: **learner**. Paper profili `neon_v1` stratejisini BTC/USDT ve XAU/USDT üzerinde seçer; XAU isteğe bağlı çifttir. Canlı profil ayrı olarak `bos` stratejisini ve kendi geniş evrenini korur. Ogrenme ML1 uzerinden yapilir (`trader_engine/ml1_ogren.py`).
 Ikiz (twin) DD-12'de, ders sistemi 25 Kasim'da kaldirildi.
 
 Belgeler: `docs/README.md` (motor, strateji, ml, risk, veri, arayuz, operasyon, denetim, devir).

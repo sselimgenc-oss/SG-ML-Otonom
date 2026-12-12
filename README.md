@@ -9,4 +9,4 @@ Binance USDT-M vadeli işlemlerde çalışan, makine öğrenmesi filtreli, kendi
 | [`arastirma/`](arastirma/README.md) | Kitap kartları (PDF kütüphanesinin özetleri) ve kart üretme araçları |
 | [`.github/`](.github/) | Otomatik testler (her gönderimde çalışır) |
 
-**Durum (Aralık 2026):** Altyapı hazır. Motor "bos" (boş) stratejiyle çalışıyor; yeni strateji takılması bekleniyor.
+**Durum (Aralık 2026):** Paper öğrenen profili `neon_v1` ile BTC/USDT ve XAU/USDT üzerinde çalışacak şekilde ayarlı. Canlı profil mevcut `bos` stratejisini ve ayrı geniş parite evrenini korur. Ortam ayarları ve geçiş adımları için [`trader/docs/`](trader/docs/README.md) belgelerine bakın.

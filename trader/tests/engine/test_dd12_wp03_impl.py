@@ -83,7 +83,8 @@ def test_feed_config_env(tmp_path):
     base = F.feed_config_from_base(d)
     paper = F.feed_config_from_base(d, "paper")
     assert len(base.pairs) == 5 and base.optional_pairs == () and base.contract_types == ("PERPETUAL",)
-    assert len(paper.pairs) == 107 and len(paper.optional_pairs) == 88 and "TRADIFI_PERPETUAL" in paper.contract_types   # 23.11 TON cikarildi; 30.11 sahip karari: evren 43
+    assert paper.pairs == ("BTC/USDT", "XAU/USDT") and paper.optional_pairs == ("XAU/USDT",)
+    assert "TRADIFI_PERPETUAL" in paper.contract_types
     assert paper.db_path == base.db_path
 
 

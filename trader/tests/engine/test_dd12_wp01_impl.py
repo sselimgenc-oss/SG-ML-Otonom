@@ -36,16 +36,15 @@ KRIPTO_YENI = {"ZEC", "NEAR", "UNI", "INJ", "TAO", "QNT", "AAVE", "1000PEPE", "E
 
 def test_paper_config_shape():
     c = load_cli_config(CFG, "learner", "paper")
-    assert c.mode == "paper" and c.bot == "learner" and len(c.pairs) == 107   # 01.12 sahip karari: evren 107 cift
-    assert set(json.loads((CFG / "engine.base.json").read_text())["pairs"]) <= set(c.pairs)
-    assert len(c.optional_pairs) == 88 and set(c.optional_pairs) <= set(c.pairs)
+    assert c.mode == "paper" and c.bot == "learner" and c.pairs == ("BTC/USDT", "XAU/USDT")
+    assert c.optional_pairs == ("XAU/USDT",) and c.strategy == "neon_v1"
     assert c.max_positions == 50 and c.shadow_blocks == ("regime", "r1_disabled", "same_bar_reentry")   # 24.11 kullanici karari: max_positions 14 (26.11 sahip karari #4)
     raw_paper = json.loads((CFG / "engine.paper.json").read_text())
     assert not {"ml_mode", "ml_pairs", "ml_features", "ml_model_path", "ml_experimental"} & set(raw_paper)   # 24.11: ML filtreleri silindi
-    assert list(c.clusters) == ["kripto_buyuk", "kripto_diger", "hisse", "metal", "enerji_sanayi"]   # kume tavani yok (25.11 sadelestirme 3/4)
-    assert [len(s.pairs) for s in c.clusters.values()] == [5, 45, 50, 4, 3]   # 01.12 sahip karari: evren 107 cift sabit
+    assert list(c.clusters) == ["kripto_buyuk", "metal"]
+    assert [s.pairs for s in c.clusters.values()] == [("BTC/USDT",), ("XAU/USDT",)]
     assert c.flat_bar_guard is True and "TRADIFI_PERPETUAL" in c.contract_types
-    assert set(c.cost_overrides) == {p for p in c.optional_pairs if not p.split('/')[0] in KRIPTO_YENI}   # 01.12: yeni 31 kripto istege bagli ama maliyet override yok
+    assert c.cost_overrides == {}
     r = c.risk_config
     assert (r.target_trade_risk, r.max_open_risk, r.max_same_dir_risk, r.daily_max_loss) == (0.01, 0.20, 0.20, 0.20)   # 01.12 aksam: hedef %1, acik risk 0.20, ayni yon 0.20, gunluk 0.20;   # 23.11 kullanici karari: asama B esikleri
 

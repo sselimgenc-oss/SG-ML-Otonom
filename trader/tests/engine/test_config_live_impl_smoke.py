@@ -8,7 +8,7 @@ import pytest
 
 from trader_core.risk import LOCKED_CFG
 from trader_engine import cli
-from trader_engine.config import apply_overrides, load_engine_config, load_keys
+from trader_engine.config import apply_overrides, load_cli_config, load_engine_config, load_keys
 from trader_engine.engine import EngineExit
 from trader_engine.errors import ConfigError
 
@@ -22,6 +22,9 @@ def _base(**kw):
     if kw.get("mode") in ("testnet", "live"):       # DD-8 yol kurali: testnet/live kagit `var`/`shared/KILL|PAUSE` yollarini kullanamaz
         for k, v in (("var_dir", "var-testnet"), ("kill_file", "shared/testnet/KILL"), ("pause_file", "shared/testnet/PAUSE")):
             kw.setdefault(k, v)
+    if kw.get("mode") == "testnet":
+        kw.setdefault("optional_pairs", ())
+        kw.setdefault("strategy", "bos")
     return apply_overrides(load_engine_config(CFG / "engine.base.json", CFG / "engine.learner.json"), **kw)
 
 
@@ -33,6 +36,9 @@ def test_paper_unchanged():
 def test_testnet_overlay_loads():
     c = load_engine_config(CFG / "engine.base.json", CFG / "engine.learner.json", overlay_path=CFG / "engine.testnet.json")
     assert c.mode == "testnet" and c.live is not None and c.var_dir == "var-testnet"
+    cli_cfg = load_cli_config(CFG, "learner", "testnet")
+    assert cli_cfg.strategy == "bos" and cli_cfg.optional_pairs == ()
+    assert len(cli_cfg.pairs) == 20 and "XAU/USDT" not in cli_cfg.pairs
 
 
 def test_live_block_required_and_forbidden():
@@ -197,6 +203,17 @@ def test_backtest_build_config_under_live_bot_file(tmp_path):
                         end=datetime(2025, 1, 2, tzinfo=timezone.utc), config_dir=str(d))
     cfg = BacktestRunner(spec).build_config()
     assert cfg.mode == "backtest" and cfg.live is None
+
+
+def test_backtest_build_config_drops_paper_optional_pairs():
+    from datetime import datetime, timezone
+    from trader_engine.backtest import BacktestRunner, BacktestSpec
+    spec = BacktestSpec(id="neon", start=datetime(2025, 1, 1, tzinfo=timezone.utc),
+                        end=datetime(2025, 1, 2, tzinfo=timezone.utc), config_dir=str(CFG),
+                        strategy="neon_v1")
+    cfg = BacktestRunner(spec).build_config()
+    assert cfg.mode == "backtest" and cfg.strategy == "neon_v1"
+    assert cfg.pairs == ("BTC/USDT", "XAU/USDT") and cfg.optional_pairs == ()
 
 
 def test_build_engine_refuses_testnet_live_without_broker(tmp_path):

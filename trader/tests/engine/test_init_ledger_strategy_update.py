@@ -64,7 +64,7 @@ def test_strategy_update_moves_label_keeps_params_hash(tmp_path, capsys):
     d = _cfgdir(tmp_path)
     assert _run(d) == 0
     a0, r0 = _active(tmp_path)
-    assert parse_label(r0)[0] == "bos"
+    assert parse_label(r0)[0] == "neon_v1"
     assert _run(d, "--env", "paper") == 0                 # strategy_update degil: dokunulmaz
     a1, r1 = _active(tmp_path)
     assert a1.version_id == a0.version_id
@@ -79,7 +79,7 @@ def test_strategy_update_moves_label_keeps_params_hash(tmp_path, capsys):
     assert "zaten" in capsys.readouterr().out
     assert _run(d, "--reason", "strategy_update") == 0       # geri donus de mumkun
     a4, r4 = _active(tmp_path)
-    assert parse_label(r4)[0] == "bos" and a4.params_hash == a0.params_hash
+    assert parse_label(r4)[0] == "neon_v1" and a4.params_hash == a0.params_hash
 
 
 def test_create_user_version_same_params_still_rejected_by_default(tmp_path):

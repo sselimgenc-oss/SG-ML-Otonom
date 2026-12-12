@@ -76,6 +76,17 @@ _GATE_QUOTE_MAX_AGE_S = 5.0   # D17 sorgusunun `order_quote` icin yeniden kullan
 TESTNET_PRICE_DIVERGENCE_MAX = 0.005
 # DD-6 (D1): `opening` + borsada pozisyon gorulurse protect_first en sik bu aralikla
 OPENING_PROTECT_MIN_GAP_S = 5.0
+
+
+def _paper_pair_universe_check(cfg: EngineConfig, state: StateStore) -> None:
+    """Paper ayari daraltilinca disarida kalan acik pozisyon/emirleri sessizce yonetimsiz birakma."""
+    if cfg.mode != "paper":
+        return
+    pairs = set(cfg.pairs)
+    outside = {p.pair for p in state.open_positions() if p.pair not in pairs}
+    outside.update(o.pair for o in state.unresolved_orders() if o.pair not in pairs)
+    if outside:
+        raise EngineExit(8, f"paper_state_outside_pair_universe: {', '.join(sorted(outside))}")
 PAPER_SYSTEM_MODES = ("paper", "live")           # 23.11 kullanici karari: canli = kagit (ayni strateji/kapi/kume/risk sistemi)
 FEED_MODES = ("paper", "testnet", "live")        # 11 §6.1: "feed'li canli dongu" (benzetimli broker ayrimi: is_paper)
 _BROKER_REASONS = ("exchange_auth", "exchange_unknown_code", "working_type_unverified", "exchange_unreachable",
@@ -1053,6 +1064,7 @@ class Engine:
             self._startup_gate()                                  # 11 §6.2: canlida protect_first'ten SONRA, ayni 10/10 kapisi
         if not self.state.integrity_check():
             raise StateError("state integrity_check basarisiz")
+        _paper_pair_universe_check(cfg, self.state)
         now = self.clock.now()
         with self.state.tx():
             if self.state.kv_get("initialized_at") in (None, "unset"):

@@ -223,18 +223,12 @@ def test_dt29_no_overrides_means_base_everywhere(mk):
     assert pos.entry_price == pytest.approx(_bps_fill(100.0, BASE_SLIP[0], "buy"), abs=1e-9)
 
 
-def test_dt29_shipped_paper_table_is_2_3_4_times_base():
+def test_dt29_neon_paper_universe_uses_base_costs():
     cfg = load_cli_config(CONFIG, "learner", "paper")
     base = (cfg.cost.slip_entry_bps, cfg.cost.slip_exit_bps, cfg.cost.slip_stop_bps)
     assert base == BASE_SLIP
-    opt = [p for p in cfg.pairs if p in cfg.cost_overrides]
-    assert len(opt) == 57 and set(cfg.cost_overrides) == set(opt) and set(opt) <= set(cfg.optional_pairs), "kripto icin override yok (tabanda aynen)"  # 01.12: evren 107 cift, 57 override (50 hisse + 7 emtia); 31 yeni kripto istege bagli ama override yok
-    for p in opt:
-        if p == "INJ/USDT":
-            continue
-        for tag, k in MULT.items():
-            got = tuple(cfg.cost_overrides[p][tag][x] for x in ("slip_entry_bps", "slip_exit_bps", "slip_stop_bps"))
-            assert got == tuple(b * k for b in base), (p, tag)
+    assert cfg.pairs == ("BTC/USDT", "XAU/USDT")
+    assert cfg.cost_overrides == {}
 
 
 # ================================================================================================ D-T31: kagit broker sicrama

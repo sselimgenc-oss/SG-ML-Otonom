@@ -1,4 +1,4 @@
-> 28.11.2026: Bu belge tarihçedir. Güncel rakamlar: docs/guncel-rakamlar.md.
+> Güncelleme (12.12.2026): paper learner `neon_v1` ve BTC/USDT + XAU/USDT profiline ayarlanmıştır; live profili değişmemiştir. Bu belge eski parite sayılarıyla ilgili kısımlarda güncellenmiştir.
 
 # DD-12: Sunucuda yapılacaklar (adım adım)
 
@@ -57,7 +57,7 @@ COMMIT=<KOD> bash /usr/local/lib/trader-root/current/deploy/install.sh
 
 **Not:** Betik testnet motorunu, anahtar dolu ise, kendisi başlatabilir. Adım 6 bunu durdurur.
 
-**Not:** Kod değiştiyse install.sh önce besleme birimini (`trader-feed`), sonra çalışan motorları yeniden başlatır. Motorlar 44 çiftlik yapılandırmayı bu sayede besleme üzerinden alır.
+**Not:** Kod değiştiyse install.sh önce besleme birimini (`trader-feed`), sonra çalışan motorları yeniden başlatır. Paper besleme ve motor artık BTC/USDT ile XAU/USDT çiftlerini kullanır.
 
 ---
 
@@ -69,7 +69,7 @@ install.sh kod değiştiyse feed'i zaten yeniden başlattı. Yine de çalıştı
 systemctl restart trader-feed.service
 ```
 
-Besleme 44 çifti izlemeye başlayana kadar 1-2 dakika bekleyin. Ardından:
+Besleme iki çifti izlemeye başlayana kadar 1-2 dakika bekleyin. Ardından:
 
 ```
 systemctl is-active trader-feed.service
@@ -79,18 +79,18 @@ systemctl show trader-feed -p MemoryPeak
 
 **Kontrol:**
 - `active`.
-- Günlükte 44 çift yazıyor. Günlük satır biçimi farklıysa pano kontrolü (Adım 12): kâğıt botta 44 çift görünmeli.
+- Günlükte BTC/USDT ve XAU/USDT görünüyor. Günlük satır biçimi farklıysa pano kontrolü (Adım 12): kâğıt botta bu iki çift görünmeli.
 - `MemoryPeak=` değerini not alın ve bana bildirin.
 
-Feed 44 çifte ulaşmadan öğrenen motoru (Adım 5) başlatmayın; motor eksik veriyle kural kontrolüne takılır.
+Feed iki çifte ulaşmadan öğrenen motoru (Adım 5) başlatmayın; motor eksik veriyle kural kontrolüne takılır.
 
 ---
 
-## Adım 5: Kâğıt öğrenenin strateji etiketini değiştirin (price_action_lab_ml)
+## Adım 5: Kâğıt profilini Neon v1'e geçirin
 
-Kurulum ve besleme tamam olduktan sonra, dolaşan çıkış kuyruğundan (Adım 6-9) ÖNCE yapılır. Bu adım öğrenen motoru kısa süre durdurur ve defterdeki etiketi günceller. Parametreler aynı kalır, yalnız strateji adı değişir.
+Bu geçiş mevcut paper durumunu dar bir parite evrenine geçirir. Önce Adım 2 yedeğinin başarılı olduğunu doğrulayın. Motoru yeniden başlatmadan önce paper defterinde **hiçbir açık pozisyon ve bekleyen/bilinmeyen emir kalmadığını** doğrulayın. ETH/SOL gibi yeni evren dışında kalan pozisyon varsa eski sürümü ve eski evren ayarını geri yükleyip pozisyonları orada yönetin; bu adımda otomatik kapatma yapılmaz.
 
-Bu adımdan önce motor (`trader-engine@learner`) `failed` ya da alarm gösterebilir (eski etiket). Bu beklenen bir durumdur, etiket güncellenince düzelir.
+Dar evrenle açılış kodu da bu kontrolü yapar; açık pozisyon veya çözümlenmemiş emir yeni çiftlerin dışındaysa motoru kalıcı hata kodu 8 ile durdurur. Eski strateji etiketi varsa aynı parametreler korunarak yalnız etiket `neon_v1` olarak taşınır.
 
 ```
 systemctl stop trader-engine@learner.service
@@ -100,7 +100,7 @@ systemctl start trader-engine@learner.service
 ```
 
 **Kontrol:**
-- `init-ledger` çıktısı `strateji etiketi guncellendi: ... -> price_action_lab_ml ...` demeli. (`etkin surum zaten price_action_lab_ml: dokunulmadi` de kabul: etiket zaten doğru.)
+- `init-ledger` çıktısı `strateji etiketi guncellendi: ... -> neon_v1 ...` demeli. (`etkin surum zaten neon_v1: dokunulmadi` de kabul: etiket zaten doğru.)
 - Çıktı `defter eski semada` diyorsa: defter henüz yeni şemada değil. Motor bir kez açılınca şemayı kendisi geçirir. Sırayla yapın: `systemctl start trader-engine@learner.service`, bir dakika bekleyin, `systemctl stop trader-engine@learner.service`, sonra yukarıdaki `init-ledger` komutunu bir kez daha çalıştırın.
 - `systemctl is-active trader-engine@learner.service` → `active` (bu adımın sonunda).
 - Hata: `ledger_stamp_mismatch` görürseniz durun ve çıktıyı bana bildirin (anahtar veya parola yapıştırmayın).
@@ -224,7 +224,7 @@ Pano sunucuda yalnız `127.0.0.1:8787` adresinde çalışır. Kendi bilgisayarı
 2. Tarayıcıda `http://127.0.0.1:8787` adresini açın.
 3. Sunucuda kontrol: `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8787/` → `200`.
 
-**Kontrol:** pano açılıyor; kâğıt botta 44 çift görünüyor; veto satırı yok; ML satırları (M1) listeleniyor. Pano için şifre ya da anahtar gerekmez.
+**Kontrol:** pano açılıyor; kâğıt botta BTC/USDT ve XAU/USDT görünüyor; veto satırı yok; ML satırları (M1) listeleniyor. Pano için şifre ya da anahtar gerekmez.
 
 ---
 

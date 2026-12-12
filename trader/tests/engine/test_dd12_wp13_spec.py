@@ -83,18 +83,11 @@ def test_single_loss_is_not_damped_to_minus_0_09_when_shrink_is_zero():
     assert lesson.damped_mean(-1.0, 1, shrink_n=10) == pytest.approx(-1.0 / 11.0)
 
 
-def test_session_slippage_multipliers_on_equity_overrides():
-    """Seans bazli kayma: taban 2/2/5 bp; open 2x, closed 3x, weekend 4x (giris/cikis/stop)."""
+def test_neon_paper_profile_has_no_equity_cost_overrides():
+    """BTC/XAU kapsaminda hisse seans maliyet tablosu uygulanmaz."""
     cfg = json.loads((ROOT / "config" / "engine.paper.json").read_text(encoding="utf-8"))
-    overrides = cfg.get("cost_overrides", {})
-    assert overrides, "cost_overrides bos"
-    for pair, sessions in overrides.items():
-        for sess, (rin, rout, rstop) in SESSION_RATES_BP.items():
-            got = sessions[sess]
-            assert (got["slip_entry_bps"], got["slip_exit_bps"], got["slip_stop_bps"]) == (rin, rout, rstop), (pair, sess)
-        base = (SESSION_RATES_BP["open"][0] / 2, SESSION_RATES_BP["open"][1] / 2, SESSION_RATES_BP["open"][2] / 2)
-        assert SESSION_RATES_BP["closed"] == tuple(3 * b for b in base)
-        assert SESSION_RATES_BP["weekend"] == tuple(4 * b for b in base)
+    assert cfg["pairs"] == ["BTC/USDT", "XAU/USDT"]
+    assert cfg.get("cost_overrides", {}) == {}
 
 
 # ----------------------------------------------------------------------------------------- kurulum ac/kapa (D-T22)

@@ -188,16 +188,11 @@ def test_dt1_eski_katman_dosyalari_silindi():
 
 
 # --------------------------------------------------------------------------- D-T2 (paper)
-def test_dt2_paper_44_cift_taban_10_ust_kumesi():
+def test_dt2_paper_iki_ciftli_neon_evreni():
     cfg = _paper()
     assert cfg.mode == "paper" and cfg.bot == "learner"
-    assert len(cfg.pairs) == 107 and len(set(cfg.pairs)) == 107   # 01.12 sahip karari: evren 107 cift SABIT (50 kripto + 50 hisse + 7 emtia)
-    bases = [_base(p) for p in cfg.pairs]
-    base5 = load_cli_config(CONFIG, "learner", None).pairs
-    assert set(base5) <= set(cfg.pairs)
-    assert set(BASE5) <= set(bases)
-    assert STOCKS20 <= set(bases) and COMMODITY4 <= set(bases)
-    assert len(set(bases) - STOCKS20 - COMMODITY4) == 50          # 50 kripto
+    assert cfg.pairs == ("BTC/USDT", "XAU/USDT") and len(set(cfg.pairs)) == 2
+    assert cfg.strategy == "neon_v1" and cfg.optional_pairs == ("XAU/USDT",)
 
 
 
@@ -214,24 +209,16 @@ def test_dt2_ml_anahtarlari_silindi(tmp_path):
 
 def test_dt2_paper_optional_pairs_hisse_emtia_24():
     cfg = _paper()
-    # 19 Kasim: TON vadelisi Binance'te not_trading; zorunlu olunca besleme acilmiyordu => istege bagli
-    assert len(cfg.optional_pairs) == 88   # 01.12: 50 hisse + 7 emtia + 31 yeni kripto (ilk 19 kripto zorunlu)
-    assert {_base(p) for p in cfg.optional_pairs} == STOCKS20 | COMMODITY4 | {"ZEC", "NEAR", "UNI", "INJ", "TAO", "QNT", "AAVE", "1000PEPE", "ENA", "ONDO", "ASTER", "PUMP", "SKY", "ICP", "MORPHO", "WLD", "ETC", "JUP", "ARB", "POL", "KAS", "RENDER", "ALGO", "ATOM", "CC", "M", "JST", "VVV", "PIEVERSE", "NIGHT", "LIT"}
+    assert cfg.optional_pairs == ("XAU/USDT",)
     assert set(cfg.optional_pairs) <= set(cfg.pairs)
 
 
 def test_dt2_paper_kumeler_tavansiz_siniflama():
     cfg = _paper()
     cl = _clusters_of(cfg)
-    assert set(cl) == set(CAPS)
-    for name in CAPS:
-        assert cl[name][1] is None, name                       # 25.11 sadelestirme 3/4: kume basina tavan kaldirildi
-    assert cl["kripto_buyuk"][0] == BUYUK
-    assert cl["metal"][0] == METAL and cl["enerji_sanayi"][0] == ENERJI
-    assert cl["hisse"][0] == STOCKS20 and len(cl["hisse"][0]) == 50
-    assert len(cl["kripto_diger"][0]) == 45 and not (cl["kripto_diger"][0] & BUYUK)
-    assert not (cl["kripto_diger"][0] & (STOCKS20 | COMMODITY4))
-    assert "hisse_teknoloji" not in cl                              # 26.11 sahip karari: hisse_teknoloji kumesi yok
+    assert set(cl) == {"kripto_buyuk", "metal"}
+    assert cl["kripto_buyuk"] == ({"BTC"}, None)
+    assert cl["metal"] == ({"XAU"}, None)
     pair_bases = {_base(p) for p in cfg.pairs}
     for name, (members, _) in cl.items():
         assert members <= pair_bases, name
@@ -261,9 +248,9 @@ def test_dt2_cli_env_paper_kabul_ve_yukler():
     a = ap.parse_args(["run", "--bot", "learner", "--env", "paper", "--config-dir", str(CONFIG)])
     assert a.env == "paper"
     cfg = cli._load_cfg(a)
-    assert cfg.mode == "paper" and len(cfg.pairs) == 107   # 01.12 sahip karari
+    assert cfg.mode == "paper" and cfg.pairs == ("BTC/USDT", "XAU/USDT")
     b = ap.parse_args(["run", "--bot", "learner", "--config-dir", str(CONFIG)])
-    assert b.env is None and len(cli._load_cfg(b).pairs) == 5
+    assert b.env is None and cli._load_cfg(b).pairs == ("BTC/USDT", "XAU/USDT")
 
 
 def test_dt2_env_paper_diger_alt_komutlarda_da_kabul():
@@ -299,7 +286,7 @@ def _inject_cluster_pair(raw: dict, pair: str):
 
 def test_dt2_paper_kopyasi_kontrol_yuklenir(tmp_path):
     cfg = _load_overlay(_write(tmp_path, "ok.json", _paper_raw()))
-    assert len(cfg.pairs) == 107   # 01.12 sahip karari
+    assert cfg.pairs == ("BTC/USDT", "XAU/USDT")
 
 
 @pytest.mark.parametrize("which", ["cluster", "optional_pairs"])
@@ -329,7 +316,7 @@ NEW_KEYS = {
 @pytest.mark.parametrize("key", sorted(NEW_KEYS))
 def test_dt2_dt30_yeni_anahtarlar_testnet_canli_geri_testte_configerror(tmp_path, env, key):
     if env == "backtest":
-        layer = {"mode": "backtest"}
+        layer = {"mode": "backtest", "optional_pairs": []}
     else:
         layer = json.loads((CONFIG / f"engine.{env}.json").read_text())
     _load_overlay(_write(tmp_path, "ctl.json", layer))              # kontrol: anahtarsiz yuklenir
@@ -339,7 +326,7 @@ def test_dt2_dt30_yeni_anahtarlar_testnet_canli_geri_testte_configerror(tmp_path
 
 @pytest.mark.parametrize("env", ["testnet", "backtest"])        # 23.11 kullanici karari: canli = kagit
 def test_dt30_risk_anahtarlari_tek_tek_testnet_canli_geri_testte_configerror(tmp_path, env):
-    layer = ({"mode": "backtest"} if env == "backtest"
+    layer = ({"mode": "backtest", "optional_pairs": []} if env == "backtest"
              else json.loads((CONFIG / f"engine.{env}.json").read_text()))
     for k, v in (("max_open_risk", 0.12), ("max_same_dir_risk", 0.08), ("daily_max_loss", 0.08)):
         with pytest.raises(ConfigError):
@@ -410,7 +397,7 @@ def test_dt13_katmansiz_risk_config_degismedi(baseline):
 def test_dt13_paper_layer_diger_ortamlari_kirletmez():
     """paper'dan sonra yuklenen testnet/live/katmansiz risk ve cift sayilari ayni (modul-duzeyi durum sizmaz)."""
     _paper()
-    assert len(load_cli_config(CONFIG, "learner", None).pairs) == 5
+    assert load_cli_config(CONFIG, "learner", None).pairs == ("BTC/USDT", "XAU/USDT")
     assert load_cli_config(CONFIG, "learner", "testnet").risk_config.max_open_risk == 0.06
     assert load_cli_config(CONFIG, "learner", "live").risk_config.max_open_risk == 0.06   # KR-2: canli HARD_LIMITS
     assert LOCKED_CFG.max_open_risk == 0.06
