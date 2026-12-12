@@ -106,7 +106,7 @@ Rafa kalan: ML1 gece eğitimi (veri kilidi nedeniyle anlamsız), beklenen-R kura
 - Paket 1 (11 hata düzeltmesi, davranış değişmez) yazılıyor.
 
 ## CANLIYA GEÇİŞ ÖNCESİ SORULACAKLAR (kullanıcı: "canlıya geçiyoruz dersem önüme getir")
-- Pano parolası (P7-09; Cloudflare Secret PANO_PAROLA + panel_worker Basic Auth; spec denetim2/paket2_3_spec.md S2).
+- Eski harici pano yayın kararı emekli edildi; panel yalnızca yerel erişim/SSH tüneli kullanır.
 - GitHub dal koruması (P7-02; ruleset + oto_guncelle event=push/ata denetimi; spec S1).
 - GitHub hesabında iki adımlı doğrulama.
 → Bu üçü denetim paketlerinden çıkarıldı (kullanıcı kararı ~21:45 TSİ).

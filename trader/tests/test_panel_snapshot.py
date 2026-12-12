@@ -84,7 +84,7 @@ console.log(els['snap-bant'].textContent);
 
 def test_no_secrets_in_output(html, monkeypatch):
     sentinels = {"ANTHROPIC_API_KEY_LESSON": "sk-ant-SENTINEL123456", "TELEGRAM_BOT_TOKEN": "123456789:SENTINELtokenSENTINELtokenSENTINEL",
-                 "CLOUDFLARE_API_TOKEN": "cfSENTINELtoken99", "TRADER_VETO_HMAC_KEY": "hmacSENTINELkey77", "PANEL_SIFRE": "pwSENTINEL"}
+                 "UNUSED_API_TOKEN": "unusedSENTINELtoken99", "TRADER_VETO_HMAC_KEY": "hmacSENTINELkey77", "PANEL_SIFRE": "pwSENTINEL"}
     for k, v in sentinels.items():
         monkeypatch.setenv(k, v)
     # ayni cikti yeniden uretilir: ortam degerleri sizmamali

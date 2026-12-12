@@ -1,7 +1,7 @@
 [Unit]
-Description=Trader saglik kontrolu ve dis nabiz (tek seferlik)
+Description=Trader yerel saglik kontrolu (tek seferlik)
 Documentation=file:///opt/trader/docs/operasyon/saglik-spec.md
-After=docker.service network-online.target
+After=network-online.target
 OnFailure=trader-health-fail@%n.service
 
 [Service]
@@ -21,8 +21,8 @@ StateDirectory=trader-health
 StateDirectoryMode=0755
 Environment=STATE_DIR=/var/lib/trader-health
 TimeoutStartSec=90
-# 10 sagliksiz, 11 nabiz gonderilemedi, 12 uyari iletilemedi: beklenen; OnFailure yalniz beklenmedik coksuste
-SuccessExitStatus=10 11 12
+# 10 sagliksiz, 12 uyari iletilemedi: beklenen; OnFailure yalniz beklenmedik coksuste
+SuccessExitStatus=10 12
 MemoryMax=64M
 CPUQuota=20%
 Nice=10

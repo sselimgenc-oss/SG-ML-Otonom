@@ -1,4 +1,4 @@
-# Sağlık izleme, dış nabız, günlük yedek ve yeniden başlatma kurtarma — arayüz ve kurallar (spesifikasyon v1, 16 Kasım 2026)
+# Yerel sağlık izleme, günlük yedek ve yeniden başlatma kurtarma — arayüz ve kurallar (spesifikasyon v1, 16 Kasım 2026)
 
 > 25 Kasım: sahip kararıyla ders sistemi KALDIRILDI (`trader_core/lesson.py`, `lesson_run`, gece notu, onay/ret akışı, panel/Telegram ders bölümleri; öğrenme ML1'e taşındı). Bu belgedeki ders/not/onay (`/ders`, `/onayla`, `/reddet`) bölümleri tarihsel kayıttır, geçerli değildir. Defterin parametre sürümü mekanizması (kullanıcı sürümü, etkinleştirme, `parent_version_id`) ve şeması AYNEN kalır.
 
@@ -9,14 +9,13 @@
 
 Bu belge kod ve test içermez; testler bu belgeden yazılır. Biçim `risk-kilidi-spec.md` ile aynıdır. Defter arayüzleri `defter-spec.md`'den (Bölüm 4, 7.2, 8) alınmıştır; çelişkide o belge geçerlidir.
 
-Modül: `src/trader_core/health.py` (yalnızca standart kütüphane; `pandas`, `numpy`, `freqtrade`, `docker` SDK import edilmez; saf: dosya, ağ, saat, süreç okumaz). Ölçümleri toplayan kod modülde değil, `scripts/health_run.py` içindedir. Her belirsizlikte **fail-closed**: sağlık belirlenemiyorsa sağlıklı sayılmaz, nabız gönderilmez, uyarı gider; sağlık modülü hiçbir koşulda işlem açmaz, bot başlatmaz, defter satırı yazmaz.
+Modül: `src/trader_core/health.py` (yalnızca standart kütüphane; `pandas`, `numpy`, `freqtrade`, `docker` SDK import edilmez; saf: dosya, ağ, saat, süreç okumaz). Ölçümleri toplayan kod modülde değil, `scripts/health_run.py` içindedir. Her belirsizlikte **fail-closed**: sağlık belirlenemiyorsa sağlıklı sayılmaz ve uyarı gider; sağlık modülü hiçbir koşulda işlem açmaz, bot başlatmaz, defter satırı yazmaz.
 
 ## 0. Kaynaklar ve neyin yeniden kullanıldığı (yalnızca okundu; hiçbiri çalıştırılmadı, içe aktarılmadı)
 
 | Kaynak (kullanıcının projesi) | Alınan fikir | Bizde |
 |---|---|---|
 | CT `copytrade/saglik.py` | Saf kontrol: girdi anlık görüntü, çıktı `Bulgu(seviye, kod, mesaj)` listesi; eşikler bilinçli sabit; **okunamayan girdi sahte alarm üretmez** (CT) | Aynı saf biçim. Ters yön: bizde okunamayan girdi `UNKNOWN` olur ve nabzı keser (fail-closed); sahte alarm gürültüsü tekrar bastırma ile (Bölüm 5) azaltılır |
-| CT `.github/nabiz/worker.js` | Dış ölü adam alarmı: nabız yaşı eşiği, ilk tikte alarm, sonra N dakikada bir tekrar, "veri okunamadı" ayrı durum, saf `karar()` | Cloudflare **kullanılmaz** (hesap kapalı, CT K-20). Aynı karar mantığı dış servise bırakılır (Bölüm 4) |
 | CT `deploy/*.service`, `alarm.sh` | `Type=oneshot` + timer, `ProtectSystem=strict`, `OnFailure=` alarm birimi, çıkış kodu semantiği (kalıcı neden = yeniden başlatma yok), alarm betiği token'ı komut satırına koymaz, yoksa "atlandı" ile 0 çıkar | Bölüm 8 |
 | CT `ortam_dosyasi.py` | systemd `EnvironmentFile` tuzakları (satır sonu `# not` değere karışır; tırnak yok); sır değeri asla basılmaz | Bölüm 8.3 ortam dosyası kuralları |
 | CT `niyet.py` | Emirden önce niyet, fsync'li ekleme | Bizde defterin `decision_events` + spool'u aynı işi görür; sağlık yalnız okur |
@@ -28,7 +27,7 @@ Modül: `src/trader_core/health.py` (yalnızca standart kütüphane; `pandas`, `
 
 Bu belgenin iş paketi yalnızca şunlara dokunur: `src/trader_core/health.py`, `scripts/health_*.{py,sh}`, `deploy/` (yeni dizin), `tests/test_health_*.py`. `TraderV1`, `ledger.py`, `docker-compose.yml`, `config/*.json` **değiştirilmez**; gerekli değişiklikler Bölüm 11'de bir sonraki adım için listelenir. Telegram gönderimi madde 18'dedir; burada yalnız `Notifier` arayüzü tanımlanır.
 
-Çalışma ortamı: paylaşımlı DigitalOcean droplet, 1 vCPU / 2 GB RAM, başka proje de çalışıyor. Sağlık işlemleri kısa ömürlü süreçlerdir (daemon yok): tepe bellek hedefi ≤ 40 MiB, tek çalışma ≤ 5 sn CPU (yedek hariç).
+Çalışma ortamı: paylaşımlı Linux sunucusu, 1 vCPU / 2 GB RAM, başka proje de çalışıyor. Sağlık işlemleri kısa ömürlü süreçlerdir (daemon yok): tepe bellek hedefi ≤ 40 MiB, tek çalışma ≤ 5 sn CPU (yedek hariç).
 
 ## 2. Veri yapıları (`health.py`)
 
@@ -49,7 +48,7 @@ class Status(str, Enum): OK, WARN, CRIT, UNKNOWN, SKIPPED
     def failing(self) -> tuple[CheckResult, ...]   # status in (WARN, CRIT, UNKNOWN)
 ```
 
-**Birleştirme kuralı (`overall`):** `SKIPPED` yok sayılır. Kalan sonuçlarda sırayla: herhangi biri `CRIT` → `CRIT`; yoksa herhangi biri `UNKNOWN` → `UNKNOWN`; yoksa herhangi biri `WARN` → `WARN`; yoksa `OK`. Kalan sonuç **yoksa** (hepsi `SKIPPED` ya da boş) → `UNKNOWN`. **Zorunlu kontroller** (Bölüm 3'te "Z" işaretli) `results` içinde bulunmuyorsa her biri için `UNKNOWN` (`code="missing_check"`) eklenir. `healthy = overall in (OK, WARN)`; yani nabız yalnız `OK`/`WARN` iken gider, `CRIT` ve `UNKNOWN` iken gitmez.
+**Birleştirme kuralı (`overall`):** `SKIPPED` yok sayılır. Kalan sonuçlarda sırayla: herhangi biri `CRIT` → `CRIT`; yoksa herhangi biri `UNKNOWN` → `UNKNOWN`; yoksa herhangi biri `WARN` → `WARN`; yoksa `OK`. Kalan sonuç **yoksa** (hepsi `SKIPPED` ya da boş) → `UNKNOWN`. **Zorunlu kontroller** (Bölüm 3'te "Z" işaretli) `results` içinde bulunmuyorsa her biri için `UNKNOWN` (`code="missing_check"`) eklenir. `healthy = overall in (OK, WARN)`; `CRIT` ve `UNKNOWN` sağlıksız sayılır.
 
 ### 2.1 Anlık görüntü (`HealthSnapshot`, frozen dataclass; ölçülemeyen alan `None`)
 
@@ -98,7 +97,7 @@ Her sınırda eşitlik **iyi tarafa** düşer ("≤ eşik" OK; "> eşik" WARN), 
 
 ### 3.1 `ledger_write_age` ne ölçer
 
-Runner, defteri `open_ledger(path, bot, create=False, read_only=True)` ile açar ve şu dört tablodaki en yeni zamanı alır: `health_probes.probed_at`, `decision_events.recorded_at`, `trade_entries.recorded_at`, `trade_exits.recorded_at` (`last_write_at = max`). Bot her mum kapanışında `entries_allowed()` çağırdığından `health_probes` doğal bir "bot defteri yazabiliyor" nabzıdır (kalp atışı fikri, 1L3A). Hiç satır yoksa (taze defter, yalnız `meta`) `last_write_at = meta` oluşturma zamanı sayılır; o da yoksa `None`. Bot bilerek durdurulmuşsa (`initial_state` ≠ running) bu kontrol UNKNOWN verir ve nabız kesilir; bu **istenen** davranıştır (durdurulmuş bot "sağlıklı" değildir; bakım için `HEALTH_MAINTENANCE` dosyası, Bölüm 9, yalnız uyarıyı bastırır, nabzı değil).
+Runner, defteri `open_ledger(path, bot, create=False, read_only=True)` ile açar ve şu dört tablodaki en yeni zamanı alır: `health_probes.probed_at`, `decision_events.recorded_at`, `trade_entries.recorded_at`, `trade_exits.recorded_at` (`last_write_at = max`). Bot her mum kapanışında `entries_allowed()` çağırdığından `health_probes` doğal bir "bot defteri yazabiliyor" nabzıdır (kalp atışı fikri, 1L3A). Hiç satır yoksa (taze defter, yalnız `meta`) `last_write_at = meta` oluşturma zamanı sayılır; o da yoksa `None`. Bot bilerek durdurulmuşsa (`initial_state` ≠ running) bu kontrol UNKNOWN verir; bu **istenen** davranıştır (durdurulmuş bot "sağlıklı" değildir; bakım için `HEALTH_MAINTENANCE` dosyası, Bölüm 9, yalnız uyarıyı bastırır, nabzı değil).
 
 ### 3.1a `exchange_ban` (DD-7)
 
@@ -123,39 +122,13 @@ Türetilen durum, botun içindeki `degraded` bayrağını (bellekte/dosyadan) **
 
 ### 3.3 Isınma (warm-up)
 
-Bir konteynerin `started_at`'i `warmup_s=600` sn içindeyse o botun `bot_loop_age`, `candle_age`, `ledger_write_age` sonuçlarında `CRIT` yalnız `WARN`e indirilir (`code` sonuna `_warmup` eklenir); `UNKNOWN` olduğu gibi kalır. `api_reachable` ve `container_restarts` ısınmada gevşemez. Amaç: restart sonrası tek seferlik bayat mum gürültüsü; nabız zaten `WARN`da gider, dış servisin tolerans süresi (Bölüm 4) boşluğu örter.
+Bir konteynerin `started_at`'i `warmup_s=600` sn içindeyse o botun `bot_loop_age`, `candle_age`, `ledger_write_age` sonuçlarında `CRIT` yalnız `WARN`e indirilir (`code` sonuna `_warmup` eklenir); `UNKNOWN` olduğu gibi kalır. `api_reachable` ve `container_restarts` ısınmada gevşemez. Amaç: restart sonrası tek seferlik bayat mum gürültüsünü `WARN` seviyesine indirmek.
 
-## 4. Dış nabız (dead man's switch), sağlayıcıdan bağımsız
+## 4. Yerel çalışma ve uyarı sınırları
 
-Amaç: droplet düşse, ağ kopsa, systemd timer durup runner hiç çalışmasa bile **sessizliğin** alarm vermesi. İçeriden uyarı (Telegram) bu durumu bildiremez; bu yüzden nabız dışarıdan beklenir. Cloudflare varsayılmaz.
+Sağlık runner'ı sunucu üzerinde systemd timer ile çalışır; motor durumu, piyasa verisi, disk, yedekler ve kayıt defterlerini yerel olarak denetler. Uyarılar Telegram yapılandırılmışsa Telegram'a, aksi halde system journal'a gider. Sunucu tamamen kapanırsa aynı sunucudaki denetleyici çalışamayacağı için uzaktan sessizlik alarmı gönderilmez.
 
-```
-class HeartbeatSender(Protocol):
-    def ok(self, report: HealthReport) -> bool       # sağlıklı: nabız ping'i
-    def fail(self, report: HealthReport) -> bool     # isteğe bağlı: açık "bozuk" ping'i
-```
-
-Tek somut gerçekleme v1: `HttpsHeartbeat` (standart kütüphane `urllib.request`):
-- `HEARTBEAT_URL` (zorunlu; sır sayılır): `ok()` bu adrese HTTPS `GET`. `https://` dışı şema reddedilir (`ValueError` açılışta). Zaman aşımı 10 sn; 3 deneme (bekleme 2 sn, 5 sn); 2xx başarı. Yönlendirme izlenmez (ssrf/sızıntı azaltma).
-- `HEARTBEAT_FAIL_URL` (isteğe bağlı): doluysa `fail()` buraya `GET`; boşsa `fail()` hiçbir şey göndermez (sessizlik = alarm). Sağlayıcının "başarısızlık" uç noktası yoksa boş bırakılır.
-- Adres ve sır günlüğe **asla** basılmaz (yalnız ana makine adı ve HTTP durum kodu). Hata metinleri adresi içermez.
-- Çağrı gövdesi yok ya da en çok 200 bayt düz metin (`overall`, başarısız kontrol kodları); sır/bakiye/pozisyon içermez.
-
-Sağlayıcı seçimi **sonraya** bırakılır: healthchecks.io tarzı herhangi bir "ping gelmezse alarm" servisi (healthchecks.io ücretsiz katmanı veya kendi barındırılan örneği, Better Stack/Cronitor/UptimeRobot heartbeat izleyicileri, ayrı bir makinedeki Uptime Kuma push monitörü) yalnızca bir URL verir; kodda sağlayıcıya özel hiçbir şey yoktur. Seçim ölçütleri: ücretsiz katman, e-posta + (varsa) Telegram/webhook entegrasyonu, ping sıklığına uygun tolerans, **bizim droplet'ten bağımsız** altyapı (aynı droplet'te barındırılan izleyici anlamsızdır).
-
-Zamanlama: runner her **5 dakikada** çalışır; dış servis "beklenen aralık 5 dk, tolerans (grace) 15 dk" ile kurulur. Böylece art arda en çok 2 kayıp nabız (sağlıksız dahil) tolere edilir, 3. kayıp (≥ 15 dk) alarm verir; tek bir bayat mum/restart alarm vermez. Dış alarm kanalı kullanıcının seçeceği e-posta/Telegram'dır; bu kanal içeriden Telegram yolundan **bağımsızdır** (ikisi birden kırılamaz).
-
-**Nabız kuralı (karar tablosu):**
-
-| `overall` | `ok()` gönderilir mi | `fail()` | içeriden uyarı |
-|---|---|---|---|
-| OK | evet | hayır | yok (önceki bozuksa "düzeldi" bildirimi) |
-| WARN | evet | hayır | var (Bölüm 5) |
-| CRIT | **hayır** | evet (varsa) | var |
-| UNKNOWN | **hayır** | evet (varsa) | var |
-| Runner çöktü / `evaluate` istisna | **hayır** | hayır | `OnFailure` birimi (Bölüm 8) |
-
-Nabız, kontrol hesabı tamamlandıktan sonra, **en son adım** olarak gönderilir; hesabın herhangi bir noktasında istisna olursa nabız gitmez. Nabız gönderimi başarısızsa runner yerelde `CRITICAL` günlük yazar, içeriden `heartbeat_send_failed` uyarısı üretir (dış servis zaten sessizlikten uyarır); `ok()` tekrar denenmez (bir sonraki tur 5 dk sonra).
+Çıkış kodları: `0` sağlıklı; `10` CRIT/UNKNOWN; `12` uyarı iletilemedi; `1` beklenmedik hata. Sağlıklı turda ağ üzerinden üçüncü taraf nabız isteği yapılmaz.
 
 ## 5. Uyarı yolu: `Notifier` arayüzü ve tekrar bastırma
 
@@ -179,7 +152,7 @@ Yerel gerçeklemeler (bu iş paketinde): `LogNotifier` (stderr/journal; her zama
 1. Aynı `fingerprint` için seviye `CRIT`/`UNKNOWN`: ilk uyarı, bozukluğun **ardışık 2. çalışmasında** (≈ 10 dk) gider; `IMMEDIATE_CODES = {disk_low, unledgered_trades, spool_pending, spool_corrupt, schema, oom_killed}` 1. çalışmada gider. Sonra her **180 dk**'da bir hatırlatma.
 2. `WARN`: ilk görüldüğünde (ardışık 2. çalışmada) bir uyarı, sonra her **720 dk**.
 3. Bir `fingerprint` bir çalışmada kaybolursa `state`'te kapanır; daha önce uyarı gönderilmişse **bir** "düzeldi" (`level=OK`) uyarısı.
-4. `Notifier.send` `False` dönerse `last_alert_at` güncellenmez (sonraki turda yeniden denenir); alınamayan uyarı nabzı etkilemez (nabız yalnız sağlığa bağlı).
+4. `Notifier.send` `False` dönerse `last_alert_at` güncellenmez (sonraki turda yeniden denenir); alınamayan uyarı sağlık raporunun durumunu değiştirmez.
 5. Yeniden başlatma sonrası `UNKNOWN` seli: aynı turda ≥ 4 farklı `fingerprint` bozuksa tek özet uyarı (`code="multiple"`) gider, ayrıntı `body`'de (kontrol adları, ilk 5).
 
 ### 5.3 Durum dosyası
@@ -237,7 +210,7 @@ Geri yükleme: motor durdurulur, `ml1_<bot>/` içeriği `<var>/<bot>/` altında 
 Yedek betiği çıkış kodu: 0 hepsi başarılı; 20 en az bir dosya başarısız (uyarı gönderildi); 1 beklenmedik istisna (`OnFailure`). `health.backup_age` en yeni **`ok=true`** manifestten beslenir (runner `BACKUP_DIR`'in manifestlerini okur). İlk kurulum günü hiç manifest yoksa: ilk 26 saat `SKIPPED` (`code="no_backup_yet"`), sonra `UNKNOWN` (runner kurulum zamanını durum dosyasında `installed_at` olarak tutar). Yedek yoluna yazılamaması (disk dolu) `disk_free` kontrolünü zaten kırmızıya çevirir; yedek, boş alan < 1 GiB ise **hiç başlamaz** (yedek diski doldurup canlı defteri öldürmesin) ve `failed(disk_low)` olur.
 
 ### 6.8 Kapsam dışı
-Droplet kaybına karşı **uzak kopya** bu sürümde yoktur (yedekler aynı makinede). Öneri: DigitalOcean anlık görüntüsü ya da `rclone`/`rsync` ile ayrı bir hedefe bir sonraki adımda (Bölüm 12, Soru 3). Şifreleme yok (dizin 0700); yedek sır içermez ama ticari veri içerir.
+Sunucu kaybına karşı **uzak kopya** bu sürümde yoktur (yedekler aynı makinede). Öneri: Linux sunucusu anlık görüntüsü ya da `rclone`/`rsync` ile ayrı bir hedefe bir sonraki adımda (Bölüm 12, Soru 3). Şifreleme yok (dizin 0700); yedek sır içermez ama ticari veri içerir.
 
 ### 6.9 Geri yükleme (belge, otomatik değil)
 Botlar `docker compose stop learner twin` ile durdurulur → bozuk dosya ve varsa `-wal`/`-shm` yan dosyaları `*.bad-<tarih>` diye **yan yana saklanır** (silinmez) → seçilen gün dizinindeki kopya + spool yerine konur → `sha256sum` manifestle karşılaştırılır → `scripts/health_recover.py --check` (Bölüm 7) çalıştırılır → botlar başlatılır. Defter geri yüklenince geri yükleme zamanından sonraki kayıtlar kaybolur; freqtrade'in açık işlemleri ile defter farkı `find_unledgered_trades` ile açığa çıkar ve kapı kapalı kalır (Bölüm 7, adım R5). Geri yükleme otomatik **yapılmaz**.
@@ -257,19 +230,19 @@ Salt okunur bir rapordur; hiçbir şey başlatmaz, düzeltmez, yazmaz (spool bo�
 | R7 | Her açık işlem için borsada koruyucu stop emri var mı (freqtrade `stoploss_on_exchange` / API alanı; **alan adı 2026.10 imajında doğrulanacak**) | Yoksa FAIL: yeniden başlatma sonrası korumasız pozisyon; stop elle ya da freqtrade'in kendi mutabakatı ile yeniden kurulana dek uyarı |
 | R8 | `dry_run` değeri (API `show_config`) ve whitelist'in beklenenle aynı olduğu | Beklenmeyen `dry_run=false`: FAIL ve acil uyarı (bu belge canlı para açmaz; yalnız tespit eder) |
 | R9 | `check_writable` eşdeğeri **dolaylı**: son `health_probes.probed_at` bot başlangıcından sonra mı | Değilse bot kapıyı henüz yoklamamış olabilir (ısınma); 2 mum sonra yeniden bak |
-| R10 | Saat: `timedatectl show -p NTPSynchronized` = yes | `no` → WARN (mum yaşı ve nabız hesapları saate bağlı) |
+| R10 | Saat: `timedatectl show -p NTPSynchronized` = yes | `no` → WARN (mum yaşı ve yaş hesapları saate bağlı) |
 | R11 | Önceki sağlık durumu (`state.json`): hangi kontroller bozuktu, ne zamandan beri | Bilgi |
 
-**Kapı yeniden açma kuralı:** yeni işlem kapısını sağlık/kurtarma betiği **hiçbir zaman** açmaz ya da zorlamaz. Kapı yalnızca botun içinde `ledger.entries_allowed()` ≡ `ok=True` olduğunda açılır (defter-spec 8.1). Kurtarma betiğinin tek işi hangi koşulun kapıyı kapalı tuttuğunu ve ne yapılacağını söylemektir. Nabız, bu koşullar giderilene dek zaten `ledger_gate=CRIT` ile kesilidir.
+**Kapı yeniden açma kuralı:** yeni işlem kapısını sağlık/kurtarma betiği **hiçbir zaman** açmaz ya da zorlamaz. Kapı yalnızca botun içinde `ledger.entries_allowed()` ≡ `ok=True` olduğunda açılır (defter-spec 8.1). Kurtarma betiğinin tek işi hangi koşulun kapıyı kapalı tuttuğunu ve ne yapılacağını söylemektir. Bu koşullar giderilene dek `ledger_gate=CRIT` olarak raporlanır.
 
 ## 8. Çalıştırma: runner ve systemd birimleri (`scripts/health_run.py`, `deploy/`)
 
 ### 8.1 Runner akışı (her 5 dk)
-1. Ortamı oku (Bölüm 8.3). Yoksa/geçersizse: günlük + çıkış 1 (nabız gitmez, `OnFailure`).
+1. Ortamı oku (Bölüm 8.3). Yoksa/geçersizse: günlük + çıkış 1 (`OnFailure`).
 2. Durum dosyasını oku (5.3).
 3. Ölçümleri topla; **her ölçüm ayrı `try/except` ve kendi zaman aşımı** (HTTP 5 sn, `docker inspect` 10 sn). Hata → ilgili alan `None`. Toplam süre üst sınırı 60 sn (aşılırsa kalanlar `None`).
 4. `health.evaluate` → `HealthReport`; `plan_alerts` → uyarılar.
-5. Uyarıları gönder (`Notifier`); sonra **nabız** (Bölüm 4 tablosu); sonra durum dosyasını yaz.
+5. Uyarıları gönder (`Notifier`); sonra durum dosyasını yaz.
 6. Raporu tek satır JSON olarak stdout'a (journal) yaz (sır yok).
 Salt okuma: HTTP `GET` (`/api/v1/ping`, `/api/v1/health`, `/api/v1/show_config`, `/api/v1/status`, `/api/v1/pair_candles?pair=<referans>&timeframe=<tf>&limit=2`); POST/PUT/DELETE yasak. API kimlik bilgileri ortam dosyasından, günlüğe basılmaz. Referans çift: whitelist'in ilki. freqtrade API uç noktalarının 2026.10 sürümündeki tam adları kod yazılmadan önce imajdan doğrulanacak.
 
@@ -277,7 +250,7 @@ Salt okuma: HTTP `GET` (`/api/v1/ping`, `/api/v1/health`, `/api/v1/show_config`,
 Süreç ömrü < 10 sn, daemon yok (timer her seferinde başlatır; arada 0 bayt). `MemoryMax=64M`, `CPUQuota=20%`, `Nice=10`. Docker için SDK yok; `docker inspect` alt süreci. Docker soketi root'a eşdeğerdir; birim bu yüzden `User=root` ama sıkı sandbox ile çalışır (`ProtectSystem=strict`, `ReadOnlyPaths=/home/<kullanıcı>/trader/user_data`, `ReadWritePaths=/var/lib/trader-health`, `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectHome=read-only`). Alternatif (`docker` grubundaki ayrı kullanıcı) aynı yetkiyi verir; seçim Bölüm 12 Soru 5.
 
 ### 8.3 Ortam dosyası (`/etc/trader-health.env`, izin 0600, sahibi root)
-Anahtarlar: `HEARTBEAT_URL`, `HEARTBEAT_FAIL_URL` (ops.), `FREQTRADE_API_USER`, `FREQTRADE_API_PASS`, `LEARNER_API=http://127.0.0.1:8080`, `TWIN_API=http://127.0.0.1:8081`, `LEDGER_DIR`, `FREQTRADE_USER_DATA_DIR`, `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `NOTIFIER`, `HEALTH_MAINTENANCE_FILE` (ops.). Kurallar (CT `ortam_dosyasi.py` dersi): satır ya boş, ya `#` ile başlayan tam satır yorum, ya `AD=değer`; eşittir çevresinde boşluk yok, değerde `#` yok, tırnak yok. Sır değerleri asla basılmaz. Depoda yalnız `deploy/trader-health.env.example` (değersiz) bulunur.
+Anahtarlar: `FREQTRADE_API_USER`, `FREQTRADE_API_PASS`, `LEARNER_API=http://127.0.0.1:8080`, `TWIN_API=http://127.0.0.1:8081`, `LEDGER_DIR`, `FREQTRADE_USER_DATA_DIR`, `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `NOTIFIER`, `HEALTH_MAINTENANCE_FILE` (ops.). Kurallar (CT `ortam_dosyasi.py` dersi): satır ya boş, ya `#` ile başlayan tam satır yorum, ya `AD=değer`; eşittir çevresinde boşluk yok, değerde `#` yok, tırnak yok. Sır değerleri asla basılmaz. Depoda yalnız `deploy/trader-health.env.example` (değersiz) bulunur.
 
 ### 8.4 Birimler (`deploy/`, yeni)
 | Dosya | İçerik özeti |
@@ -285,20 +258,20 @@ Anahtarlar: `HEARTBEAT_URL`, `HEARTBEAT_FAIL_URL` (ops.), `FREQTRADE_API_USER`, 
 | `trader-health.service` | `Type=oneshot`, `ExecStart=/usr/bin/python3 -I /opt/trader/scripts/health_run.py`, `EnvironmentFile=/etc/trader-health.env`, `StateDirectory=trader-health`, `TimeoutStartSec=90`, `SuccessExitStatus=10 11 12` (sağlıksız/gönderim hatası = beklenen çıkış, `OnFailure` yalnız beklenmedik çöküşte), `OnFailure=trader-health-fail@%n.service`, sandbox (8.2) |
 | `trader-health.timer` | `OnBootSec=2min`, `OnUnitActiveSec=5min`, `AccuracySec=15s`, `Persistent=false` |
 | `trader-backup.service` / `.timer` | Bölüm 6; `Nice=19`, `IOSchedulingClass=idle`, `ReadWritePaths=/var/backups/trader`, `SuccessExitStatus=20`, `OnFailure=` aynı şablon; `OnCalendar=*-*-* 03:10:00 UTC`, `Persistent=true`, `RandomizedDelaySec=300` |
-| `trader-health-fail@.service` | 1L3A `1l3a-bildirim@` ve CT `alarm.sh` deseni: `scripts/health_fail.sh %i` çalışır; yalnız `logger` + (varsa) `HEARTBEAT_FAIL_URL`'e `curl`; Telegram madde 18'e bağlanana dek sınırlı kalır; yapılandırma yoksa "atlandı" yazıp 0 ile çıkar (alarm zinciri ikinci hata üretmesin) |
+| `trader-health-fail@.service` | `scripts/health_fail.sh %i` yerel system journal'a kritik hata yazar; Telegram bildirimi ayrı `ExecStartPre` adımıyla gönderilir; Telegram yapılandırması yoksa alarm journal'da kalır |
 | `trader-health.env.example` | 8.3 anahtarları, değersiz |
 | `README` yok | Kurulum adımları madde 19 (dağıtım) belgesinde; burada yalnız dosya listesi |
 
-Çıkış kodları (`health_run.py`): 0 = sağlıklı (OK/WARN) ve nabız gitti; 10 = CRIT/UNKNOWN (nabız yok, uyarı üretildi); 11 = sağlıklı ama nabız gönderilemedi; 12 = uyarı iletilemedi; 1 = beklenmedik hata.
+Çıkış kodları (`health_run.py`): 0 = sağlıklı (OK/WARN); 10 = CRIT/UNKNOWN; 12 = uyarı iletilemedi; 1 = beklenmedik hata.
 
 ## 9. Bakım penceresi
-`HEALTH_MAINTENANCE_FILE` varsa ve içindeki ISO UTC zaman damgası gelecekteyse (en çok 4 saat ilerisi; fazlası yok sayılır) yalnız **içeriden uyarılar** bastırılır (`plan_alerts` listeyi boş döndürür). **Nabız bastırılmaz ve zorla gönderilmez**: bozuk sistem bakımdayken de sağlıklı sayılmaz; dış servis tarafında bakım için duraklatma kullanıcı işidir. Dosya yok/bozuk/süresi geçmiş → bakım yok (fail-closed: şüphede uyarı).
+`HEALTH_MAINTENANCE_FILE` varsa ve içindeki ISO UTC zaman damgası gelecekteyse (en çok 4 saat ilerisi; fazlası yok sayılır) yalnız **içeriden uyarılar** bastırılır (`plan_alerts` listeyi boş döndürür). Bakım penceresi yalnız içeriden gönderilen uyarıları bastırır; sağlık durumu ve yerel denetimler çalışmayı sürdürür. Dosya yok/bozuk/süresi geçmiş → bakım yok (fail-closed: şüphede uyarı).
 
 ## 10. Fail-closed özeti
-- Ölçüm istisnası, zaman aşımı, ayrıştırma hatası, negatif yaş, bozuk durum dosyası → `UNKNOWN` ve nabız yok.
+- Ölçüm istisnası, zaman aşımı, ayrıştırma hatası, negatif yaş, bozuk durum dosyası → `UNKNOWN`.
 - Zorunlu kontrol eksik → `UNKNOWN`. Tüm kontroller `SKIPPED`/boş → `UNKNOWN`.
-- Runner çökerse nabız gönderilmez (nabız son adımdır) ve `OnFailure` çalışır.
-- Timer/systemd/droplet ölürse nabız kesilir → **dış servis** alarmı (içeriden uyarı gerekmez).
+- Runner çökerse `OnFailure` çalışır.
+- Sunucu veya systemd durursa aynı sunucudaki denetimler de durur; uzaktan sessizlik alarmı kurulmamıştır.
 - Notifier başarısızlığı nabzı ne açar ne kapatır; yalnız `12` çıkış kodu ve günlük.
 - Sağlık modülü yalnız okur ve rapor eder: `forceenter`, `start`, `reload_config`, defter yazma, spool boşaltma, yedeği geri yükleme, kapıyı açma **yoktur**. (İsteğe bağlı sonraki sürüm: `CRIT` iken `/api/v1/stopentry` ile **kapatıcı** eylem; varsayılan kapalı, ayrı onay.)
 - Yedek: başarısız yedek eski yedekleri silmez; boş alan < 1 GiB iken yedek başlamaz.
@@ -315,9 +288,8 @@ Anahtarlar: `HEARTBEAT_URL`, `HEARTBEAT_FAIL_URL` (ops.), `FREQTRADE_API_USER`, 
 ## 12. Belirsizlikler ve çözümleri
 | # | Soru | Bu belgedeki çözüm |
 |---|---|---|
-| 1 | Dış nabız sağlayıcısı | Seçilmedi; `HttpsHeartbeat` yalnız URL ister. Sağlayıcı kullanıcı kararı (ölçütler Bölüm 4) |
 | 2 | Botun bellekteki `degraded` bayrağı dışarıdan görünmez | Salt okunur türetim (3.2) + `gate_status_readonly` önerisi (11.5); bu arada `ledger_write_age` ve `spool_pending` yeterli ikinci sinyaldir |
-| 3 | Droplet kaybına karşı uzak yedek | v1 kapsamı dışı; DO anlık görüntüsü ya da `rclone` sonraki adım. Kullanıcıya sorulacak |
+| 3 | Sunucu kaybına karşı uzak yedek | v1 kapsamı dışı; sunucu anlık görüntüsü ya da `rclone` sonraki adım. Kullanıcıya sorulacak |
 | 4 | Gerçek veritabanı boyutları | Bilinmiyor (0 işlem); 20 MiB/gün varsayımı. İlk haftada manifestlerden ölçülüp `BACKUP_KEEP_DAYS` ve disk eşiği gözden geçirilir |
 | 5 | Runner kullanıcısı (root + sandbox mı, `docker` grubu mu) | Root + sandbox önerilir; kullanıcı onayı |
 | 6 | Bayat mum eşiği 2T/3T | `1h` zaman diliminde mum kapanışı sonrası ≤ 2 saat OK. Zaman dilimi değişirse formül `T`'ye bağlıdır; strateji spesifikasyonu daha sık zaman dilimi seçerse eşikler yeniden değerlendirilir |
@@ -329,13 +301,13 @@ Anahtarlar: `HEARTBEAT_URL`, `HEARTBEAT_FAIL_URL` (ops.), `FREQTRADE_API_USER`, 
 Hepsinde `now = 2026-11-16T12:30:00Z`, `timeframe_s = 3600`, `DEFAULT_CFG`.
 
 ### 13.1 Her şey sağlıklı
-`ping_ok=True`; `last_process_at=12:29:30` (30 sn); son mum açılışı `12:00:00` (yaş 1800 sn ≤ 7320); defter son yazma `12:00:02` (1798 sn ≤ 3900); `spool_lines=0`, `unledgered_ids=()`, `orphan_ids=()`, `schema_ok=True`, `has_active_params=True`; disk 20 GiB boş; `MemAvailable` 900 MiB; swap 10 %; restart delta 0, `running`; `last_backup_at=03:10 bugün` (9 sa 20 dk); veto/bütçe kapalı. ⇒ `overall=OK`, `healthy=True`; satır 11 ve 12 `SKIPPED`; nabız gider.
+`ping_ok=True`; `last_process_at=12:29:30` (30 sn); son mum açılışı `12:00:00` (yaş 1800 sn ≤ 7320); defter son yazma `12:00:02` (1798 sn ≤ 3900); `spool_lines=0`, `unledgered_ids=()`, `orphan_ids=()`, `schema_ok=True`, `has_active_params=True`; disk 20 GiB boş; `MemAvailable` 900 MiB; swap 10 %; restart delta 0, `running`; `last_backup_at=03:10 bugün` (9 sa 20 dk); veto/bütçe kapalı. ⇒ `overall=OK`, `healthy=True`; satır 11 ve 12 `SKIPPED`.
 
 ### 13.2 Bayat mum eşikleri (T = 3600 ⇒ WARN > 7320, CRIT > 10920)
 Son mum açılışı `10:30:00` (yaş 7200) ⇒ OK. `10:29:00` (7260) ⇒ OK. `10:27:00` (7380) ⇒ WARN. `09:27:00` (10980) ⇒ CRIT, `code="stale_candle"`. `09:30:00` (10800) ⇒ WARN (CRIT eşiği 10920 aşılmadı). Tam sınır: yaş = 7320 ⇒ OK (eşitlik iyi taraf).
 
 ### 13.3 Fail-closed: API okunamadı
-`api["learner"]` tamamen `None` alanlı (zaman aşımı) ⇒ `api_reachable:learner` UNKNOWN, `bot_loop_age` UNKNOWN, `candle_age` UNKNOWN; diğer her şey OK ⇒ `overall=UNKNOWN`, `healthy=False` ⇒ nabız **yok**; `fail()` varsa çağrılır; uyarı ardışık 2. turda (≈ 10 dk); dış servis 15 dk sonra alarm verir.
+`api["learner"]` tamamen `None` alanlı (zaman aşımı) ⇒ `api_reachable:learner` UNKNOWN, `bot_loop_age` UNKNOWN, `candle_age` UNKNOWN; diğer her şey OK ⇒ `overall=UNKNOWN`, `healthy=False`; uyarı ardışık 2. turda (≈ 10 dk) gönderilir.
 
 ### 13.4 Disk ve bellek
 Disk boş 2,5 GiB ⇒ WARN; 0,9 GiB ⇒ CRIT `disk_low` (`IMMEDIATE`, ilk turda uyarı); tam 3 GiB ⇒ OK. `MemAvailable` 250 MiB ⇒ OK, 249 ⇒ WARN, 119 ⇒ CRIT. Swap: toplam 2048 MiB, kullanılan 1100 MiB (0,537) ⇒ WARN; 1700 MiB (0,83) ⇒ CRIT; `swap_total=0` ⇒ `SKIPPED`.
@@ -344,7 +316,7 @@ Disk boş 2,5 GiB ⇒ WARN; 0,9 GiB ⇒ CRIT `disk_low` (`IMMEDIATE`, ilk turda 
 `prev={"trader-learner":4}`, şimdi `restart_count=4`, `running` ⇒ OK. Şimdi 5 ⇒ WARN (delta 1). Şimdi 7 ⇒ CRIT (delta 3). `restart_count=4` ama `state="restarting"` ⇒ CRIT. `oom_killed=True` ⇒ CRIT `oom_killed` (`IMMEDIATE`). `started_at=12:25:00` (5 dk önce) ve `candle_age` CRIT ⇒ ısınma içinde: WARN `stale_candle_warmup`; `api_reachable=False` ⇒ yine CRIT (3.3).
 
 ### 13.6 Defter kapısı
-`spool_lines=1` ⇒ `ledger_gate` CRIT `spool_pending` (kapı kapalı olurdu), `overall=CRIT`, nabız yok. `unledgered_ids=(9,)` (freqtrade açık `[7,8,9]`, defterde 7,8) ⇒ CRIT `unledgered_trades`. `orphan_ids=(31,)` ve diğerleri temiz ⇒ WARN `orphan_decisions`, nabız gider. `spool_lines=None` ⇒ UNKNOWN. İki bot: biri OK biri CRIT ⇒ `overall=CRIT`.
+`spool_lines=1` ⇒ `ledger_gate` CRIT `spool_pending` (kapı kapalı olurdu), `overall=CRIT`. `unledgered_ids=(9,)` (freqtrade açık `[7,8,9]`, defterde 7,8) ⇒ CRIT `unledgered_trades`. `orphan_ids=(31,)` ve diğerleri temiz ⇒ WARN `orphan_decisions`. `spool_lines=None` ⇒ UNKNOWN. İki bot: biri OK biri CRIT ⇒ `overall=CRIT`.
 
 ### 13.7 Birleştirme ve yer tutucular
 Sonuçlar: OK, OK, `SKIPPED`, WARN ⇒ `overall=WARN`, `healthy=True`. OK + UNKNOWN + WARN ⇒ UNKNOWN. Yalnız `SKIPPED`'lar ⇒ UNKNOWN. Z-işaretli bir kontrol `results`'ta yok ⇒ `missing_check` UNKNOWN eklenir. Negatif yaş (`last_process_at = 12:31`) ⇒ UNKNOWN `clock_skew`. `veto_max_age_s=900`, mtime yaşı 1000 sn ⇒ WARN; 2800 sn ⇒ CRIT; `veto_max_age_s=None` ⇒ `SKIPPED placeholder`. `budget_check_enabled=True`, `budget_state="exhausted"` ⇒ CRIT; `"weird"` ⇒ UNKNOWN.
@@ -352,8 +324,8 @@ Sonuçlar: OK, OK, `SKIPPED`, WARN ⇒ `overall=WARN`, `healthy=True`. OK + UNKN
 ### 13.8 Uyarı bastırma zaman çizelgesi (5 dk'lık turlar, `stale_candle` CRIT, `IMMEDIATE` değil)
 t=0 CRIT (ardışık 1): uyarı yok. t=5 (ardışık 2): **uyarı 1**. t=10…175: yok. t=185 (5+180): hatırlatma. t=200 kontrol düzelir ⇒ bir "düzeldi" (`level=OK`). t=0'da `disk_low` (`IMMEDIATE`) ⇒ uyarı t=0'da. Aynı turda 5 farklı fingerprint CRIT ⇒ tek `multiple` uyarısı, `body`'de ilk 5 ad. `Notifier.send`=False ⇒ ertesi turda yeniden denenir.
 
-### 13.9 Nabız kararı
-Raporlar: OK ⇒ `ok()` çağrılır. WARN ⇒ `ok()` + uyarı. CRIT ⇒ `ok()` çağrılmaz, `fail()` varsa çağrılır. `HEARTBEAT_URL=http://x` ⇒ açılışta `ValueError` (https zorunlu). Gönderim: 1. deneme zaman aşımı, 2. deneme (2 sn sonra) 200 ⇒ başarı; üçü de hata ⇒ çıkış 11, `heartbeat_send_failed` uyarısı. Dış servis: son başarılı ping 12:00, ping'ler 12:05'te beklenir, 15 dk tolerans ⇒ 12:20'ye kadar ping yoksa alarm.
+### 13.9 Yerel sağlık turu
+Sağlıklı rapor ⇒ çıkış 0; CRIT/UNKNOWN ⇒ çıkış 10; uyarı gönderimi başarısız ⇒ çıkış 12. Sağlık turu üçüncü taraf servise ping atmaz. Sunucu tamamen erişilemezse uzaktan alarm üreten bir entegrasyon yoktur.
 
 ### 13.10 Yedek ve rotation
 `BACKUP_KEEP_DAYS=14`, `BACKUP_DIR` içinde 16 gün dizini (11-01 … 11-16), hepsi `ok=true`; 11-16 yedeği az önce doğrulandı ⇒ en eski 2 dizin (11-01, 11-02) silinir, 14 kalır. Aynı durumda 11-16 manifesti `ok=false` ⇒ **hiçbir şey silinmez**. 11-16 `ok=true` ama eski 15 dizinin 12'si `ok=false` ⇒ silme sonrası `ok=true` sayısı ≥ 3 kuralı: kalanlarda `ok=true` en az 3 ise silinir, değilse hiçbir şey silinmez. `BACKUP_KEEP_DAYS=2` ⇒ `ValueError`. Dizin adı `notes` ⇒ asla silinmez. Boş alan 0,8 GiB ⇒ yedek başlamaz, `failed(disk_low)`, çıkış 20.
@@ -364,7 +336,7 @@ Aynı gün ikinci çalışma ve manifest `ok=true` ⇒ atlanır (çıkış 0).
 Konteyner kill -9 sonrası: R1 `RestartCount` +1, R4 `spool_lines=2` ⇒ FAIL (kapı kapalı); bot açılışta `drain_spool()` 2 döner, spool boşalır ⇒ sonraki çalışmada R4 PASS. R5: freqtrade açık `[7,8,9]`, defterde 7, 8 ⇒ FAIL `[9]`; rapor "elle karar: geriye dönük giriş ya da kapat" der; betik hiçbir şey yazmaz. R8: `dry_run=false` ⇒ FAIL ve acil uyarı.
 
 ## 14. Test planı (kod bu belgede yok; `tests/test_health_spec.py`, `tests/test_health_backup_spec.py`)
-`evaluate` için 13.1–13.7'nin her satırı; `plan_alerts` için 13.8; `HttpsHeartbeat` için sahte HTTP sunucusu (13.9, yönlendirme izlenmez, adres günlüğe girmez); yedek için geçici dizinde gerçek `sqlite3` dosyaları: WAL modunda açık yazar bağlantısı varken yedek yazarı **bloklamaz** (yazar `busy_timeout` içinde commit eder), bozuk kaynak ve bozuk kopya, rotation (13.10), idempotentlik, `.partial` kalıntısı; durum dosyası atomik yazma ve bozuk dosyada boş durum; ortam dosyası ayrıştırma (satır sonu `#`, boşluk, tırnak). `health.py` içe aktarımının `pandas`/`numpy`/`freqtrade` yüklemediği (`sys.modules` denetimi) ve `trader_core/__init__.py`'nin yalnız docstring içerdiği doğrulanır. Ağ, `docker` ve gerçek saat testlerde kullanılmaz (hepsi enjekte).
+`evaluate` için 13.1–13.7'nin her satırı; `plan_alerts` için 13.8; yedek için geçici dizinde gerçek `sqlite3` dosyaları: WAL modunda açık yazar bağlantısı varken yedek yazarı **bloklamaz** (yazar `busy_timeout` içinde commit eder), bozuk kaynak ve bozuk kopya, rotation (13.10), idempotentlik, `.partial` kalıntısı; durum dosyası atomik yazma ve bozuk dosyada boş durum; ortam dosyası ayrıştırma (satır sonu `#`, boşluk, tırnak). `health.py` içe aktarımının `pandas`/`numpy`/`freqtrade` yüklemediği (`sys.modules` denetimi) ve `trader_core/__init__.py`'nin yalnız docstring içerdiği doğrulanır. Ağ, `docker` ve gerçek saat testlerde kullanılmaz (hepsi enjekte).
 
 
 ## 14. Motor uyarlaması
@@ -609,7 +581,7 @@ Sapma kancası:
 
 31. `drift_check_enabled=False` → `drift_monitor:learner` SKIPPED `placeholder`; `overall` etkilenmez.
 32. Açıkken: dosya yok → WARN `drift_missing`; `generated_at = now − 36 sa` → OK; `now − 36 sa − 1 sn` → WARN `drift_stale`; `overall="UYARI"` → WARN `drift_alert`; `"IZLE"` / `"YETERSIZ"` / `"OK"` → OK; `overall="CRIT"` (bilinmeyen) → WARN `drift_unreadable`.
-33. 32'deki hiçbir girdide sonuç CRIT ya da UNKNOWN olmaz ve nabız kararı (`should_send_ok`) bu kontrol yüzünden değişmez.
+33. 32'deki hiçbir girdide sonuç CRIT ya da UNKNOWN olmaz ve sağlık durumu bu kontrol yüzünden değişmez.
 
 ### 16.8 Kapsam dışı / açık noktalar
 

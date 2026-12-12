@@ -91,19 +91,6 @@ def test_drill_feed_exchangeinfo_5xx_exits_5(tmp_path, caplog):
 
 
 # ------------------------------------------------------------------ 5.0 ilk baslatma provasi (runbook adimlari)
-class _Sender:
-    def __init__(self):
-        self.calls = []
-
-    def ok(self, rep):
-        self.calls.append("ok")
-        return True
-
-    def fail(self, rep):
-        self.calls.append("fail")
-        return True
-
-
 def _health_mod(name):
     import importlib.util
     spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / "health_run.py")
@@ -136,7 +123,7 @@ def _bring_up(tmp_path, bots=("learner",)):
 def _health_env(tmp_path, cfgd):
     (tmp_path / "bk").mkdir(exist_ok=True)
     (tmp_path / "hs").mkdir(exist_ok=True)
-    return {"ENGINE_VAR_DIR": str(tmp_path / "var"), "BACKUP_DIR": str(tmp_path / "bk"), "HEARTBEAT_URL": "https://hb.invalid/x",
+    return {"ENGINE_VAR_DIR": str(tmp_path / "var"), "BACKUP_DIR": str(tmp_path / "bk"),
             "MARKET_DB": str(tmp_path / "var" / "market.sqlite"), "ENGINE_CONFIG_DIR": str(cfgd), "NOTIFIER": "log",
             "STATE_DIR": str(tmp_path / "hs")}
 
@@ -157,10 +144,10 @@ def test_rehearsal_empty_server_feed_rules_gate_status_health(tmp_path, capsys):
         assert st["counters"]["rules_missing"] == 0 and st["counters"]["data_stale"] == 0
         assert st["bot"] == bot and st["mode"] == "paper"
     hr = _health_mod("health_run_r")
-    env, sender, notifier = _health_env(tmp_path, cfgd), _Sender(), H.NullNotifier()
-    rc = hr.run_once(env, now=clock.now(), state_path=str(tmp_path / "hs" / "state.json"), notifier=notifier, sender=sender)
+    env, notifier = _health_env(tmp_path, cfgd), H.NullNotifier()
+    rc = hr.run_once(env, now=clock.now(), state_path=str(tmp_path / "hs" / "state.json"), notifier=notifier)
     out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
-    assert rc == 0 and sender.calls == ["ok"] and out["overall"] in ("OK", "WARN")
+    assert rc == 0 and out["overall"] in ("OK", "WARN")
     # ilk saatte yalniz 'ledger_write_stale_warmup' (uyari) beklenir; baska bozuk kontrol yok
     assert {f["code"] for f in out["failing"]} <= {"ledger_write_stale_warmup"}, out["failing"]
 
@@ -169,13 +156,12 @@ def test_OPEN_health_is_not_crit_in_learner_only_deployment(tmp_path, capsys):
     from trader_core import health as H
     cfgd, clock, _, _e = _bring_up(tmp_path, bots=("learner",))
     hr = _health_mod("health_run_r3")
-    sender = _Sender()
     env = _health_env(tmp_path, cfgd)
     env["HEALTH_BOTS"] = "learner"
     hr.run_once(env, now=clock.now(), state_path=str(tmp_path / "hs" / "state.json"),
-                notifier=H.NullNotifier(), sender=sender)
+                notifier=H.NullNotifier())
     out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
-    assert out["overall"] != "CRIT" and sender.calls == ["ok"]
+    assert out["overall"] != "CRIT"
 
 
 # ------------------------------------------------------------------ 5.2 feed olur -> data_stale -> health CRIT
@@ -193,21 +179,19 @@ def test_drill_feed_killed_midrun_engine_data_stale_and_health_crit(tmp_path, ca
     eng.status.write(eng, force=True)
     st = json.loads((tmp_path / "var" / "learner" / "status.json").read_text())
     assert st["counters"]["data_stale"] == len(PAIRS10)                         # status.json: gorunur sayac
-    # ---- health 5 dk'lik turu: piyasa mumu bayat -> CRIT; dis nabiz 'ok' DEGIL 'fail'
+    # ---- health 5 dk'lik turu: piyasa mumu bayat -> CRIT
     hr = _health_mod("health_run_r2")
-    sender, notifier = _Sender(), H.NullNotifier()
+    notifier = H.NullNotifier()
     rc = hr.run_once(_health_env(tmp_path, cfgd), now=clock.now(), state_path=str(tmp_path / "hs" / "state.json"),
-                     notifier=notifier, sender=sender)
+                     notifier=notifier)
     out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     codes = {f["name"]: f["code"] for f in out["failing"]}
     assert codes.get("market_bar_age") == "market_bars_stale"
     assert out["overall"] == "CRIT" and rc == hr.EXIT_UNHEALTHY == 10
-    assert sender.calls == ["fail"]                                   # dis nabiz hemen 'fail' (sessizlik yok)
     assert not notifier.sent                                          # bildirim 2 ardisik turda dogrulanir (confirm_runs): ilk turda yok
     clock.advance(5 * 60)                                             # bir sonraki 5 dk'lik tur
     hr.run_once(_health_env(tmp_path, cfgd), now=clock.now(), state_path=str(tmp_path / "hs" / "state.json"),
-                notifier=notifier, sender=sender)
-    assert sender.calls == ["fail", "fail"]
+                notifier=notifier)
     assert any(a.level in (H.Status.CRIT, H.Status.UNKNOWN) for a in notifier.sent)   # Telegram/log bildirimi ~5-10 dk icinde
 
 
@@ -302,7 +286,7 @@ def test_drill_gate_passes_with_all_rules_and_fresh_data_then_terminates_cleanly
 # ------------------------------------------------------------------ 5.5 Telegram anahtarlari yok -> CRIT nereye gider?
 def test_drill_telegram_keys_missing_crit_goes_to_journal_not_silence(tmp_path):
     """`trader-health-fail@.service`: ExecStartPre (telegram send) '-' onekli: anahtar yoksa cikis 1 + stderr mesaji, zincir devam eder;
-    ExecStart health_fail.sh: `logger -p daemon.crit` (journal) + varsa HEARTBEAT_FAIL_URL. Yani CRIT yalniz journal/panel/dis nabiz'da kalir."""
+    ExecStart health_fail.sh: `logger -p daemon.crit` (journal). Telegram anahtari yoksa CRIT journal'da kalir."""
     env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(ROOT / "src")}
     r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/telegram_run.py"), "send", "--severity", "CRIT",
                         "--dedup-key", "health-fail:trader-feed.service", "Birim basarisiz: trader-feed.service"],
@@ -312,7 +296,6 @@ def test_drill_telegram_keys_missing_crit_goes_to_journal_not_silence(tmp_path):
     assert "ExecStartPre=-" in unit and "EnvironmentFile=-/etc/trader-telegram.env" in unit
     r = subprocess.run(["bash", str(ROOT / "scripts/health_fail.sh"), "trader-feed.service"], env=env, capture_output=True, text=True)
     assert r.returncode == 0
-    assert "HEARTBEAT_FAIL_URL yok" in r.stderr                       # dis bildirim 'atlandi' diye YAZILIR (sessiz degil)
 
 
 def test_drill_telegram_send_with_keys_but_no_network_spools_not_drops(tmp_path):
@@ -434,7 +417,7 @@ def test_panel_reads_status_ledger_health_and_kill_file_is_shared(tmp_path):
     cfgd, clock, _s, engines = _bring_up(tmp_path)
     hr = _health_mod("health_run_r4")
     env = _health_env(tmp_path, cfgd)
-    hr.run_once(env, now=clock.now(), state_path=str(tmp_path / "hs" / "state.json"), notifier=H.NullNotifier(), sender=_Sender())
+    hr.run_once(env, now=clock.now(), state_path=str(tmp_path / "hs" / "state.json"), notifier=H.NullNotifier())
     pj = json.loads((cfgd / "panel.json").read_text())
     pj["health_state"] = str(tmp_path / "hs" / "state.json")
     pj["kill_file"] = str(tmp_path / "shared" / "KILL")                 # motorla ayni (write_config mutlaklastirir)

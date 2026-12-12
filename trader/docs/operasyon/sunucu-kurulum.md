@@ -1,15 +1,15 @@
-# Sunucu kurulumu (DigitalOcean, Ubuntu)
+# Sunucu kurulumu (Ubuntu/Debian, systemd)
 
 > 25 Kasım: sahip kararıyla ders sistemi KALDIRILDI (`trader_core/lesson.py`, `lesson_run`, gece notu, onay/ret akışı, panel/Telegram ders bölümleri; öğrenme ML1'e taşındı). Bu belgedeki ders/not/onay (`/ders`, `/onayla`, `/reddet`) bölümleri tarihsel kayıttır, geçerli değildir. Defterin parametre sürümü mekanizması (kullanıcı sürümü, etkinleştirme, `parent_version_id`) ve şeması AYNEN kalır.
 
 
 > 18 Kasım: kullanıcı kararıyla değişti. Kurulumda ikiz birimi (`trader-engine@twin`), veto servisi/anahtarları ve gölge (`ml-shadow`) drop-in'i kâğıt için kaldırıldı; canlı anahtar konmaz (gerçek para askıda). Sunucu 2 GB kalır.
 
-Hedef: mevcut droplet (FRA1, 1 vCPU, 2 GB RAM). Sunucuda calisan **baska proje bozulmaz**: yalniz `trader` kullanicisina, `/home/trader` dizinine ve `trader-*` adli systemd birimlerine dokunulur. Guvenlik duvari degistirilmez, disariya acik port acilmaz. Kendi bilgisayarinize hicbir sey kurulmaz.
+Hedef: Ubuntu/Debian ve systemd kullanan bir Linux sunucusu. Betik yalnız `trader` kullanıcısına, `/home/trader` dizinine ve `trader-*` systemd birimlerine dokunur. Güvenlik duvarı değiştirilmez, dışarı açık port açılmaz. Komutları SSH veya sunucu sağlayıcısının konsolundan çalıştırın.
 
 ## Tek komut
 
-DigitalOcean paneli > droplet > **Access > Launch Droplet Console** ile konsolu acin, su satirlari yapistirip Enter'a basin:
+Sunucuya SSH veya yerel konsol üzerinden root olarak bağlanın ve şu komutu çalıştırın:
 
 ```
 apt-get install -y -qq git && git clone --branch main https://github.com/sselimgenc-oss/SG-Github-AB-proje.git /root/trader-kurulum && COMMIT=<KOD> bash /root/trader-kurulum/trader/deploy/install.sh
@@ -39,7 +39,7 @@ Depo **ozel** (private) olursa bu komut sifre sorar ve olmaz. O durumda bir "dep
 
 1. **Feed baslar**: ilk acilista borsa kurallarini (`exchangeInfo`) ceker (basarisizsa sinirli yeniden dener; olmazsa sifirdan farkli kodla cikar, HTTP 451 icin ayri kod/mesaj: bu sunucudan Binance vadeli erisimi yok), sonra gecmis mumlari doldurur (`backfill`, ilk seferde birkac dakika).
 2. **Kurallar 10/10**: `config/engine.base.json` icindeki 10 ciftin hepsinin kurali `var/market.sqlite` icinde olmali. Elle denetim: `sqlite3 var/market.sqlite 'select pair, fetched_ms from rules'` (10 satir).
-3. **Motor baslar** ve acilis kapisini calistirir: tum ciftlerde gecerli kural **ve** taze 1m last+mark verisi yoksa en fazla `startup_wait_s` (varsayilan 600 sn) bekler, sonra tek bir CRITICAL satiriyla cikis kodu 7 ile durur; birim `failed` olur ve `OnFailure` Telegram CRIT uyarisi gonderir (Telegram anahtarlari doldurulmamissa yalniz journal'a `trader-health-fail` CRIT satiri + varsa `HEARTBEAT_FAIL_URL`; kod 7 icin otomatik yeniden baslatma yoktur: once feed'i duzeltin, sonra `systemctl start trader-engine@learner`). 10/10 degilse hicbir sey acilmaz.
+3. **Motor baslar** ve acilis kapisini calistirir: tum ciftlerde gecerli kural **ve** taze 1m last+mark verisi yoksa en fazla `startup_wait_s` (varsayilan 600 sn) bekler, sonra tek bir CRITICAL satiriyla cikis kodu 7 ile durur; birim `failed` olur ve `OnFailure` Telegram CRIT uyarisi gonderir (Telegram anahtarlari doldurulmamissa yalniz journal'a `trader-health-fail` CRIT satiri; kod 7 icin otomatik yeniden baslatma yoktur: once feed'i duzeltin, sonra `systemctl start trader-engine@learner`). 10/10 degilse hicbir sey acilmaz.
 
 Komutlar: `python -m trader_engine feed --config-dir config` (feed), `python -m trader_engine rules-snapshot --config-dir config [--out yol]` (kurallari `rules.json` + `rules.json.meta.json` olarak yazar: zaman, sha256, kaynak adresi). Durum: `status.json` icindeki `counters.rules_missing` ve `counters.data_stale` sifir olmali.
 
@@ -57,30 +57,17 @@ Ikiz motor varsayilan acik; kapatmak icin `install.sh --no-twin`, tekrar acmak i
 
 ## Pano (salt okunur)
 
-`install.sh` panoyu da kurar ve baslatir (`trader-panel.service`, en fazla 64 MB, yalniz `127.0.0.1:8787`, anahtar gerekmez). Disariya acik port yoktur; erisim SSH tuneli ile:
+`install.sh` yerel panoyu kurar ve başlatır (`trader-panel.service`, en fazla 64 MB, yalnız `127.0.0.1:8787`). Dış porta açılmaz; uzaktan erişim için SSH tüneli kullanın:
 
 ```
-ssh -L 8787:127.0.0.1:8787 <kullanici>@<sunucu>     # sonra tarayicida http://127.0.0.1:8787
-journalctl -u trader-panel -n 50 --no-pager
-systemctl disable --now trader-panel                  # geri alma
+ssh -L 8787:127.0.0.1:8787 <kullanici>@<sunucu>
 ```
 
-## Telefondan/bilgisayardan pano (Cloudflare Worker, kilitsiz)
-
-**Bellek verisi olmadan acmayin (bkz. "Bellek ölçümü"): 48 saatlik veri + >= ~900 MB bos RAM sart.** Sunucu her 5 dakikada panonun tek dosyalik anlik goruntusunu Cloudflare Worker'a yukler (`trader-panel-publish.timer`); sayfada "Olusturulma: ..." damgasi ve 10 dk'dan eskiyse kirmizi bayat seridi vardir. Cihazlariniza kurulum gerekmez. Canli pano yine yalniz `127.0.0.1:8787`'de kalir.
-
-Sizin yapacaklariniz:
-1. Cloudflare'da bir API token olusturun ("Edit Cloudflare Workers" sablonu). Token'i sohbete YAZMAYIN; size verecegimiz guvenli yolla (ya da sunucuda `nano /etc/trader-panel-cf.env`) girin. Hesap kimligini (Account ID) de ayni dosyaya yazin.
-2. Pano **kilitsizdir** (20 Kasım 2026 kullanıcı kararı; 1L3A ve CT panoları gibi): parola ya da Cloudflare Access gerekmez, Worker yalnız okuma (GET/HEAD) kabul eder. Daha önce Access kurduysanız, bu sürüm sunucuya kurulduktan SONRA kaldırın (önce kaldırılırsa eski Worker her isteğe 403 verir): Zero Trust → Access → Applications → `trader-pano` uygulaması (ve varsa `trader-pano açık json`) → Delete. Ayrıca Workers & Pages → `trader-pano` → Settings → Domains & Routes → `workers.dev` satırında Access açıksa kapatın. Doğrulama (gizli pencerede): `https://trader-pano.sselimgenc-c18.workers.dev/` giriş istemeden panoyu göstermeli.
-3. `https://trader-pano.<hesap>.workers.dev` adresini yer imine ekleyin. Orkestra kapısının iframe'inde giriş istemeden açılır.
-
-RISK (karariniz): Workers duzenleme token'i tek Worker'a daraltilamaz, hesap capindadir. Sunucu ele gecirilirse ayni hesaptaki diger Worker'lariniz (1L3A, CT) da uzerine yazilabilir. Oneri: bu pano icin AYRI bir Cloudflare hesabi acin; ya da riski bilerek kabul edin. Karar sizindir.
-
-Geri alma: `systemctl disable --now trader-panel-publish.timer`; Worker'i Cloudflare panelinden silin.
+Tarayıcıda `http://127.0.0.1:8787` adresini açın. Günlükler: `journalctl -u trader-panel -n 50 --no-pager`. Geri alma: `systemctl disable --now trader-panel`.
 
 ## Bellek ölçümü (soak, ilk 48 saat)
 
-Uretim sunucusu artik **ayrilmis 2 GB RAM + 4 GB takas** (diger proje baska sunucuda; bu belgede "diger proje" gecen yerler tarihsel). Tum trader birimleri `trader.slice` altindadir (`MemoryHigh=1100M`, `MemoryMax=1300M`: **GECICI sayilar**; kesin degerler asagidaki 48 saatlik olcumden sonra belirlenir). Pano yayini (`wrangler`/node) bellek acisindan en pahali birimdir; `OOMScoreAdjust=500` ile bellek baskisinda once o olur, motor ve feed (`-200`) son sirada kalir.
+Uretim sunucusu artik **ayrilmis 2 GB RAM + 4 GB takas** (diger proje baska sunucuda; bu belgede "diger proje" gecen yerler tarihsel). Tum trader birimleri `trader.slice` altindadir (`MemoryHigh=1100M`, `MemoryMax=1300M`: **GECICI sayilar**; kesin degerler asagidaki 48 saatlik olcumden sonra belirlenir). Motor ve feed bellek baskisinda korunur (`OOMScoreAdjust=-200`).
 
 Olcum (root olarak; soak baslangicinda, sonra 6-12 saatte bir ve 48. saatte):
 ```
@@ -93,9 +80,8 @@ systemctl show trader-engine@learner trader-engine@twin trader-feed -p MemoryCur
 
 Bana su bilgileri bildirin: (1) her olcumde `free -m` ciktisinin "available" ve takas "used" sutunu; (2) `trader.slice` MemoryCurrent en yuksek degeri ve birim bazinda dagilim; (3) diger projenin tahmini kullanimi (RSS toplami); (4) `journalctl -k | grep -i "out of memory\|oom"` ciktisi (varsa).
 
-**Cloudflare yayinini (`trader-panel-publish.timer`) ancak 48 saatlik bellek verisi toplandiktan sonra ve diger proje calisirken bos RAM (`available`) >= ~900 MB ise acin.** Bunu saglamak icin yayin zamanlayicisi varsayilan kapalidir (Cloudflare anahtarlari `/etc/trader-panel-cf.env` icinde bos oldugu surece `install.sh` acmaz); anahtarlari verinin gelisinden once doldurmayin.
 
-**Testnet golge motoru bellek payi (WP-B8).** `trader-engine-testnet.service` (`MemoryHigh=250M`, `MemoryMax=320M`) ayni slice'tadir. Yumusak tavanlar toplami feed 280 + ogrenen 280 + ikiz 280 + testnet 250 = 1090 MB <= slice `MemoryHigh=1100M` (test: `test_readiness_memory`); sert tavanlar toplami slice `MemoryMax=1300M`'i asar ama gercek RSS tavanlarin cok altindadir; asan olursa once slice yumusak siniri kisar, sonra OOM (`OOMScoreAdjust` motor/feed -200, panel yayini +500). Slice degerleri **48 saatlik olcumle** kesinlesir: testnet motoru calisirken yukaridaki `systemd-cgtop` komutlarini ve `systemctl show trader-engine-testnet -p MemoryCurrent -p MemoryPeak` ciktisini ekleyin; `trader.slice` MemoryPeak > ~1000 MB ya da `available` < 400 MB ise testnet motorunu durdurun (`systemctl stop trader-engine-testnet`) ve bildirin.
+**Testnet golge motoru bellek payi (WP-B8).** `trader-engine-testnet.service` (`MemoryHigh=250M`, `MemoryMax=320M`) ayni slice'tadir. Yumusak tavanlar toplami feed 280 + ogrenen 280 + ikiz 280 + testnet 250 = 1090 MB <= slice `MemoryHigh=1100M` (test: `test_readiness_memory`); sert tavanlar toplami slice `MemoryMax=1300M`'i asar ama gercek RSS tavanlarin cok altindadir; asan olursa once slice yumusak siniri kisar, sonra OOM (`OOMScoreAdjust` motor/feed -200). Slice degerleri **48 saatlik olcumle** kesinlesir: testnet motoru calisirken yukaridaki `systemd-cgtop` komutlarini ve `systemctl show trader-engine-testnet -p MemoryCurrent -p MemoryPeak` ciktisini ekleyin; `trader.slice` MemoryPeak > ~1000 MB ya da `available` < 400 MB ise testnet motorunu durdurun (`systemctl stop trader-engine-testnet`) ve bildirin.
 
 ## Testnet golge servisi (WP-B8)
 
@@ -167,18 +153,14 @@ run_as_trader() { runuser -u trader -- sh -c "cd $T && PYTHONPATH=$T/src $*"; } 
 
 **0. Onceden hazirla** (degerleri sohbete degil, sunucuda `nano` ile yazin). `free -m` ile bos bellegi ve diger projenin payini kontrol edin (install.sh de basar). Anahtar SIRASI (her adimdan sonra `install.sh`'i yeniden calistirin; zamanlayicilar kendi anahtarlari tamamlaninca acilir):
 1. Telegram bot token + chat id (`/etc/trader-telegram.env`): daemon, gunluk rapor ve saglik uyarilari (NOTIFIER=auto) acilir.
-2. `HEARTBEAT_URL` (`/etc/trader-health.env`; https://, ornegin healthchecks.io; bos kalirsa saglik birimi calisir ama yalniz uyari yazar; sunucu tamamen olurse tek alarm budur).
 3. Ders icin Anthropic anahtari `ANTHROPIC_API_KEY_LESSON` (`/etc/trader-lesson.env`); ders zamanlayicisi Telegram anahtarlari da doluysa acilir.
-4. Cloudflare (panel yayini) EN SON.
 Ikiz motor varsayilan ACIK (saglik/yedek icin gerekli; denetim OPEN-4); kapatmak icin `--no-twin`.
 
 **1. Kurulum**
 ```
 COMMIT=<KOD> bash /root/trader-kurulum/trader/deploy/install.sh      # YALNIZ ilk kurulum (bir kez); sonrakiler root kopyadan
 nano /etc/trader-telegram.env ; COMMIT=<KOD> bash /usr/local/lib/trader-root/current/deploy/install.sh      # 1) Telegram
-nano /etc/trader-health.env   ; COMMIT=<KOD> bash /usr/local/lib/trader-root/current/deploy/install.sh      # 2) HEARTBEAT_URL
 nano /etc/trader-lesson.env   ; COMMIT=<KOD> bash /usr/local/lib/trader-root/current/deploy/install.sh      # 3) ders anahtari
-nano /etc/trader-panel-cf.env ; COMMIT=<KOD> bash /usr/local/lib/trader-root/current/deploy/install.sh      # 4) Cloudflare (son)
 systemctl list-units 'trader-*' --no-pager ; systemctl list-timers 'trader-*' --no-pager ; free -m
 ```
 Beklenen: ozetin sonundaki "YAPILACAKLAR" listesi bos (ya da yalniz bilerek ertelediklerin); `trader-feed`, `trader-engine@learner`, `trader-engine@twin`, `trader-panel` active.
@@ -232,7 +214,7 @@ Beklenen: `mode=paper`, `loop_at` `date -u`'dan <2 dk, `gate={'ok': True, 'code'
 systemctl start trader-health.service ; journalctl -u trader-health -n 5 --no-pager ; echo "cikis=$(systemctl show trader-health -p ExecMainStatus --value)"
 cat /var/lib/trader-health/state.json | head -c 600 ; ls -l /var/backups/trader
 ```
-Beklenen: son JSON satirinda `"overall": "OK"` (ilk saat `WARN` + `ledger_write_stale_warmup` olabilir), `"heartbeat": true`. `health_run: beklenmeyen hata: ValueError` = `HEARTBEAT_URL` bos/https degil. Dis nabiz panelinde (healthchecks vb.) ilk ping gorunmeli.
+Beklenen: son JSON satirinda `"overall": "OK"` (ilk saat `WARN` + `ledger_write_stale_warmup` olabilir). Saglik runner'i yerel kontrolleri ve uyarilari kaydeder.
 
 **8. Telegram test mesaji**
 ```
@@ -242,7 +224,7 @@ runuser -u trader -g trader-tg -- env TELEGRAM_BOT_TOKEN="$TELEGRAM_BOT_TOKEN" T
 systemctl status trader-telegram --no-pager | head -5
 systemctl start trader-health-fail@deneme.service ; journalctl -t trader-health-fail -n 3 --no-pager      # CRIT zinciri: Telegram "Birim basarisiz: deneme.service" + journal
 ```
-Telefonda `/durum` yaz: `kip=paper kill=False ... entries_open=True`. `spooled` = mesaj kuyruga yazildi, daemon gonderecek (`ls $T/var/telegram/outbox`). Anahtarlar bossa Telegram timer/daemon hic acilmaz; CRIT yalniz journal + `HEARTBEAT_FAIL_URL`'e gider (sessiz degil ama telefona dusmez).
+Telefonda `/durum` yaz: `kip=paper kill=False ... entries_open=True`. `spooled` = mesaj kuyruga yazildi, daemon gonderecek (`ls $T/var/telegram/outbox`). Anahtarlar bossa Telegram timer/daemon hic acilmaz; CRIT journal'a gider (sessiz degil ama telefona dusmez).
 
 **9. (silindi)** AI veto 18 Kasim'da kaldirildi; 24 Kasim kullanici karariyla artiklari da silindi (veto belgesi, HMAC anahtari, `trader-veto*` birimleri yok). Giris kapisinda veto adimi yoktur.
 

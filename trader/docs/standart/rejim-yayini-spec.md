@@ -2,10 +2,10 @@
 
 ML Otonom her enstrümanın piyasa rejimini (trend yukarı/aşağı, yatay, oynak, belirsiz) salt-okunur bir JSON olarak yayınlar. 1L3A ve CT okur ve **yalnız etiket/kayıt** olarak kullanır; hiçbir işlemi engellemez.
 
-## Yayın adresi
-- Mevcut pano Worker'ı (`trader-pano`) üzerinden: `https://<worker-adresi>/rejim.json`.
-- **Bu tek yol parolasızdır** (içerik yalnız rejim etiketi; bakiye, pozisyon, anahtar yok). Yanıt başlıkları: `Content-Type: application/json`, `Cache-Control: no-store`, `Access-Control-Allow-Origin: *`. Yalnız `GET`/`HEAD`; diğer tüm yollar eskisi gibi parolalı.
-- Panoyla aynı zamanlayıcıyla (trader-panel-publish) yenilenir.
+## Üretim ve erişim
+- JSON yerel dosyaya üretilir; otomatik olarak herkese açık bir adrese gönderilmez.
+- CLI ile dosya üretin: `python -m trader_core.rejim_yayini --config-dir config --env paper --out <yol>`.
+- Gerektiğinde dosyayı SSH ile sunucudan alın. Motor, kapı ve risk davranışı değişmez.
 
 ## JSON biçimi (sürüm 1)
 ```json
@@ -35,9 +35,9 @@ ML Otonom her enstrümanın piyasa rejimini (trend yukarı/aşağı, yatay, oyna
 - Rejim değeri `classify_series` çıktısındaki etiketin küçük harf adı; sözlük dışıysa `unclear`.
 - CLI: `python -m trader_core.rejim_yayini --config-dir config --env paper --out <yol>`; çıktı atomik yazılır. Hata olursa sıfır olmayan çıkış ve dosya yazılmaz.
 
-## Yayına bağlama
-- `deploy/panel_yayinla.sh`: anlık görüntüden sonra `rejim.json`'u `$gecici/site/rejim.json`'a üretir; üretim başarısızsa uyarı yazar ama pano yayını sürer (rejim dosyası o turda olmaz).
-- `deploy/panel_worker.js`: `GET`/`HEAD /rejim.json` parolasız, yukarıdaki başlıklarla `ASSETS`'ten; diğer her şey değişmez.
+## Otomasyon
+
+Üretim CLI üzerinden çağrılır ve hedef yol kullanıcı tarafından seçilir. Sunucu kurulumunda uzaktan yayın servisi veya yayın zamanlayıcısı yoktur.
 
 ## Sınırlar
 - Donuk dosyalara dokunulmaz (`trader_core/regime.py` dahil; yalnız içe aktarılır). Motor/kapı davranışı değişmez. Yeni bağımlılık yok.

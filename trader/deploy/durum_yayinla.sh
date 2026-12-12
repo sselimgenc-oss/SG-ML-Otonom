@@ -73,7 +73,7 @@ fi
 find "$cikti" -type f -size 0 -delete
 [ -n "$(ls -A "$cikti")" ] || { echo "durum-yayin: yayimlanacak dosya yok"; exit 0; }
 # Anahtar/sir sizintisina karsi son kapı: bilinen sir kaliplari gorulurse YAYIMLAMA
-if grep -rIlE '(TELEGRAM_BOT_TOKEN|CLOUDFLARE_API_TOKEN|ANTHROPIC_API_KEY|BEGIN [A-Z ]*PRIVATE KEY|[0-9]{8,10}:AA[0-9A-Za-z_-]{30,})' "$cikti" >/dev/null 2>&1; then
+if grep -rIlE '(TELEGRAM_BOT_TOKEN|ANTHROPIC_API_KEY|BEGIN [A-Z ]*PRIVATE KEY|[0-9]{8,10}:AA[0-9A-Za-z_-]{30,})' "$cikti" >/dev/null 2>&1; then
   echo "HATA: yayim dosyalarinda sir kalibi goruldu; yayimlanmadi" >&2
   exit 1
 fi

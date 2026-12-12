@@ -275,7 +275,7 @@ def test_twin_probe_missing_entirely_is_missing_check():
 # --------------------------------------------------------------------------- toplayici (collect)
 def _env(tmp_path):
     (tmp_path / "bk").mkdir(exist_ok=True)
-    return {"ENGINE_VAR_DIR": str(tmp_path / "var"), "BACKUP_DIR": str(tmp_path / "bk"), "HEARTBEAT_URL": "https://h/x",
+    return {"ENGINE_VAR_DIR": str(tmp_path / "var"), "BACKUP_DIR": str(tmp_path / "bk"),
             "HEALTH_BOTS": "learner,twin"}
 
 
@@ -319,25 +319,19 @@ def test_run_once_persists_started_at_and_counter(tmp_path):
     put(tmp_path / "var", "learner", status_doc())
     put(tmp_path / "var", "twin", status_doc("twin"))
 
-    class S:
-        def ok(self, rep):
-            return True
-
-        def fail(self, rep):
-            return True
     sp = tmp_path / "state.json"
-    R.run_once(env, now=NOW, state_path=sp, notifier=H.NullNotifier(), sender=S())
+    R.run_once(env, now=NOW, state_path=sp, notifier=H.NullNotifier())
     st = json.loads(sp.read_text())
     assert st["engine_started_at"]["trader-learner"] == z(NOW - timedelta(hours=5))
     put(tmp_path / "var", "learner", status_doc(started_at=z(NOW - timedelta(minutes=1))))
-    R.run_once(env, now=NOW + timedelta(minutes=5), state_path=sp, notifier=H.NullNotifier(), sender=S())
+    R.run_once(env, now=NOW + timedelta(minutes=5), state_path=sp, notifier=H.NullNotifier())
     assert json.loads(sp.read_text())["restart_counts"]["trader-learner"] == 1
 
 
 def test_load_env_requires_engine_var_dir():
     with pytest.raises(ValueError):
-        R.load_env({"HEARTBEAT_URL": "x", "BACKUP_DIR": "y"})
-    R.load_env({"HEARTBEAT_URL": "x", "BACKUP_DIR": "y", "ENGINE_VAR_DIR": "z"})
+        R.load_env({"BACKUP_DIR": "y"})
+    R.load_env({"BACKUP_DIR": "y", "ENGINE_VAR_DIR": "z"})
 
 
 # --------------------------------------------------------------------------- kurtarma R7/R8

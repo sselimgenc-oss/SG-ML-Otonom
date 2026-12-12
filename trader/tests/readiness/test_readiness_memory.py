@@ -7,7 +7,7 @@ from readiness_support import DEPLOY, install_text, unit_kv
 
 RAM_MB, SWAP_MB = 2048, 4096
 DAEMONS = ["trader-feed.service", "trader-engine@.service", "trader-panel.service", "trader-telegram.service"]
-ONESHOTS = ["trader-health.service", "trader-backup.service", "trader-panel-publish.service"]
+ONESHOTS = ["trader-health.service", "trader-backup.service"]
 
 
 def _mem(name: str):
@@ -168,25 +168,22 @@ def test_every_service_in_trader_slice():
 
 
 def test_oom_score_adjust_policy():
-    assert _kv("trader-panel-publish.service")["OOMScoreAdjust"] == "500"
     # motor ve feed son oldurulur (negatif deger root yonetici tarafindan uygulanir; sandbox engellemez)
     for n in ("trader-engine@.service", "trader-feed.service"):
         assert int(_kv(n)["OOMScoreAdjust"]) < 0, n
     # baska hicbir birim pozitif/negatif ayar almaz
     others = {p.name for p in DEPLOY.glob("trader-*.service") if "OOMScoreAdjust" in _kv(p.name)}
-    assert others == {"trader-panel-publish.service", "trader-engine@.service", "trader-feed.service",
-                      "trader-engine-live.service"}      # DD-9: canli birim (-300)
+    assert others == {"trader-engine@.service", "trader-feed.service", "trader-engine-live.service"}      # DD-9: canli birim (-300)
 
 
-def test_install_uninstall_handle_slice_and_publish_stays_gated():
+def test_install_uninstall_handle_slice_and_remove_external_publish():
     t = install_text()
     assert "deploy/trader.slice" in t and "/trader.slice" in t
     assert t.index("trader.slice\"") < t.index("systemctl daemon-reload")
     u = (DEPLOY / "uninstall.sh").read_text(encoding="utf-8")
     assert "trader.slice" in u
-    # yayin zamanlayicisi Cloudflare anahtarlari dolmadan acilmaz (bellek verisi oncesi kapali kalir)
-    assert not re.search(r"^enable_now trader-panel-publish\.timer", t, re.M)
-    assert "has_value /etc/trader-panel-cf.env CLOUDFLARE_API_TOKEN" in t
+    # Eski uzak pano yayini kurulum sirasinda kapatilir ve kaldirilir.
+    assert "disable --now trader-panel-publish.timer trader-panel-publish.service" in t
     doc = (DEPLOY.parent / "docs" / "operasyon" / "sunucu-kurulum.md").read_text(encoding="utf-8")
     assert "Bellek ölçümü" in doc and "systemd-cgtop" in doc and "MemoryCurrent" in doc and "900 MB" in doc
 

@@ -197,53 +197,6 @@ def test_veri_koku_ortam_degiskeni(tmp_path):
     assert d["saglik"] == {"son_nabiz": "2026-11-19T11:58:00Z", "hata_sayisi_gun": 2}
 
 
-# ------------------------------------------------------------------ yayin baglama
-def test_worker_yeni_yol_parolasiz_ve_baslikli_statik():
-    t = (DEPLOY / "panel_worker.js").read_text(encoding="utf-8")
-    dal = t.index('pathname === "/gunluk_ozet_v1.json"')
-    auth = t.index("if (!saltOkuma(istek))")
-    assert dal < auth
-    kosul = t[t.rfind("if (", 0, dal):dal]
-    assert '"GET"' in kosul and '"HEAD"' in kosul
-    govde = t[dal:t.index("if (!saltOkuma(istek))", dal)]
-    for h in ('"Content-Type", "application/json"', '"Cache-Control", "no-store"', '"Access-Control-Allow-Origin", "*"'):
-        assert h in govde
-
-
-@pytest.mark.skipif(shutil.which("node") is None, reason="node yok")
-def test_worker_davranis(tmp_path):
-    js = tmp_path / "t.mjs"
-    js.write_text(f"""import w from {str(DEPLOY / 'panel_worker.js')!r};
-const env = {{ASSETS: {{fetch: async () => new Response('{{"a":1}}')}}}};
-const rq = (p, m) => new Request('https://x' + p, {{method: m || 'GET'}});
-for (const m of ['GET', 'HEAD']) {{
-  const r = await w.fetch(rq('/gunluk_ozet_v1.json', m), env);
-  if (r.status !== 200) throw new Error('acik yol ' + m + ' ' + r.status);
-  if (r.headers.get('Content-Type') !== 'application/json' || r.headers.get('Cache-Control') !== 'no-store'
-      || r.headers.get('Access-Control-Allow-Origin') !== '*') throw new Error('baslik ' + m);
-}}
-let r = await w.fetch(rq('/gunluk_ozet_v1.json', 'POST'), env); if (r.status !== 405) throw new Error('POST acik');
-for (const p of ['/', '/api/status', '/gunluk_ozet_v1.json/x']) {{     // 20 Kasim: pano kilitsiz, yalniz okuma
-  r = await w.fetch(rq(p), env); if (r.status !== 200) throw new Error('pano okunamadi: ' + p);
-  if (r.headers.get('Access-Control-Allow-Origin')) throw new Error('pano CORS acmamali: ' + p);
-}}
-r = await w.fetch(rq('/rejim.json'), env); if (r.status !== 200) throw new Error('rejim.json bozuldu');
-""", encoding="utf-8")
-    (tmp_path / "package.json").write_text('{"type":"module"}')
-    r = subprocess.run(["node", str(js)], capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr
-
-
-def test_yayin_betigi_uretir_ve_yalniz_uyarir():
-    t = (DEPLOY / "panel_yayinla.sh").read_text(encoding="utf-8")
-    assert subprocess.run(["bash", "-n", str(DEPLOY / "panel_yayinla.sh")], capture_output=True).returncode == 0
-    assert "-m trader_core.gunluk_ozet" in t and '--out "$gecici/site/gunluk_ozet_v1.json"' in t
-    i = t.index("-m trader_core.gunluk_ozet")
-    blok = t[t.rfind("\nif ", 0, i):t.index("\nfi\n", i)]
-    assert blok.lstrip().startswith("if ! ") and "UYARI" in blok and "exit" not in blok
-    assert i < t.index("wrangler.jsonc") and i < t.index("deploy --config")
-
-
 def test_modul_yasak_degil():
     t = (ROOT / "src/trader_core/gunluk_ozet.py").read_text(encoding="utf-8")
     assert not re.search(r"(?m)^\s*(from|import)\s+trader_engine", t)

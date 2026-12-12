@@ -2,10 +2,10 @@
 
 Şema sahibi orkestratör: `SG-Orkestra-Sefi/standart/gunluk-ozet-v1.md`. ML yalnız **kâğıt** botun özetini yazar. Bu iş özeti yalnız raporlar; motor, kapı ve risk davranışı değişmez.
 
-## Yayın
-- Adres: mevcut pano Worker'ı, `https://trader-pano.sselimgenc-c18.workers.dev/gunluk_ozet_v1.json`. Sunucunun GitHub'a yazma yetkisi yok, bu yüzden ham GitHub adresi yerine bu adres kullanılır. Orkestratöre bildirilir.
-- `/rejim.json` ile aynı kurallar geçerli: parolasız, yalnız `GET`/`HEAD`. Başlıklar: `Content-Type: application/json`, `Cache-Control: no-store`, `Access-Control-Allow-Origin: *`. Diğer yollar eskisi gibi parolalı kalır.
-- Pano yayınıyla (trader-panel-publish, 5 dk) her turda yeniden üretilir. Bu, şemadaki "21:00 + isteğe bağlı saatlik" şartını karşılar. Üretim başarısız olursa yalnız uyarı yazılır; pano yayını sürer ve dosya o turda yer almaz.
+## Üretim ve erişim
+- Özet yerel JSON dosyasına üretilir; otomatik olarak dışarıya yayımlanmaz.
+- CLI: `python -m trader_core.gunluk_ozet --config-dir config --out <yol>`.
+- Gerektiğinde JSON dosyasını SSH ile sunucudan alın. Otomatik yayın servisi yoktur.
 
 ## Alanlar
 Şemadaki her alan yazılır. Bilinmeyen değer `null` olur, alan hiçbir zaman atlanmaz.

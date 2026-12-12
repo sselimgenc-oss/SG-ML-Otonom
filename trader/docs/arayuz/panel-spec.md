@@ -9,11 +9,11 @@ Kaynak: 1L3A panosu (`/home/user/sselimgenc-oss/1l3a-proje`, **güvenilmez kopya
 
 ## 1. Değişmez kurallar
 
-1. Yalnız `127.0.0.1` dinler (`0.0.0.0`/`::` yasak; başlangıçta bind adresi doğrulanır, farklıysa süreç çıkar). Erişim SSH tüneliyle: `ssh -L 8080:127.0.0.1:8080 <kullanici>@<droplet>`.
+1. Yalnız `127.0.0.1` dinler (`0.0.0.0`/`::` yasak; başlangıçta bind adresi doğrulanır, farklıysa süreç çıkar). Erişim SSH tüneliyle: `ssh -L 8080:127.0.0.1:8080 <kullanici>@<sunucu>`.
 2. Panelde API anahtarı, Telegram token'ı, Binance anahtarı **yok**: `EnvironmentFile` yok, süreç bu değişkenleri görmez. `trader-telegram.env` vb. okunmaz.
 3. v1 salt okunur: yalnız `GET`/`HEAD`; `POST/PUT/DELETE` → 405. İşlem, kill, onay/ret yok; bunlar Telegram'dan (`/onayla`, kill dosyası) yapılır. Panel kill dosyasını **okur** ama yazmaz.
 4. Çalışma anında dış ağ yok: CDN, font, analitik, `fetch` ile dış URL yasak. Her varlık depoda (vendored) ve `Content-Security-Policy: default-src 'self'` ile zorlanır. Panel dışarı bağlantı da açmaz.
-5. Bellek tavanı ≈ 60 MB (systemd `MemoryMax=64M`), 2 GB paylaşımlı droplet; botları/sağlık/ders süreçlerini aç bırakmaz (`Nice=10`).
+5. Bellek tavanı ≈ 60 MB (systemd `MemoryMax=64M`), 2 GB sunucu; botları/sağlık/ders süreçlerini aç bırakmaz (`Nice=10`).
 6. Tüm okumalar `mode=ro` SQLite URI veya salt okunur dosya; panel hiçbir veri dosyasına yazmaz, ikinci yazar olmaz (defter-spec §9).
 7. Panel yeni hesap yapmaz (1L3A ilkesi korunur): sayılar motor/defter/bütçe/ders/sağlık çıktısından aynen gösterilir; yalnız biçimleme, sıralama, ilk-N kesme, zaman farkı (bayatlık) ve çizim ölçeklemesi yapılır. Okunamayan kaynak "veri yok: <kod>" gösterilir, değer uydurulmaz (fail-closed gösterim).
 
@@ -37,7 +37,7 @@ Kaynak: 1L3A panosu (`/home/user/sselimgenc-oss/1l3a-proje`, **güvenilmez kopya
 | Telegram metni üreticisi | `telegram_metni`, `terminal_ozet` (124–388) | **Alınmaz** | Bizde `trader_core/telegram.py` var. |
 | Yerel sunum | `deploy/1l3a-pano-sunucu.service` (`http.server 8080 --bind 127.0.0.1`) | **Fikir (aynı model)**, kendi unit'imiz | Statik `http.server` yerine küçük API sunucusu gerekir (§4). |
 | Üretim zamanlayıcısı (5 dk `oneshot`) | `deploy/1l3a-pano.{service,timer}` | **Alınmaz** | Biz isteğe bağlı canlı okuruz; zamanlayıcı yok. |
-| Cloudflare Worker, Basic Auth, `pano_yayinla.sh`, `PANO_KILITSIZ` | `deploy/pano_worker.js`, `pano_yayinla.sh` | **Alınmaz (v1)** | Dış yayın kapsam dışı (kural 1,2). `PANO_KILITSIZ` yolu kesinlikle yok. Telefon erişimi SSH tüneliyle. |
+| Uzak panel yayını | **Kullanılmıyor** | Panel yalnız yerel arayüzdür; uzaktan erişim SSH tüneliyle. |
 | `atomik_yaz_json` | `motor/canli/durum.py` 94–112 | **Gerekmez** | Panel yazmaz; bizim `trader_engine/fileio.py` zaten var. |
 | Eski paneller | `arsiv/sg-pano`, `arsiv/strateji-test-pano`, `arsiv/swing-sg/…/panel`, `arsiv/codex-algo/dashboard.py` | **Alınmaz** | Dış API/GitHub raw'dan veri çeker (kural 4'e aykırı); yalnız ekran düzeni fikri. |
 
@@ -65,7 +65,7 @@ Telegram yeniden kullanımı: `section_ledger/budget/lesson` **metin** döndür�
 
 ## 4. Süreç düzeni
 
-- **Tek Python süreci**, yalnız standart kütüphane: `http.server.ThreadingHTTPServer` (en çok 8 iş parçacığı), `sqlite3` `mode=ro`, `json`. Starlette/uvicorn bu makinede kurulu ama droplet'te garanti değil ve ~+25 MB bellek getirir; v1 **kullanmaz**. Bağımlılık eklenmez; `pyproject.toml`'a dokunulmaz.
+- **Tek Python süreci**, yalnız standart kütüphane: `http.server.ThreadingHTTPServer` (en çok 8 iş parçacığı), `sqlite3` `mode=ro`, `json`. Starlette/uvicorn bu makinede kurulu ama sunucu'te garanti değil ve ~+25 MB bellek getirir; v1 **kullanmaz**. Bağımlılık eklenmez; `pyproject.toml`'a dokunulmaz.
 - Dosyalar: `src/trader_panel/{server.py, data.py, __main__.py}`, `src/trader_panel/static/{index.html, panel.css, panel.js}`, `config/panel.json`, `deploy/trader-panel.service`, `tests/test_panel_*.py`. Derleme/bundle yok; statik dosyalar belleğe bir kez okunur.
 - Uç noktalar (hepsi `GET`, JSON, `Cache-Control: no-store`): `/` ve `/static/*`; `/api/status` (iki bot status + kill + bayatlık), `/api/ledger?bot=&day=` (kapanan/açık/karar özeti), `/api/curve?bot=`, `/api/budget`, `/api/lesson`, `/api/tutarlilik`, `/api/pbo`, `/api/health`, `/api/system`, `/healthz` (süreç canlı). Bilinmeyen yol 404; yol gezintisi (`..`) yok (statik harita sabit liste).
 - Her istekte kaynak başına bağlantı açılıp kapatılır (`sqlite3` `timeout=2`); sonuç 5 sn bellek önbelleği (aynı anda çok sekme DB'yi yormasın). Kaynak okuma hatası o uç noktada `{"ok":false,"code":"..."}` döner, süreç çökmez. İstek başına üst süre 3 sn; yanıt boyutu üst sınırı (≈ 512 KB; işlem listeleri sayfalı).
@@ -103,12 +103,12 @@ Telegram yeniden kullanımı: `section_ledger/budget/lesson` **metin** döndür�
 7. **Bellek/yük**: 200 işlemli defter + 8 eşzamanlı istemci × 60 sn döngüsü; RSS ≤ 60 MB (`resource`/`/proc/self/status`); 3 sn zaman aşımı sınanır.
 8. **Kaynak tarama**: `trader_panel` hiçbir sır değişkeni okumaz (`TELEGRAM_*`, `*_KEY`, `*_TOKEN` için `os.environ` erişimi yok — statik grep testi); `trader_core.telegram`'dan yalnız sabitleri/yardımcıları içe aktarır, istemci/gönderici sınıflarını değil.
 9. **İstemci JS** (v1.1): Node varsa render fonksiyonları için küçük birim test (XSS dizgisi `<img onerror>` düz metin kalır); yoksa tarayıcıda elle kontrol listesi: 4 sekme, tema, bayat bandı, JS kapalıyken ilk sayfa.
-10. **systemd**: `systemd-analyze verify deploy/trader-panel.service`; droplet'te `ss -ltnp` yalnız `127.0.0.1:8080`, `curl` dışarıdan reddedilir.
+10. **systemd**: `systemd-analyze verify deploy/trader-panel.service`; sunucu'te `ss -ltnp` yalnız `127.0.0.1:8080`, `curl` dışarıdan reddedilir.
 
 ## 9. Mentora açık sorular
 
 1. 1L3A `pano.py` üreticisi doğrudan monte edilmeyip yalnız CSS/JS çekirdeği alınıyor, kalan ekranlar yeniden yazılıyor. Uygun mu, yoksa 1L3A'nın karne/koni/kıyas/aylık rapor sekmeleri (bizde veri kaynağı yok) v2'de zorunlu mu?
-2. Bağımlılık: stdlib `ThreadingHTTPServer` ile devam edelim mi (daha az bellek, sade) yoksa droplet'e Starlette+uvicorn kurulumu kabul mü (SSE ve daha rahat yönlendirme)?
+2. Bağımlılık: stdlib `ThreadingHTTPServer` ile devam edelim mi (daha az bellek, sade) yoksa sunucu'e Starlette+uvicorn kurulumu kabul mü (SSE ve daha rahat yönlendirme)?
 3. Kimlik doğrulama: SSH tüneli + loopback yeterli mi, yoksa ek parola (Basic Auth, panelde sır tutmak kuralıyla çelişir; hash'lenmiş parola yapılandırması gerekir) istenir mi? Telefondan erişim yalnız SSH uygulaması üzerinden olabilir mi?
 4. Telegram bölüm üreticilerinin yapısal yardımcılara ayrılması (`panel_data.py` + `telegram.py` yeniden düzenleme) şimdi mi, panel v1 sonrası mı yapılsın (telegram testlerini bozmama riski)?
 5. Defter API'sinin kamusal sorgu yüzeyi: panelin `Ledger._trades` gibi özel adı çağırması yerine `list_closed_trades(since, until)` gibi kamusal bir salt okunur metot eklensin mi (`ledger.py` bu iş paketinin dışında)?
@@ -164,18 +164,15 @@ Veri: özsermaye geçmişi ve günlük K/Z defterin kapanmış işlemlerinden (`
 - Dizin **yazılabilir** ve yazar kapalıysa `mode=ro` açılır ama SQLite `-wal`/`-shm` oluşturur (ana DB dosyası aynı kalır). Üretimde `ReadOnlyPaths` bunu engeller; geliştirme/test dizinlerinde bu yan etki beklenir.
 - Karar: `immutable=1` ile yedek açma eklenmedi (yazar başlarsa tutarsız okuma riski; fail-closed seçildi). Bot hep çalıştığı için üretimde ilk durum geçerlidir; bot bakım için durdurulursa panel "veri yok" der (istenirse kararlı bir alternatif: motor kapanışta `-wal`'i bırakmaz → `gate_status_readonly()` bekleniyor, soru §9.6).
 
-## 13. PC + iPhone erişimi (mentor kararı, 16 Kasım 2026 — revize)
-Kullanıcı gereksinimi: panel hem bilgisayarda hem iPhone'da, aynı veriyle; kullanıcı cihazına kurulum istemiyor ve diğer projelerinde (1L3A, CT) Cloudflare Worker kullanıyor. İlk karar (Tailscale) bu bilgiyle **değiştirildi**. Karar: **1L3A tarzı statik yayın — Cloudflare Worker + Basic Auth.**
-- Sunucu: panel "anlık görüntü" kipinde verisi gömülü, tek, kendi kendine yeten bir HTML üretir; üstünde görünür "oluşturulma zamanı" damgası ve bayatlık şeridi. Zamanlayıcı 5 dakikada bir `wrangler deploy` ile yükler (veri en çok ~6 dk eski). Canlı sunucu 127.0.0.1'de kalır.
-- Worker 1L3A'dan alınır (`deploy/pano_worker.js`): Basic Auth, fail-closed, parola Worker sırrı. **Kilitsiz yayın bayrağı yok.**
-- Kullanıcı: Cloudflare'da kapsamlı bir API anahtarı oluşturur (güvenli formla; sohbete yazılmaz), parolayı belirler (rastgele, 32+ karakter), adresi yer imine ekler. Kurulum yok.
-- Güvenlik: Basic Auth HTTPS üzerinden, ama hız sınırı/kilitleme yok → uzun rastgele parola. Wrangler anahtarı tek Worker'a daraltılamaz: sunucu ele geçirilirse 1L3A ve CT Worker'ları da üzerine yazılabilir → ayrı Cloudflare hesabı ya da bu riski kabul (kullanıcı kararı). Anlık görüntüde yalnız pozisyon/özsermaye/özet; asla anahtar yok.
-- Reddedilen: Tunnel + Access (Cloudflare DNS'te alan adı gerekir; trycloudflare'de Access yok, adres değişken); Tailscale (cihaz kurulumu).
-- Sonra (doğrulanmadı): workers.dev üzerinde Cloudflare Access e-posta kodu Basic Auth'un yerini alabilir.
-- **19 Kasım 2026 (kullanıcı kararı): Basic Auth ve parola KALDIRILDI; koruma Cloudflare Access.** Worker, Access JWT'sini (`Cf-Access-Jwt-Assertion`, RS256, takım `slmgncortak`) doğrular; yoksa 403 (fail-closed). `/rejim.json` ve `/gunluk_ozet_v1.json` herkese açık kalır (Access'te yol bazlı Bypass uygulaması). Kurulum adımları: `docs/operasyon/sunucu-kurulum.md`.
-- **20 Kasım 2026 (kullanıcı kararı): pano KİLİTSİZ.** 1L3A ve CT panoları gibi şifresiz/Access'siz; kâğıt dönemi bitince hepsi birlikte kapatılacak. Worker Access JWT doğrulaması kaldırıldı; yalnız GET/HEAD (diğerleri 405); güvenlik başlıkları ve orkestra kapısı çerçeve izni aynen. Pano anahtar/parola içermez.
-- Zamanlama: ~1–2 gün; 30 Kasım'dan önce sığar.
-- **Kullanıcı kararı (16 Kasım 2026):** Mevcut Cloudflare hesabı kullanılır (ayrı hesap açılmaz). Hesap çapındaki anahtar riski kabul edildi; anahtar yalnız "Workers Scripts: Edit" izinli, sunucuda 0600 dosyada tutulur.
+## 13. Panel erişimi
+
+Panel yalnız `127.0.0.1:8787` üzerinde dinler. Uzak cihazdan erişmek için SSH tüneli açılır:
+
+```
+ssh -L 8787:127.0.0.1:8787 <kullanici>@<sunucu>
+```
+
+Sonra cihazın tarayıcısında `http://127.0.0.1:8787` açılır. Panel için harici yayın servisi veya ek API anahtarı kullanılmaz. Ağ erişimi varsayılan olarak kapalıdır; güvenlik duvarına port açılmaz.
 
 ## 14. DOĞRULAMA sekmesi: Tutarlılık ve PBO / Holdout (19 Kasım 2026)
 

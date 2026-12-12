@@ -66,7 +66,7 @@ def created_dirs() -> set[str]:
     """install.sh'in `install -d` ile olusturdugu dizinler (sunucudaki yollar)."""
     t = install_text().replace("\\\n", " ")
     subs = {"${TRADER_DIR}": SERVER_TRADER_DIR, "$TRADER_DIR": SERVER_TRADER_DIR,
-            "$WRANGLER_DIR": SERVER_TRADER_DIR + "/var/wrangler", "${HOME_DIR}": "/home/trader", "$HOME_DIR": "/home/trader"}
+            "${HOME_DIR}": "/home/trader", "$HOME_DIR": "/home/trader"}
     dirs: set[str] = set()
     for ln in t.splitlines():
         s = ln.strip()

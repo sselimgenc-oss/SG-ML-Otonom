@@ -13,7 +13,7 @@ Hedef: ~~aralık sonu–ocak başı canlı (1000 $, Binance global alt hesap). T
 ## Faz 0 — Hazırlık ve en büyük belirsizlik (16–17 Kasım)
 1. Kararları `tasarim-kararlari.md`ye yaz; `mimari-taslak.md`deki "ilk 2 hafta otomatik değişiklik yok" ifadesini "öğrenme ilk günden açık" olarak düzelt.
 2. Proje iskeleti: klasör yapısı, kendi motorumuz (`trader/src/trader_engine`; bağımlılıklar `pyproject.toml`/`requirements.lock` ile sabit; Docker Compose yok, systemd birimleri `trader/deploy/`); tek komutla çalışan otomatik testler.
-3. **DigitalOcean Frankfurt sunucusu + Binance erişim testi + vadeli dry-run uçtan uca** (451 engeli her şeyi durdurabilir, en başa alındı). Kullanıcıdan DigitalOcean erişimi bu adımda gerekir.
+3. **Frankfurt bölgesindeki Linux sunucusu + Binance erişim testi + vadeli dry-run uçtan uca** (451 engeli her şeyi durdurabilir, en başa alındı). Bu adımda sunucuya SSH erişimi gerekir.
 
 ## Faz 1 — Altyapı ve risk (17–22 Kasım)
 4. Kendi motorumuzun (`trader_engine`) iki örneği: tek öğrenen kâğıt bot (L); ~~ikiz (T)~~ ikiz bot yok (18 Kasım, kullanıcı: "ikiz bot yok, sil"); yapılandırma `engine.learner.json`, süreç `trader-engine@.service`. (İlk taslakta "freqtrade iki kopya" yazıyordu; 16 Kasım parça ilkesiyle terk edildi.)

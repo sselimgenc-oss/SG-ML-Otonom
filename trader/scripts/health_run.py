@@ -2,8 +2,7 @@
 """Saglik runner (docs/operasyon/saglik-spec.md Bolum 8). Her 5 dk systemd timer ile calisir; daemon degildir.
 
 Salt okuma: motorun `status.json` dosyasi (learner), salt okunur sqlite. Islem acmaz, defter yazmaz, bot baslatmaz.
-Cikis kodlari: 0 saglikli+nabiz gitti; 10 CRIT/UNKNOWN (nabiz yok); 11 saglikli ama nabiz gonderilemedi;
-12 uyari iletilemedi; 1 beklenmeyen hata.
+Cikis kodlari: 0 saglikli; 10 CRIT/UNKNOWN; 12 uyari iletilemedi; 1 beklenmeyen hata.
 """
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ from trader_core import live_paths as LP  # noqa: E402
 
 log = logging.getLogger("trader.health.run")
 
-EXIT_OK, EXIT_UNHEALTHY, EXIT_HB_FAILED, EXIT_ALERT_FAILED, EXIT_CRASH = 0, 10, 11, 12, 1
+EXIT_OK, EXIT_UNHEALTHY, EXIT_ALERT_FAILED, EXIT_CRASH = 0, 10, 12, 1
 TOTAL_BUDGET_S = 60.0
 STATUS_SCHEMA = "engine-status/1"
 STATUS_MAX_BYTES = 2_000_000
@@ -85,16 +84,6 @@ def make_cfg(env) -> H.HealthConfig:
                                naked_alarm_s=_env_num(env, "NAKED_ALARM_S", float, H.DEFAULT_CFG.naked_alarm_s),
                                exchange_unreachable_s=_env_num(env, "EXCHANGE_UNREACH_S", int,
                                                                H.DEFAULT_CFG.exchange_unreachable_s, minimum=1))
-
-
-class NoHeartbeat:
-    """HEARTBEAT_URL bos: dis nabiz kapali (WARN); rc=1 degil."""
-
-    def ok(self, report) -> bool:
-        return True
-
-    def fail(self, report) -> bool:
-        return True
 
 
 def timeframe_to_s(tf) -> int | None:
@@ -465,8 +454,6 @@ def load_env(environ=None) -> dict:
     missing = [k for k in need if not env.get(k)]
     if missing:
         raise ValueError("eksik ortam degiskenleri: " + ", ".join(missing))
-    if not (env.get("HEARTBEAT_URL") or "").strip():
-        log.warning("HEARTBEAT_URL bos: dis nabiz KAPALI (dis servis sessizligi izlenmez)")
     return env
 
 
@@ -568,7 +555,7 @@ def collect(env: dict, state: dict, now: datetime, *, deadline: float = 0.0) -> 
         installed_at=H._from_iso(state.get("installed_at")), last_backup_at=last_backup)
 
 
-def run_once(env: dict, *, now: datetime | None = None, state_path=None, notifier=None, sender=None,
+def run_once(env: dict, *, now: datetime | None = None, state_path=None, notifier=None,
              snapshot_fn=None) -> int:
     now = now or datetime.now(timezone.utc)
     state_path = state_path or os.path.join(env.get("STATE_DIR", "/var/lib/trader-health"), "state.json")
@@ -576,8 +563,6 @@ def run_once(env: dict, *, now: datetime | None = None, state_path=None, notifie
     if state.get("installed_at") is None:
         state["installed_at"] = H._iso(now)
     notifier = notifier or make_notifier(env.get("NOTIFIER", "log"), env)
-    hb_url = (env.get("HEARTBEAT_URL") or "").strip()
-    sender = sender or (H.HttpsHeartbeat(hb_url, env.get("HEARTBEAT_FAIL_URL") or None) if hb_url else NoHeartbeat())
     deadline = time.monotonic() + TOTAL_BUDGET_S
     snap = snapshot_fn(env, state, now) if snapshot_fn else collect(env, state, now, deadline=deadline)
     report = H.evaluate(snap, make_cfg(env))
@@ -649,32 +634,14 @@ def run_once(env: dict, *, now: datetime | None = None, state_path=None, notifie
     if failed:
         new_state = H.revert_failed_alerts(new_state, state, failed)
 
-    code = EXIT_OK
-    hb_ok = None
-    if H.should_send_ok(report):
-        hb_ok = sender.ok(report)
-        if not hb_ok:
-            log.critical("nabiz gonderilemedi")
-            code = EXIT_HB_FAILED
-            try:
-                notifier.send(H.Alert(H.Status.WARN, "heartbeat_send_failed", "Nabiz gonderilemedi",
-                                      "Dis nabiz gonderimi basarisiz; dis servis sessizlikten uyarir.",
-                                      "heartbeat|heartbeat_send_failed", now))
-            except Exception:  # noqa: BLE001
-                pass
-    else:
-        try:
-            sender.fail(report)
-        except Exception:  # noqa: BLE001
-            pass
-        code = EXIT_UNHEALTHY
+    code = EXIT_OK if report.healthy else EXIT_UNHEALTHY
     if failed and code == EXIT_OK:
         code = EXIT_ALERT_FAILED
     try:
         save_state(state_path, new_state)
     except Exception:  # noqa: BLE001
         log.critical("durum dosyasi yazilamadi")
-    print(json.dumps({"at": H._iso(now), "overall": report.overall.value, "heartbeat": hb_ok,
+    print(json.dumps({"at": H._iso(now), "overall": report.overall.value,
                       "failing": [{"name": r.name, "status": r.status.value, "code": r.code}
                                   for r in report.failing()]}, ensure_ascii=False))
     return code

@@ -100,7 +100,7 @@ safe_tree_path() { # F2: root owner/mod islemi oncesi, yolun HICBIR bileseni sem
   done
 }
 
-[ "$(id -u)" -eq 0 ] || fail "Bu betik root olarak calistirilmali (DigitalOcean konsolunda zaten rootsunuz)."
+[ "$(id -u)" -eq 0 ] || fail "Bu betik root kullanicisi olarak calistirilmali."
 
 # COMMIT zorunlu: hicbir sey degistirilmeden once cozulur (ortam, yoksa /etc/trader-release).
 COMMIT="$(resolve_commit)" || fail "COMMIT gerekli: 40 karakterlik kucuk harfli surum kodu (ornek: COMMIT=<kod> bash install.sh). Kisa kod, dal ya da etiket adi kabul edilmez. Hicbir sey degistirilmedi."
@@ -320,22 +320,6 @@ if [ "$LIVE" -eq 1 ]; then
   echo "Canli on kosullar tamam."
 fi
 
-# ---- 5b. Node + wrangler (yalniz panel yayini icin; yalniz eksikse kurulur, global degil) ------------------
-say "Node/npm ve wrangler (Cloudflare yayini)"
-WRANGLER_VERSION="3.114.0"      # sabit surum (kayan 'latest' yok)
-WRANGLER_DIR="$TRADER_DIR/var/wrangler"
-if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-  apt-get install -y -qq nodejs npm
-fi
-safe_tree_path "$TRADER_DIR/var" "$WRANGLER_DIR"
-install -d -m 0750 -o "$TRADER_USER" -g "$TRADER_USER" "$TRADER_DIR/var" "$WRANGLER_DIR"
-if [ "$(as_trader cat "$WRANGLER_DIR/node_modules/wrangler/package.json" 2>/dev/null | grep -o '"version": *"[^"]*"' | head -1 | grep -o '[0-9][0-9.]*')" != "$WRANGLER_VERSION" ]; then
-  ( cd "$WRANGLER_DIR" && as_trader env HOME="$HOME_DIR" npm install --no-audit --no-fund --silent --prefix "$WRANGLER_DIR" "wrangler@${WRANGLER_VERSION}" ) \
-    || echo "UYARI: wrangler kurulamadi; install.sh'i yeniden calistirin (panel yayini bu olmadan calismaz)."
-else
-  echo "wrangler ${WRANGLER_VERSION} zaten kurulu."
-fi
-
 # ---- 6. dizinler -------------------------------------------------------------------
 say "Dizinler"
 safe_tree_path "$TRADER_DIR/var" "$TRADER_DIR/shared" "$TRADER_DIR/user_data" "$TRADER_DIR/var/history" \
@@ -387,7 +371,6 @@ REL_DIR="${REL_DIR:-${ROOT_DIR:-/usr/local/lib/trader-root}/releases/${COMMIT:-u
 copy_env "$REL_DIR/deploy/trader-health.env.example"    /etc/trader-health.env    "root:root" 0600
 copy_env "$REL_DIR/deploy/trader-lesson.env.example"    /etc/trader-lesson.env    "root:root" 0600
 copy_env "$REL_DIR/deploy/trader-telegram.env.example"  /etc/trader-telegram.env  "root:root" 0600
-copy_env "$REL_DIR/deploy/trader-panel-cf.env.example"  /etc/trader-panel-cf.env  "root:root" 0600
 # testnet golge motoru anahtarlari: AYRI dosya (canli anahtar dosyasi degil); anahtarlar bos kalirsa birim acilmaz (WP-B8)
 copy_env "$REL_DIR/deploy/trader-testnet.env.example"   /etc/trader-testnet.env   "root:root" 0600
 # CANLI anahtar dosyasi (DD-9): bos ornekten her kurulumda olusturulur (var olan ezilmez); degerleri kullanici nano ile yazar
@@ -399,7 +382,10 @@ done
 sed -i "s#^ENGINE_VAR_DIR=\$#ENGINE_VAR_DIR=${TRADER_DIR}/var#" /etc/trader-health.env
 # piyasa verisi alarmlari varsayilan acik (bos ise doldur; kullanici degeri korunur)
 sed -i "s#^MARKET_DB=\$#MARKET_DB=${TRADER_DIR}/var/market.sqlite#" /etc/trader-health.env
-sed -i "s#^ENGINE_CONFIG_DIR=\$#ENGINE_CONFIG_DIR=${TRADER_DIR}/config#" /etc/trader-health.env
+# Eski kurulumlardan kalan dis nabiz anahtarlari artik kullanilmiyor.
+sed -i '/^HEARTBEAT_URL=/d; /^HEARTBEAT_FAIL_URL=/d' /etc/trader-health.env
+rm -f /etc/trader-panel-cf.env
+rm -rf "$TRADER_DIR/var/wrangler"
 # beklenen motorlar (DD-12: ikiz yok, yalniz learner); her calistirmada guncellenir
 HEALTH_BOTS_VAL="learner"
 if grep -q '^HEALTH_BOTS=' /etc/trader-health.env; then
@@ -459,6 +445,9 @@ if [ "$NO_LIVE" -eq 1 ]; then
 fi
 # trader.slice: tum birimlerin ortak bellek tavani (GECICI sayilar; soak'te 48 saatlik olcumle kesinlesir). 'trader-*' glob'una girmez, ayrica kurulur.
 render "$REL_DIR/deploy/trader.slice" "${UNIT_DIR}/trader.slice"
+# Eski harici pano yayin birimini kapat ve kaldir; yerel pano SSH tunelinde kalir.
+systemctl disable --now trader-panel-publish.timer trader-panel-publish.service >/dev/null 2>&1 || true
+rm -f "${UNIT_DIR}/trader-panel-publish.service" "${UNIT_DIR}/trader-panel-publish.timer"
 systemctl daemon-reload
 # journald boyut siniri (drop-in; yalniz icerik degistiyse journald yeniden baslatilir; baska journald ayarina dokunmaz)
 JD_DST="/etc/systemd/journald.conf.d/trader.conf"
@@ -630,20 +619,6 @@ for c in trader-geri-al trader-oto-ac trader-oto-simdi; do
 done
 enable_now trader-oto-guncelle.timer   # 5 dakikada bir (24.11: sabit saat yok); yalniz GitHub'da yesil testli commit kurulur, canli birim varsa dokunmaz
 enable_now trader-kurulum-gozcu.timer  # kurulum sonrasi 20 dk oz-kontrol (yalniz sorunda mesaj) + 60 dk izleme/otomatik geri alma (kurulum.json yoksa bosta calisir)
-# Saglik birimi HEARTBEAT_URL (https) olmadan her turda cikis 1 ile coker (zorunlu ortam degiskeni): bos birakilirsa uyar
-if ! has_value /etc/trader-health.env HEARTBEAT_URL; then
-  MISSING+=("/etc/trader-health.env   -> HEARTBEAT_URL (https:// dis nabiz adresi; ZORUNLU: bos iken trader-health her 5 dk basarisiz olur)"); fi
-
-# Panel yayini: Cloudflare anahtarlari yer tutucuyken zamanlayici ACILMAZ
-CF_TODO=()
-if has_value /etc/trader-panel-cf.env CLOUDFLARE_API_TOKEN && has_value /etc/trader-panel-cf.env CLOUDFLARE_ACCOUNT_ID; then
-  enable_now trader-panel-publish.timer
-else
-  CF_TODO+=("Cloudflare'da API token olusturun (Workers duzenleme yetkisi: 'Edit Cloudflare Workers' sablonu); token ve hesap kimligini /etc/trader-panel-cf.env dosyasina nano ile yazin (sohbete yazmayin)")
-  CF_TODO+=("Worker'i bir kez olusturun (pano kilitsiz, yalniz okuma; 20 Kasim kullanici karari): systemctl start trader-panel-publish.service")
-  CF_TODO+=("Yayini acin: systemctl enable --now trader-panel-publish.timer (ya da install.sh'i yeniden calistirin); workers.dev adresini yer imine ekleyin")
-fi
-
 # ---- canli birim (LIVE=1): on denetim -> enable (--now YOK: motor BASLATILMAZ) ---------------------------------------------
 if [ "$LIVE" -eq 1 ]; then
   say "Canli birim: on denetim"
@@ -720,12 +695,6 @@ if [ "${#MISSING[@]}" -gt 0 ]; then
   for m in "${MISSING[@]}"; do echo "  - $m"; done
   echo "  Doldurduktan sonra bu komutu tekrar calistirin: COMMIT=<KOD> bash $ROOT_DIR/current/deploy/install.sh"
   echo "  (Anahtarlari sohbete yazmayin; dosyayi nano ile acip degeri yapistirin.)"
-fi
-if [ "${#CF_TODO[@]}" -gt 0 ]; then
-  echo
-  echo "PANO YAYINI (Cloudflare) icin siradaki adimlar (zamanlayici bunlar bitene kadar KAPALI):"
-  for m in "${CF_TODO[@]}"; do echo "  - $m"; done
-  echo "  Sonra: COMMIT=<KOD> bash $ROOT_DIR/current/deploy/install.sh   (zamanlayiciyi kendisi acar)"
 fi
 echo
 echo "Pano (telefon/bilgisayar): ssh -L 8787:127.0.0.1:8787 <kullanici>@<sunucu>  sonra tarayicida http://127.0.0.1:8787"

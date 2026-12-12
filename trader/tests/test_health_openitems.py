@@ -1,4 +1,4 @@
-"""Hazirlik denetimi OPEN-3/4/5: NOTIFIER=auto, bos HEARTBEAT_URL, HEALTH_BOTS, veto tazeligi."""
+"""Saglik acik maddeleri: NOTIFIER=auto, HEALTH_BOTS, veto tazeligi."""
 from __future__ import annotations
 
 import importlib.util
@@ -53,19 +53,13 @@ def test_explicit_telegram_without_env_still_raises():
         R.make_notifier("telegram", {})
 
 
-def test_empty_heartbeat_url_is_allowed_and_warns(caplog):
-    with caplog.at_level(logging.WARNING, logger="trader.health.run"):
-        env = R.load_env({"ENGINE_VAR_DIR": "v", "BACKUP_DIR": "b", "HEARTBEAT_URL": ""})
-    assert env["HEARTBEAT_URL"] == "" and any("HEARTBEAT_URL" in r.getMessage() for r in caplog.records)
-    assert R.NoHeartbeat().ok(None) is True and R.NoHeartbeat().fail(None) is True
-
-
-def test_run_once_with_empty_heartbeat_does_not_return_hb_failed(tmp_path):
-    env = {"ENGINE_VAR_DIR": str(tmp_path), "BACKUP_DIR": str(tmp_path), "HEARTBEAT_URL": "", "STATE_DIR": str(tmp_path),
+def test_run_once_uses_local_health_result_without_external_service(tmp_path, capsys):
+    env = {"ENGINE_VAR_DIR": str(tmp_path), "BACKUP_DIR": str(tmp_path), "STATE_DIR": str(tmp_path),
            "NOTIFIER": "log", "HEALTH_BOTS": "learner"}
     snap = _healthy_snap()
     rc = R.run_once(env, now=NOW, notifier=H.NullNotifier(), snapshot_fn=lambda e, s, n: snap)
     assert rc == R.EXIT_OK
+    assert "heartbeat" not in capsys.readouterr().out
 
 
 # ------------------------------------------------------------------ OPEN-4

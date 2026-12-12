@@ -49,7 +49,6 @@ def res(rep, name):
 def test_all_ok():
     rep = H.evaluate(snap())
     assert rep.overall is Status.OK and rep.healthy
-    assert H.should_send_ok(rep)
 
 
 @pytest.mark.parametrize("candle,status", [(t(10, 30), Status.OK), (t(10, 29), Status.OK),
@@ -65,11 +64,11 @@ def test_candle(candle, status):
         assert r.code == "stale_candle"
 
 
-def test_api_none_unknown_no_heartbeat():
+def test_api_none_unknown_is_unhealthy():
     api = dict(snap().api)
     api["learner"] = ApiProbe()
     rep = H.evaluate(snap(api=api))
-    assert rep.overall is Status.UNKNOWN and not rep.healthy and not H.should_send_ok(rep)
+    assert rep.overall is Status.UNKNOWN and not rep.healthy
 
 
 def test_disk():

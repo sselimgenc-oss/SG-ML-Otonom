@@ -465,7 +465,7 @@ Bugün yalnız "son bileşenlerde `testnet` geçmesin" deniyor; kâğıt yolu (`
 - Bundan sonra kurulum komutu her seferinde mentorun verdiği 40 karakterlik sürüm koduyla çalışır; kod verilmeden kurulum yapılmaz.
 - Canlı bot, kurulumda özel bir sözcük (`--live`) yazılmadıkça sunucuya hiç kurulmaz; yazılsa bile kendiliğinden başlamaz.
 
-**Sunucu adımları — şimdi (DD-9 birleştikten sonra, en geç 13 Aralık).** Hepsi DigitalOcean konsolunda, sırayla, her seferinde tek komut. `<KOD>` yerine mentorun vereceği 40 karakter yazılır.
+**Sunucu adımları — şimdi (DD-9 birleştikten sonra, en geç 13 Aralık).** Komutları sunucuda SSH veya konsol üzerinden, sırayla çalıştırın. `<KOD>` yerine mentorun vereceği 40 karakter yazılır.
 1. Testnet deneme motorunu durdurun: `systemctl stop trader-engine-testnet`
 2. Eski deneme klasörü daha önce taşınmış mı bakın: `ls /home/trader/SG-Github-AB-proje/trader/var-testnet` — listede `learner.pre-dd8-…` diye bir ad **varsa 3. adımı atlayın**.
 3. Eski deneme kayıtlarını arşive taşıyın (silinmez): `mv /home/trader/SG-Github-AB-proje/trader/var-testnet/learner /home/trader/SG-Github-AB-proje/trader/var-testnet/learner.pre-dd8-$(date +%Y%m%d)` — "No such file" derse sorun değil, devam edin.

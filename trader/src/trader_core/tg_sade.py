@@ -793,7 +793,7 @@ def saglik_cumlesi(name: Any, code: Any) -> tuple[str, str | None]:
 
 # bu kodlar/adlar kullaniciya hic gitmez (yapabilecegi bir sey yok ya da isleme etkisi yok)
 _SUSTUR = frozenset({
-    "heartbeat_send_failed", "state_reset", "exchange_ban_file_corrupt", "account_mode_unverified", "account_mode_unknown",
+    "state_reset", "exchange_ban_file_corrupt", "account_mode_unverified", "account_mode_unknown",
     "live_paths_mismatch", "multiple"})
 _BOT_DURDU = frozenset({"bot_loop_age", "engine_retry_exhausted"})
 
@@ -858,7 +858,7 @@ BIRIM_AD = {
     "telegram-report": "günlük özet", "telegram": "Telegram botu", "mutabakat": "işlem kontrolü", "weekly-summary": "haftalık özet",
     "weekly-collect": "haftalık veri toplama", "health": "sağlık kontrolü", "bakim": "haftalık bakım", "yorumcu": "yapay zekâ yorumu",
     "oi": "açık pozisyon verisi toplama", "haber": "haber toplama", "piyasa-veri": "piyasa verisi toplama", "durum-yayin": "durum yayını",
-    "panel-publish": "pano yayını", "backup": "yedekleme", "tutarlilik": "tutarlılık kontrolü", "tur1-olcum": "ölçüm", "tur1-haftalik": "haftalık ölçüm",
+    "backup": "yedekleme", "tutarlilik": "tutarlılık kontrolü", "tur1-olcum": "ölçüm", "tur1-haftalik": "haftalık ölçüm",
     "counterfactual": "alınmayan fırsat ölçümü", "exit-counterfactual": "çıkış ölçümü", "drift": "model kayması ölçümü",
     "oto-guncelle": "otomatik güncelleme", "kurulum-gozcu": "kurulum denetimi", "health-fail": "hata bildirimi",
 }

@@ -130,7 +130,7 @@ def test_every_unit_handled_by_install():
     enabled = set(re.findall(r"enable_now (trader-[\w@.-]+)", t))
     deliberately_not = {"trader-health-fail@.service", "trader-health.service", "trader-backup.service",
                         "trader-telegram-report.service", "trader-engine@.service",
-                        "trader-panel-publish.service", "trader-engine-retry@.service", "trader-counterfactual@.service", "trader-exit-counterfactual@.service",
+                        "trader-engine-retry@.service", "trader-counterfactual@.service", "trader-exit-counterfactual@.service",
                         "trader-oi.service", "trader-haber.service", "trader-piyasa-veri.service", "trader-drift@.service", "trader-weekly-summary.service", "trader-universe.service",
                         "trader-tutarlilik.service",  # Faz 2a: haftalik tutarlilik raporu (zamanlayici etkinlestirilir; servis tetiklenir)
                         "trader-tur1-olcum.service",  # tur 1 olcum raporu: gunluk zamanlayici etkinlestirilir; servis tetiklenir
@@ -283,81 +283,16 @@ def test_panel_unit_systemd_verify():
     assert not bad, bad
 
 
-# ---- panel yayini (Cloudflare Worker, spec §13) ----
-def test_publish_script_static():
-    p = DEPLOY / "panel_yayinla.sh"
-    assert subprocess.run(["bash", "-n", str(p)], capture_output=True).returncode == 0
-    t = p.read_text(encoding="utf-8")
-    code = re.sub(r"^\s*#.*$", "", t, flags=re.M)
-    assert "set -euo pipefail" in t
-    assert "set -x" not in t and "xtrace" not in t
-    for line in code.splitlines():
-        if re.search(r"\b(echo|printf|cat)\b", line):
-            assert "CLOUDFLARE_API_TOKEN" not in line and "CLOUDFLARE_ACCOUNT_ID" not in line, line
-    assert "trader-pano" in t and "TRADER_PANEL_WORKER" in t
-    assert "snapshot --out" in t and "wrangler" in t and " deploy " in t
-    assert "exit 1" in t and "/etc/trader-panel-cf.env" in t
-    assert "PANO_KILITSIZ" not in t
-
-
-def test_publish_units_and_env_example():
-    s = (DEPLOY / "trader-panel-publish.service").read_text(encoding="utf-8")
-    assert "Type=oneshot" in s and re.search(r"^MemoryMax=\d+M", s, re.M) and re.search(r"^Nice=\d+", s, re.M)
-    assert "EnvironmentFile=/etc/trader-panel-cf.env" in s
-    tm = (DEPLOY / "trader-panel-publish.timer").read_text(encoding="utf-8")
-    assert "OnUnitActiveSec=5min" in tm and "Persistent=true" in tm
-    ex = (DEPLOY / "trader-panel-cf.env.example").read_text(encoding="utf-8")
-    for line in ex.splitlines():
-        if line and not line.startswith("#"):
-            k, _, v = line.partition("=")
-            assert v == "", line   # yalniz yer tutucu
-
-
-def test_publish_timer_gated_and_wrangler_pinned():
+def test_installer_removes_previous_external_publish_setup():
     t = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert re.search(r"has_value /etc/trader-panel-cf\.env CLOUDFLARE_API_TOKEN", t)
-    assert re.search(r"has_value /etc/trader-panel-cf\.env CLOUDFLARE_ACCOUNT_ID", t)
-    assert "enable_now trader-panel-publish.timer" in t
-    assert "PANEL_SIFRE" not in t and "Protect this Worker behind Access" not in t   # 20 Kasim: pano kilitsiz (parola/Access yok)
-    assert re.search(r'^WRANGLER_VERSION="\d+\.\d+\.\d+"', t, re.M)
-    code = re.sub(r"#.*", "", t)
-    assert "npm install -g" not in code and "npm i -g" not in code
-    assert not re.search(r"curl[^\n|]*\|\s*(ba)?sh", code)
-    assert "command -v node" in t
-    assert "trader-panel-cf.env.example" in t
-
-
-def test_worker_js_static():
-    t = (DEPLOY / "panel_worker.js").read_text(encoding="utf-8")
-    # 20 Kasim kullanici karari: pano kilitsiz (parola yok, Cloudflare Access JWT dogrulamasi kaldirildi); yalniz okuma (GET/HEAD)
-    assert "PANEL_SIFRE" not in t and "WWW-Authenticate" not in t
-    assert "Cf-Access-Jwt-Assertion" not in t and "crypto.subtle.verify" not in t
-    assert "if (!saltOkuma(istek)) return red();" in t
-    assert re.search(r'"Cache-Control", "no-store"', t)
-    for h in ("X-Content-Type-Options", "Referrer-Policy", "Content-Security-Policy"):
-        assert h in t
-    # yalniz orkestra kapisi cerceveleyebilir (X-Frame-Options yerine CSP frame-ancestors)
-    assert "frame-ancestors 'self' https://orkestra-kapi.sselimgenc-c18.workers.dev" in t
-    assert "frame-ancestors 'none'" not in t and 'h.set("X-Frame-Options"' not in t
-    assert "pano_worker.js" in t       # kaynak notu
-    n = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
-    assert "pano_worker.js" in n
-
-
-@pytest.mark.skipif(shutil.which("node") is None, reason="node yok")
-def test_worker_js_acik_yalniz_okuma(tmp_path):
-    """Pano kilitsiz: GET/HEAD icerigi doner, yazma yontemleri 405; dis istek (sertifika vb.) yapilmaz."""
-    js = tmp_path / "t.mjs"
-    js.write_text(f"""import w from {str(DEPLOY / 'panel_worker.js')!r};
-globalThis.fetch = async () => {{ throw new Error('dis istek yapilmamali'); }};
-const env0 = {{ASSETS: {{fetch: async () => new Response('ok')}}}};
-const rq = (m) => new Request('https://x/', {{method: m || 'GET'}});
-for (const m of ['GET', 'HEAD']) {{ const r = await w.fetch(rq(m), env0); if (r.status !== 200) throw new Error(m + ' ' + r.status); }}
-for (const m of ['POST', 'PUT', 'DELETE']) {{ const r = await w.fetch(rq(m), env0); if (r.status !== 405) throw new Error(m + ' acik'); }}
-""", encoding="utf-8")
-    (tmp_path / "package.json").write_text('{"type":"module"}')
-    r = subprocess.run(["node", str(js)], capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr
+    u = (DEPLOY / "uninstall.sh").read_text(encoding="utf-8")
+    assert "trader-panel-publish.timer" in t and "disable --now" in t
+    assert "trader-panel-publish.service" in t
+    assert "rm -f /etc/trader-panel-cf.env" in t
+    assert "npm install" not in t and "command -v node" not in t
+    assert "sed -i '/^HEARTBEAT_URL=/d; /^HEARTBEAT_FAIL_URL=/d'" in t
+    assert "rm -f /etc/trader-panel-cf.env" in u
+    assert "sed -i '/^HEARTBEAT_URL=/d; /^HEARTBEAT_FAIL_URL=/d'" in u
 
 
 def test_engine_retry_units_and_install():

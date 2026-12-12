@@ -13,7 +13,7 @@ KAPSAM = (
     + sorted((ROOT / "src/trader_reports").glob("*.py"))
     + [ROOT / "src/trader_core" / n for n in ("telegram.py", "tg_sade.py", "ml1_gorunum.py", "panel_pano.py", "panel_data.py", "mutabakat.py")]
     + [ROOT / "scripts" / n for n in ("mutabakat_run.py", "tur1_olcum_run.py", "tur1_haftalik_yorum_run.py", "gunluk_ozet.py", "telegram_run.py")]
-    + [ROOT / "deploy" / n for n in ("panel_worker.js", "durum_yayinla.sh")]
+    + [ROOT / "deploy" / n for n in ("durum_yayinla.sh",)]
 )
 # GOSTERIM DISI veri kodu: motorun 15 dk cikis/veri izgarasini okuyan raporlama girdileri (ekrana/rapora metin olarak CIKMAZ)
 IZIN = {"src/trader_reports/inputs.py": "15m mum okuyucu (karar/cikis izgarasi verisi)",

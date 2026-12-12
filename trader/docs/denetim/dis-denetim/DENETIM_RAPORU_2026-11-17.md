@@ -93,7 +93,7 @@ Ayrıca feed'in çalıştırılabilir giriş noktası ve servis birimi yok. Bu y
 | D10 | DÜŞÜK | freqtrade yolu: `dry_run` değişmezi çalışma anında denetlenmiyor (yalnız testte); API kimlik bilgisi boş | `config_loader.py`; `config/base.json` |
 | D11 | DÜŞÜK | Env dosyası izinleri tutarsız (health.env yorum 0600, kurulum 0640 grup) | `install.sh:142`; `trader-health.env.example:1` |
 | D12 | DÜŞÜK | `install.sh`: pip paketleri sabitlenmemiş, `StrictHostKeyChecking=accept-new` | `install.sh:86`, `:108-109` |
-| D13 | DÜŞÜK [P] | Cloudflare token'ı hesap çapında; Worker'da deneme sınırı yok | `docs/operasyon/sunucu-kurulum.md`; `panel_worker.js` |
+| D13 | DÜŞÜK [P] | eski harici pano yayımlama kodunun hesap anahtarı geniş yetkiliydi; özellik sonradan kaldırıldı | tarihsel bulgu |
 | D14 | DÜŞÜK [P] | learner ve twin aynı çiftleri işliyor; aynı canlı hesapta pozisyonlar birleşir | `config/engine.base.json:4` |
 | D15 | DÜŞÜK [P] | Tahsis tavanı yok; boyut doğrudan hesap özsermayesinden hesaplanıyor | `gates.py:183` |
 | D16 | DÜŞÜK | Yazar e-postası iki commit'te açıkta | `git log` (`7eddc5f`, `2c36f9b`) |
@@ -372,7 +372,7 @@ except Exception as e:  # noqa: BLE001
 **Doğru çalışanlar**
 - `git log -p --all` ile tüm geçmiş tarandı. Bakılanlar: özel anahtar, AWS/GitHub/`sk-` desenleri, Telegram bot token deseni, Slack/Discord webhook. **Gerçek secret yok.** Eşleşmelerin hepsi test sahtesi ya da belge metni.
 - `.env`, `*.sqlite`, defter ve özsermaye kayıtları commit edilmemiş. `research/runs/*.json` yalnız backtest çıktısıdır.
-- Anahtarlar `/etc/trader-*.env` dosyalarından `EnvironmentFile` ile okunuyor. Veto ve Cloudflare env dosyaları `0600 root:root` (`install.sh:142-146`).
+- Anahtarlar `/etc/trader-*.env` dosyalarından `EnvironmentFile` ile okunuyor. Veto ve eski harici yayın env dosyaları `0600 root:root` (`install.sh:142-146`).
 - `config_loader` dosyada `exchange.key` / `secret` dolu olmasını reddediyor.
 - Panel sürecinde `EnvironmentFile` yok.
 - Telegram token'ı `mask()` ile loglardan temizleniyor. Alt sürecin ortamından da çıkarılıyor (`telegram.py:67-75`, `:765`).
@@ -420,7 +420,7 @@ Her madde ayrı bir PR'dır. Hesap değiştiren düzeltmeler (★) altın örnek
    - D14: learner/twin canlıda ayrı alt hesapta mı, yoksa yalnız learner mı canlı? (öneri: ilk aşamada yalnız learner)
    - Stopsuz pencere toleransı (öneri: 10 sn; aşılırsa reduce-only kapanış ve kilit).
    - Para çekme yetkili anahtarı reddetme kuralı.
-   - D13: Cloudflare için ayrı hesap.
+   - D13: eski harici yayın için ayrı hesap.
 10. **PR-9 (Faz B) Canlı broker iskeleti ★ (K1, K2, O1, O3, D5, D6):**
     - Emir gönderimi tx dışında.
     - Belirsiz girişte pozisyon `opening` kalsın.

@@ -701,9 +701,6 @@ def test_property_aggregation_invariants(seed):
             assert rep.overall == Status.OK
         if any(s in (Status.CRIT, Status.UNKNOWN) for s in sts):
             assert rep.healthy is False
-            sender = FakeSender()
-            dispatch_heartbeat(rep, sender)
-            assert sender.ok_calls == 0
         assert {id(r) for r in rep.failing()} == {
             id(r) for r in rep.results
             if r.status in (Status.WARN, Status.CRIT, Status.UNKNOWN)}
@@ -728,228 +725,6 @@ def test_evaluate_never_raises_on_garbage_values():
         pytest.fail(f"evaluate istisna sizdirdi: {e!r}")
     assert one(rep, "disk_free").status == Status.UNKNOWN
     assert not rep.healthy
-
-
-# ==========================================================================
-# 7. Nabiz karari (Bolum 4, 13.9)
-# ==========================================================================
-class FakeSender:
-    def __init__(self, fail_url=True):
-        self.ok_calls = 0
-        self.fail_calls = 0
-        self.fail_url = fail_url
-        self.reports = []
-
-    def ok(self, report):
-        self.ok_calls += 1
-        self.reports.append(("ok", report))
-        return True
-
-    def fail(self, report):
-        if not self.fail_url:
-            return False
-        self.fail_calls += 1
-        self.reports.append(("fail", report))
-        return True
-
-
-def dispatch_heartbeat(report, sender):
-    """Bolum 4 karar tablosu; yalniz report.healthy'ye dayanir."""
-    if report.healthy:
-        return sender.ok(report)
-    return sender.fail(report)
-
-
-class TestHeartbeatDecision:
-    def test_ok_sends(self):
-        s = FakeSender()
-        dispatch_heartbeat(ev(), s)
-        assert (s.ok_calls, s.fail_calls) == (1, 0)
-
-    def test_warn_sends(self):
-        s = FakeSender()
-        rep = ev(disk_free_bytes=2 * GiB)
-        dispatch_heartbeat(rep, s)
-        assert (s.ok_calls, s.fail_calls) == (1, 0)
-
-    def test_crit_no_ok_fail_called(self):
-        s = FakeSender()
-        dispatch_heartbeat(ev(disk_free_bytes=0), s)
-        assert (s.ok_calls, s.fail_calls) == (0, 1)
-
-    def test_unknown_no_ok(self):
-        s = FakeSender()
-        dispatch_heartbeat(ev(api={"learner": none_api(), "twin": good_api()}), s)
-        assert (s.ok_calls, s.fail_calls) == (0, 1)
-
-    def test_no_fail_url_silence(self):
-        s = FakeSender(fail_url=False)
-        dispatch_heartbeat(ev(disk_free_bytes=0), s)
-        assert s.ok_calls == 0 and s.fail_calls == 0
-
-
-def dead_mans_switch(pings, now, expected=timedelta(minutes=5), grace=timedelta(minutes=15)):
-    """Dis servis modeli (13.9): son ping + beklenen aralik + tolerans asildiysa alarm."""
-    return now > max(pings) + expected + grace if pings else True
-
-
-class TestExternalTimer:
-    def test_spec_example(self):
-        pings = [at(12, 0)]
-        assert not dead_mans_switch(pings, at(12, 20))
-        assert dead_mans_switch(pings, at(12, 20, 1))
-
-    def test_one_stale_candle_does_not_alarm(self):
-        # 5 dk'lik turlar: tek saglikli olmayan tur -> sonraki ping 10 dk sonra
-        pings = [at(12, 0), at(12, 10)]
-        assert not dead_mans_switch(pings, at(12, 15))
-
-    def test_two_lost_tolerated_third_alarms(self):
-        # son ping 12:00; turlar 12:05, 12:10, 12:15 kayip; 12:20 siniri
-        pings = [at(12, 0)]
-        assert not dead_mans_switch(pings, at(12, 15))   # 2 kayip (12:05, 12:10)
-        assert not dead_mans_switch(pings, at(12, 20))   # sinirda hala tolere
-        assert dead_mans_switch(pings, at(12, 21))       # 3. kayip sonrasi alarm
-
-    def test_runs_through_evaluate_sequence(self):
-        # 5 dk turlarla: 3 ardisik CRIT => ping yok => 15 dk tolerans asilir
-        sender = FakeSender()
-        pings = []
-        t0 = at(12, 0)
-        reps = [ev(), ev(disk_free_bytes=0), ev(disk_free_bytes=0), ev(disk_free_bytes=0)]
-        for i, rep in enumerate(reps):
-            before = sender.ok_calls
-            dispatch_heartbeat(rep, sender)
-            if sender.ok_calls > before:
-                pings.append(t0 + timedelta(minutes=5 * i))
-        assert pings == [t0]
-        assert not dead_mans_switch(pings, t0 + timedelta(minutes=15))
-        assert dead_mans_switch(pings, t0 + timedelta(minutes=21))
-
-
-# --------------------------------------------------------------------------
-# HttpsHeartbeat (urllib enjekte / sahte)
-# --------------------------------------------------------------------------
-class _Resp:
-    def __init__(self, status=200):
-        self.status = status
-        self.code = status
-
-    def getcode(self):
-        return self.status
-
-    def read(self, *a):
-        return b""
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-    def close(self):
-        pass
-
-
-@pytest.fixture
-def fake_http(monkeypatch):
-    import urllib.request as ur
-    state = {"script": [], "calls": [], "sleeps": []}
-
-    def fake_open(req_or_url, *a, **k):
-        url = req_or_url if isinstance(req_or_url, str) else req_or_url.full_url
-        data = None if isinstance(req_or_url, str) else req_or_url.data
-        state["calls"].append({"url": url, "data": data, "timeout": k.get("timeout", a[1] if len(a) > 1 else None)})
-        item = state["script"].pop(0) if state["script"] else _Resp(200)
-        if isinstance(item, BaseException):
-            raise item
-        return item
-
-    class _Opener:
-        def open(self, *a, **k):
-            return fake_open(*a, **k)
-        addheaders = []
-
-    monkeypatch.setattr(ur, "urlopen", fake_open)
-    monkeypatch.setattr(ur, "build_opener", lambda *a, **k: _Opener())
-    monkeypatch.setattr(time, "sleep", lambda s: state["sleeps"].append(s))
-    return state
-
-
-SECRET_URL = "https://hc.example.test/ping/SECRET-TOKEN-123"
-
-
-def _hb(url=SECRET_URL, fail_url=None):
-    cls = h.HttpsHeartbeat
-    try:
-        return cls(url, fail_url) if fail_url is not None else cls(url)
-    except TypeError:
-        return cls(url=url, fail_url=fail_url)
-
-
-class TestHttpsHeartbeat:
-    def test_http_scheme_rejected(self):
-        with pytest.raises(ValueError):
-            _hb("http://x")
-
-    @pytest.mark.parametrize("u", ["ftp://x/y", "file:///etc/passwd", "", "//x/y"])
-    def test_other_schemes_rejected(self, u):
-        with pytest.raises(ValueError):
-            _hb(u)
-
-    def test_retry_then_success(self, fake_http):
-        import socket
-        fake_http["script"] = [socket.timeout("t"), _Resp(200)]
-        assert _hb().ok(ev()) is True
-        assert len(fake_http["calls"]) == 2
-        assert fake_http["sleeps"] in ([], [2])  # sleep enjekte edilemiyorsa gozlenemez
-
-    def test_three_failures_false(self, fake_http):
-        import socket
-        fake_http["script"] = [socket.timeout("t")] * 3
-        assert _hb().ok(ev()) is False
-        assert len(fake_http["calls"]) == 3
-        assert fake_http["sleeps"] in ([], [2, 5])
-
-    def test_non_2xx_is_failure(self, fake_http):
-        fake_http["script"] = [_Resp(500), _Resp(503), _Resp(502)]
-        assert _hb().ok(ev()) is False
-        assert len(fake_http["calls"]) == 3
-
-    def test_http_error_raised_is_failure(self, fake_http):
-        import urllib.error
-        fake_http["script"] = [urllib.error.HTTPError(SECRET_URL, 500, "x", {}, None)] * 3
-        assert _hb().ok(ev()) is False
-
-    def test_timeout_is_10s(self, fake_http):
-        _hb().ok(ev())
-        assert fake_http["calls"][0]["timeout"] in (10, 10.0, None)
-
-    def test_body_at_most_200_bytes(self, fake_http):
-        _hb().ok(ev(disk_free_bytes=2 * GiB))
-        for c in fake_http["calls"]:
-            assert c["data"] is None or len(c["data"]) <= 200
-
-    def test_no_secret_in_logs_or_repr(self, fake_http, caplog, capsys):
-        import socket
-        fake_http["script"] = [socket.timeout(SECRET_URL)] * 3
-        hb = _hb()
-        with caplog.at_level("DEBUG"):
-            hb.ok(ev())
-        out = capsys.readouterr()
-        assert "SECRET-TOKEN-123" not in caplog.text
-        assert "SECRET-TOKEN-123" not in out.out + out.err
-        assert "SECRET-TOKEN-123" not in repr(hb)
-
-    def test_fail_url_empty_sends_nothing(self, fake_http):
-        hb = _hb()
-        assert not hb.fail(ev(disk_free_bytes=0))
-        assert fake_http["calls"] == []
-
-    def test_fail_url_used(self, fake_http):
-        hb = _hb(fail_url="https://hc.example.test/fail/XYZ")
-        hb.fail(ev(disk_free_bytes=0))
-        assert fake_http["calls"] and fake_http["calls"][0]["url"].endswith("/fail/XYZ")
 
 
 # ==========================================================================
@@ -1318,7 +1093,6 @@ class TestBackupBasic:
         assert m["files"]["state_twin.sqlite"]["positions"] == 3
 
     def test_manifest_has_no_secret(self, env, backup_mod, monkeypatch):
-        monkeypatch.setenv("HEARTBEAT_URL", SECRET_URL)
         monkeypatch.setenv("SOME_API_PASS", "hunter2-secret")
         run_backup(backup_mod, env, monkeypatch)
         txt = (env.day_dir() / "MANIFEST.json").read_text("utf-8")
@@ -1668,8 +1442,7 @@ def recover_mod():
 def run_recover(mod, env: Env, monkeypatch, capsys):
     for k, v in env.environ().items():
         monkeypatch.setenv(k, v)
-    for k, v in {"HEARTBEAT_URL": "https://hc.example.test/p",
-                 "BACKUP_KEEP_DAYS": "14", "NOTIFIER": "log"}.items():
+    for k, v in {"BACKUP_KEEP_DAYS": "14", "NOTIFIER": "log"}.items():
         monkeypatch.setenv(k, v)
     try:
         sig = inspect.signature(mod.main)
@@ -1736,8 +1509,8 @@ class TestDeployExample:
             k, v = ln.split("=", 1)
             assert "#" not in v and '"' not in v and "'" not in v, ln
             keys[k] = v
-        for k in ("HEARTBEAT_URL", "HEARTBEAT_FAIL_URL", "ENGINE_VAR_DIR", "BACKUP_DIR", "BACKUP_KEEP_DAYS", "NOTIFIER",
+        for k in ("ENGINE_VAR_DIR", "BACKUP_DIR", "BACKUP_KEEP_DAYS", "NOTIFIER",
                   "HEALTH_MAINTENANCE_FILE"):
             assert k in keys, k
-        assert keys["HEARTBEAT_URL"] == "" and keys["ENGINE_VAR_DIR"] == ""
+        assert keys["ENGINE_VAR_DIR"] == ""
         assert not [k for k in keys if "FREQTRADE" in k]

@@ -1436,7 +1436,7 @@ def build_preflight_tree(tmp: Path):
     _write_env(etc / "trader-testnet.env", {"BINANCE_API_KEY": sec["tkey"], "BINANCE_API_SECRET": sec["tsecret"], "TESTNET_ACIK": "1"})
     f = live_fields(root)
     _write_env(etc / "trader-telegram.env", {"TELEGRAM_BOT_TOKEN": sec["token"], "TELEGRAM_CHAT_ID": "424242", **f})
-    _write_env(etc / "trader-health.env", {"HEARTBEAT_URL": "https://example.invalid/x", "LIVE_BOTS": "learner",
+    _write_env(etc / "trader-health.env", {"LIVE_BOTS": "learner",
                                            "LIVE_VAR_DIR": f["LIVE_VAR_DIR"], "LIVE_PAUSE_FILE": f["LIVE_PAUSE_FILE"]})
     _write_env(etc / "trader-lesson.env", {"LEDGER_PATH": f["LEDGER_PATH"]})
     (etc / "trader-release").write_text(f"COMMIT={HEX40}\n")
@@ -1837,23 +1837,16 @@ def test_h_07_run_once_twice_raises_unverified_alert_and_stores_account_mode(tmp
     orig_plan = H.plan_alerts
     monkeypatch.setattr(H, "plan_alerts", lambda report, state, now, cfg=None, **kw: orig_plan(report, state, now, cfg50, **kw))
     env = health_env(tmp_path, root, HEALTH_BOTS="learner", LIVE_BOTS=None, LIVE_VAR_DIR=None, LIVE_PAUSE_FILE=None,
-                     ENGINE_CONFIG_DIR=None, HEARTBEAT_URL=None)
+                     ENGINE_CONFIG_DIR=None)
     var = root / "var"
     state_path = tmp_path / "state" / "state.json"
     state_path.parent.mkdir(parents=True, exist_ok=True)
-
-    class Hb:
-        def ok(self, report):
-            return True
-
-        def fail(self, report):
-            return True
 
     def run(now, drift, unv):
         ex = {"reachable": True, "last_sync": z(now), "naked": [], "account_mode": {"drift": drift, "unverified": unv, "unverified_ban": 0}}
         put_status(var, "learner", _status_doc("learner", "testnet", now, ex))
         notifier = H.NullNotifier()
-        R.run_once(env, now=now, state_path=str(state_path), notifier=notifier, sender=Hb())
+        R.run_once(env, now=now, state_path=str(state_path), notifier=notifier)
         return notifier.sent
     run(NOW, 0, 0)
     sent = run(NOW + timedelta(minutes=5), 0, 2)

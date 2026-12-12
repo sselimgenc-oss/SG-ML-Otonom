@@ -16,7 +16,7 @@ Plan maddesi 18. Bu belge kod, test ve commit içermez; testler bu belgeden yaz�
 5. **Tek chat kimliği** (`TELEGRAM_CHAT_ID`), yetki ayrımı yok.
 6. **Bayatlık penceresi 120 sn; onay kodu TTL 120 sn; kod 4 haneli sayısal.**
 7. **Kaçırılan 21:00 raporu:** 23:30'a kadar "gecikmiş" etiketiyle geç gönderilir, sonra atlanır; kesimi **betik uygular** (`Persistent=true` tek başına yetmez).
-8. **`trader-health-fail@`** doğrudan `telegram_run.py send` ile gönderir, daemon üzerinden değil; dış nabız Telegram'dan bağımsız kalır.
+8. **`trader-health-fail@`** doğrudan `telegram_run.py send` ile gönderir, daemon üzerinden değil; yerel journal kaydı Telegram gönderiminden bağımsız kalır.
 9. **Canlı kipte `/devam`** yalnız `KILL` `telegram:*` tarafından `reason=user_cmd` ile kurulmuşsa **ve** durum `flat` ise serbest; başka kökenli her KILL yalnız sunucuda kaldırılır.
 10. **Yeni bot, yeni token** (CT'nin token'ı paylaşılmaz).
 
@@ -169,7 +169,7 @@ Sağlık `plan_alerts` çıktısı (debounce/düzeldi dahil), bütçe `pending_e
 
 `deploy/trader-telegram.service` (`Type=simple`, `Restart=always`, `RestartSec=5`, `User=trader`, `SupplementaryGroups=trader-tg`, `EnvironmentFile=/etc/trader-telegram.env`, `ExecStart=/usr/bin/python3 -I /opt/trader/scripts/telegram_run.py daemon`, `After=network-online.target`, `OnFailure=trader-health-fail@%n.service`, `MemoryMax=96M`, `CPUQuota=10%`, `Nice=10`, `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=strict`, `ProtectHome=read-only`). **`ReadWritePaths` (düzeltme e):** `/opt/trader/var/telegram /opt/trader/shared` **ve** ders alt süreci miras aldığı için ders defteri `lesson.sqlite{,-wal,-shm,.fallback.jsonl}`, **öğrenen defteri** `ledger_learner.sqlite{,-wal,-shm}` ve **`lesson.lock`** (ders birimiyle aynı liste; `-` öneki), bütçe `budget.sqlite*` (olay `ack`); ikiz defter ve `var/<bot>/status.json` `ReadOnlyPaths`. Daemon'un kendisi ders defterini açmaz; yazma izni yalnız `--resolve` alt süreci içindir.
 
-`deploy/trader-telegram-report.{service,timer}` tek seferlik rapor (`User=trader`, `SupplementaryGroups=trader-tg`, salt okunur defter/status, yazma yalnız `var/telegram`). `trader-health-fail@.service` Telegram'a bağlanırken **daemon'a bağımlı olmaz**: `telegram_run.py send --severity CRIT --dedup-key health-fail:%i "<metin>"` (doğrudan, tek seferlik, spool'lu); mevcut `health_fail.sh` (logger + `HEARTBEAT_FAIL_URL`) **bağımsız dış nabız** olarak aynen kalır. Daemon sağlığı: `var/telegram/alive.json` (30 sn'de bir zaman damgası) `health_run`'a yeni kontrol olarak eklenir (ayrı iş; `telegram_daemon_stale`, WARN).
+`deploy/trader-telegram-report.{service,timer}` tek seferlik rapor (`User=trader`, `SupplementaryGroups=trader-tg`, salt okunur defter/status, yazma yalnız `var/telegram`). `trader-health-fail@.service` Telegram'a bağlanırken **daemon'a bağımlı olmaz**: `telegram_run.py send --severity CRIT --dedup-key health-fail:%i "<metin>"` (doğrudan, tek seferlik, spool'lu); `health_fail.sh` yalnızca yerel journal'a kritik hata yazar. Daemon sağlığı: `var/telegram/alive.json` (30 sn'de bir zaman damgası) `health_run`'a yeni kontrol olarak eklenir (ayrı iş; `telegram_daemon_stale`, WARN).
 
 ## 9. Kurallar özeti
 

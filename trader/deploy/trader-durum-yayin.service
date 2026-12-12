@@ -12,7 +12,7 @@ User=trader
 Group=trader
 WorkingDirectory=/opt/trader
 # Deploy anahtari yalniz burada: /var/lib/trader-durum-yayin/.ssh/id_ed25519 (+ known_hosts). Anahtar yoksa betik atlar (cikis 0).
-# Telegram/Cloudflare/borsa anahtarlari bu birime YUKLENMEZ (EnvironmentFile yok).
+# Telegram/borsa anahtarlari bu birime YUKLENMEZ (EnvironmentFile yok).
 Environment=HOME=/var/lib/trader-durum-yayin
 Environment=PYTHONPATH=/opt/trader/src
 StateDirectory=trader-durum-yayin

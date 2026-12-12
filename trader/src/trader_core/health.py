@@ -1,33 +1,28 @@
-"""Saglik izleme: saf degerlendirme, uyari planlama, dis nabiz gonderici. Bkz. docs/operasyon/saglik-spec.md (v1).
+"""Saglik izleme: saf degerlendirme ve uyari planlama. Bkz. docs/operasyon/saglik-spec.md (v1).
 
 Girdi kaynagi: kendi motorumuzun `status.json` dosyasi (`ApiProbe` adi tarihsel; alanlari
 `scripts/health_run.py::probe_status` doldurur). Bkz. spec "Motor uyarlamasi".
 
 Yalnizca standart kutuphane. Modul dosya/ag/saat/surec OKUMAZ; olcumleri `scripts/health_run.py`
 toplar ve `HealthSnapshot` olarak verir. Her belirsizlikte fail-closed: olculemeyen girdi
-`UNKNOWN` olur ve nabzi keser. Modul islem acmaz, bot baslatmaz, defter satiri yazmaz.
-(`HttpsHeartbeat` yalnizca `ok()/fail()` cagrilinca ag kullanir.)
+`UNKNOWN` olur. Modul islem acmaz, bot baslatmaz, defter satiri yazmaz.
 """
 from __future__ import annotations
 
 import logging
 import math
 import re
-import time
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field, fields, replace
 from datetime import datetime, timedelta, timezone
 from enum import Enum
-from typing import Callable, Mapping, Protocol
-from urllib.parse import urlsplit
+from typing import Mapping, Protocol
 
 __all__ = [
     "Status", "CheckResult", "HealthReport", "HealthSnapshot", "ApiProbe", "LedgerProbe",
     "ContainerProbe", "HealthConfig", "DEFAULT_CFG", "evaluate", "combine", "Alert", "Notifier",
     "LogNotifier", "NullNotifier", "plan_alerts", "revert_failed_alerts", "empty_state",
-    "quiet_http_loggers", "IMMEDIATE_CODES", "HeartbeatSender", "HttpsHeartbeat", "parse_env_text",
-    "parse_maintenance", "heartbeat_message", "should_send_ok", "REQUIRED_CHECKS", "MarketProbe",
+    "quiet_http_loggers", "IMMEDIATE_CODES", "parse_env_text",
+    "parse_maintenance", "REQUIRED_CHECKS", "MarketProbe",
     "BanProbe",
 ]
 
@@ -788,11 +783,6 @@ def evaluate(snap: HealthSnapshot, cfg: HealthConfig = DEFAULT_CFG) -> HealthRep
     return HealthReport(snap.now, tuple(results), overall, overall in (Status.OK, Status.WARN))
 
 
-def should_send_ok(report: HealthReport) -> bool:
-    """Nabiz karari: yalnizca OK/WARN iken `ok()` gider (spec Bolum 4)."""
-    return report.overall in (Status.OK, Status.WARN) and report.healthy
-
-
 # ---------------------------------------------------------------------------------------------
 # Uyari yolu
 # ---------------------------------------------------------------------------------------------
@@ -1081,96 +1071,6 @@ def revert_failed_alerts(new_state: Mapping, prev_state: Mapping | None, failed:
             fps[fp]["last_alert_at"] = old.get("last_alert_at") if old else None
     out["fingerprints"] = fps
     return out
-
-
-# ---------------------------------------------------------------------------------------------
-# Dis nabiz
-# ---------------------------------------------------------------------------------------------
-class HeartbeatSender(Protocol):
-    def ok(self, report: HealthReport) -> bool: ...
-    def fail(self, report: HealthReport) -> bool: ...
-
-
-def heartbeat_message(report: HealthReport) -> str:
-    """En cok 200 bayt duz metin; sir icermez."""
-    codes = ",".join(f"{r.name}:{r.code}" for r in report.failing())
-    return (f"overall={report.overall.value} {codes}").encode("utf-8")[:200].decode("utf-8", "ignore")
-
-
-def _check_https(url: str, name: str) -> str:
-    if not isinstance(url, str):
-        raise ValueError(f"{name} metin olmali")
-    p = urlsplit(url.strip())
-    if p.scheme != "https" or not p.netloc or not p.hostname:
-        raise ValueError(f"{name} https:// ile baslamali")
-    return url.strip()
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):  # yonlendirme izlenmez
-        return None
-
-
-class HttpsHeartbeat:
-    """`HEARTBEAT_URL`'e HTTPS GET. Adres gunluge asla basilmaz (yalniz ana makine ve durum kodu)."""
-
-    def __init__(self, url: str, fail_url: str | None = None, *, timeout: float = 10.0,
-                 delays: tuple[float, ...] = (2.0, 5.0), opener: Callable | None = None,
-                 sleep: Callable[[float], None] | None = None):
-        self._url = _check_https(url, "HEARTBEAT_URL")
-        self._fail_url = _check_https(fail_url, "HEARTBEAT_FAIL_URL") if fail_url and fail_url.strip() else None
-        self._timeout = timeout
-        self._delays = tuple(delays)
-        self._sleep = sleep if sleep is not None else (lambda x: time.sleep(x))
-        self._opener = opener if opener is not None else urllib.request.build_opener(_NoRedirect).open
-        self.last_status: int | None = None
-        self.last_error: str | None = None
-
-    def __repr__(self) -> str:  # adres sizmasin
-        return f"HttpsHeartbeat(host={urlsplit(self._url).hostname!r})"
-
-    def _get(self, url: str) -> bool:
-        host = urlsplit(url).hostname
-        attempts = len(self._delays) + 1
-        for i in range(attempts):
-            try:
-                req = urllib.request.Request(url, method="GET", headers={"User-Agent": "trader-health/1"})
-                resp = self._opener(req, timeout=self._timeout)
-                code = getattr(resp, "status", None) or resp.getcode()
-                try:
-                    resp.close()
-                except Exception:  # noqa: BLE001
-                    pass
-                self.last_status = int(code)
-                if 200 <= int(code) < 300:
-                    self.last_error = None
-                    return True
-                self.last_error = f"http_{int(code)}"
-                log.warning("nabiz %s durum=%s deneme=%d", host, code, i + 1)
-            except urllib.error.HTTPError as e:
-                self.last_status = int(e.code)
-                self.last_error = f"http_{int(e.code)}"
-                log.warning("nabiz %s durum=%s deneme=%d", host, e.code, i + 1)
-            except Exception as e:  # noqa: BLE001
-                self.last_status = None
-                self.last_error = type(e).__name__
-                log.warning("nabiz %s hata=%s deneme=%d", host, type(e).__name__, i + 1)
-            if i < attempts - 1:
-                try:
-                    self._sleep(self._delays[i])
-                except Exception:  # noqa: BLE001
-                    pass
-        return False
-
-    def ok(self, report: HealthReport) -> bool:
-        if not should_send_ok(report):  # savunma: bozuk raporla nabiz asla gitmez
-            return False
-        return self._get(self._url)
-
-    def fail(self, report: HealthReport) -> bool:
-        if self._fail_url is None:
-            return False
-        return self._get(self._fail_url)
 
 
 # ---------------------------------------------------------------------------------------------

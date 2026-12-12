@@ -17,7 +17,6 @@ import pytest
 from trader_core import rejim_yayini as ry
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKER = ROOT / "deploy" / "panel_worker.js"
 H4 = 14_400_000
 GUN = 86_400_000
 T0 = int(datetime(2026, 9, 1, tzinfo=timezone.utc).timestamp() * 1000)   # 4h ve gun sinirina hizali
@@ -290,22 +289,3 @@ def test_cli_db_override_relative_path_resolved_from_config_root(tmp_path):
     assert pairs[0] == "BTC/USDT" and "NVDA/USDT" in pairs
     assert clusters == {"hisse": ["NVDA/USDT"]}
     assert os.path.isabs(db_yolu)
-
-
-# ------------------------------------------------------------------ worker (node'suz statik test)
-def test_worker_rejim_branch_before_auth_and_get_head_only():
-    t = WORKER.read_text(encoding="utf-8")
-    assert '"/rejim.json"' in t
-    assert '"GET"' in t and '"HEAD"' in t
-    branch = t.index('pathname === "/rejim.json"')
-    auth = t.index("if (!saltOkuma(istek))")
-    assert branch < auth, "rejim dali kimlik kontrolunden once olmali"
-    # dal, yalniz GET/HEAD kosulu icinde; istek ASSETS'ten okunur
-    kosul = t[t.rfind("if (", 0, branch):branch]
-    assert '"GET"' in kosul and '"HEAD"' in kosul
-    govde = t[branch:auth]
-    assert "env.ASSETS.fetch(istek)" in govde
-    assert '"Content-Type", "application/json"' in govde
-    assert '"Cache-Control", "no-store"' in govde
-    assert '"Access-Control-Allow-Origin", "*"' in govde
-    assert "return baslikEkle(new Response(" in govde

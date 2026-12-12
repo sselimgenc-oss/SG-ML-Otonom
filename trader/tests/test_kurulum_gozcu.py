@@ -257,7 +257,7 @@ def _run_turns(tmp_path, turns, marker_at=T0):
     for minute, snapshot in turns:
         now = T0 + timedelta(minutes=minute)
         notifier = H.NullNotifier()
-        HR.run_once(env, now=now, state_path=sp, notifier=notifier, sender=HR.NoHeartbeat(),
+        HR.run_once(env, now=now, state_path=sp, notifier=notifier,
                     snapshot_fn=lambda e, s, n, sn=snapshot: _taze(sn, n))
         out.append((minute, [(a.code, a.level.value) for a in notifier.sent]))
     return out

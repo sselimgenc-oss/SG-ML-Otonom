@@ -2,7 +2,7 @@
 
 # DD-12: Sunucuda yapılacaklar (adım adım)
 
-Bu belge sunucu sahibi için. Her adımı sırayla yapın. Her adımın sonunda **"Kontrol"** satırındaki sonucu görmeden bir sonrakine geçmeyin. Komutlar sunucuda **root** olarak çalışır (DigitalOcean > droplet > **Access > Launch Droplet Console**).
+Bu belge sunucu sahibi için. Her adımı sırayla yapın. Her adımın sonunda **"Kontrol"** satırındaki sonucu görmeden bir sonrakine geçmeyin. Komutlar sunucuda **root** olarak çalışır (SSH veya sunucu konsolu).
 
 **Bu adımlar gerçek para değildir.** Canlı (gerçek para) birimi kurulmaz, açılmaz. Testnet motoru bu adımlarda yalnız durdurulur ve tekrar başlatılır.
 

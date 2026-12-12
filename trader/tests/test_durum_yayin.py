@@ -100,7 +100,7 @@ def test_birim_sandbox_ve_zamanlayici():
               "StateDirectory=trader-durum-yayin", "StateDirectoryMode=0700", "OnFailure=trader-health-fail@%n.service",
               "ExecStart=/bin/bash /opt/trader/deploy/durum_yayinla.sh"):
         assert k in s, k
-    assert "\nEnvironmentFile=" not in s                                                             # Telegram/Cloudflare anahtari yuklenmez
+    assert "\nEnvironmentFile=" not in s                                                             # Telegram/borsa anahtari yuklenmez
     t = (DEPLOY / "trader-durum-yayin.timer").read_text(encoding="utf-8")
     assert "OnCalendar=*:0/5" in t and "OnCalendar=hourly" not in t                                   # pano 5 dakikada bir yayimlanir (saatte bir degil)
     assert "enable_now trader-durum-yayin.timer" in (DEPLOY / "install.sh").read_text(encoding="utf-8")
