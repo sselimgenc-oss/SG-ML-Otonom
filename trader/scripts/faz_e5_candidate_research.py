@@ -26,9 +26,13 @@ from trader_engine.swing import (
 )
 from trader_engine.swing.indicators import (
     adx_dmi,
+    bollinger_bands,
     confirmed_pivots,
+    donchian_channel,
     ema,
     is_finite_num,
+    kaufman_er,
+    sma,
     volume_sma,
     wilder_atr,
     wilder_rsi,
@@ -48,13 +52,32 @@ TIMEFRAME_PAIRS: tuple[tuple[str, str], ...] = (
     ("4h", "1d"),
     ("1d", "1w"),
 )
+
 CANDIDATE_STRATEGIES: tuple[str, ...] = (
-    "C01_EMA_CROSS_PULLBACK",
-    "C02_RSI5_CONNORS_PULLBACK",
-    "C03_KELTNER_BREAKOUT",
-    "C04_SUPERTREND_FLIP",
-    "C05_TURTLE_55_BREAKOUT",
-    "C06_PINBAR_EMA_REJECTION",
+    "C01_EMA_STACK_PULLBACK",
+    "C02_RSI5_CONNORS_PB",
+    "C03_RSI2_EXTREME_PB",
+    "C04_EMA50_DEEP_PB",
+    "C05_PINBAR_EMA_REJECT",
+    "C06_INSIDE_BAR_BO",
+    "C07_3BAR_PB_REVERSAL",
+    "C08_MACD_ZERO_PB",
+    "C09_TURTLE_55_BO",
+    "C10_KELTNER_BO",
+    "C11_BB_UPPER_BO",
+    "C12_NR7_EXPANSION",
+    "C13_NR4_INSIDE_BO",
+    "C14_VCP_MINERVINI",
+    "C15_PIVOT_SH_RECLAIM",
+    "C16_120BAR_HIGH_PROX_BO",
+    "C17_SUPERTREND_FLIP",
+    "C18_ADX_DI_CROSS",
+    "C19_OBV_BREAKOUT",
+    "C20_MFI_TREND_PB",
+    "C21_STOCH_TREND_PB",
+    "C22_CCI_100_BREAK",
+    "C23_KAUFMAN_ER_BO",
+    "C24_ROLLING_VWAP_RECLAIM",
 )
 
 MARKET_COSTS: dict[str, SwingCostProfile] = {
@@ -160,6 +183,114 @@ def compute_supertrend(
     return st_line, st_dir
 
 
+def _compute_macd(closes: list[float]) -> tuple[list[float], list[float], list[float]]:
+    n = len(closes)
+    e12 = ema(closes, 12)
+    e26 = ema(closes, 26)
+    macd_line = [
+        (float(e12[i]) - float(e26[i])) if (is_finite_num(e12[i]) and is_finite_num(e26[i])) else math.nan
+        for i in range(n)
+    ]
+    valid_start = next((i for i, v in enumerate(macd_line) if is_finite_num(v)), n)
+    sig_line = [math.nan] * n
+    if valid_start < n:
+        sub_sig = ema(macd_line[valid_start:], 9)
+        for j, v in enumerate(sub_sig):
+            sig_line[valid_start + j] = v
+    hist = [
+        (macd_line[i] - sig_line[i]) if (is_finite_num(macd_line[i]) and is_finite_num(sig_line[i])) else math.nan
+        for i in range(n)
+    ]
+    return macd_line, sig_line, hist
+
+
+def _compute_stochastic(
+    highs: list[float], lows: list[float], closes: list[float], k_period: int = 14, d_period: int = 3
+) -> tuple[list[float], list[float]]:
+    n = len(closes)
+    k_vals = [math.nan] * n
+    for i in range(k_period - 1, n):
+        hh = max(highs[i - k_period + 1 : i + 1])
+        ll = min(lows[i - k_period + 1 : i + 1])
+        denom = hh - ll
+        k_vals[i] = 100.0 * (closes[i] - ll) / denom if denom > 1e-12 else 50.0
+    d_vals = sma(k_vals, d_period)
+    return k_vals, d_vals
+
+
+def _compute_cci(highs: list[float], lows: list[float], closes: list[float], n: int = 20) -> list[float]:
+    m = len(closes)
+    tp = [(highs[i] + lows[i] + closes[i]) / 3.0 for i in range(m)]
+    tp_sma = sma(tp, n)
+    out = [math.nan] * m
+    for i in range(n - 1, m):
+        mean = tp_sma[i]
+        if not is_finite_num(mean):
+            continue
+        md = sum(abs(tp[j] - mean) for j in range(i - n + 1, i + 1)) / float(n)
+        if md > 1e-12:
+            out[i] = (tp[i] - mean) / (0.015 * md)
+        else:
+            out[i] = 0.0
+    return out
+
+
+def _compute_obv(closes: list[float], volumes: list[float]) -> list[float]:
+    m = len(closes)
+    out = [0.0] * m
+    for i in range(1, m):
+        if closes[i] > closes[i - 1]:
+            out[i] = out[i - 1] + max(0.0, volumes[i])
+        elif closes[i] < closes[i - 1]:
+            out[i] = out[i - 1] - max(0.0, volumes[i])
+        else:
+            out[i] = out[i - 1]
+    return out
+
+
+def _compute_mfi(
+    highs: list[float], lows: list[float], closes: list[float], volumes: list[float], n: int = 14
+) -> list[float]:
+    m = len(closes)
+    out = [math.nan] * m
+    if m <= n:
+        return out
+    tp = [(highs[i] + lows[i] + closes[i]) / 3.0 for i in range(m)]
+    pos_mf = [0.0] * m
+    neg_mf = [0.0] * m
+    for i in range(1, m):
+        mf = tp[i] * max(0.0, volumes[i])
+        if tp[i] > tp[i - 1]:
+            pos_mf[i] = mf
+        elif tp[i] < tp[i - 1]:
+            neg_mf[i] = mf
+    for i in range(n, m):
+        p_sum = sum(pos_mf[i - n + 1 : i + 1])
+        n_sum = sum(neg_mf[i - n + 1 : i + 1])
+        if p_sum + n_sum <= 1e-12:
+            continue
+        if n_sum <= 1e-12:
+            out[i] = 100.0
+        else:
+            mr = p_sum / n_sum
+            out[i] = 100.0 - (100.0 / (1.0 + mr))
+    return out
+
+
+def _compute_rolling_vwap(
+    highs: list[float], lows: list[float], closes: list[float], volumes: list[float], n: int = 20
+) -> list[float]:
+    m = len(closes)
+    out = [math.nan] * m
+    tp = [(highs[i] + lows[i] + closes[i]) / 3.0 for i in range(m)]
+    for i in range(n - 1, m):
+        v_sum = sum(max(0.0, volumes[j]) for j in range(i - n + 1, i + 1))
+        if v_sum > 1e-12:
+            pv_sum = sum(tp[j] * max(0.0, volumes[j]) for j in range(i - n + 1, i + 1))
+            out[i] = pv_sum / v_sum
+    return out
+
+
 def _causal_pivot_series(pivots: list[tuple[int, float]], length: int, n: int = 3) -> list[float | None]:
     out: list[float | None] = [None] * length
     for p_idx, px in pivots:
@@ -181,6 +312,7 @@ def scan_instrument_timeframe(
     *,
     instrument_id: str,
     timeframe: str,
+    lh_series: list[float | None],
 ) -> list[dict[str, Any]]:
     n = len(ltf_bars)
     if n < 205 or len(htf_bars) < 52:
@@ -197,10 +329,24 @@ def scan_instrument_timeframe(
     ema100 = ema(closes, 100)
     ema200 = ema(closes, 200)
     atr14 = wilder_atr(highs, lows, closes, 14)
+    atr_sma20 = sma(atr14, 20)
+    rsi2 = wilder_rsi(closes, 2)
     rsi5 = wilder_rsi(closes, 5)
-    adx14, _, _ = adx_dmi(highs, lows, closes, 14)
+    adx14, pdi14, mdi14 = adx_dmi(highs, lows, closes, 14)
     vol_sma20 = volume_sma(volumes, 20)
+    dc20_hi, _ = donchian_channel(highs, lows, closes, 20)
+    dc55_hi, _ = donchian_channel(highs, lows, closes, 55)
+    dc120_hi, _ = donchian_channel(highs, lows, closes, 120)
+    bb_mid, bb_upper, _, bbw = bollinger_bands(closes, 20, 2.0)
+    ker10 = kaufman_er(closes, 10)
     st_line, st_dir = compute_supertrend(highs, lows, closes, atr14, multiplier=3.0)
+    macd_line, _, macd_hist = _compute_macd(closes)
+    stoch_k, stoch_d = _compute_stochastic(highs, lows, closes, 14, 3)
+    cci20 = _compute_cci(highs, lows, closes, 20)
+    obv = _compute_obv(closes, volumes)
+    mfi14 = _compute_mfi(highs, lows, closes, volumes, 14)
+    rvwap20 = _compute_rolling_vwap(highs, lows, closes, volumes, 20)
+    ranges = [highs[i] - lows[i] for i in range(n)]
 
     htf_closes = [b.close for b in htf_bars]
     htf_close_ts = [b.close_ts for b in htf_bars]
@@ -234,12 +380,13 @@ def scan_instrument_timeframe(
         o_t = opens[t]
         l_t = lows[t]
         min_low_3 = min(lows[t - 2 : t + 1])
+        has_vol = volumes[t] > 0.0
 
         candidates_at_t: list[tuple[str, float]] = []
 
-        # C01_EMA_CROSS_PULLBACK
+        # C01_EMA_STACK_PULLBACK
         if (
-            t - last_fired["C01_EMA_CROSS_PULLBACK"] >= COOLDOWN_BARS
+            t - last_fired["C01_EMA_STACK_PULLBACK"] >= COOLDOWN_BARS
             and htf_trend_ok
             and is_finite_num(ema20[t])
             and is_finite_num(ema50[t])
@@ -249,11 +396,11 @@ def scan_instrument_timeframe(
             and c_t > float(ema20[t])
             and c_t > o_t
         ):
-            candidates_at_t.append(("C01_EMA_CROSS_PULLBACK", min_low_3 - 0.5 * atr_val))
+            candidates_at_t.append(("C01_EMA_STACK_PULLBACK", min_low_3 - 0.5 * atr_val))
 
-        # C02_RSI5_CONNORS_PULLBACK
+        # C02_RSI5_CONNORS_PB
         if (
-            t - last_fired["C02_RSI5_CONNORS_PULLBACK"] >= COOLDOWN_BARS
+            t - last_fired["C02_RSI5_CONNORS_PB"] >= COOLDOWN_BARS
             and htf_trend_ok
             and is_finite_num(ema100[t])
             and is_finite_num(rsi5[t - 1])
@@ -263,50 +410,37 @@ def scan_instrument_timeframe(
             and float(rsi5[t]) > float(rsi5[t - 1])
             and c_t > highs[t - 1]
         ):
-            candidates_at_t.append(("C02_RSI5_CONNORS_PULLBACK", min_low_3 - 0.75 * atr_val))
+            candidates_at_t.append(("C02_RSI5_CONNORS_PB", min_low_3 - 0.75 * atr_val))
 
-        # C03_KELTNER_BREAKOUT
+        # C03_RSI2_EXTREME_PB
         if (
-            t - last_fired["C03_KELTNER_BREAKOUT"] >= COOLDOWN_BARS
-            and htf_above_e20
-            and is_finite_num(ema20[t])
-            and is_finite_num(ema20[t - 1])
-            and is_finite_num(atr14[t - 1])
-            and is_finite_num(adx14[t])
-        ):
-            upper_kc = float(ema20[t]) + 2.0 * atr_val
-            prev_upper_kc = float(ema20[t - 1]) + 2.0 * float(atr14[t - 1])
-            if c_t > upper_kc and closes[t - 1] <= prev_upper_kc and float(adx14[t]) > 20.0:
-                candidates_at_t.append(("C03_KELTNER_BREAKOUT", float(ema20[t]) - 0.5 * atr_val))
-
-        # C04_SUPERTREND_FLIP
-        if (
-            t - last_fired["C04_SUPERTREND_FLIP"] >= COOLDOWN_BARS
-            and htf_trend_ok
-            and st_dir[t] == 1
-            and st_dir[t - 1] == -1
-            and is_finite_num(st_line[t])
-        ):
-            candidates_at_t.append(("C04_SUPERTREND_FLIP", float(st_line[t])))
-
-        # C05_TURTLE_55_BREAKOUT
-        if (
-            t - last_fired["C05_TURTLE_55_BREAKOUT"] >= COOLDOWN_BARS
+            t - last_fired["C03_RSI2_EXTREME_PB"] >= COOLDOWN_BARS
             and htf_above_e50
-            and t >= 55
-            and is_finite_num(adx14[t])
-            and float(adx14[t]) > 18.0
+            and is_finite_num(ema200[t])
+            and is_finite_num(rsi2[t - 1])
+            and c_t > float(ema200[t])
+            and float(rsi2[t - 1]) < 10.0
+            and c_t > highs[t - 1]
         ):
-            dc_high_55 = max(highs[t - 55 : t])
-            vol_ok = True
-            if volumes[t] > 0.0 and is_finite_num(vol_sma20[t]) and float(vol_sma20[t]) > 0.0:
-                vol_ok = volumes[t] >= 1.2 * float(vol_sma20[t])
-            if c_t > dc_high_55 and vol_ok:
-                candidates_at_t.append(("C05_TURTLE_55_BREAKOUT", c_t - 2.0 * atr_val))
+            candidates_at_t.append(("C03_RSI2_EXTREME_PB", min_low_3 - 0.75 * atr_val))
 
-        # C06_PINBAR_EMA_REJECTION
+        # C04_EMA50_DEEP_PB
         if (
-            t - last_fired["C06_PINBAR_EMA_REJECTION"] >= COOLDOWN_BARS
+            t - last_fired["C04_EMA50_DEEP_PB"] >= COOLDOWN_BARS
+            and htf_trend_ok
+            and is_finite_num(ema50[t])
+            and is_finite_num(ema200[t])
+            and float(ema50[t]) > float(ema200[t])
+            and min_low_3 <= float(ema50[t]) * 1.005
+            and c_t > float(ema50[t])
+            and c_t > o_t
+            and c_t > highs[t - 1]
+        ):
+            candidates_at_t.append(("C04_EMA50_DEEP_PB", min_low_3 - 0.5 * atr_val))
+
+        # C05_PINBAR_EMA_REJECT
+        if (
+            t - last_fired["C05_PINBAR_EMA_REJECT"] >= COOLDOWN_BARS
             and htf_trend_ok
             and is_finite_num(ema20[t])
             and is_finite_num(ema50[t])
@@ -317,7 +451,276 @@ def scan_instrument_timeframe(
             lower_wick = min(o_t, c_t) - l_t
             body_floor = max(abs(c_t - o_t), 0.1 * atr_val)
             if lower_wick >= 1.5 * body_floor:
-                candidates_at_t.append(("C06_PINBAR_EMA_REJECTION", l_t - 0.5 * atr_val))
+                candidates_at_t.append(("C05_PINBAR_EMA_REJECT", l_t - 0.5 * atr_val))
+
+        # C06_INSIDE_BAR_BO
+        if (
+            t - last_fired["C06_INSIDE_BAR_BO"] >= COOLDOWN_BARS
+            and htf_trend_ok
+            and is_finite_num(ema20[t])
+            and is_finite_num(ema50[t])
+            and float(ema20[t]) > float(ema50[t])
+            and highs[t - 1] <= highs[t - 2]
+            and lows[t - 1] >= lows[t - 2]
+            and c_t > highs[t - 1]
+            and c_t > float(ema20[t])
+        ):
+            candidates_at_t.append(("C06_INSIDE_BAR_BO", lows[t - 1] - 0.5 * atr_val))
+
+        # C07_3BAR_PB_REVERSAL
+        if (
+            t - last_fired["C07_3BAR_PB_REVERSAL"] >= COOLDOWN_BARS
+            and htf_trend_ok
+            and is_finite_num(ema50[t])
+            and c_t > float(ema50[t])
+            and highs[t - 1] < highs[t - 2] < highs[t - 3]
+            and c_t > highs[t - 1]
+            and c_t > o_t
+        ):
+            candidates_at_t.append(("C07_3BAR_PB_REVERSAL", min_low_3 - 0.5 * atr_val))
+
+        # C08_MACD_ZERO_PB
+        if (
+            t - last_fired["C08_MACD_ZERO_PB"] >= COOLDOWN_BARS
+            and htf_trend_ok
+            and is_finite_num(ema100[t])
+            and c_t > float(ema100[t])
+            and is_finite_num(macd_line[t])
+            and is_finite_num(macd_hist[t - 1])
+            and is_finite_num(macd_hist[t])
+            and float(macd_line[t]) > 0.0
+            and float(macd_hist[t - 1]) < 0.0
+            and float(macd_hist[t]) > 0.0
+        ):
+            candidates_at_t.append(("C08_MACD_ZERO_PB", min_low_3 - 0.75 * atr_val))
+
+        # C09_TURTLE_55_BO
+        if (
+            t - last_fired["C09_TURTLE_55_BO"] >= COOLDOWN_BARS
+            and htf_above_e50
+            and is_finite_num(dc55_hi[t])
+            and is_finite_num(adx14[t])
+            and float(adx14[t]) > 18.0
+            and c_t > float(dc55_hi[t])
+        ):
+            vol_ok = True
+            if has_vol and is_finite_num(vol_sma20[t]) and float(vol_sma20[t]) > 0.0:
+                vol_ok = volumes[t] >= 1.2 * float(vol_sma20[t])
+            if vol_ok:
+                candidates_at_t.append(("C09_TURTLE_55_BO", c_t - 2.0 * atr_val))
+
+        # C10_KELTNER_BO
+        if (
+            t - last_fired["C10_KELTNER_BO"] >= COOLDOWN_BARS
+            and htf_above_e20
+            and is_finite_num(ema20[t])
+            and is_finite_num(ema20[t - 1])
+            and is_finite_num(atr14[t - 1])
+            and is_finite_num(adx14[t])
+        ):
+            upper_kc = float(ema20[t]) + 2.0 * atr_val
+            prev_upper_kc = float(ema20[t - 1]) + 2.0 * float(atr14[t - 1])
+            if c_t > upper_kc and closes[t - 1] <= prev_upper_kc and float(adx14[t]) > 20.0:
+                candidates_at_t.append(("C10_KELTNER_BO", float(ema20[t]) - 0.5 * atr_val))
+
+        # C11_BB_UPPER_BO
+        if (
+            t - last_fired["C11_BB_UPPER_BO"] >= COOLDOWN_BARS
+            and htf_above_e20
+            and is_finite_num(bb_upper[t])
+            and is_finite_num(bb_upper[t - 1])
+            and is_finite_num(bb_mid[t])
+            and is_finite_num(bbw[t - 1])
+            and c_t > float(bb_upper[t])
+            and closes[t - 1] <= float(bb_upper[t - 1])
+            and c_t > o_t
+        ):
+            candidates_at_t.append(("C11_BB_UPPER_BO", float(bb_mid[t]) - 0.5 * atr_val))
+
+        # C12_NR7_EXPANSION
+        if (
+            t - last_fired["C12_NR7_EXPANSION"] >= COOLDOWN_BARS
+            and htf_above_e20
+            and is_finite_num(ema50[t])
+            and c_t > float(ema50[t])
+            and ranges[t - 1] <= min(ranges[t - 7 : t]) + 1e-12
+            and c_t > highs[t - 1]
+            and c_t > o_t
+        ):
+            candidates_at_t.append(("C12_NR7_EXPANSION", lows[t - 1] - 0.5 * atr_val))
+
+        # C13_NR4_INSIDE_BO
+        if (
+            t - last_fired["C13_NR4_INSIDE_BO"] >= COOLDOWN_BARS
+            and htf_above_e20
+            and is_finite_num(ema50[t])
+            and c_t > float(ema50[t])
+            and highs[t - 1] <= highs[t - 2]
+            and lows[t - 1] >= lows[t - 2]
+            and ranges[t - 1] <= min(ranges[t - 4 : t]) + 1e-12
+            and c_t > highs[t - 1]
+        ):
+            candidates_at_t.append(("C13_NR4_INSIDE_BO", lows[t - 1] - 0.5 * atr_val))
+
+        # C14_VCP_MINERVINI
+        if (
+            t - last_fired["C14_VCP_MINERVINI"] >= COOLDOWN_BARS
+            and htf_above_e50
+            and is_finite_num(ema20[t])
+            and is_finite_num(ema50[t])
+            and is_finite_num(ema200[t])
+            and is_finite_num(atr_sma20[t])
+            and is_finite_num(dc20_hi[t])
+            and float(ema20[t]) > float(ema50[t]) > float(ema200[t])
+            and atr_val < float(atr_sma20[t])
+            and c_t > float(dc20_hi[t])
+        ):
+            vol_ok = True
+            if has_vol and is_finite_num(vol_sma20[t]) and float(vol_sma20[t]) > 0.0:
+                vol_ok = volumes[t] >= 1.2 * float(vol_sma20[t])
+            if vol_ok:
+                candidates_at_t.append(("C14_VCP_MINERVINI", min(lows[t - 5 : t + 1]) - 0.5 * atr_val))
+
+        # C15_PIVOT_SH_RECLAIM
+        sh_t = lh_series[t]
+        if (
+            t - last_fired["C15_PIVOT_SH_RECLAIM"] >= COOLDOWN_BARS
+            and htf_above_e50
+            and is_finite_num(ema50[t])
+            and sh_t is not None
+            and c_t > float(ema50[t])
+            and closes[t - 1] <= float(sh_t)
+            and c_t > float(sh_t)
+        ):
+            candidates_at_t.append(("C15_PIVOT_SH_RECLAIM", min_low_3 - 0.75 * atr_val))
+
+        # C16_120BAR_HIGH_PROX_BO
+        if (
+            t - last_fired["C16_120BAR_HIGH_PROX_BO"] >= COOLDOWN_BARS
+            and htf_above_e50
+            and is_finite_num(ema50[t])
+            and is_finite_num(ema200[t])
+            and is_finite_num(dc120_hi[t])
+            and is_finite_num(adx14[t])
+            and float(ema50[t]) > float(ema200[t])
+            and float(adx14[t]) > 18.0
+            and c_t > float(dc120_hi[t])
+        ):
+            candidates_at_t.append(("C16_120BAR_HIGH_PROX_BO", c_t - 2.0 * atr_val))
+
+        # C17_SUPERTREND_FLIP
+        if (
+            t - last_fired["C17_SUPERTREND_FLIP"] >= COOLDOWN_BARS
+            and htf_trend_ok
+            and st_dir[t] == 1
+            and st_dir[t - 1] == -1
+            and is_finite_num(st_line[t])
+        ):
+            candidates_at_t.append(("C17_SUPERTREND_FLIP", float(st_line[t])))
+
+        # C18_ADX_DI_CROSS
+        if (
+            t - last_fired["C18_ADX_DI_CROSS"] >= COOLDOWN_BARS
+            and htf_trend_ok
+            and is_finite_num(ema20[t])
+            and is_finite_num(adx14[t])
+            and is_finite_num(pdi14[t])
+            and is_finite_num(mdi14[t])
+            and is_finite_num(pdi14[t - 1])
+            and is_finite_num(mdi14[t - 1])
+            and float(adx14[t]) > 20.0
+            and float(pdi14[t - 1]) <= float(mdi14[t - 1])
+            and float(pdi14[t]) > float(mdi14[t])
+            and c_t > float(ema20[t])
+        ):
+            candidates_at_t.append(("C18_ADX_DI_CROSS", min_low_3 - 0.75 * atr_val))
+
+        # C19_OBV_BREAKOUT
+        if (
+            t - last_fired["C19_OBV_BREAKOUT"] >= COOLDOWN_BARS
+            and htf_above_e50
+            and has_vol
+            and is_finite_num(ema50[t])
+            and is_finite_num(dc20_hi[t])
+            and c_t > float(ema50[t])
+            and c_t > float(dc20_hi[t])
+            and obv[t] > max(obv[t - 20 : t])
+        ):
+            candidates_at_t.append(("C19_OBV_BREAKOUT", min_low_3 - 1.0 * atr_val))
+
+        # C20_MFI_TREND_PB
+        if (
+            t - last_fired["C20_MFI_TREND_PB"] >= COOLDOWN_BARS
+            and htf_trend_ok
+            and has_vol
+            and is_finite_num(ema50[t])
+            and is_finite_num(mfi14[t - 1])
+            and is_finite_num(mfi14[t])
+            and c_t > float(ema50[t])
+            and float(mfi14[t - 1]) < 35.0
+            and float(mfi14[t]) > float(mfi14[t - 1])
+            and c_t > highs[t - 1]
+        ):
+            candidates_at_t.append(("C20_MFI_TREND_PB", min_low_3 - 0.75 * atr_val))
+
+        # C21_STOCH_TREND_PB
+        if (
+            t - last_fired["C21_STOCH_TREND_PB"] >= COOLDOWN_BARS
+            and htf_trend_ok
+            and is_finite_num(ema20[t])
+            and is_finite_num(ema50[t])
+            and is_finite_num(ema200[t])
+            and is_finite_num(stoch_k[t - 1])
+            and is_finite_num(stoch_d[t - 1])
+            and is_finite_num(stoch_k[t])
+            and is_finite_num(stoch_d[t])
+            and float(ema20[t]) > float(ema50[t]) > float(ema200[t])
+            and float(stoch_k[t - 1]) < 30.0
+            and float(stoch_k[t - 1]) <= float(stoch_d[t - 1])
+            and float(stoch_k[t]) > float(stoch_d[t])
+            and c_t > float(ema50[t])
+        ):
+            candidates_at_t.append(("C21_STOCH_TREND_PB", min_low_3 - 0.5 * atr_val))
+
+        # C22_CCI_100_BREAK
+        if (
+            t - last_fired["C22_CCI_100_BREAK"] >= COOLDOWN_BARS
+            and htf_above_e50
+            and is_finite_num(ema50[t])
+            and is_finite_num(cci20[t - 1])
+            and is_finite_num(cci20[t])
+            and c_t > float(ema50[t])
+            and float(cci20[t - 1]) <= 100.0
+            and float(cci20[t]) > 100.0
+            and c_t > o_t
+        ):
+            candidates_at_t.append(("C22_CCI_100_BREAK", min_low_3 - 0.75 * atr_val))
+
+        # C23_KAUFMAN_ER_BO
+        if (
+            t - last_fired["C23_KAUFMAN_ER_BO"] >= COOLDOWN_BARS
+            and htf_above_e50
+            and is_finite_num(ker10[t])
+            and is_finite_num(dc20_hi[t])
+            and float(ker10[t]) >= 0.45
+            and c_t > float(dc20_hi[t])
+        ):
+            candidates_at_t.append(("C23_KAUFMAN_ER_BO", c_t - 1.75 * atr_val))
+
+        # C24_ROLLING_VWAP_RECLAIM
+        if (
+            t - last_fired["C24_ROLLING_VWAP_RECLAIM"] >= COOLDOWN_BARS
+            and htf_trend_ok
+            and has_vol
+            and is_finite_num(ema50[t])
+            and is_finite_num(rvwap20[t - 1])
+            and is_finite_num(rvwap20[t])
+            and c_t > float(ema50[t])
+            and closes[t - 1] <= float(rvwap20[t - 1])
+            and c_t > float(rvwap20[t])
+            and c_t > o_t
+        ):
+            candidates_at_t.append(("C24_ROLLING_VWAP_RECLAIM", min_low_3 - 0.5 * atr_val))
 
         for strat_id, stop_price in candidates_at_t:
             if not is_finite_num(stop_price):
@@ -411,13 +814,13 @@ def _fmt_pct(v: Any) -> str:
 
 def render_summary_markdown(report: dict[str, Any]) -> str:
     lines: list[str] = [
-        "# FAZ E5 — Klasik Kitap Aday Strateji Araştırması (Long-Only, Zero Lookahead)",
+        "# FAZ E5 — 24 Stratejilik Klasik Kitap Aday Araştırması (Long-Only, Zero Lookahead)",
         "",
         f"- **Üretim (UTC):** `{report['generated_at_utc']}` | **Süre:** `{report['elapsed_seconds']}s`",
         f"- **Holdout Kilidi:** `< {report['holdout_lock_cutoff_utc']}` | **Bölünme Tarihi:** `{report['split_ts_utc']}`",
         f"- **Timeframe:** `4h (HTF=1d)` & `1d (HTF=1w)` | **Yön:** `LONG-ONLY` | **Çıkışlar:** `{', '.join(EXIT_POLICIES)}`",
-        f"- **Taranan Enstrüman / Toplam Sinyal / Kararlı Aday (`STABLE_CANDIDATE`):** "
-        f"`{report['instruments_scanned']}` / `{report['total_signals']}` / `{len(report['stable_candidates'])}`",
+        f"- **Taranan Enstrüman / Strateji / Toplam Sinyal / Kararlı Aday (`STABLE_CANDIDATE`):** "
+        f"`{report['instruments_scanned']}` / `{len(report['strategies'])}` / `{report['total_signals']}` / `{len(report['stable_candidates'])}`",
         "",
         "## STABLE_CANDIDATE Listesi (Her İki Yarıda > 0 R & n_closed >= 50)",
         "",
@@ -441,10 +844,10 @@ def render_summary_markdown(report: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## En Yüksek Beklentili İlk 20 Kombinasyon (Tüm Piyasalar)",
+            "## En Yüksek Beklentili İlk 25 Kombinasyon (Tüm Piyasalar)",
             "",
-            "| Durum | Piyasa | Strateji | Çıkış | N | Exp R | Net R | PF | H1 Exp R | H2 Exp R |",
-            "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            "| Durum | Piyasa | Strateji | Çıkış | N | WR | Exp R | Net R | PF | H1 Exp R | H2 Exp R |",
+            "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         ]
     )
     all_rows = sorted(
@@ -455,11 +858,11 @@ def render_summary_markdown(report: dict[str, Any]) -> str:
         ),
         reverse=True,
     )
-    for row in all_rows[:20]:
+    for row in all_rows[:25]:
         a, h1, h2 = row["all"], row["first_half"], row["second_half"]
         lines.append(
             f"| `{row['label']}` | `{row['market']}` | `{row['strategy_id']}` | `{row['exit_policy']}` | "
-            f"{a['n_closed']} | {_fmt_md(a['expectancy_net_r'], 4, 'R')} | {_fmt_md(a['net_r_sum'], 2, 'R')} | "
+            f"{a['n_closed']} | {_fmt_pct(a['win_rate'])} | {_fmt_md(a['expectancy_net_r'], 4, 'R')} | {_fmt_md(a['net_r_sum'], 2, 'R')} | "
             f"{_fmt_md(a['profit_factor_net'], 2)} | {_fmt_md(h1['expectancy_net_r'], 4, 'R')} | "
             f"{_fmt_md(h2['expectancy_net_r'], 4, 'R')} |"
         )
@@ -468,7 +871,7 @@ def render_summary_markdown(report: dict[str, Any]) -> str:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Faz E5 Classic Long-Only Candidate Strategy Research.")
+    parser = argparse.ArgumentParser(description="Faz E5 24-Strategy Classic Long-Only Candidate Research.")
     parser.add_argument("--universe", type=Path, default=DEFAULT_UNIVERSE_PATH)
     parser.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
     parser.add_argument("--report-json", type=Path, default=DEFAULT_REPORT_JSON)
@@ -515,7 +918,11 @@ def main() -> None:
                 lh_series = _causal_pivot_series(ph, len(ltf_bars), n=3)
 
                 signals = scan_instrument_timeframe(
-                    ltf_bars, htf_bars, instrument_id=meta.instrument_id, timeframe=ltf,
+                    ltf_bars,
+                    htf_bars,
+                    instrument_id=meta.instrument_id,
+                    timeframe=ltf,
+                    lh_series=lh_series,
                 )
                 total_signals += len(signals)
 
