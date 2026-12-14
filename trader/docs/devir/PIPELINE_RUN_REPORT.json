@@ -1,0 +1,87 @@
+{
+  "phase": "PIPELINE_RUN",
+  "mode": "quick",
+  "skip_ingest": false,
+  "dry_run": false,
+  "overall_status": "PASS",
+  "failed_step": null,
+  "exit_code": 0,
+  "started_at_utc": "2026-12-14T22:35:01Z",
+  "finished_at_utc": "2026-12-14T22:35:44Z",
+  "total_duration_seconds": 43.103,
+  "steps_planned": 4,
+  "steps_executed": 4,
+  "steps": [
+    {
+      "step": 1,
+      "name": "faz_ops_health_check.py",
+      "command": [
+        "/opt/pyenv/versions/3.12.16/bin/python3",
+        "trader/scripts/faz_ops_health_check.py"
+      ],
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_seconds": 0.83,
+      "started_at_utc": "2026-12-14T22:35:01Z",
+      "finished_at_utc": "2026-12-14T22:35:02Z",
+      "stdout_tail": "[PASS] universe_98: {'total': 98, 'bist': 30, 'us': 30, 'crypto': 29, 'commodity': 9}\n[PASS] sqlite_holdout_lock: {'bars': 786733, 'instruments': 96, 'max_close_ts': '2026-04-30T23:00:00+00:00'}\n[PASS] live_execution_disabled: LiveExecutionDisabledError\n[PASS] artifacts_and_dry_run: {'missing': [], 'telegram_sent_over_network': False}\n",
+      "stderr_tail": ""
+    },
+    {
+      "step": 2,
+      "name": "faz_g_build_dashboard.py",
+      "command": [
+        "/opt/pyenv/versions/3.12.16/bin/python3",
+        "trader/scripts/faz_g_build_dashboard.py"
+      ],
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_seconds": 0.082,
+      "started_at_utc": "2026-12-14T22:35:02Z",
+      "finished_at_utc": "2026-12-14T22:35:02Z",
+      "stdout_tail": "Dashboard written to trader/var/dashboard.html (2 report(s), 98 instruments)\n",
+      "stderr_tail": ""
+    },
+    {
+      "step": 3,
+      "name": "faz_g_telegram_digest.py",
+      "command": [
+        "/opt/pyenv/versions/3.12.16/bin/python3",
+        "trader/scripts/faz_g_telegram_digest.py"
+      ],
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_seconds": 1.481,
+      "started_at_utc": "2026-12-14T22:35:02Z",
+      "finished_at_utc": "2026-12-14T22:35:04Z",
+      "stdout_tail": "",
+      "stderr_tail": ""
+    },
+    {
+      "step": 4,
+      "name": "pytest:test_faz_*.py",
+      "command": [
+        "/opt/pyenv/versions/3.12.16/bin/python3",
+        "-m",
+        "pytest",
+        "-q",
+        "trader/tests/engine/test_faz_ab_r1_integration.py",
+        "trader/tests/engine/test_faz_ab_transformation.py",
+        "trader/tests/engine/test_faz_c_and_ab_r2.py",
+        "trader/tests/engine/test_faz_c_audit_and_integration.py",
+        "trader/tests/engine/test_faz_d2_f_g_scripts.py",
+        "trader/tests/engine/test_faz_d_e_readiness.py",
+        "trader/tests/engine/test_faz_e3_and_f2.py",
+        "trader/tests/engine/test_faz_g_h_suite.py",
+        "trader/tests/engine/test_faz_g_readonly_server.py"
+      ],
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_seconds": 40.708,
+      "started_at_utc": "2026-12-14T22:35:04Z",
+      "finished_at_utc": "2026-12-14T22:35:44Z",
+      "stdout_tail": "........................................................................ [ 77%]\n.....................                                                    [100%]\n93 passed in 39.59s\n",
+      "stderr_tail": ""
+    }
+  ]
+}
