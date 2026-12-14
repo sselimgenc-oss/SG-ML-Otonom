@@ -17,7 +17,7 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
-from faz_e1_crypto_pilot import FastBacktestStrategyEngine  # noqa: E402
+from faz_e1_crypto_pilot import FastBacktestStrategyEngine, _causal_pivot_series  # noqa: E402
 from trader_engine.instruments import load_universe_config
 from trader_engine.marketdata.adapter import (
     SWING_HOLDOUT_START,
@@ -30,6 +30,7 @@ from trader_engine.swing import (
     SwingCostProfile,
     build_r21_timestamps,
     compute_r21_features,
+    confirmed_pivots,
     evaluate_swing_trade_after_costs,
 )
 from trader_engine.swing.indicators import wilder_atr
@@ -109,6 +110,8 @@ def evaluate_virtual_position(
     *,
     exit_policy: str,
     cost: SwingCostProfile,
+    confirmed_hls: list[float | None] | None = None,
+    confirmed_lhs: list[float | None] | None = None,
 ) -> dict[str, Any]:
     safe_future = [b for b in future_bars if b.close_ts < SWING_HOLDOUT_START]
     risk = abs(sig["entry_price"] - sig["initial_stop"])
@@ -138,6 +141,8 @@ def evaluate_virtual_position(
         future_bars=safe_future,
         cost=cost,
         allow_holdout=False,
+        confirmed_hls=confirmed_hls[: len(safe_future)] if confirmed_hls is not None else None,
+        confirmed_lhs=confirmed_lhs[: len(safe_future)] if confirmed_lhs is not None else None,
     )
 
     closed = bool(res.closed)
@@ -321,6 +326,8 @@ def run_virtual_forward(
     ohlcv_by_inst: dict[str, dict[str, tuple[list[float], list[float], list[float], list[float], list[float]]]] = {}
     cts_by_inst: dict[str, dict[str, list[datetime]]] = {}
     atr_by_inst: dict[str, dict[str, list[float]]] = {}
+    piv_hl_by_inst: dict[str, dict[str, list[float | None]]] = {}
+    piv_lh_by_inst: dict[str, dict[str, list[float | None]]] = {}
     try:
         for meta in instruments:
             iid = meta.instrument_id
@@ -328,6 +335,8 @@ def run_virtual_forward(
             ohlcv_by_inst[iid] = {}
             cts_by_inst[iid] = {}
             atr_by_inst[iid] = {}
+            piv_hl_by_inst[iid] = {}
+            piv_lh_by_inst[iid] = {}
             for tf in ("4h", "1d", "1w"):
                 b_list = db.read_history(iid, tf, start_hist, end_hist)
                 bars_by_inst[iid][tf] = b_list
@@ -336,6 +345,9 @@ def run_virtual_forward(
                 if tf in ("4h", "1d") and b_list:
                     _, lh, ll, lc, _ = ohlcv_by_inst[iid][tf]
                     atr_by_inst[iid][tf] = wilder_atr(lh, ll, lc, 14)
+                    ph, pl = confirmed_pivots(lh, ll, n=3)
+                    piv_hl_by_inst[iid][tf] = _causal_pivot_series(pl, len(b_list), n=3)
+                    piv_lh_by_inst[iid][tf] = _causal_pivot_series(ph, len(b_list), n=3)
     finally:
         db.close()
 
@@ -469,6 +481,8 @@ def run_virtual_forward(
                         future_bars,
                         exit_policy=exit_policy,
                         cost=cost_profile,
+                        confirmed_hls=piv_hl_by_inst[inst_id][tf][end_idx:],
+                        confirmed_lhs=piv_lh_by_inst[inst_id][tf][end_idx:],
                     )
 
                     record = {
