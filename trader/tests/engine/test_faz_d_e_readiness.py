@@ -31,6 +31,7 @@ from trader_engine.marketdata.adapter import (
     parse_bist_eod_rows,
     parse_dukascopy_ohlc_rows,
     parse_kraken_ohlc_rows,
+    parse_kucoin_candle_rows,
     parse_oanda_candles_payload,
     parse_okx_candle_rows,
     validate_bars,
@@ -368,6 +369,19 @@ def test_td020_global_multi_provider_parsers_causality_and_scaling():
     assert len(krk_bars) == 1
     assert krk_bars[0].open_ts == _utc(2026, 3, 10, 4, 0)
     assert krk_bars[0].volume == pytest.approx(987.6)
+
+    # 2b. KuCoin Public: [ts_sec, open, close, high, low, volume, turnover] kolon sirasi
+    kuc_bars = parse_kucoin_candle_rows(
+        [["1777579200", "375.4", "379.64", "382.58", "375.21", "10707.794", "4056023.41"]],
+        instrument_id="KUCOIN:XMRUSDT:SPOT",
+        timeframe="4h",
+    )
+    assert len(kuc_bars) == 1
+    assert kuc_bars[0].open == pytest.approx(375.4)
+    assert kuc_bars[0].close == pytest.approx(379.64)
+    assert kuc_bars[0].high == pytest.approx(382.58)
+    assert kuc_bars[0].low == pytest.approx(375.21)
+    assert kuc_bars[0].volume == pytest.approx(10707.794)
 
     # 3. Dukascopy: normal (1.0) ve COFFEECMDUSX cent->USD olcekleme (0.01)
     duka_gold = parse_dukascopy_ohlc_rows(

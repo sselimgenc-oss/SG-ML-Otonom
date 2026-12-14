@@ -1621,13 +1621,13 @@
       "is_fixture": false
     },
     {
-      "instrument_id": "KRAKEN:XMRUSDT:SPOT",
+      "instrument_id": "KUCOIN:XMRUSDT:SPOT",
       "symbol": "XMR/USDT",
-      "provider_symbol": "XMRUSDT",
-      "provider": "kraken_public",
+      "provider_symbol": "XMR-USDT",
+      "provider": "kucoin_public",
       "asset_class": "crypto",
       "instrument_type": "crypto_spot",
-      "exchange": "KRAKEN",
+      "exchange": "KUCOIN",
       "quote_currency": "USDT",
       "exchange_timezone": "UTC",
       "calendar_id": "CRYPTO_24_7",
@@ -2687,7 +2687,7 @@
       "end_date": null
     },
     {
-      "instrument_id": "KRAKEN:XMRUSDT:SPOT",
+      "instrument_id": "KUCOIN:XMRUSDT:SPOT",
       "index_id": "CRYPTO_29",
       "start_date": "2020-01-01",
       "end_date": null

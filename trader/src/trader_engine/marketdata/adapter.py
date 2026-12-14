@@ -619,6 +619,49 @@ def parse_kraken_ohlc_rows(
     return out
 
 
+def parse_kucoin_candle_rows(
+    rows: Sequence[Sequence[Any]],
+    *,
+    instrument_id: str,
+    timeframe: str,
+    currency: str = "USDT",
+    provider: str = "kucoin_public",
+    adjustment_type: str = "raw",
+) -> list[MarketBar]:
+    """Resmi KuCoin Public /api/v1/market/candles satirlarini cevirir.
+
+    KuCoin kolon sirasi: [ts_sec, open, close, high, low, volume, turnover].
+    """
+    step = _tf_timedelta(timeframe)
+    out: list[MarketBar] = []
+    for r in rows:
+        if len(r) < 6:
+            raise DataError(f"eksik KuCoin candle satiri: {r!r}")
+        open_ts = datetime.fromtimestamp(int(r[0]), tz=timezone.utc)
+        close_ts = open_ts + step
+        out.append(
+            MarketBar(
+                instrument_id=instrument_id,
+                provider=provider,
+                timeframe=timeframe.lower(),
+                open_ts=open_ts,
+                close_ts=close_ts,
+                available_ts=close_ts,
+                open=float(r[1]),
+                high=float(r[3]),
+                low=float(r[4]),
+                close=float(r[2]),
+                volume=float(r[5]),
+                currency=currency,
+                adjustment_type=adjustment_type,
+                is_complete=True,
+                quality_flags=(),
+            )
+        )
+    out.sort(key=lambda b: b.open_ts)
+    return out
+
+
 def parse_dukascopy_ohlc_rows(
     rows: Sequence[Any],
     *,

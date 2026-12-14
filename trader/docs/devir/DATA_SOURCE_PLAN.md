@@ -53,15 +53,16 @@
    - `cme_commodity.json` (`CME_COMMODITY`, **`America/Chicago`** Central Time Globex takvimi ve 2025–2026 tatil/erken kapanışları).
    - `crypto_24_7.json` (`CRYPTO_24_7`, UTC kesintisiz).
 
-## 7. TD-020 — 98 Enstrümanlık Küresel Eşdeğer Çoklu Sağlayıcı Mimarisi (2026-12-14)
+## 7. TD-020 & Canlı Erişilebilirlik — 98 Enstrümanlık Küresel Eşdeğer Sağlayıcı Durumu (2026-12-14)
 Proje sahibinin teslim ettiği kesin 98 enstrüman ([universe.production.json](file:///home/antigravity/sselimgenc-oss/SG-ML-Otonom/trader/config/universe.production.json)) eksiksiz/fazlasız şu ücretsiz ve TOS-uyumlu kaynaklara bağlanır:
-1. **BIST 30 (30 Hisse):** `BIST DataStore` (resmi EOD 1D/1W, `bist_datastore`, TRY, `BIST_EQUITY`; `TRALT`/`TRMET` kod değişim geçmişi dikkate alınır).
-2. **ABD 30 (30 Hisse):** `Alpaca Market Data API (Basic)` (`alpaca_basic`, USD, `US_EQUITY`, `IEX` / `SIP +15 dk`); `NASDAQ:SPCX` (IPO `2026-06-12`) ve `NASDAQ:ANT` (IPO `2026-11-19`) tarihsel `IndexMembership.start_date` ile holdout öncesi (`< 2026-05-01`) hayatta kalma yanlılığından korunur.
-3. **Kripto 29 (`*USDT`):**
-   - **Binance Public Data Spot (`binance_public_spot`, 23 coin):** `BTC, ETH, BNB, XRP, SOL, TRX, ZEC, DOGE, LINK, ADA, XLM, BCH, NEAR, LTC, AVAX, UNI, SUI, GRAM, HBAR, SHIB, TAO, PAXG, PEPE`.
+1. **BIST 30 (30 Hisse):** `BIST DataStore` (resmi EOD 1D/1W, `bist_datastore`, TRY, `BIST_EQUITY`; `TRALT`/`TRMET` kod değişim geçmişi dikkate alınır; taahhütname teyidi bekliyor).
+2. **ABD 30 (30 Hisse):** `Alpaca Market Data API (Basic)` (`alpaca_basic`, USD, `US_EQUITY`, `IEX` / `SIP +15 dk`); bulut VM'den `data.alpaca.markets` erişimi doğrulandı (0.2s, ücretsiz API anahtarı bekliyor). `NASDAQ:SPCX` (IPO `2026-06-12`) ve `NASDAQ:ANT` (IPO `2026-11-19`) tarihsel `IndexMembership.start_date` ile holdout öncesi (`< 2026-05-01`) hayatta kalma yanlılığından korunur.
+3. **Kripto 29 (`*USDT` — İNDİRİLDİ 29/29, 458.659 bar, `< 2026-05-01`):**
+   - **Binance Public Data Spot (`binance_public_spot`, 23 coin):** `BTC, ETH, BNB, XRP, SOL, TRX, ZEC, DOGE, LINK, ADA, XLM, BCH, NEAR, LTC, AVAX, UNI, SUI, GRAM (TONUSDT arşivi), HBAR, SHIB, TAO, PAXG, PEPE`.
    - **Binance Public Data USD-M Perpetual (`binance_public_um`, 3 coin, `shortable=True, has_funding=True`):** `HYPEUSDT`, `CCUSDT` (Canton), `PIEVERSEUSDT`.
-   - **Kraken Public REST (`kraken_public`, 1 coin):** `XMRUSDT` (`parse_kraken_ohlc_rows`).
+   - **KuCoin Public REST (`kucoin_public`, 1 coin):** `XMR-USDT` (`parse_kucoin_candle_rows`, Kraken son-720-bar sınırı yerine holdout öncesi derin geçmiş).
    - **OKX V5 Public REST (`okx_public`, 2 coin):** `LEO-USDT`, `CRO-USDT` (`parse_okx_candle_rows`, `confirm='1'` kapalı mum filtresi).
+   - *Kanıt:* [FAZ_D_INGEST_REPORT.json](file:///home/antigravity/sselimgenc-oss/SG-ML-Otonom/trader/docs/devir/FAZ_D_INGEST_REPORT.json) & yerel `trader/var/faz_d_bars.sqlite` (`max_close_ts = 2026-04-30T23:00:00Z`).
 4. **Küresel Spot Emtia 9 (`commodity_spot`, `shortable=True`, `has_funding=False`, `CME_COMMODITY`):**
-   - **Dukascopy Bank SA Historical Datafeed (`dukascopy_public`, 8/9):** `XAUUSD`, `XAGUSD`, `BRENTCMDUSD` (`UKOIL`), `GASCMDUSD` (`NATURALGAS`), `XPDCMDUSD` (`PALLADIUM`), `XPTCMDUSD` (`PLATINUM`), `COFFEECMDUSX` (`COFFEE`, USX→USD `price_scale=0.01`), `COPPERCMDUSD` (`COPPER`). (`parse_dukascopy_ohlc_rows`)
-   - **OANDA v20 Practice API (`oanda_practice`, 1/9 + yedek):** `WHEAT_USD` (`WHEAT`, `parse_oanda_candles_payload`, `complete=True` filtresi). Ücretsiz deneme/practice API tokenı gerektirir.
+   - **Dukascopy Bank SA Historical Datafeed (`dukascopy_public`, 8/9):** `XAUUSD`, `XAGUSD`, `BRENTCMDUSD`, `GASCMDUSD`, `XPDCMDUSD`, `XPTCMDUSD`, `COFFEECMDUSX` (`price_scale=0.01`), `COPPERCMDUSD`. *(Not: Bulut VM çıkış IP'sinden `datafeed.dukascopy.com` zaman aşımı vermektedir; yerel/Windows indirme veya `api-fxpractice.oanda.com` alternatifidir.)*
+   - **OANDA v20 Practice API (`oanda_practice`, `WHEAT_USD` + metal/enerji yedeği):** Bulut VM'den `api-fxpractice.oanda.com` erişimi doğrulandı (0.1s; ücretsiz Practice tokenı sağlandığında doğrudan çekilebilir).

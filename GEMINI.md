@@ -23,7 +23,7 @@ Bu dosya, `SG-ML-Otonom` projesini **Windows + Google Antigravity** ortamında d
 ## 3. Onaylanmış FAZ D Mimari Kararları (`TD-010`, `TD-018`, `TD-020`)
 1. **BIST 30 (30 Hisse)**: Şimdilik yalnızca **resmi ve izinli günlük/haftalık (1D/1W)** (`BIST DataStore` EOD) araştırma kapsamındadır. Çekirdekteki 1H/4H mimari desteği korunur.
 2. **Emtia 9 (Küresel Eşdeğer Spot CFD/OTC Mimarisi — `TD-020`)**: Sabit 7-ETF kısıtı yerine kullanıcının seçtiği **9 emtianın** tamamı (`XAUUSD`, `XAGUSD`, `UKOIL/BRENTCMDUSD`, `NATURALGAS/GASCMDUSD`, `PALLADIUM/XPDCMDUSD`, `PLATINUM/XPTCMDUSD`, `WHEAT/WHEAT_USD`, `COFFEE/COFFEECMDUSX` `price_scale=0.01`, `COPPER/COPPERCMDUSD`) **Dukascopy Public Historical Datafeed (8/9) + OANDA v20 Practice (`WHEAT_USD`)** ile `COMMODITY_SPOT` profilinde izlenir (`shortable=True`).
-3. **Kripto 29 (Çoklu Borsa Resmi Kaynaklar — `TD-020`)**: **Binance Public Data Spot** (23 coin `*USDT`), **Binance Public Data USD-M Perpetual** (3 coin: `HYPEUSDT`, `CCUSDT`, `PIEVERSEUSDT`), **Kraken Public** (`XMRUSDT`) ve **OKX V5 Public** (`LEO-USDT`, `CRO-USDT`).
+3. **Kripto 29 (Çoklu Borsa Resmi Kaynaklar — `TD-020`)**: **Binance Public Data Spot** (23 coin `*USDT`, `GRAM`→`TONUSDT` arşiv fallback), **Binance Public Data USD-M Perpetual** (3 coin: `HYPEUSDT`, `CCUSDT`, `PIEVERSEUSDT`), **KuCoin Public** (`XMR-USDT`, holdout öncesi tam geçmiş) ve **OKX V5 Public** (`LEO-USDT`, `CRO-USDT`).
 4. **ABD 30 (Alpaca Basic — `TD-020`)**: 30 hissenin tamamı (`SPCX` IPO 2026-06-12 ve `ANT` IPO 2026-11-19 dahil, tarihsel `IndexMembership.start_date` korumalı).
 
 ## 3A. Kesin Enstrüman Seçimi Kuralı (`TD-014` & `TD-020` — 2026-12-14)
@@ -37,13 +37,14 @@ Bu dosya, `SG-ML-Otonom` projesini **Windows + Google Antigravity** ortamında d
 - **Sır ve Kimlik Güvenliği**: API anahtarlarını, `.env` sırlarını, tokenları veya kişisel bilgileri okuma, loglama, commit etme veya yedeklere dahil etme.
 - **Yasal Veri Kuralı**: TradingView Essential ve Vakıfbank Mobil kullanıcı arayüzüdür; bunlardan kazıma (scraping), oturum çerezi (cookie) veya izinsiz otomasyon **ASLA** yapma.
 - **Veri Dürüstlüğü**: Harici veri eksikliğinde ML özelliklerine (`F10, F13, F14, F23, F24`) sahte/sabit değer yazma (`None` + `missing_reason` koru); `open[t+1]` gelecek veri sızıntısına izin verme.
-- **Depo Hijyeni**: Teknik Lider açık onayı olmadan `git commit`, `git push`, PR veya dosya silme işlemi yapma; mevcut testleri silme, `skip`/`xfail` ile bastırma veya gevşetme.
+- **Depo Hijyeni & GitHub Sürekli Senkronu (`TD-021`)**: Proje sahibinin daimi yetkisi gereği `development/swing-signal-system` dalı doğrulanmış test kapısı sonrası otomatik `commit` + `push` ile güncel tutulur. `main` dalına merge/push, `force-push`, dosya silme, sır commit'i ve mevcut testleri `skip`/`xfail` ile bastırma kesinlikle yasaktır.
 
 ## 5. Kalan Görevler (Öncelik Sırasıyla)
-1. **Şimdi — FAZ D Gerçek Veri İndirme (`TD-020`, 98 Enstrüman)**:
-   - Anahtarsız hazır: **Kripto 29** (Binance Spot/USD-M + Kraken + OKX) ve **Dukascopy Emtia 8/9** (`< 2026-05-01`).
-   - Kullanıcı anahtarı/onayı ile: **ABD 30** (Alpaca Basic), **Emtia Wheat** (`OANDA Practice`), **BIST 30 EOD** (`BIST DataStore`).
-2. **Sonra — FAZ E**: Gerçek veri üzerinde (`< 2026-05-01` holdout kilitli) 8 strateji × 7 çıkış × manuel gecikme backtesti.
+1. **Şimdi — FAZ D Kalan Piyasalar & FAZ E Kripto-29 Pilot Backtest (`TD-020`/`TD-021`)**:
+   - **Tamamlandı (29/29):** Kripto 29 (Binance Spot/USD-M + KuCoin + OKX — **458.659 bar**, `< 2026-05-01`) yerel `trader/var/faz_d_bars.sqlite` deposuna indirildi.
+   - **Hemen Şimdi (Takım Lideri İnisiyatifiyle):** Kripto 29 gerçek verisi üzerinde **FAZ E Pilot Backtest** (8 strateji × 7 çıkış × 5/15/30/60 dk manuel gecikme, maliyet sonrası net-R).
+   - **Anahtar/Onay Bekleyen Veri Kaynakları:** ABD 30 (`Alpaca Basic`), Emtia 9 (`OANDA Practice` / yerel Dukascopy), BIST 30 EOD (`BIST DataStore`).
+2. **Sonra — FAZ E Tam Evren Backtest:** ABD/Emtia/BIST verileri eklenince 98 enstrümanlık tam karşılaştırma.
 3. **İleride — FAZ F–H**: ML1 gölge eğitim/sıralama, yalnızca proje sahibine özel salt-okunur panel / kontrollü Telegram entegrasyonu ve sanal ileri test.
 
 ## 6. Çoklu Model ve Kota Tasarrufu Protokolü (`TD-019` — Güncellendi 2026-12-14)
@@ -57,5 +58,5 @@ Bu dosya, `SG-ML-Otonom` projesini **Windows + Google Antigravity** ortamında d
   - Üst Akıl Danışmanı (`advisor`): `Gemini 4 Carbon` (yalnız kritik kapılarda tek sayfa özet + tek soru; boştayken 0 token).
 - **Bağlam Hijyeni & Bulut–GitHub Senkronu**:
   - Çalışma ortamı bulut VM + GitHub senkronu (`development/swing-signal-system` dalı, mobil/iPhone erişimine uygun).
-  - `1 iş paketi = 1 temiz sohbet`; paket kapanışında devir belgeleri güncellenir ve proje sahibi onayıyla `git commit` + `git push` yapılır.
+  - `1 iş paketi = 1 temiz sohbet`; paket kapanışında devir belgeleri güncellenir ve doğrulanmış kapı sonrası otomatik `git commit` + `git push` yapılır (`TD-021`).
   - Yeni sohbette gereksiz dosya okuma yapılmaz; sadece ilgili 1–2 devir dosyası (`NEXT_SESSION_HANDOVER.md`, `TASK_QUEUE.md`) + görev dosyaları okunur.
