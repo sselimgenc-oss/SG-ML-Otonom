@@ -382,7 +382,7 @@ def build_labeled_dataset(
 
                 for sig in signals:
                     idx = sig["bar_index"]
-                    hist = bars[: idx + 1]
+                    hist = bars[max(0, idx - 299) : idx + 1]
                     future = [b for b in bars[idx + 1 : idx + 121] if b.close_ts < SWING_HOLDOUT_START]
                     if not future:
                         continue
@@ -397,6 +397,7 @@ def build_labeled_dataset(
                         continue
 
                     htf_c, htf_h, htf_l = _htf_slice(htf_bars, sig["decision_ts"])
+                    htf_c, htf_h, htf_l = htf_c[-200:], htf_h[-200:], htf_l[-200:]
                     fv = compute_r21_features(
                         signal_id=sig["signal_id"],
                         instrument_id=sig["instrument_id"],

@@ -1,0 +1,39 @@
+{
+  "generated_at_utc": "2026-12-14T22:25:32Z",
+  "exit_code": 0,
+  "checks": [
+    {
+      "name": "universe_98",
+      "status": "PASS",
+      "detail": {
+        "total": 98,
+        "bist": 30,
+        "us": 30,
+        "crypto": 29,
+        "commodity": 9
+      }
+    },
+    {
+      "name": "sqlite_holdout_lock",
+      "status": "PASS",
+      "detail": {
+        "bars": 786733,
+        "instruments": 96,
+        "max_close_ts": "2026-04-30T23:00:00+00:00"
+      }
+    },
+    {
+      "name": "live_execution_disabled",
+      "status": "PASS",
+      "detail": "LiveExecutionDisabledError"
+    },
+    {
+      "name": "artifacts_and_dry_run",
+      "status": "PASS",
+      "detail": {
+        "missing": [],
+        "telegram_sent_over_network": false
+      }
+    }
+  ]
+}
