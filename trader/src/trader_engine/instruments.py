@@ -66,6 +66,7 @@ class InstrumentMetadata:
     sector: str
     active: bool = True
     is_fixture: bool = False        # Test fixture verisini uretim kuralindan acikca ayirir
+    provider: str = ""              # Opsiyonel veri saglayici kimligi (TD-020 coklu saglayici)
 
     def __post_init__(self) -> None:
         if not self.instrument_id or ":" not in self.instrument_id:
@@ -122,6 +123,10 @@ class UniverseCapacitySpec:
     us_30: int = 30
     crypto_30: int = 30
     commodity_7: int = 7
+
+    @property
+    def commodities(self) -> int:
+        return self.commodity_7
 
     @property
     def total_target(self) -> int:
@@ -389,10 +394,10 @@ def load_universe_config(path: str | Path, *, allow_fixture: bool = False) -> Un
 
     cap_raw = raw.get("capacity") or {}
     cap = UniverseCapacitySpec(
-        bist_30=int(cap_raw.get("bist_30", 30)),
-        us_30=int(cap_raw.get("us_30", 30)),
-        crypto_30=int(cap_raw.get("crypto_30", 30)),
-        commodity_7=int(cap_raw.get("commodity_7", 7)),
+        bist_30=int(cap_raw.get("bist", cap_raw.get("bist_30", 30))),
+        us_30=int(cap_raw.get("us", cap_raw.get("us_30", 30))),
+        crypto_30=int(cap_raw.get("crypto", cap_raw.get("crypto_30", 30))),
+        commodity_7=int(cap_raw.get("commodities", cap_raw.get("commodity_9", cap_raw.get("commodity_7", 7)))),
     )
 
     insts: list[InstrumentMetadata] = []
@@ -420,6 +425,7 @@ def load_universe_config(path: str | Path, *, allow_fixture: bool = False) -> Un
             sector=str(item["sector"]),
             active=bool(item.get("active", True)),
             is_fixture=bool(item.get("is_fixture", False)),
+            provider=str(item.get("provider", "")),
         )
         if not allow_fixture:
             upper_tokens = (

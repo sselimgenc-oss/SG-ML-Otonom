@@ -19,7 +19,8 @@ from trader_engine.clock import SimClock
 from trader_engine.config import load_engine_config
 from trader_engine.engine import build_engine
 from trader_engine.errors import ConfigError, DataError
-from trader_engine.instruments import load_universe_config
+from trader_engine.execution_profiles import resolve_execution_profile
+from trader_engine.instruments import InstrumentType, load_universe_config
 from trader_engine.market_calendar import CalendarMissingError, load_production_calendars
 from trader_engine.marketdata.adapter import (
     MarketBar,
@@ -28,6 +29,10 @@ from trader_engine.marketdata.adapter import (
     parse_alpaca_bars_payload,
     parse_binance_kline_rows,
     parse_bist_eod_rows,
+    parse_dukascopy_ohlc_rows,
+    parse_kraken_ohlc_rows,
+    parse_oanda_candles_payload,
+    parse_okx_candle_rows,
     validate_bars,
 )
 from trader_engine.swing import (
@@ -41,6 +46,7 @@ from trader_engine.swing import (
 REPO_TRADER = Path(__file__).resolve().parents[2]
 CALENDARS_DIR = REPO_TRADER / "config" / "calendars"
 UNIVERSE_TEMPLATE = REPO_TRADER / "config" / "universe.template.json"
+UNIVERSE_PRODUCTION = REPO_TRADER / "config" / "universe.production.json"
 
 
 def _utc(y: int, m: int, d: int, H: int = 0, M: int = 0) -> dt.datetime:
@@ -297,3 +303,102 @@ def test_faz_e_holdout_locked_cost_adjusted_net_r_evaluator():
     assert row["win_rate"] == pytest.approx(1 / 3, abs=1e-4)
     assert row["expectancy_net_r"] < 0.0
     assert row["max_drawdown_r"] > 2.0
+
+
+def test_td020_production_universe_98_instruments_and_calendars():
+    """TD-020: Resmi 98 enstrumanlik uretim evreni (30 BIST, 30 ABD, 29 Kripto, 9 Emtia) yuklenir ve dogrulanir."""
+    u = load_universe_config(UNIVERSE_PRODUCTION, allow_fixture=False)
+    assert u.is_fixture is False
+    assert len(u.instruments) == 98
+    assert u.capacity.total_target == 98
+    assert u.capacity.commodities == 9
+
+    by_type: dict[InstrumentType, int] = {}
+    reg = load_production_calendars(CALENDARS_DIR)
+    for inst in u.instruments:
+        assert inst.provider != ""
+        cal = reg.get(inst.calendar_id, allow_fixture=False)
+        assert not cal.is_fixture
+        by_type[inst.instrument_type] = by_type.get(inst.instrument_type, 0) + 1
+
+    assert by_type[InstrumentType.BIST_EQUITY] == 30
+    assert by_type[InstrumentType.US_EQUITY] == 30
+    assert by_type[InstrumentType.CRYPTO_SPOT] == 26
+    assert by_type[InstrumentType.CRYPTO_PERPETUAL] == 3
+    assert by_type[InstrumentType.COMMODITY_SPOT] == 9
+
+    # SPCX ve ANT holdout oncesinde (2026-04-30) aktif uye degil; IPO sonrasi (2026-12-01) aktif uye
+    pre_holdout_ids = {m.instrument_id for m in u.members_of("US_30", dt.date(2026, 4, 30))}
+    post_ipo_ids = {m.instrument_id for m in u.members_of("US_30", dt.date(2026, 12, 1))}
+    assert "NASDAQ:SPCX:EQUITY" not in pre_holdout_ids
+    assert "NASDAQ:ANT:EQUITY" not in pre_holdout_ids
+    assert "NASDAQ:SPCX:EQUITY" in post_ipo_ids
+    assert "NASDAQ:ANT:EQUITY" in post_ipo_ids
+
+    by_id = u.by_id()
+    assert resolve_execution_profile(by_id["GLOBAL:XAUUSD:SPOT"]).allow_short is True
+    assert resolve_execution_profile(by_id["BINANCE:BTCUSDT:SPOT"]).allow_short is False
+
+
+def test_td020_global_multi_provider_parsers_causality_and_scaling():
+    """TD-020: OKX, Kraken, Dukascopy (USX->USD olcekleme dahil) ve OANDA ayristiricilari nedensellik uyumlu calisir."""
+    t0_ms = int(_utc(2026, 3, 10, 4, 0).timestamp() * 1000)
+    t1_ms = int(_utc(2026, 3, 10, 8, 0).timestamp() * 1000)
+
+    # 1. OKX V5: confirm="1" alinir, confirm="0" (kapanmamis mum) atlanir
+    okx_bars = parse_okx_candle_rows(
+        [
+            [str(t0_ms), "9.1", "9.4", "9.0", "9.3", "1200", "11000", "11000", "1"],
+            [str(t1_ms), "9.3", "9.5", "9.2", "9.4", "300", "2800", "2800", "0"],
+        ],
+        instrument_id="OKX:LEOUSDT:SPOT",
+        timeframe="4h",
+    )
+    assert len(okx_bars) == 1
+    assert okx_bars[0].open_ts == _utc(2026, 3, 10, 4, 0)
+    assert okx_bars[0].close_ts == _utc(2026, 3, 10, 8, 0)
+
+    # 2. Kraken Public: epoch saniye -> UTC open_ts/close_ts ve indeks 6 hacim
+    t0_sec = int(_utc(2026, 3, 10, 4, 0).timestamp())
+    krk_bars = parse_kraken_ohlc_rows(
+        [[t0_sec, "340.0", "345.0", "339.0", "344.5", "342.1", "987.6", 42]],
+        instrument_id="KRAKEN:XMRUSDT:SPOT",
+        timeframe="4h",
+    )
+    assert len(krk_bars) == 1
+    assert krk_bars[0].open_ts == _utc(2026, 3, 10, 4, 0)
+    assert krk_bars[0].volume == pytest.approx(987.6)
+
+    # 3. Dukascopy: normal (1.0) ve COFFEECMDUSX cent->USD olcekleme (0.01)
+    duka_gold = parse_dukascopy_ohlc_rows(
+        [[t0_ms, 2900.0, 2915.0, 2895.0, 2910.0, 500.0]],
+        instrument_id="GLOBAL:XAUUSD:SPOT",
+        timeframe="4h",
+        price_scale=1.0,
+    )
+    assert duka_gold[0].close == pytest.approx(2910.0)
+    assert duka_gold[0].quality_flags == ()
+
+    duka_coffee = parse_dukascopy_ohlc_rows(
+        [{"open_ts": t0_ms, "open": 25000.0, "high": 25500.0, "low": 24800.0, "close": 25250.0, "volume": 120.0}],
+        instrument_id="GLOBAL:COFFEE:SPOT",
+        timeframe="4h",
+        price_scale=0.01,
+    )
+    assert duka_coffee[0].open == pytest.approx(250.0)
+    assert duka_coffee[0].close == pytest.approx(252.5)
+    assert "price_scaled_to_usd" in duka_coffee[0].quality_flags
+
+    # 4. OANDA v20: yalniz complete=True alinir, complete=False atlanir
+    oanda_bars = parse_oanda_candles_payload(
+        [
+            {"complete": True, "volume": 410, "time": "2026-03-10T04:00:00.000000000Z", "mid": {"o": "5.50", "h": "5.65", "l": "5.45", "c": "5.60"}},
+            {"complete": False, "volume": 12, "time": "2026-03-10T08:00:00.000000000Z", "mid": {"o": "5.60", "h": "5.62", "l": "5.58", "c": "5.61"}},
+        ],
+        instrument_id="GLOBAL:WHEAT:SPOT",
+        timeframe="4h",
+    )
+    assert len(oanda_bars) == 1
+    assert oanda_bars[0].close == pytest.approx(5.60)
+    assert oanda_bars[0].close_ts == _utc(2026, 3, 10, 8, 0)
+

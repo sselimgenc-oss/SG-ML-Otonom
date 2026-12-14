@@ -52,3 +52,16 @@
    - `us_equity.json` (`US_EQUITY`, `America/New_York`, NYSE/NASDAQ 2025–2026 tatiller + 13:00 ET erken kapanışlar; `2026-07-03` gözlemlenen tatil dahil).
    - `cme_commodity.json` (`CME_COMMODITY`, **`America/Chicago`** Central Time Globex takvimi ve 2025–2026 tatil/erken kapanışları).
    - `crypto_24_7.json` (`CRYPTO_24_7`, UTC kesintisiz).
+
+## 7. TD-020 — 98 Enstrümanlık Küresel Eşdeğer Çoklu Sağlayıcı Mimarisi (2026-12-14)
+Proje sahibinin teslim ettiği kesin 98 enstrüman ([universe.production.json](file:///home/antigravity/sselimgenc-oss/SG-ML-Otonom/trader/config/universe.production.json)) eksiksiz/fazlasız şu ücretsiz ve TOS-uyumlu kaynaklara bağlanır:
+1. **BIST 30 (30 Hisse):** `BIST DataStore` (resmi EOD 1D/1W, `bist_datastore`, TRY, `BIST_EQUITY`; `TRALT`/`TRMET` kod değişim geçmişi dikkate alınır).
+2. **ABD 30 (30 Hisse):** `Alpaca Market Data API (Basic)` (`alpaca_basic`, USD, `US_EQUITY`, `IEX` / `SIP +15 dk`); `NASDAQ:SPCX` (IPO `2026-06-12`) ve `NASDAQ:ANT` (IPO `2026-11-19`) tarihsel `IndexMembership.start_date` ile holdout öncesi (`< 2026-05-01`) hayatta kalma yanlılığından korunur.
+3. **Kripto 29 (`*USDT`):**
+   - **Binance Public Data Spot (`binance_public_spot`, 23 coin):** `BTC, ETH, BNB, XRP, SOL, TRX, ZEC, DOGE, LINK, ADA, XLM, BCH, NEAR, LTC, AVAX, UNI, SUI, GRAM, HBAR, SHIB, TAO, PAXG, PEPE`.
+   - **Binance Public Data USD-M Perpetual (`binance_public_um`, 3 coin, `shortable=True, has_funding=True`):** `HYPEUSDT`, `CCUSDT` (Canton), `PIEVERSEUSDT`.
+   - **Kraken Public REST (`kraken_public`, 1 coin):** `XMRUSDT` (`parse_kraken_ohlc_rows`).
+   - **OKX V5 Public REST (`okx_public`, 2 coin):** `LEO-USDT`, `CRO-USDT` (`parse_okx_candle_rows`, `confirm='1'` kapalı mum filtresi).
+4. **Küresel Spot Emtia 9 (`commodity_spot`, `shortable=True`, `has_funding=False`, `CME_COMMODITY`):**
+   - **Dukascopy Bank SA Historical Datafeed (`dukascopy_public`, 8/9):** `XAUUSD`, `XAGUSD`, `BRENTCMDUSD` (`UKOIL`), `GASCMDUSD` (`NATURALGAS`), `XPDCMDUSD` (`PALLADIUM`), `XPTCMDUSD` (`PLATINUM`), `COFFEECMDUSX` (`COFFEE`, USX→USD `price_scale=0.01`), `COPPERCMDUSD` (`COPPER`). (`parse_dukascopy_ohlc_rows`)
+   - **OANDA v20 Practice API (`oanda_practice`, 1/9 + yedek):** `WHEAT_USD` (`WHEAT`, `parse_oanda_candles_payload`, `complete=True` filtresi). Ücretsiz deneme/practice API tokenı gerektirir.

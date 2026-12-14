@@ -16,8 +16,11 @@
 
 - [x] **DENETİM-10 & FAZ D/E Altyapı Hazırlığı (`TD-018`)**: Binance Public Data, Alpaca Basic, BIST DataStore resmi TOS/saklama koşulları doğrulandı; 2025–2026 resmi üretim takvim JSON'ları (`trader/config/calendars/`, `allow_fixture_calendars=False`), `TD-014` boş evren şablonu (`universe.template.json`) + `load_universe_config`, sağlayıcı ayrıştırıcıları + holdout-kilitli `SQLiteBarMarketDataAdapter` ve FAZ E maliyet sonrası net R değerlendirme çekirdeği çevrimdışı testlerle (`test_faz_d_e_readiness.py`) doğrulandı.
 
+- [x] **SÖZLEŞME-TEYİT (`SWING_RESEARCH_R2_1.zip`)**: Arşiv (SHA256 `67b0a703116a9c3a95a7ba1efea9299cd6495026ca84821a6a6288c13b3b6e85`) doğrulandı (`SHA256SUMS.txt` 17/17 OK, `verify_quality_gate.py` **88/88 PASS**); `S03A`/`S03B` dahil tüm 8 strateji orijinal R2.1 sözleşmesiyle teyit edildi.
+- [x] **ENSTRÜMAN-LİSTESİ & KÜRESEL MİMARİ (`TD-014` & `TD-020`)**: Proje sahibinin kesin 98 enstrümanlık listesi (30 BIST, 30 ABD incl. `SPCX`/`ANT`, 29 Kripto, 9 Emtia) `trader/config/universe.production.json` dosyasına işlendi; `COMMODITY_SPOT` profili + OKX/Kraken/Dukascopy (USX→USD `price_scale=0.01` dahil)/OANDA ayrıştırıcıları çevrimdışı testlerle doğrulandı.
+
 ## Açık / Sıradaki Görevler (Proje Sahibi Onayı ve Girdisi Bekliyor)
-- [ ] **SÖZLEŞME-TEYİT (`SWING_RESEARCH_R2_1.zip`)**: Yerel projeye `SWING_RESEARCH_R2_1.zip` (SHA256 `67b0a703...e85`) sağlandığında `verify_quality_gate.py` (88/88) ve özellikle `S03A`/`S03B` HTF kuralının orijinal R2.1 sözleşmesiyle teyidi.
-- [ ] **ENSTRÜMAN-LİSTESİ-BEKLE (`TD-014`)**: FAZ D gerçek veri indirme öncesinde proje sahibinin kesin enstrüman listesini (BIST 30, ABD 25-30, Kripto 25-30, Emtia 6-7) `trader/config/universe.template.json` şemasıyla teslim al.
-- [ ] **FAZ D Gerçek Veri İndirme (Onay + Liste Sonrası)**: Proje sahibi listesi ve gerçek veri indirme izni verildiğinde Binance Public Data (anahtarsız), Alpaca Basic (kullanıcı anahtarıyla, yalnız kişisel kullanım) ve BIST DataStore (kullanıcı taahhütname teyidi sonrası) verilerini `SQLiteBarMarketDataAdapter`'a yükle.
+- [ ] **FAZ D Gerçek Veri İndirme (`TD-020` — 98 Enstrüman, `< 2026-05-01` Holdout Kilitli)**:
+  - **Anahtarsız (onay gelince hemen):** Kripto 29 (Binance Spot 23 + Binance USD-M Perp 3 + Kraken `XMRUSDT` + OKX `LEO-USDT`/`CRO-USDT`) + Dukascopy Emtia 8/9 (`XAUUSD`, `XAGUSD`, `BRENTCMDUSD`, `GASCMDUSD`, `XPDCMDUSD`, `XPTCMDUSD`, `COFFEECMDUSX`, `COPPERCMDUSD`).
+  - **Anahtar / Taahhütname ile:** ABD 30 (`Alpaca Basic`), Emtia `WHEAT` (`OANDA Practice`), BIST 30 EOD (`BIST DataStore`).
 - [ ] **FAZ E, F, G, H**: Gerçek veri üzerinde backtest/optimizasyon (holdout `>= 2026-05-01` kilitli), ML eğitimi/sıralama, yalnız proje sahibine özel salt-okunur panel & kontrollü Telegram ve sanal ileri test.

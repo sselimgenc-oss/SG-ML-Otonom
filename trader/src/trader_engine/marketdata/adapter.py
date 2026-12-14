@@ -534,6 +534,203 @@ def parse_bist_eod_rows(
     return out
 
 
+def parse_okx_candle_rows(
+    rows: Sequence[Sequence[Any]],
+    *,
+    instrument_id: str,
+    timeframe: str,
+    currency: str = "USDT",
+    provider: str = "okx_public",
+    adjustment_type: str = "raw",
+) -> list[MarketBar]:
+    """Resmi OKX V5 public candle satirlarini ([ts_ms, o, h, l, c, vol, ..., confirm]) MarketBar'a cevirir.
+
+    confirm=='0' (henuz kapanmamis mum) nedensellik geregi atlanir.
+    """
+    step = _tf_timedelta(timeframe)
+    out: list[MarketBar] = []
+    for r in rows:
+        if len(r) < 6:
+            raise DataError(f"eksik OKX candle satiri: {r!r}")
+        if len(r) >= 9 and str(r[8]) == "0":
+            continue
+        open_ts = datetime.fromtimestamp(int(r[0]) / 1000.0, tz=timezone.utc)
+        close_ts = open_ts + step
+        out.append(
+            MarketBar(
+                instrument_id=instrument_id,
+                provider=provider,
+                timeframe=timeframe.lower(),
+                open_ts=open_ts,
+                close_ts=close_ts,
+                available_ts=close_ts,
+                open=float(r[1]),
+                high=float(r[2]),
+                low=float(r[3]),
+                close=float(r[4]),
+                volume=float(r[5]),
+                currency=currency,
+                adjustment_type=adjustment_type,
+                is_complete=True,
+                quality_flags=(),
+            )
+        )
+    out.sort(key=lambda b: b.open_ts)
+    return out
+
+
+def parse_kraken_ohlc_rows(
+    rows: Sequence[Sequence[Any]],
+    *,
+    instrument_id: str,
+    timeframe: str,
+    currency: str = "USDT",
+    provider: str = "kraken_public",
+    adjustment_type: str = "raw",
+) -> list[MarketBar]:
+    """Resmi Kraken Public /0/public/OHLC satirlarini ([ts_sec, o, h, l, c, vwap, vol, count]) cevirir."""
+    step = _tf_timedelta(timeframe)
+    out: list[MarketBar] = []
+    for r in rows:
+        if len(r) < 7:
+            raise DataError(f"eksik Kraken OHLC satiri: {r!r}")
+        open_ts = datetime.fromtimestamp(int(r[0]), tz=timezone.utc)
+        close_ts = open_ts + step
+        out.append(
+            MarketBar(
+                instrument_id=instrument_id,
+                provider=provider,
+                timeframe=timeframe.lower(),
+                open_ts=open_ts,
+                close_ts=close_ts,
+                available_ts=close_ts,
+                open=float(r[1]),
+                high=float(r[2]),
+                low=float(r[3]),
+                close=float(r[4]),
+                volume=float(r[6]),
+                currency=currency,
+                adjustment_type=adjustment_type,
+                is_complete=True,
+                quality_flags=(),
+            )
+        )
+    out.sort(key=lambda b: b.open_ts)
+    return out
+
+
+def parse_dukascopy_ohlc_rows(
+    rows: Sequence[Any],
+    *,
+    instrument_id: str,
+    timeframe: str,
+    currency: str = "USD",
+    price_scale: float = 1.0,
+    provider: str = "dukascopy_public",
+    adjustment_type: str = "raw",
+) -> list[MarketBar]:
+    """Dukascopy tarihsel OHLC verilerini (dict veya [ts_ms, o, h, l, c, vol]) MarketBar'a cevirir.
+
+    COFFEECMDUSX gibi USX cent bazli enstrumanlar price_scale=0.01 ile USD'ye olceklenir.
+    """
+    if not math.isfinite(price_scale) or price_scale <= 0.0:
+        raise DataError(f"gecersiz price_scale: {price_scale!r}")
+    step = _tf_timedelta(timeframe)
+    qflags = ("price_scaled_to_usd",) if price_scale != 1.0 else ()
+    out: list[MarketBar] = []
+    for item in rows:
+        if isinstance(item, Mapping):
+            ts_raw = item["open_ts"]
+            if isinstance(ts_raw, datetime):
+                open_ts = ts_raw.astimezone(timezone.utc) if ts_raw.tzinfo else ts_raw.replace(tzinfo=timezone.utc)
+            elif isinstance(ts_raw, (int, float)):
+                open_ts = datetime.fromtimestamp(float(ts_raw) / 1000.0, tz=timezone.utc)
+            else:
+                open_ts = datetime.fromisoformat(str(ts_raw).replace("Z", "+00:00")).astimezone(timezone.utc)
+            o = float(item["open"]) * price_scale
+            h = float(item["high"]) * price_scale
+            l = float(item["low"]) * price_scale
+            c = float(item["close"]) * price_scale
+            v = float(item.get("volume", 0.0))
+        elif isinstance(item, Sequence) and not isinstance(item, (str, bytes)):
+            if len(item) < 6:
+                raise DataError(f"eksik Dukascopy OHLC satiri: {item!r}")
+            open_ts = datetime.fromtimestamp(float(item[0]) / 1000.0, tz=timezone.utc)
+            o = float(item[1]) * price_scale
+            h = float(item[2]) * price_scale
+            l = float(item[3]) * price_scale
+            c = float(item[4]) * price_scale
+            v = float(item[5])
+        else:
+            raise DataError(f"desteklenmeyen Dukascopy satir tipi: {type(item).__name__}")
+        close_ts = open_ts + step
+        out.append(
+            MarketBar(
+                instrument_id=instrument_id,
+                provider=provider,
+                timeframe=timeframe.lower(),
+                open_ts=open_ts,
+                close_ts=close_ts,
+                available_ts=close_ts,
+                open=o,
+                high=h,
+                low=l,
+                close=c,
+                volume=v,
+                currency=currency,
+                adjustment_type=adjustment_type,
+                is_complete=True,
+                quality_flags=qflags,
+            )
+        )
+    out.sort(key=lambda b: b.open_ts)
+    return out
+
+
+def parse_oanda_candles_payload(
+    candles: Sequence[Mapping[str, Any]],
+    *,
+    instrument_id: str,
+    timeframe: str,
+    currency: str = "USD",
+    price_key: str = "mid",
+    provider: str = "oanda_practice",
+    adjustment_type: str = "raw",
+) -> list[MarketBar]:
+    """OANDA v20 /candles JSON mumlarini MarketBar listesine cevirir; complete=False mumlari atlar."""
+    step = _tf_timedelta(timeframe)
+    out: list[MarketBar] = []
+    for item in candles:
+        if not bool(item.get("complete", False)):
+            continue
+        if price_key not in item or not isinstance(item[price_key], Mapping):
+            raise DataError(f"OANDA mumunda '{price_key}' alani eksik: {item!r}")
+        px = item[price_key]
+        open_ts = datetime.fromisoformat(str(item["time"]).replace("Z", "+00:00")).astimezone(timezone.utc)
+        close_ts = open_ts + step
+        out.append(
+            MarketBar(
+                instrument_id=instrument_id,
+                provider=provider,
+                timeframe=timeframe.lower(),
+                open_ts=open_ts,
+                close_ts=close_ts,
+                available_ts=close_ts,
+                open=float(px["o"]),
+                high=float(px["h"]),
+                low=float(px["l"]),
+                close=float(px["c"]),
+                volume=float(item.get("volume", 0.0)),
+                currency=currency,
+                adjustment_type=adjustment_type,
+                is_complete=True,
+                quality_flags=(),
+            )
+        )
+    out.sort(key=lambda b: b.open_ts)
+    return out
+
+
 class SQLiteBarMarketDataAdapter(MarketDataAdapter):
     """FAZ D1: Saglayicidan bagimsiz kalici SQLite OHLCV + kurumsal aksiyon deposu.
 

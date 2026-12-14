@@ -3,9 +3,9 @@
 Bu dosya, `SG-ML-Otonom` projesini **Windows + Google Antigravity** ortamında devralacak yeni yapay zekâ ajanı için tek yetkili başlangıç kılavuzudur. İşe başlamadan önce `trader/docs/devir/` altındaki 7 devamlılık dokümanını (`PROJECT_STATE.md`, `TECHNICAL_DECISIONS.md`, `TASK_QUEUE.md`, `STRATEGY_REGISTRY.md`, `DATA_SOURCE_PLAN.md`, `KNOWN_ISSUES.md`, `NEXT_SESSION_HANDOVER.md`) oku.
 
 ## 1. Proje Kimliği ve Tek Proje Kuralı
-- **Proje Adı**: `SG-ML-Otonom` (Referans Git HEAD: `0f28f37ccb6aa798c2e4aa365564df172d01d584`).
+- **Proje Adı**: `SG-ML-Otonom` (Referans taban `main`: `0f28f37ccb6aa798c2e4aa365564df172d01d584`, aktif dal `development/swing-signal-system`).
 - **Tek Ana Proje İlkesi**: İkinci proje (`SG-ML Radar`), ayrı depo veya paralel ana motor **oluşturulmaz**. Tüm dönüşüm mevcut `trader/` çekirdeği üzerinde yürütülür.
-- **Amaç**: Çoklu piyasa (BIST 30, ABD 30 hisse, Kripto 30, Emtia 7 ETF vekili) **manuel yürütme destekli 1H/4H swing trade sinyal tespit, ML değerlendirme, sanal takip ve sürekli öğrenme sistemi**.
+- **Amaç**: Çoklu piyasa (**BIST 30, ABD 30 hisse, Kripto 29, Küresel Spot Emtia 9 — toplam 98 enstrüman**) **manuel yürütme destekli 1H/4H swing trade sinyal tespit, ML değerlendirme, sanal takip ve sürekli öğrenme sistemi**.
 - **Nihai Kullanıcı Akışı**: Sistem otomatik gerçek emir göndermez; sinyalleri tespit eder, değerlendirir, (ileride) Telegram ve salt-okunur dashboard üzerinden sunar; nihai kullanıcı işlemleri manuel yapar.
 
 ## 2. Proje Geçmişi ve Mevcut Durum
@@ -15,47 +15,46 @@ Bu dosya, `SG-ML-Otonom` projesini **Windows + Google Antigravity** ortamında d
    - `PaperBroker` çoklu para birimli enstrümanlarda `wallet_book=None` kabul etmez (`CurrencyMismatchError`, fail-closed); TRY/USD/USDT izolasyonu ve `StateStore` restart kalıcılığı doğrulanmıştır.
    - %0.1 komisyonlu Long (`-102.7991`) / Short (`-10.4102`) gap-stop muhasebesi sıfır komisyonlu testten ayrılmıştır.
    - `conftest._REAL` gölgeleme çakışması çözülmüştür (Sınıf F = 0).
-3. **SWING_RESEARCH_R2_1.zip (Doğrulandı)**: SHA256 `67b0a703116a9c3a95a7ba1efea9299cd6495026ca84821a6a6288c13b3b6e85`, 18/18 dosya, `verify_quality_gate.py` çevrimdışı **88/88 PASS**.
-4. **FAZ C Tam Uygulama (Koşullu Değerlendirme Aşamasında)**:
+3. **SWING_RESEARCH_R2_1.zip (Doğrulandı — SÖZLEŞME-TEYİT Kapandı)**: SHA256 `67b0a703116a9c3a95a7ba1efea9299cd6495026ca84821a6a6288c13b3b6e85`, `SHA256SUMS.txt` **17/17 OK** (18/18 dosya), `verify_quality_gate.py` çevrimdışı **88/88 PASS**. `S03A`/`S03B` dahil tüm 8 stratejinin koddaki sözleşme uyumu kanıtlandı.
+4. **FAZ C & DENETİM-01..10 + TD-020 Hazırlığı (Tamamlandı)**:
    - `trader/src/trader_engine/swing/` altında 6 saf Python stdlib modülü (`__init__.py`, `indicators.py`, `exit_policies.py`, `strategies.py`, `lifecycle.py`, `features.py`) eklendi ve `ALLOWED_MODULES_B` envanterine işlendi.
-   - 8 dondurulmuş R2.1 stratejisi (`S01A..S05A`, 15 strateji-TF), 7 çıkış politikası (`EX-A..EX-G`), 12 bildirim aşaması, 9 zaman damgası, 5/15/30/60 dk manuel gecikme değerlendiricisi, `F01–F26` ML özellik katmanı ve 7 öğrenme kayıt katmanı gerçek `Engine.run_signal_only_cycle` akışına bağlandı.
-   - **ÖNEMLİ**: FAZ C henüz **koşullu değerlendirme** aşamasındadır. Yeni faz koduna geçmeden önce `KNOWN_ISSUES.md` ve `TASK_QUEUE.md` içinde listelenen **10 bağımsız denetim maddesi** tamamlanmalıdır.
+   - 8 dondurulmuş R2.1 stratejisi (`S01A..S05A`, 15 strateji-TF), 7 çıkış politikası (`EX-A..EX-G`), 12 bildirim aşaması, 9 zaman damgası, 5/15/30/60 dk manuel gecikme değerlendiricisi, `F01–F26` ML özellik katmanı ve 7 öğrenme kayıt katmanı gerçek `Engine.run_signal_only_cycle` akışına bağlandı ve 10 bağımsız denetim maddesinin tamamı kapatıldı.
 
-## 3. Onaylanmış FAZ D Mimari Kararları
-1. **BIST 30**: Şimdilik yalnızca **resmi ve izinli günlük/haftalık (1D/1W)** araştırma kapsamına alınacaktır. Çekirdekteki 1H/4H mimari desteği korunacak, ücretsiz/yasal veri alternatifleri araştırılmaya devam edilecektir.
-2. **Emtia 7 (Mimari Yaklaşım — Liste Kesinleşmedi)**: Emtia için ayrı enstrüman kimlikli ETF vekili mimarisi kabul edilmiştir; ancak daha önce örneklenen ETF listesi (`GLD`, `SLV`, `USO`, `UNG`, `CPER`, `DBA`, `DBC`) **kesinleşmiş değildir**. Nihai liste proje sahibi tarafından verilecektir.
-3. **Kripto & ABD Öncelikli Adaylar**: Kripto için **Binance Public Data**, ABD için **Alpaca Basic** öncelikli adaylardır; güncel kullanım (TOS) ve veri saklama (retention/redistribution) koşulları resmi belgeler üzerinden ayrıca doğrulanacaktır.
+## 3. Onaylanmış FAZ D Mimari Kararları (`TD-010`, `TD-018`, `TD-020`)
+1. **BIST 30 (30 Hisse)**: Şimdilik yalnızca **resmi ve izinli günlük/haftalık (1D/1W)** (`BIST DataStore` EOD) araştırma kapsamındadır. Çekirdekteki 1H/4H mimari desteği korunur.
+2. **Emtia 9 (Küresel Eşdeğer Spot CFD/OTC Mimarisi — `TD-020`)**: Sabit 7-ETF kısıtı yerine kullanıcının seçtiği **9 emtianın** tamamı (`XAUUSD`, `XAGUSD`, `UKOIL/BRENTCMDUSD`, `NATURALGAS/GASCMDUSD`, `PALLADIUM/XPDCMDUSD`, `PLATINUM/XPTCMDUSD`, `WHEAT/WHEAT_USD`, `COFFEE/COFFEECMDUSX` `price_scale=0.01`, `COPPER/COPPERCMDUSD`) **Dukascopy Public Historical Datafeed (8/9) + OANDA v20 Practice (`WHEAT_USD`)** ile `COMMODITY_SPOT` profilinde izlenir (`shortable=True`).
+3. **Kripto 29 (Çoklu Borsa Resmi Kaynaklar — `TD-020`)**: **Binance Public Data Spot** (23 coin `*USDT`), **Binance Public Data USD-M Perpetual** (3 coin: `HYPEUSDT`, `CCUSDT`, `PIEVERSEUSDT`), **Kraken Public** (`XMRUSDT`) ve **OKX V5 Public** (`LEO-USDT`, `CRO-USDT`).
+4. **ABD 30 (Alpaca Basic — `TD-020`)**: 30 hissenin tamamı (`SPCX` IPO 2026-06-12 ve `ANT` IPO 2026-11-19 dahil, tarihsel `IndexMembership.start_date` korumalı).
 
-## 3A. Kesin Enstrüman Seçimi Kuralı (Ek Proje Kararı — 2026-12-14)
-- **Tüm enstrümanlar yalnızca proje sahibi tarafından belirlenecektir.**
-- Ajan kendiliğinden hisse, kripto, emtia veya ETF **seçmez**.
-- Daha önce önerilen ETF listesi (`GLD, SLV, USO, UNG, CPER, DBA, DBC` dahil) **kesinleşmiş kabul edilmez**.
-- Gerçek veri indirme veya üretim evreni oluşturmadan önce **kullanıcının (proje sahibinin) resmi enstrüman listesi beklenir**.
-- Altyapı her zaman **değiştirilebilir (yapılandırılabilir) enstrüman listesiyle** çalışacak şekilde tasarlanır ve korunur.
-- Test amaçlı sentetik enstrümanlar (`is_fixture=True` veya `SYN_*`) üretim enstrüman listesine **asla eklenmez**.
+## 3A. Kesin Enstrüman Seçimi Kuralı (`TD-014` & `TD-020` — 2026-12-14)
+- **Tüm enstrümanlar yalnızca proje sahibi tarafından belirlenir.** Ajan kendiliğinden hisse, kripto, emtia veya ETF **seçmez**.
+- Proje sahibinin resmi **98 enstrümanlık listesi** [universe.production.json](file:///home/antigravity/sselimgenc-oss/SG-ML-Otonom/trader/config/universe.production.json) dosyasına işlenmiştir ve `load_universe_config(..., allow_fixture=False)` ile doğrulanmıştır.
+- Boş şablon ([universe.template.json](file:///home/antigravity/sselimgenc-oss/SG-ML-Otonom/trader/config/universe.template.json)) geriye dönük sözleşme testi için korunur; test amaçlı sentetik enstrümanlar (`is_fixture=True` veya `SYN_*`) üretim evrenine **asla eklenmez**.
 
 ## 4. Kesin Güvenlik Sınırları ve Kırmızı Çizgiler
 - **Canlı/Testnet Kilidi**: `LiveExecutionDisabledError` kilidini **ASLA** kaldırma veya gevşetme. Otomatik gerçek emir gönderimi yasaktır.
 - **Holdout Koruması**: `2026-05-01` ve sonrası verilere / holdout dosyalarına **ASLA** erişme.
 - **Sır ve Kimlik Güvenliği**: API anahtarlarını, `.env` sırlarını, tokenları veya kişisel bilgileri okuma, loglama, commit etme veya yedeklere dahil etme.
 - **Yasal Veri Kuralı**: TradingView Essential ve Vakıfbank Mobil kullanıcı arayüzüdür; bunlardan kazıma (scraping), oturum çerezi (cookie) veya izinsiz otomasyon **ASLA** yapma.
-- **Veri Dürüstlüğü**: Harici veri eksikliğinde ML özelliklerine (`F13, F15, F16, F24, F25, F26`) sahte/sabit değer yazma (`None` + `missing_reason` koru); `open[t+1]` gelecek veri sızıntısına izin verme.
+- **Veri Dürüstlüğü**: Harici veri eksikliğinde ML özelliklerine (`F10, F13, F14, F23, F24`) sahte/sabit değer yazma (`None` + `missing_reason` koru); `open[t+1]` gelecek veri sızıntısına izin verme.
 - **Depo Hijyeni**: Teknik Lider açık onayı olmadan `git commit`, `git push`, PR veya dosya silme işlemi yapma; mevcut testleri silme, `skip`/`xfail` ile bastırma veya gevşetme.
 
 ## 5. Kalan Görevler (Öncelik Sırasıyla)
-1. **Önce — FAZ C Bağımsız Denetim (10 Madde)**: `TASK_QUEUE.md` ve `KNOWN_ISSUES.md` içindeki 10 bağımsız denetim maddesini gerçek testlerle kanıtla ve Teknik Lider'e sun.
-2. **Sonra — FAZ D Veri Sağlayıcı TOS Doğrulaması & İndirme Hattı**: Binance Public Data + Alpaca Basic + BIST resmi EOD + resmi borsa tatil takvimleri (`allow_fixture_calendars=False`).
-3. **İleride — FAZ E & F**: Gerçek veri üzerinde 8 strateji × 7 çıkış × manuel gecikme backtesti, ML1 gölge eğitim ve salt-okunur panel / kontrollü Telegram entegrasyonu.
+1. **Şimdi — FAZ D Gerçek Veri İndirme (`TD-020`, 98 Enstrüman)**:
+   - Anahtarsız hazır: **Kripto 29** (Binance Spot/USD-M + Kraken + OKX) ve **Dukascopy Emtia 8/9** (`< 2026-05-01`).
+   - Kullanıcı anahtarı/onayı ile: **ABD 30** (Alpaca Basic), **Emtia Wheat** (`OANDA Practice`), **BIST 30 EOD** (`BIST DataStore`).
+2. **Sonra — FAZ E**: Gerçek veri üzerinde (`< 2026-05-01` holdout kilitli) 8 strateji × 7 çıkış × manuel gecikme backtesti.
+3. **İleride — FAZ F–H**: ML1 gölge eğitim/sıralama, yalnızca proje sahibine özel salt-okunur panel / kontrollü Telegram entegrasyonu ve sanal ileri test.
 
-## 6. Çoklu Model ve Kota Tasarrufu Protokolü (TD-019 — 2026-12-14)
-- **Çift Havuz Rotasyonu (Rutin İşlerin %80'i — Tek Sohbet + Orchestrator)**:
-  - **1. Öncelik (Claude havuzu doluyken)**: `Orchestrator` → Planner: `Claude Opus 5.5 (Medium)`, Executor: `Claude Sonnet 5.5 (Low/Medium)`. Gemini kotası korunur.
-  - **2. Öncelik (Claude havuzu düşünce)**: `Orchestrator` → Planner: `Gemini 4 Neon (Medium)`, Executor: `Gemini 4 Hydrogen (Medium)`. (`High`/`Extra` yalnız çok zor mimari/hata anlarında.)
+## 6. Çoklu Model ve Kota Tasarrufu Protokolü (`TD-019` — Güncellendi 2026-12-14)
+- **Çift Havuz Rotasyonu (Rutin İşler — Tek Sohbet + Orchestrator)**:
+  - **1. Öncelik (Varsayılan — Gemini Havuzu)**: `Orchestrator` → Planner: `Gemini 4 Neon (Medium)`, Executor: `Gemini 4 Hydrogen (Medium)`. (`High`/`Extra` yalnız çok zor mimari/hata anlarında.)
+  - **2. Öncelik (Acil / Zor İşler — Claude Rezerv Havuzu)**: `Claude Opus 5.5` / `Claude Sonnet 5.5` yalnızca kritik mimari kararlar, zor hatalar veya bağımsız denetim için saklanır.
   - **Küçük/tekil işler** (belge güncelleme, tek dosya düzeltme, test koşma): Doğrudan `Gemini 4 Hydrogen`.
 - **Büyük Fazlar ve Bağımsız Denetim (`/swarm` — Yalnız Kullanıcı `/swarm` Başlattığında)**:
-  - İşçi (`coder`): Önce `Claude Sonnet 5.5`; kotası biterse işçi silinmeden canlı model değişimiyle `Gemini 4 Hydrogen`'a geçirilir.
-  - Denetçi (`auditor`): `Claude Opus 5.5`; tüm repoyu değil, yalnız `git diff` ve test çıktısını inceler.
-  - Üst Akıl Danışmanı (`advisor`): `Gemini 4 Carbon`; yalnız kritik karar kapılarında (FAZ E backtest geçerlilik onayı, ML sızıntı/overfitting kapısı, dondurulmuş strateji kural değişikliği) tek sayfalık sıkıştırılmış özet + tek net soruyla çağrılır; boştayken uyur (0 token).
+  - İşçi (`coder`): `Gemini 4 Hydrogen` (veya karmaşık durumda `Claude Sonnet 5.5`).
+  - Denetçi (`auditor`): `Claude Opus 5.5` (yalnız `git diff` ve test çıktısını inceler).
+  - Üst Akıl Danışmanı (`advisor`): `Gemini 4 Carbon` (yalnız kritik kapılarda tek sayfa özet + tek soru; boştayken 0 token).
 - **Bağlam Hijyeni & Bulut–GitHub Senkronu**:
   - Çalışma ortamı bulut VM + GitHub senkronu (`development/swing-signal-system` dalı, mobil/iPhone erişimine uygun).
   - `1 iş paketi = 1 temiz sohbet`; paket kapanışında devir belgeleri güncellenir ve proje sahibi onayıyla `git commit` + `git push` yapılır.

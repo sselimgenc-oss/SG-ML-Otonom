@@ -73,13 +73,21 @@ def resolve_execution_profile(
             margin_multiplier_cap=1.0,
             allow_short=bool(meta.shortable),
         )
-    if it in (InstrumentType.CRYPTO_SPOT, InstrumentType.COMMODITY_ETF, InstrumentType.COMMODITY_SPOT):
+    if it == InstrumentType.CRYPTO_SPOT:
         return ProfilePolicy(
             profile=ExecutionProfile.CRYPTO_SPOT,
             allow_funding=False,
             allow_liquidation=False,
             margin_multiplier_cap=1.0,
             allow_short=False,
+        )
+    if it in (InstrumentType.COMMODITY_ETF, InstrumentType.COMMODITY_SPOT):
+        return ProfilePolicy(
+            profile=ExecutionProfile.CRYPTO_SPOT,
+            allow_funding=False,
+            allow_liquidation=False,
+            margin_multiplier_cap=1.0,
+            allow_short=bool(meta.shortable),
         )
     if it == InstrumentType.CRYPTO_PERPETUAL:
         return ProfilePolicy(
