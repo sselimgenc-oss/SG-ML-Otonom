@@ -341,8 +341,9 @@ def test_config_switch_and_paper_only():
             apply_overrides(cfg, ml1=bad)
     ok = apply_overrides(cfg, ml1={"aktif": True, "ogrenme": {"aktif": True, "min_islem": 50, "min_islem_tf": 10, "esik": 0.55}})
     assert ok.ml1["ogrenme"]["min_islem"] == 50 and ok.ml1["ogrenme"]["min_islem_tf"] == 10
-    live = load_cli_config(T.ROOT / "config", "learner", "live")
-    assert dict(live.ml1) == {} and not _ml1_aktif(live)
+    from trader_engine.errors import LiveExecutionDisabledError
+    with pytest.raises(LiveExecutionDisabledError):
+        load_cli_config(T.ROOT / "config", "learner", "live")
 
 
 def test_risk_bantlari_tavan_taban_riskini_asmaz():

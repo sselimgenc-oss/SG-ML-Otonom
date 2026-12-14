@@ -23,6 +23,8 @@ def _load_cfg(a):
 
 
 def _live_startup(cfg, checker) -> int | None:
+    from .execution_guard import block_live_entrypoint
+    block_live_entrypoint("cli._live_startup")
     """testnet/live on kosullari (11 §3.1-3.4). None => devam; aksi cikis kodu.
     Sira: anahtarlar (keys_missing, kod 2) -> acilis denetimi (ret: kod 8) -> broker yok (faz_b, kod 2).
     LIVE_CONFIRM burada denetlenir (yalniz kosu yolu; kill/pause/init-ledger/reconcile/backtest istemez).
@@ -52,6 +54,13 @@ def _live_startup(cfg, checker) -> int | None:
 
 
 def _cmd_run(a, *, checker=None) -> int:
+    import os as _os
+    from .execution_guard import LiveExecutionDisabledError, assert_no_live_env_override
+    try:
+        assert_no_live_env_override(_os.environ, context="cli._cmd_run")
+    except LiveExecutionDisabledError as e:
+        print(f"yapilandirma hatasi: {e}", file=sys.stderr)
+        return EXIT_FAZ_B
     from .engine import EngineExit, build_engine
     from .errors import ConfigError, EngineError
     from .strategies.registry import StrategyError
@@ -866,7 +875,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def env_arg(p):
-        p.add_argument("--env", default=None, choices=("testnet", "live", "paper"),
+        p.add_argument("--env", default=None, choices=("testnet", "live", "paper", "signal_only"),
                        help="config/engine.<env>.json katmani (kip + live blogu + env'e ozgu kill/pause yolu)")
 
     def bot_args(p, need_bot=True):

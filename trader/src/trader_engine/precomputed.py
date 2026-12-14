@@ -227,7 +227,7 @@ class PrecomputedSignalSource:
             else:
                 src = rec
             open_ts = datetime.fromtimestamp(int(t.ms[i]) / 1000, tz=timezone.utc)
-            row = _to_row(pair, open_ts, D, src, self.version_id)               # type: ignore[arg-type]
+            row = _to_row(pair, open_ts, D, src, self.version_id, tf=self.tf)   # type: ignore[arg-type]
             return SignalFrame(pair=pair, status="ok", detail=None, last=row, table=None)
         except Exception as e:  # noqa: BLE001
             if self.strict:
@@ -294,3 +294,80 @@ class LedgerReplayVeto:
             self.counters["not_evaluated"] += 1
             return VetoLookup("allowed", rs or "not_evaluated:replay", False)
         return VetoLookup(st, rs, st != "allowed")
+
+
+# --------------------------------------------------------------------------- FAZ B R1: MultiMarketPrecomputedSource
+from .instruments import InstrumentMetadata
+from .market_calendar import (
+    AggregatedBar,
+    CalendarRegistry,
+    FourHourPolicy,
+    aggregate_1h_bars,
+    aggregate_4h_bars,
+    aggregate_daily_weekly,
+    completed_bars_at,
+)
+from .marketdata.adapter import MarketBar, MarketDataAdapter
+from .strategy_runner import MULTI_TF_ARCHITECTURES
+
+
+class MultiMarketPrecomputedSource:
+    """FAZ B R1: Tum gecmisi takvim-farkindali on-hesaplar, decision_ts aninda nedensel kesit sunar."""
+
+    def __init__(
+        self,
+        adapter: MarketDataAdapter,
+        calendars: CalendarRegistry,
+        *,
+        allow_fixture_calendars: bool = False,
+        four_hour_policy: FourHourPolicy = FourHourPolicy.SESSION_REMAINDER,
+        one_hour_policy: FourHourPolicy = FourHourPolicy.SESSION_REMAINDER,
+    ) -> None:
+        self.adapter = adapter
+        self.calendars = calendars
+        self.allow_fixture_calendars = allow_fixture_calendars
+        self.four_hour_policy = four_hour_policy
+        self.one_hour_policy = one_hour_policy
+        self._cache: dict[tuple[str, str, str], dict[str, list[AggregatedBar | MarketBar]]] = {}
+
+    def precompute(
+        self,
+        meta: InstrumentMetadata,
+        *,
+        base_tf: str,
+        start_utc: datetime,
+        end_utc: datetime,
+        architecture: str = "M02",
+    ) -> None:
+        cal = self.calendars.get(meta.calendar_id, allow_fixture=self.allow_fixture_calendars)
+        all_bars = self.adapter.read_history(meta.instrument_id, base_tf, start_utc, end_utc, decision_ts=None)
+        complete_bars = [b for b in all_bars if b.is_complete]
+        tfs = MULTI_TF_ARCHITECTURES.get(architecture, ("1d", "4h"))
+        tf_dur = {"1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1d": 1440, "1w": 10080}
+        base_min = tf_dur.get(base_tf.lower(), 0)
+        built: dict[str, list[AggregatedBar | MarketBar]] = {}
+        for tf in tfs:
+            tf_min = tf_dur.get(tf.lower(), 0)
+            if tf != base_tf and base_min > 0 and tf_min > 0 and tf_min < base_min:
+                # Upsampling yasak (1d bardan 4h/1h uretilmez)
+                continue
+            if tf == base_tf:
+                built[tf] = list(complete_bars)
+            elif tf == "1h":
+                built[tf] = aggregate_1h_bars(complete_bars, cal, policy=self.one_hour_policy)
+            elif tf == "4h":
+                built[tf] = aggregate_4h_bars(complete_bars, cal, policy=self.four_hour_policy)
+            elif tf in ("1d", "1w"):
+                built[tf] = aggregate_daily_weekly(complete_bars, cal, target_tf=tf)
+        self._cache[(meta.instrument_id, base_tf, architecture)] = built
+
+    def slice_at(
+        self,
+        meta: InstrumentMetadata,
+        *,
+        base_tf: str,
+        decision_ts: datetime,
+        architecture: str = "M02",
+    ) -> dict[str, list[AggregatedBar | MarketBar]]:
+        built = self._cache[(meta.instrument_id, base_tf, architecture)]
+        return {tf: completed_bars_at(bars, decision_ts) for tf, bars in built.items()}

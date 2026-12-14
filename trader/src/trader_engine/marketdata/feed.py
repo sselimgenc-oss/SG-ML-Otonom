@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
-import fcntl
 import hashlib
 import json
 import logging
@@ -20,6 +19,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from trader_core.filelock import LOCK_EX, LOCK_NB, LOCK_UN, flock
 from trader_engine.bars import (aggregate_minutes, expected_opens, floor_tf, from_ms, last_closed_open,
                                 tf_delta, to_ms)
 from trader_engine.clock import Clock
@@ -261,7 +261,7 @@ class Feed:
                 os.makedirs(lock_dir, exist_ok=True)
             fd = os.open(self.cfg.lock_path, os.O_CREAT | os.O_RDWR, 0o644)
             try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                flock(fd, LOCK_EX | LOCK_NB)
             except OSError:
                 os.close(fd)
                 raise FailClosed(f"locked: baska bir feed sureci calisiyor ({self.cfg.lock_path})") from None
@@ -379,7 +379,7 @@ class Feed:
     def close(self) -> None:
         if self._lock_fd is not None:
             try:
-                fcntl.flock(self._lock_fd, fcntl.LOCK_UN)
+                flock(self._lock_fd, LOCK_UN)
                 os.close(self._lock_fd)
             finally:
                 self._lock_fd = None

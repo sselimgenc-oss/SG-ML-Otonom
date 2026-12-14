@@ -562,7 +562,7 @@ def _market(cfg):
 
 
 def test_d7_lock_before_any_http(tmp_path, monkeypatch):
-    import fcntl
+    from trader_core.filelock import LOCK_EX, flock
     from trader_engine.exchange import binance_rest as BR
     cfg = T.make_live_cfg(tmp_path, var_dir=str(tmp_path / "var-testnet"))
     Path(cfg.state_path).parent.mkdir(parents=True, exist_ok=True)
@@ -571,7 +571,7 @@ def test_d7_lock_before_any_http(tmp_path, monkeypatch):
     orig = BR.SignedRestClient
     monkeypatch.setattr(BR, "SignedRestClient", lambda *a, **k: orig(*a, **{**k, "session": ex}))
     fd = os.open(cfg.state_path + ".lock", os.O_RDWR | os.O_CREAT)
-    fcntl.flock(fd, fcntl.LOCK_EX)
+    flock(fd, LOCK_EX)
     try:
         with pytest.raises(StateError):
             build_engine(cfg, env={"BINANCE_API_KEY": KEY, "BINANCE_API_SECRET": SECRET})

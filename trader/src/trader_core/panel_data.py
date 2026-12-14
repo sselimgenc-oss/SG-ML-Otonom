@@ -347,13 +347,8 @@ def health_view(state_path: str, now: datetime, stale_s: float) -> dict:
 
 
 def _meminfo() -> dict[str, int]:
-    out: dict[str, int] = {}
-    with open("/proc/meminfo", encoding="ascii") as f:
-        for line in f:
-            k, _, v = line.partition(":")
-            if k in ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree"):
-                out[k] = int(v.split()[0]) * 1024
-    return out
+    from .filelock import system_meminfo_bytes
+    return system_meminfo_bytes()
 
 
 def system_view(disk_path: str) -> dict:
@@ -366,8 +361,8 @@ def system_view(disk_path: str) -> dict:
     except (OSError, KeyError, ValueError):
         raise SectionError("meminfo_okunamadi") from None
     try:
-        sv = os.statvfs(disk_path)
-        free, dtot = sv.f_bavail * sv.f_frsize, sv.f_blocks * sv.f_frsize
+        from .filelock import disk_usage_bytes
+        free, dtot = disk_usage_bytes(disk_path)
     except OSError:
         free = dtot = None
     ratio = (sw_used / sw_tot) if sw_tot else 0.0

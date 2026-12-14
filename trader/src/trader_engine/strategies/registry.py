@@ -9,7 +9,13 @@ from .base import Strategy, StrategyError
 from .bos import NAME as _BOS_NAME, make_bos
 from .neon_v1 import NAME as _NEON_NAME, make_neon_v1
 
-__all__ = ["StrategyError", "list_strategies", "get_strategy", "parse_label", "make_label", "register"]
+__all__ = ["StrategyError", "list_strategies", "get_strategy", "parse_label", "make_label", "register", "ARCHIVED_STRATEGIES", "is_archived_strategy"]
+
+# FAZ A Bolum 2: Neon stratejileri aktif gelistirme kapsamindan cikarildi; gecmis arastirma olarak korunur.
+ARCHIVED_STRATEGIES: frozenset[str] = frozenset({_NEON_NAME})
+
+def is_archived_strategy(name: str) -> bool:
+    return isinstance(name, str) and name in ARCHIVED_STRATEGIES
 
 # Stratejiler acikca bu kayit defterine eklenir; dinamik modul yuklemesi yoktur.
 _FACTORIES: dict = {_BOS_NAME: make_bos, _NEON_NAME: make_neon_v1}
@@ -42,6 +48,8 @@ def get_strategy(name: str, *, mode: str | None = None, arms=None) -> Strategy:
         if not hasattr(s, "set_arms"):
             raise StrategyError("arms_not_supported", f"{name} cok kurulumlu degil (arms={list(arms)!r})")
         s.set_arms(arms)
+    if mode == "signal_only" and is_archived_strategy(name):
+        raise StrategyError("archived_strategy", f"arsivlenmis strateji ({name!r}) signal_only modunda varsayilan aktif strateji olamaz")
     if mode == "paper" and not s.info.paper_allowed:
         raise StrategyError("paper_not_allowed", f"{name} yalniz backtest/capraz dogrulama icindir")
     return s

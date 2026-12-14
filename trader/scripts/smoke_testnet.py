@@ -718,6 +718,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None, *, environ=None, rest_factory=None, clock=None, input_fn=input, say=print,
          runner=subprocess.run, on_wait=None) -> int:
+    from trader_engine.execution_guard import block_live_entrypoint
+    block_live_entrypoint("scripts/smoke_testnet.py")
     a = build_parser().parse_args(argv)
     if not proc_guard.set_nondumpable():                  # DD-9 §4.3: anahtar okunmadan once
         _log.warning("proc_guard: surec dokulemez yapilamadi; devam")

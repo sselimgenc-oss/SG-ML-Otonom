@@ -21,6 +21,7 @@ from trader_core.risk import LOCKED_CFG, PAPER_KEYS, RiskConfig, live_config, pa
 
 from .bars import GIRIS_TFS
 from .errors import ConfigError
+from .errors import LiveExecutionDisabledError, SUPPORTED_MODES, assert_no_live_env_override, assert_supported_mode
 from .types import canon_pair
 
 SCHEMA = "engine/1"
@@ -79,7 +80,7 @@ class ClusterSpec:
 @dataclass(frozen=True)
 class EngineConfig:
     schema: str
-    mode: Literal["paper", "backtest", "testnet", "live"]
+    mode: Literal["paper", "backtest", "signal_only", "research", "testnet", "live"]
     bot: Literal["learner"]
     pairs: tuple[str, ...]
     wallet_start: float
@@ -598,6 +599,7 @@ def check_key_collision(key: str, secret: str, env: Mapping[str, str]) -> None:
 
 
 def load_keys(env: Mapping[str, str]) -> tuple[str, str]:
+    raise LiveExecutionDisabledError("gercek/testnet API anahtari okuma FAZ A ile kalici olarak kapatildi")
     """11 §3.2: (BINANCE_API_KEY, BINANCE_API_SECRET). Eksik/bos/bosluklu/<32 karakter => ConfigError('keys_missing').
     Iletide yalniz degisken adi vardir, deger asla."""
     out = []
@@ -641,6 +643,8 @@ def check_shared_paths(mode: str, var_dir: str, kill_file: str, pause_file: str)
 def _validate(raw: Mapping[str, Any]) -> EngineConfig:
     if not isinstance(raw, Mapping):
         raise ConfigError("yapilandirma sozluk olmali")
+    if "mode" in raw and isinstance(raw["mode"], str):
+        assert_supported_mode(raw["mode"], context="config._validate")
     unknown = set(raw) - _TOP_KEYS
     if unknown:
         raise ConfigError(f"bilinmeyen anahtar: {sorted(unknown)}")
@@ -650,7 +654,7 @@ def _validate(raw: Mapping[str, Any]) -> EngineConfig:
     if raw["schema"] != SCHEMA:
         raise ConfigError(f"schema {SCHEMA!r} olmali: {raw['schema']!r}")
     mode = raw["mode"]
-    _choice("mode", mode, ("paper", "backtest", "testnet", "live"))
+    assert_supported_mode(mode, context="config._validate")
     bot = _choice("bot", raw["bot"], ("learner",))      # DD-12: ikiz kaldirildi; "twin" => ConfigError
     pairs_raw = raw["pairs"]
     if isinstance(pairs_raw, (str, bytes)) or not isinstance(pairs_raw, (list, tuple)) or not pairs_raw:
@@ -862,6 +866,7 @@ def load_cli_config(config_dir: Any, bot: str = "learner", env: str | None = Non
     """DD-8 (E2): komut satiri ve duman betiklerinin TEK yukleyicisi = `load_engine_config(base, bot, overlay)` +
     `absolutize_paths`. Betikler `load_engine_config`i dogrudan cagirmaz (mutlaklastirma atlanmasin). `overlay_path` (yalniz
     `smoke_live --live-overlay`) verilirse `engine.<env>.json` yerine o katman kullanilir."""
+    assert_no_live_env_override(os.environ, context="config.load_cli_config")
     d = Path(config_dir)
     overlay = overlay_path if overlay_path is not None else (d / f"engine.{env}.json" if env else None)
     cfg = load_engine_config(d / "engine.base.json", d / f"engine.{bot}.json", overlay_path=overlay)

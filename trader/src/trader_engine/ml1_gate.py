@@ -98,6 +98,7 @@ class Ml1Gate:
         self._son_giris: dict[tuple[str, str, str], datetime] = {}   # (cift, yon, tf) -> onayli son giris karar zamani
         self.gecersiz_paket: str | None = None                # dosya VAR ama gecersiz ise nedeni; yoksa/gecerliyse None (D2 / P3-11)
         self.kume_fn = None                                   # cift -> kume/varlik sinifi (motor baglar; yoksa baglam kaydinda kume None)
+        self.exit_policy_fn = None                            # A04: setup -> ExitPolicy | None (motor ornegine ozel cikis politikasi)
         self._baglam_onb: dict[tuple, dict] = {}              # (cift, tf, D) -> ust dilim yonleri; yalniz adim boyunca
         self.risk_bant_izni: bool = False                     # olcum `kalibrasyon` karnesi tuttu mu (motor yazar); False = risk bantlari kapali, duz %1
         self.ogren = None                                     # Ml1Ogrenici (yalniz kagit + ogrenme.aktif); YALNIZ alinan adayin ozellik vektorunu saklar
@@ -134,6 +135,8 @@ class Ml1Gate:
             thr = None if got is None else got.get("threshold")
             if got is not None and (isinstance(thr, bool) or not isinstance(thr, (int, float)) or not math.isfinite(thr)):
                 got, why = None, f"esik gecersiz: {thr!r}"
+            if got is not None and list(got.get("feature_names") or []) != M.feature_names():
+                got, why = None, "ozellik_adlari_uyumsuz"
             if got is not None:
                 pkg = got
                 log.info("ML1 paketi yuklendi: %s sha=%s esik=%s", p, str(got["sha256"])[:12], got["threshold"])
@@ -174,6 +177,40 @@ class Ml1Gate:
         except Exception as e:  # noqa: BLE001
             self.counters["ml1_hata"] += 1
             log.error("ML1 aday tamponu hatasi %s: %r", pair, e)
+
+    def has_buffered(self, pair: str, D: datetime, row) -> bool:
+        """Aday satiri bu adim icin ML1 tamponunda mevcut mu."""
+        b = self._buf.get(pair)
+        if not b or row is None:
+            return False
+        return (row.arm_id, pd.Timestamp(D), row.side) in b
+
+    def observe_row(self, pair: str, D: datetime, tf: str, row, trig: pd.DataFrame, h4: pd.DataFrame) -> None:
+        """SignalSource.observe yolundan gecmeden gelen uygun SignalRow adayini ML1 tamponuna ekler. Asla firlatmaz."""
+        try:
+            setup, side = row.setup, row.side
+            grp = G.GRUPLAR.get(setup) if isinstance(setup, str) else None
+            if grp is None or side not in ("long", "short"):
+                return
+            if self._bars_d != D:
+                self._bars.clear()
+                self._bars_d = D
+            self._bars[(pair, tf)] = (trig, h4)
+            ts = pd.Timestamp(D)
+            aid = row.arm_id or f"{setup}@{tf}"
+            tgt = row.planned_target
+            sd = row.stop_dist_atr
+            self._buf.setdefault(pair, {})[(aid, ts, side)] = {
+                "bar_ts": ts - AT.arm_tf_delta(tf), "decision_ts": ts, "pair": pair, "tf": tf, "arm_id": aid, "setup": setup,
+                "group": grp, "side": side, "entry_ref": float(row.planned_entry), "stop": float(row.planned_stop),
+                "target": float("nan") if tgt is None else float(tgt),
+                "stop_dist_atr": float("nan") if sd is None else float(sd),
+            }
+            self.counters["ml1_aday_tampon"] += 1
+            self._prune(pair, D)
+        except Exception as e:  # noqa: BLE001
+            self.counters["ml1_hata"] += 1
+            log.error("ML1 aday satir tamponu hatasi %s: %r", pair, e)
 
     def stop_guncelle(self, pair: str, D: datetime, arm_id: str, side: str, stop: float, stop_dist_atr: float | None) -> None:
         """27.11 stop tabani: tamponlanan adayin stopu/`stop_dist_atr`i SON (genisletilmis) degerle degistirilir ki ML1 nihai stopla puanlasin
@@ -266,6 +303,16 @@ class Ml1Gate:
         except Exception:  # noqa: BLE001
             pass
 
+    def _exit_mode_and_ts(self, setup: str | None) -> tuple[str | None, int | None]:
+        if setup and self.exit_policy_fn is not None:
+            pol = self.exit_policy_fn(setup)
+            if pol is not None:
+                mod = getattr(pol, "mode", None)
+                return mod, (getattr(pol, "time_stop_bars", None) if mod == "target" else None)
+        from . import position_manager as PM
+        mod = PM.exit_mode_of(setup)
+        return mod, (PM.time_stop_of(setup) if mod == "target" else None)
+
     def note_taken(self, pair: str, arm_id: str, side: str, D: datetime, decision_id: int, trade_id: int, trail_atr: float | None = None) -> None:
         """Gercekten acilan islem (motor `_enter`, pozisyon kaydi yazildiktan sonra): adayin ozellik vektoru ogreniciye, GERCEK islem
         kimligiyle (trade_id + decision_id) baglanarak verilir. Alinmayan aday ASLA saklanmaz. Hata karari etkilemez."""
@@ -282,10 +329,7 @@ class Ml1Gate:
             if v is not None and v.features.get("ml1_kesif"):
                 ek["kesif"] = True                                                                                    # D1: keşif islemi (egitimde gercek satir; karnelerde ayri)
             try:
-                from . import position_manager as PM
-                ek["mod"] = PM.exit_mode_of(ozet.get("setup"))
-                if ek["mod"] == "target":
-                    ek["time_stop"] = PM.time_stop_of(ozet.get("setup"))
+                ek["mod"], ek["time_stop"] = self._exit_mode_and_ts(ozet.get("setup"))
             except Exception:  # noqa: BLE001 - ek alanlar eksik kalirsa olcum _tamamla ile turetir
                 pass
             self.ogren.islem_alindi({**ozet, **ek, "decision_ts": pd.Timestamp(D).isoformat(), "decision_id": int(decision_id),
@@ -312,13 +356,13 @@ class Ml1Gate:
                     continue
                 x, oz = got
                 v = self._verd.get((r.pair, r.arm_id))
-                mod = PM.exit_mode_of(r.setup)
+                mod, ts_lim = self._exit_mode_and_ts(r.setup)
                 if mod not in ("trail", "target") or not (oz["stop"] > 0) or not (oz["entry_ref"] > 0) or abs(oz["entry_ref"] - oz["stop"]) <= 0:
                     continue
                 if mod == "trail" and not (isinstance(trail_atr, (int, float)) and math.isfinite(trail_atr) and trail_atr > 0):
                     continue
                 out.append({**oz, "x": x, "skor": None if v is None else v.score, "mod": mod,
-                            "time_stop": PM.time_stop_of(r.setup) if mod == "target" else None, "trail_atr": float(trail_atr)})
+                            "time_stop": ts_lim if mod == "target" else None, "trail_atr": float(trail_atr)})
             self.ogren.sanal_adaylar(D, out)
         except Exception as e:  # noqa: BLE001 - golge ogrenme karari etkilemez
             self.counters["ml1_ogren_log_hata"] += 1
@@ -438,7 +482,7 @@ class Ml1Gate:
         out = []
         for n, i in enumerate(rows):
             r = cands[i].last
-            tf = r.tf
+            tf = r.tf or str(cur.iloc[n]["tf"])
             p = None if pr is None else float(pr[n])
             code = None
             kesif = False

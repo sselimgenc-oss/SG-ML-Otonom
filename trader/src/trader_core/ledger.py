@@ -149,7 +149,9 @@ _SHADOW_TFS = ("1h", "15m")                  # golge satirlari (sema 4 tablosu) 
 _SETUPS = ("T1", "R1")                       # golge satirlari ve v1 kurulumlari
 _SESSION_TAGS = ("open", "closed", "weekend")
 _SOURCES = ("arm", "m1", "l1")
-_SETUP_RE = re.compile(r"^[A-Z][A-Z0-9]{1,7}(-[A-Z0-9]{2,10})?$")      # 24.11 kullanici karari: formasyon kutuphanesi
+_SETUP_RE = re.compile(
+    r"\A(?:[A-Z][A-Z0-9]{1,7}(?:-[A-Z0-9]{2,10})?|(?=[A-Z0-9_]{2,19}\Z)[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\Z"
+)      # 24.11 kullanici karari: formasyon kutuphanesi + aciklayici alt cizgili kurulum kodlari (2..19)
 _REGIMES = ("trend_up", "trend_down", "range", "volatile", "unclear")
 _VETO = ("allowed", "blocked", "missing", "stale", "not_evaluated")
 _SKIP = ("stop_width", "rr_below_min", "veto_blocked", "veto_missing", "veto_stale", "risk_denied",
@@ -256,9 +258,12 @@ def _choice(x, name, allowed) -> str:
 
 
 def _setup_code(x, name="setup") -> str:
-    """Sema 5: kurulum kodu 2-8 karakter (buyuk harf/rakam); T1/R1 ve yeni kurulumlar (TF1, B1, F1, S1, M1, L1...)."""
-    if not isinstance(x, str) or not _SETUP_RE.match(x):
-        raise LedgerValidationError(f"{name} 2-8 karakterlik kurulum kodu (ya da AILE-FORMASYON) olmali")
+    """Sema 8: kurulum kodu 2-19 karakter (eski 2-8 kod, AILE-FORMASYON veya alt cizgili aciklayici kod)."""
+    if not isinstance(x, str) or _SETUP_RE.fullmatch(x) is None:
+        raise LedgerValidationError(
+            f"{name} gecersiz kurulum kodu (2-8 karakterlik kod, AILE-FORMASYON veya 2-19 karakterlik "
+            "alt cizgili buyuk harf/rakam kodu olmali)"
+        )
     return x
 
 
@@ -2960,8 +2965,8 @@ class Ledger:
         if self.read_only:
             return Health(False, "read_only", "salt okunur baglanti")
         try:
-            st = os.statvfs(os.path.dirname(os.path.abspath(self.path)) or ".")
-            free = st.f_bavail * st.f_frsize
+            from .filelock import disk_free_bytes
+            free = disk_free_bytes(os.path.dirname(os.path.abspath(self.path)) or ".")
         except OSError as e:
             self._degraded = True
             return Health(False, "io_error", str(e))

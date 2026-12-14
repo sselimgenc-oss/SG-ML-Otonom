@@ -146,6 +146,8 @@ class SignedRestClient:
                  max_attempts: int = 4, weight_soft: int = 1200, weight_hard: int = 1800,
                  order_cap_10s: int = 20, order_cap_1m: int = 100, conditional_mode: str = "algo",
                  ban_guard: BanGuard | None = None):
+        from ..execution_guard import block_live_entrypoint
+        block_live_entrypoint(f"exchange.binance_rest.SignedRestClient(env={env})")
         if env not in BASES:
             raise ValueError("env testnet|live olmalı")
         if conditional_mode not in ("algo", "classic"):

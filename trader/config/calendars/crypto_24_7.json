@@ -1,0 +1,14 @@
+{
+  "schema": "market-calendar/1",
+  "calendar_id": "CRYPTO_24_7",
+  "market_kind": "crypto",
+  "timezone_name": "UTC",
+  "regular_open": "00:00",
+  "regular_close": "23:59",
+  "years_covered": [2025, 2026],
+  "source_url": "https://data.binance.vision/",
+  "verified_date": "2026-12-14",
+  "is_fixture": false,
+  "holidays": [],
+  "early_closes": {}
+}

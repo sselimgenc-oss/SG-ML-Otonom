@@ -29,7 +29,21 @@ ALLOWED_MODULES_B = ALLOWED_MODULES_A | {"exchange/binance_rest.py", "pause.py",
                                          "seans_disi.py",                # 23.11 fikir 9 a: seans disi (hafta sonu/tatil/haber) giris kapisi, saf stdlib
                                          "arm_guard.py",                 # DD-12 WP-04: saf kume/seans/tatil yardimcilari
                                          "tur_koruyucu.py", "sembol_izleme.py",   # 1L3A dayaniklilik portu: tur koruyucusu, sembol izleyici
-                                         "tam_sifirla.py"}               # 03.12: tek seferlik kagit tam sifirlama
+                                         "tam_sifirla.py",               # 03.12: tek seferlik kagit tam sifirlama
+                                         "exit_policies.py",             # FAZ 1: motor ornegine ozel cikis politikasi altyapisi
+                                         "strategies/neon_v1.py",        # FAZ 1: Neon V1 strateji modulu
+                                         "execution_guard.py",           # FAZ A: canli/testnet emir kilidi
+                                         "signal_only.py",               # FAZ A: Signal Only sozlesmesi
+                                         "instruments.py",               # FAZ B: coklu piyasa enstruman semasi ve evren
+                                         "market_calendar.py",           # FAZ B: seans, tatil, DST ve 4H bar motoru
+                                         "marketdata/adapter.py",        # FAZ B: saglayicidan bagimsiz veri adaptoru ve kalite denetimi
+                                         "execution_profiles.py",        # FAZ B: coklu profil PaperBroker, gap stop, doviz izolasyonu
+                                         "swing/__init__.py",            # FAZ C: swing strateji alt paketi
+                                         "swing/indicators.py",          # FAZ C: ortak gosterge ve onbellek motoru
+                                         "swing/exit_policies.py",       # FAZ C: 7 bagimsiz cikis politikasi (EX-A..EX-G)
+                                         "swing/strategies.py",          # FAZ C: 8 dondurulmus R2.1 stratejisi + FSM
+                                         "swing/lifecycle.py",           # FAZ C: 12 bildirim durumu, 9 zaman damgasi, manuel gecikme
+                                         "swing/features.py"}            # FAZ C: F01-F26 ozellik katmani ve ML ogrenme kayitlari
 PHASE_B_FILES = ["brokers/binance_futures.py", "exchange/binance_rest.py", "marketdata/ws.py", "reconcile_live.py"]
 FORBIDDEN_TEXT_B = ["listen" + "Key", "web" + "sockets"]   # Faz B: algo metni serbest, kullanıcı veri akışı ertelendi (11 §2)
 FORBIDDEN_TEXT = ["listen" + "Key", "userData" + "Stream", "algo" + "Order", "web" + "sockets"]
@@ -44,7 +58,7 @@ def scan_inventory(root: Path, phase: str = PHASE) -> list[str]:
         dirs[:] = [x for x in dirs if x != "__pycache__"]
         for f in files:
             if f.endswith(".py"):
-                rel = str((Path(d) / f).relative_to(base))
+                rel = (Path(d) / f).relative_to(base).as_posix()
                 if rel not in (ALLOWED_MODULES_A if phase == "A" else ALLOWED_MODULES_B):
                     v.append(f"unlisted module {rel}")
                 t = (Path(d) / f).read_text(encoding="utf-8")

@@ -16,7 +16,7 @@ ExitReason = Literal["stop", "target", "trail_stop", "regime_flip", "time_stop",
                      "force_exit", "liquidation", "other"]
 
 _PAIR_RE = re.compile(r"^[A-Z0-9]{1,20}/[A-Z0-9]{1,20}$")
-_TF_SECONDS = {"1m": 60, "15m": 900, "1h": 3600, "4h": 14400}
+_TF_SECONDS = {"1m": 60, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800}
 
 
 def canon_pair(p: str) -> str:

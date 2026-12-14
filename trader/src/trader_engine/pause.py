@@ -6,7 +6,6 @@ gunlugune yazilir. Zamani `Clock` verir.
 """
 from __future__ import annotations
 
-import fcntl
 import json
 import logging
 import os
@@ -14,6 +13,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+from trader_core.filelock import LOCK_EX, LOCK_UN, flock
 
 from .clock import Clock
 from .fileio import atomic_write_json, fmt_ts
@@ -126,11 +127,11 @@ class EntryPause:
     def _locked(self) -> Iterator[None]:
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         with open(f"{self.path}.lock", "a+") as lk:
-            fcntl.flock(lk.fileno(), fcntl.LOCK_EX)
+            flock(lk.fileno(), LOCK_EX)
             try:
                 yield
             finally:
-                fcntl.flock(lk.fileno(), fcntl.LOCK_UN)
+                flock(lk.fileno(), LOCK_UN)
 
     def _audit(self, op: str, reason: str, by: str, note: str) -> None:
         row = {"at": fmt_ts(self.clock.now()), "op": op, "reason": reason, "by": by, "note": note}

@@ -9,7 +9,9 @@ from trader_core.arm_time import ARM_TFS, ARM_TF_SECONDS, active_mask, arm_tf_de
 from .errors import DataError
 from .types import Bar, Kind, MinuteBar, require_utc
 
-TF_SECONDS = {"1m": 60, "15m": 900, "1h": 3600, "4h": 14400}
+TF_SECONDS = {"1m": 60, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800}
+SWING_TRIGGER_TFS = ("1h", "4h")
+SWING_HTF_TFS = ("4h", "1d", "1w")
 TRIGGER_TFS = ("1h", "15m")
 WINDOW_TRIGGER = {"1h": 1500, "15m": 5000}
 WINDOW_4H = 1500

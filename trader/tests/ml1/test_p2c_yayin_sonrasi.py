@@ -194,12 +194,12 @@ def test_36_kesif_olcumu_elle_ornek_gosterim_dort_satir_uc_yarar_dali():
     assert ag["bedel_uyari"] is True and ag["kesif"]["toplam_r"] == -25.0 and ag["golge_yanli"] in (True, False) and ag["golge_sapma"]["n"] == 25 or ag["golge_sapma"]["n"] >= 0
 
 
-def test_36_kapi_karnesi_kesif_30_ustunde_kaynak_kesif_ve_uyari_metni():
+def test_36_kapi_karnesi_kesif_30_ustunde_kaynak_kesif_ve_uyari_metni(tmp_path: Path):
     from olcum_destek import sahte_ogren
     import test_p2c_olcumler as P2
 
     def og(n_kesif):
-        o = P2._kapi_og(Path("/tmp") / f"kk{n_kesif}-{id(object())}", 200, 200, 0.0, 0.0)
+        o = P2._kapi_og(tmp_path / f"kk{n_kesif}-{id(object())}", 200, 200, 0.0, 0.0)
         o._sn = []
         rng = np.random.default_rng(3)
         for i in range(150):
