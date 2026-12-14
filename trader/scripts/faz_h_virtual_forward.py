@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 import argparse
+import bisect
 import dataclasses
 import json
 import math
+import sys
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from faz_e1_crypto_pilot import FastBacktestStrategyEngine  # noqa: E402
 from trader_engine.instruments import load_universe_config
 from trader_engine.marketdata.adapter import (
     SWING_HOLDOUT_START,
@@ -19,7 +26,6 @@ from trader_engine.marketdata.adapter import (
 )
 from trader_engine.swing import (
     FEATURE_IDS_R21,
-    Frozen8StrategyEngine,
     NotificationStage,
     SwingCostProfile,
     build_r21_timestamps,
@@ -27,6 +33,7 @@ from trader_engine.swing import (
     evaluate_swing_trade_after_costs,
 )
 from trader_engine.swing.indicators import wilder_atr
+from trader_engine.swing.strategies import _extract_ohlcv
 
 DEFAULT_UNIVERSE_PATH = Path("trader/config/universe.production.json")
 DEFAULT_DB_PATH = Path("trader/var/faz_d_bars.sqlite")
@@ -304,21 +311,45 @@ def run_virtual_forward(
     universe = load_universe_config(universe_path, allow_fixture=False)
     instruments = _iter_instruments(universe)
     db = SQLiteBarMarketDataAdapter(db_path, enforce_holdout_lock=True)
-    engine = Frozen8StrategyEngine(enabled_strategies=ENABLED_STRATEGIES)
+    engine = FastBacktestStrategyEngine(enabled_strategies=ENABLED_STRATEGIES)
     cost_profile = SwingCostProfile()
     est_cost_bps = _estimated_cost_bps(cost_profile)
 
     start_hist = datetime(2024, 1, 1, tzinfo=timezone.utc)
     end_hist = SWING_HOLDOUT_START - timedelta(seconds=1)
     bars_by_inst: dict[str, dict[str, list[MarketBar]]] = {}
+    ohlcv_by_inst: dict[str, dict[str, tuple[list[float], list[float], list[float], list[float], list[float]]]] = {}
+    cts_by_inst: dict[str, dict[str, list[datetime]]] = {}
+    atr_by_inst: dict[str, dict[str, list[float]]] = {}
     try:
         for meta in instruments:
-            bars_by_inst[meta.instrument_id] = {
-                tf: db.read_history(meta.instrument_id, tf, start_hist, end_hist)
-                for tf in ("4h", "1d", "1w")
-            }
+            iid = meta.instrument_id
+            bars_by_inst[iid] = {}
+            ohlcv_by_inst[iid] = {}
+            cts_by_inst[iid] = {}
+            atr_by_inst[iid] = {}
+            for tf in ("4h", "1d", "1w"):
+                b_list = db.read_history(iid, tf, start_hist, end_hist)
+                bars_by_inst[iid][tf] = b_list
+                ohlcv_by_inst[iid][tf] = _extract_ohlcv(b_list)
+                cts_by_inst[iid][tf] = [b.close_ts for b in b_list]
+                if tf in ("4h", "1d") and b_list:
+                    _, lh, ll, lc, _ = ohlcv_by_inst[iid][tf]
+                    atr_by_inst[iid][tf] = wilder_atr(lh, ll, lc, 14)
     finally:
         db.close()
+
+    for meta in instruments:
+        iid = meta.instrument_id
+        for tf, strats in (("4h", ("S03A",)), ("1d", ("S03A", "S05A"))):
+            ltf_b = bars_by_inst[iid][tf]
+            htf_b = bars_by_inst[iid][HTF_MAP[tf]]
+            for st in strats:
+                engine.prewarm_series(
+                    st, meta=meta, tf=tf,
+                    full_ltf=ltf_b, ltf_ohlcv=ohlcv_by_inst[iid][tf],
+                    full_htf=htf_b, htf_ohlcv=ohlcv_by_inst[iid][HTF_MAP[tf]],
+                )
 
     evaluated_bar_keys: set[tuple[str, str, datetime]] = set()
     active_until: dict[tuple[str, str, str], datetime] = {}
@@ -339,10 +370,11 @@ def run_virtual_forward(
                 if not bars:
                     continue
 
-                hist = [b for b in bars if b.close_ts <= step_ts]
-                if not hist:
+                end_idx = bisect.bisect_right(cts_by_inst[inst_id][tf], step_ts)
+                if end_idx <= 0:
                     continue
-                latest_bar = hist[-1]
+                t_idx = end_idx - 1
+                latest_bar = bars[t_idx]
                 if latest_bar.close_ts < window_start:
                     continue
 
@@ -352,21 +384,30 @@ def run_virtual_forward(
                 evaluated_bar_keys.add(bar_key)
 
                 htf_name = HTF_MAP[tf]
-                htf_hist = [b for b in (tf_map.get(htf_name) or []) if b.close_ts <= latest_bar.close_ts]
+                htf_bars = tf_map.get(htf_name) or []
+                htf_end_idx = bisect.bisect_right(cts_by_inst[inst_id][htf_name], latest_bar.close_ts)
+                if htf_end_idx <= 0:
+                    continue
+                ht_idx = htf_end_idx - 1
+
                 future_bars = [
-                    b for b in bars if b.close_ts > latest_bar.close_ts and b.close_ts < SWING_HOLDOUT_START
+                    b for b in bars[end_idx:] if b.close_ts < SWING_HOLDOUT_START
                 ]
 
                 for strat in allowed_strats:
-                    out = engine.evaluate_strategy(
+                    out = engine.eval_at(
                         strat,
                         meta=meta,
-                        timeframe=tf,
-                        ltf_bars=hist,
-                        htf_bars=htf_hist,
+                        tf=tf,
+                        full_ltf=bars,
+                        ltf_ohlcv=ohlcv_by_inst[inst_id][tf],
+                        full_htf=htf_bars,
+                        htf_ohlcv=ohlcv_by_inst[inst_id][htf_name],
+                        t=t_idx,
+                        ht=ht_idx,
                         decision_ts=latest_bar.close_ts,
                     )
-                    if out.stage != NotificationStage.ENTRY_READY:
+                    if out is None or out.stage != NotificationStage.ENTRY_READY:
                         continue
                     if out.direction is None or out.signal_close is None or out.initial_stop is None:
                         continue
@@ -376,28 +417,29 @@ def run_virtual_forward(
                     if busy_until is not None and latest_bar.close_ts < busy_until:
                         continue
 
-                    atr_series = wilder_atr([b.high for b in hist], [b.low for b in hist], [b.close for b in hist], 14)
-                    atr_val = atr_series[-1] if atr_series else 0.0
+                    atr_val = atr_by_inst[inst_id][tf][t_idx]
                     if not math.isfinite(atr_val) or atr_val <= 0:
                         continue
 
                     total_signals += 1
                     sig_id = f"FWD|{strat}|{inst_id}|{tf}|{_fmt_ts(latest_bar.close_ts)}|{out.direction}"
                     ts_obj = build_r21_timestamps(bar_close_ts=latest_bar.close_ts, timeframe=tf)
+                    hist_win = bars[max(0, t_idx - 299) : t_idx + 1]
+                    htf_win = htf_bars[max(0, ht_idx - 199) : ht_idx + 1]
                     fv = compute_r21_features(
                         signal_id=sig_id,
                         instrument_id=inst_id,
                         timeframe=tf,
                         direction=out.direction,
                         decision_ts=latest_bar.close_ts,
-                        opens=[b.open for b in hist],
-                        highs=[b.high for b in hist],
-                        lows=[b.low for b in hist],
-                        closes=[b.close for b in hist],
-                        volumes=[b.volume for b in hist],
-                        htf_closes=[b.close for b in htf_hist],
-                        htf_highs=[b.high for b in htf_hist],
-                        htf_lows=[b.low for b in htf_hist],
+                        opens=[b.open for b in hist_win],
+                        highs=[b.high for b in hist_win],
+                        lows=[b.low for b in hist_win],
+                        closes=[b.close for b in hist_win],
+                        volumes=[b.volume for b in hist_win],
+                        htf_closes=[b.close for b in htf_win],
+                        htf_highs=[b.high for b in htf_win],
+                        htf_lows=[b.low for b in htf_win],
                         initial_stop=out.initial_stop,
                         breakout_level=out.breakout_level,
                         estimated_cost_bps=est_cost_bps,
