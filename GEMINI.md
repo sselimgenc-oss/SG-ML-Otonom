@@ -46,3 +46,17 @@ Bu dosya, `SG-ML-Otonom` projesini **Windows + Google Antigravity** ortamında d
 1. **Önce — FAZ C Bağımsız Denetim (10 Madde)**: `TASK_QUEUE.md` ve `KNOWN_ISSUES.md` içindeki 10 bağımsız denetim maddesini gerçek testlerle kanıtla ve Teknik Lider'e sun.
 2. **Sonra — FAZ D Veri Sağlayıcı TOS Doğrulaması & İndirme Hattı**: Binance Public Data + Alpaca Basic + BIST resmi EOD + resmi borsa tatil takvimleri (`allow_fixture_calendars=False`).
 3. **İleride — FAZ E & F**: Gerçek veri üzerinde 8 strateji × 7 çıkış × manuel gecikme backtesti, ML1 gölge eğitim ve salt-okunur panel / kontrollü Telegram entegrasyonu.
+
+## 6. Çoklu Model ve Kota Tasarrufu Protokolü (TD-019 — 2026-12-14)
+- **Çift Havuz Rotasyonu (Rutin İşlerin %80'i — Tek Sohbet + Orchestrator)**:
+  - **1. Öncelik (Claude havuzu doluyken)**: `Orchestrator` → Planner: `Claude Opus 5.5 (Medium)`, Executor: `Claude Sonnet 5.5 (Low/Medium)`. Gemini kotası korunur.
+  - **2. Öncelik (Claude havuzu düşünce)**: `Orchestrator` → Planner: `Gemini 4 Neon (Medium)`, Executor: `Gemini 4 Hydrogen (Medium)`. (`High`/`Extra` yalnız çok zor mimari/hata anlarında.)
+  - **Küçük/tekil işler** (belge güncelleme, tek dosya düzeltme, test koşma): Doğrudan `Gemini 4 Hydrogen`.
+- **Büyük Fazlar ve Bağımsız Denetim (`/swarm` — Yalnız Kullanıcı `/swarm` Başlattığında)**:
+  - İşçi (`coder`): Önce `Claude Sonnet 5.5`; kotası biterse işçi silinmeden canlı model değişimiyle `Gemini 4 Hydrogen`'a geçirilir.
+  - Denetçi (`auditor`): `Claude Opus 5.5`; tüm repoyu değil, yalnız `git diff` ve test çıktısını inceler.
+  - Üst Akıl Danışmanı (`advisor`): `Gemini 4 Carbon`; yalnız kritik karar kapılarında (FAZ E backtest geçerlilik onayı, ML sızıntı/overfitting kapısı, dondurulmuş strateji kural değişikliği) tek sayfalık sıkıştırılmış özet + tek net soruyla çağrılır; boştayken uyur (0 token).
+- **Bağlam Hijyeni & Bulut–GitHub Senkronu**:
+  - Çalışma ortamı bulut VM + GitHub senkronu (`development/swing-signal-system` dalı, mobil/iPhone erişimine uygun).
+  - `1 iş paketi = 1 temiz sohbet`; paket kapanışında devir belgeleri güncellenir ve proje sahibi onayıyla `git commit` + `git push` yapılır.
+  - Yeni sohbette gereksiz dosya okuma yapılmaz; sadece ilgili 1–2 devir dosyası (`NEXT_SESSION_HANDOVER.md`, `TASK_QUEUE.md`) + görev dosyaları okunur.
