@@ -1,0 +1,182 @@
+"""Telegram Kontrol Merkezi long-polling bot çekirdeği (salt-okunur)."""
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable, Mapping
+from datetime import datetime, timezone
+from typing import Any
+
+from trader_core.telegram import TelegramClient, TelegramError, mask
+
+from .auth import authorize_callback, authorize_message
+from .config import ControlCenterConfig
+from .menus import MenuRenderer, ReadOnlySnapshot, build_default_snapshot
+from .state import BotStateStore
+
+log = logging.getLogger("trader.telegram.control")
+
+ALLOWED_TEXT_COMMANDS: dict[str, str] = {
+    "/start": "m:home",
+    "/menu": "m:home",
+    "/yardim": "m:home",
+    "/sinyaller": "m:sig:all:1",
+    "/portfoy": "m:pf:all:1",
+    "/performans": "m:perf:all",
+    "/ml1": "m:ai",
+    "/piyasalar": "m:mkt",
+    "/stratejiler": "m:str",
+    "/golge": "m:shw",
+    "/gecmis": "m:hist:closed:1",
+    "/bildirimler": "m:notif",
+    "/sistem": "m:sys",
+}
+
+
+class ControlCenterBot:
+    """Tek süreç, webhook gerektirmeyen, tamamen salt-okunur Telegram Kontrol Merkezi."""
+
+    def __init__(
+        self,
+        cfg: ControlCenterConfig,
+        *,
+        client: TelegramClient | None = None,
+        http_post: Callable | None = None,
+        now_fn: Callable[[], datetime] | None = None,
+        sleep_fn: Callable[[float], None] = time.sleep,
+        snapshot_fn: Callable[[], ReadOnlySnapshot] | None = None,
+    ) -> None:
+        self.cfg = cfg
+        self.now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+        self.sleep_fn = sleep_fn
+        self.start_ts = self.now_fn().timestamp()
+        self.client = client or TelegramClient(cfg.token, http_post=http_post, sleep=sleep_fn)
+        self.state = BotStateStore(cfg.state_dir, now_fn=self.now_fn, token_for_mask=cfg.token)
+        self.renderer = MenuRenderer(
+            cfg,
+            self.state,
+            snapshot_fn=snapshot_fn or (lambda: build_default_snapshot(cfg, now_fn=self.now_fn)),
+        )
+        self._seen_updates: set[int] = set()
+
+    def process_updates(self, updates: list[Mapping[str, Any]]) -> int:
+        """Gelen güncellemeleri işler ve offset'i ilerletir. Dönen değer işlenen güncelleme sayısıdır."""
+        processed = 0
+        for upd in updates:
+            uid = upd.get("update_id")
+            if not isinstance(uid, int) or isinstance(uid, bool):
+                continue
+            if uid not in self._seen_updates:
+                try:
+                    self._handle_update(upd)
+                except Exception as exc:  # noqa: BLE001
+                    log.error("guncelleme hatasi: %s", mask(type(exc).__name__, self.cfg.token))
+                    self.state.append_audit("error", update_id=uid, kind=type(exc).__name__)
+                self._seen_updates.add(uid)
+                processed += 1
+            self.state.set_offset(uid)
+        return processed
+
+    def poll_once(self) -> int:
+        offset = self.state.get_offset()
+        updates = self.client.get_updates(offset, timeout=self.cfg.poll_timeout_s)
+        return self.process_updates(updates)
+
+    def run_forever(self, stop_fn: Callable[[], bool] | None = None) -> None:
+        should_stop = stop_fn or (lambda: False)
+        backoff = 2.0
+        while not should_stop():
+            try:
+                self.poll_once()
+                backoff = 2.0
+            except TelegramError as exc:
+                log.warning("poll hatasi: %s", mask(str(exc), self.cfg.token))
+                self.sleep_fn(backoff)
+                backoff = min(30.0, backoff * 2.0)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("beklenmeyen poll hatasi: %s", mask(type(exc).__name__, self.cfg.token))
+                self.sleep_fn(backoff)
+                backoff = min(30.0, backoff * 2.0)
+
+    def _handle_update(self, upd: Mapping[str, Any]) -> None:
+        uid = int(upd["update_id"])
+        if "callback_query" in upd:
+            self._handle_callback(uid, upd.get("callback_query"))
+            return
+        if "message" in upd:
+            self._handle_message(uid, upd.get("message"))
+            return
+        # channel_post, edited_message vb. tüm diğer olaylar sessizce reddedilir
+        self.state.append_audit("ignored_update_type", update_id=uid)
+
+    def _handle_message(self, uid: int, msg: Any) -> None:
+        auth = authorize_message(
+            self.cfg,
+            msg,
+            now_ts=self.now_fn().timestamp(),
+            daemon_start_ts=self.start_ts,
+        )
+        if not auth.ok:
+            self.state.append_audit("rejected_message", update_id=uid, reason=auth.reason)
+            return
+
+        raw_text = str(msg.get("text") or "").strip()
+        cmd = raw_text.split()[0].lower() if raw_text else ""
+        if "@" in cmd:
+            cmd = cmd.split("@", 1)[0]
+
+        route = ALLOWED_TEXT_COMMANDS.get(cmd)
+        if route is None:
+            self.state.append_audit("unknown_command", update_id=uid, cmd=cmd[:24])
+            self.client.send_message(
+                self.cfg.chat_id,
+                "Bu bot salt-okunur kontrol merkezidir. Emir veya ayar değişikliği yapılmaz. Menüyü açmak için /start yazın.",
+                disable_notification=True,
+            )
+            return
+
+        text, markup, _ = self.renderer.render(route)
+        self.client.send_message(
+            self.cfg.chat_id,
+            text,
+            disable_notification=True,
+            reply_markup=markup,
+        )
+        self.state.append_audit("command_ok", update_id=uid, cmd=cmd, route=route)
+
+    def _handle_callback(self, uid: int, cb: Any) -> None:
+        auth = authorize_callback(
+            self.cfg,
+            cb,
+            now_ts=self.now_fn().timestamp(),
+            min_message_ts=self.start_ts - self.cfg.max_callback_age_s,
+        )
+        if not auth.ok:
+            self.state.append_audit("rejected_callback", update_id=uid, reason=auth.reason)
+            if isinstance(cb, Mapping) and auth.reason in ("stale_button", "expired_session_button"):
+                cb_id = cb.get("id")
+                if isinstance(cb_id, str) and cb_id:
+                    try:
+                        self.client.answer_callback_query(
+                            cb_id, "Bu butonun süresi doldu. /start ile menüyü yenileyin."
+                        )
+                    except TelegramError:
+                        pass
+            return
+
+        cb_id = str(cb.get("id") or "")
+        data = str(cb.get("data") or "").strip()
+        msg = cb.get("message") or {}
+        message_id = msg.get("message_id")
+
+        text, markup, toast = self.renderer.render(data)
+        if isinstance(message_id, int) and not isinstance(message_id, bool):
+            try:
+                self.client.edit_message_text(self.cfg.chat_id, message_id, text, reply_markup=markup)
+            except TelegramError as exc:
+                # Aynı içerikle yenilemede Telegram 400 "message is not modified" döner; hata değildir
+                if "message is not modified" not in str(exc).lower():
+                    raise
+        if cb_id:
+            self.client.answer_callback_query(cb_id, toast)
+        self.state.append_audit("callback_ok", update_id=uid, route=data)
