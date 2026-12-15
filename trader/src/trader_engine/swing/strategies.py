@@ -419,25 +419,28 @@ def step_darvas_fsm(
             if c < fsm.frozen_bottom:
                 fsm.state = "INVALIDATED"
                 return "INVALIDATED", None, "close_below_frozen_bottom"
-            # Öncelik 2: BREAKOUT
+            # Öncelik 2: BREAKOUT (kutu üstü kırılımda filtre geçerse BREAKOUT, geçmezse INVALIDATED -> deadlock önlenir)
             fsm.box_bars_held += 1
             box_bars = max(fsm.box_bars_held, bar_idx - fsm.box_start_idx) if bar_idx > fsm.box_start_idx else fsm.box_bars_held
             height = fsm.frozen_top - fsm.frozen_bottom
             vol_ok = is_finite_num(vol_sma_t) and vol_sma_t > 0 and vol >= vol_mult * vol_sma_t
-            if (
-                box_bars >= min_box_bars
-                and box_min_atr * atr_t <= height <= box_max_atr * atr_t
-                and is_finite_num(ema200_t)
-                and c > ema200_t
-                and c > fsm.frozen_top
-                and vol_ok
-            ):
-                sl = fsm.frozen_bottom
-                dist = c - sl
-                if sl_min_atr * atr_t <= dist <= sl_max_atr * atr_t:
-                    fsm.state = "BREAKOUT"
-                    return "BREAKOUT", sl, "darvas_long_breakout"
-                return "BOX_ACTIVE", None, "stop_distance_out_of_bounds"
+            if c > fsm.frozen_top:
+                if (
+                    box_bars >= min_box_bars
+                    and box_min_atr * atr_t <= height <= box_max_atr * atr_t
+                    and is_finite_num(ema200_t)
+                    and c > ema200_t
+                    and vol_ok
+                ):
+                    sl = fsm.frozen_bottom
+                    dist = c - sl
+                    if sl_min_atr * atr_t <= dist <= sl_max_atr * atr_t:
+                        fsm.state = "BREAKOUT"
+                        return "BREAKOUT", sl, "darvas_long_breakout"
+                    fsm.state = "INVALIDATED"
+                    return "INVALIDATED", None, "stop_distance_out_of_bounds_invalidated"
+                fsm.state = "INVALIDATED"
+                return "INVALIDATED", None, "breakout_filter_failed_invalidated"
             return "BOX_ACTIVE", None, "inside_frozen_box"
     else:
         # Ters Darvas Short FSM
@@ -491,20 +494,23 @@ def step_darvas_fsm(
             box_bars = max(fsm.box_bars_held, bar_idx - fsm.box_start_idx) if bar_idx > fsm.box_start_idx else fsm.box_bars_held
             height = fsm.frozen_top - fsm.frozen_bottom
             vol_ok = is_finite_num(vol_sma_t) and vol_sma_t > 0 and vol >= vol_mult * vol_sma_t
-            if (
-                box_bars >= min_box_bars
-                and box_min_atr * atr_t <= height <= box_max_atr * atr_t
-                and is_finite_num(ema200_t)
-                and c < ema200_t
-                and c < fsm.frozen_bottom
-                and vol_ok
-            ):
-                sl = fsm.frozen_top
-                dist = sl - c
-                if sl_min_atr * atr_t <= dist <= sl_max_atr * atr_t:
-                    fsm.state = "BREAKOUT"
-                    return "BREAKOUT", sl, "darvas_short_breakout"
-                return "BOX_ACTIVE", None, "stop_distance_out_of_bounds"
+            if c < fsm.frozen_bottom:
+                if (
+                    box_bars >= min_box_bars
+                    and box_min_atr * atr_t <= height <= box_max_atr * atr_t
+                    and is_finite_num(ema200_t)
+                    and c < ema200_t
+                    and vol_ok
+                ):
+                    sl = fsm.frozen_top
+                    dist = sl - c
+                    if sl_min_atr * atr_t <= dist <= sl_max_atr * atr_t:
+                        fsm.state = "BREAKOUT"
+                        return "BREAKOUT", sl, "darvas_short_breakout"
+                    fsm.state = "INVALIDATED"
+                    return "INVALIDATED", None, "stop_distance_out_of_bounds_invalidated"
+                fsm.state = "INVALIDATED"
+                return "INVALIDATED", None, "breakout_filter_failed_invalidated"
             return "BOX_ACTIVE", None, "inside_frozen_box"
 
     return fsm.state, None, "no_transition"

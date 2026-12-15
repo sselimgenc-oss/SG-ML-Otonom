@@ -384,6 +384,7 @@ def evaluate_swing_trade_after_costs(
     partial_frac: float = 0.40,
     time_stop_bars: int = 8,
     fixed_target_r: float = 2.0,
+    force_close_at_end: bool = False,
 ) -> SwingTradeEvalResult:
     """Tek bir swing sinyalini 7 cikis politikasindan biriyle (EX-A..EX-G) maliyet sonrasi net R olarak degerlendirir.
 
@@ -467,6 +468,17 @@ def evaluate_swing_trade_after_costs(
         if ev.action == "EXIT":
             closed = True
             break
+
+    if force_close_at_end and not closed and len(future_bars) > 0 and st.remaining_qty_frac > 0.0:
+        raw_px = float(getattr(future_bars[-1], "close"))
+        eff_exit = raw_px * (1.0 - ex_slip) if direction == "long" else raw_px * (1.0 + ex_slip)
+        leg_gross = dir_sign * (raw_px - entry_price) / risk_dist
+        leg_cost = (abs(raw_px - eff_exit) + eff_exit * fee_rate) / risk_dist
+        gross_r += leg_gross * float(st.remaining_qty_frac)
+        cost_r += leg_cost * float(st.remaining_qty_frac)
+        last_exit_px = eff_exit
+        last_reason = "forced_mtm_end"
+        closed = True
 
     net_r = gross_r - cost_r
     return SwingTradeEvalResult(
