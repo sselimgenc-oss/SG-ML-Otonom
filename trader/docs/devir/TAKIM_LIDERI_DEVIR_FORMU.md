@@ -1,11 +1,10 @@
-# Takım Lideri Devir Formu (ChatGPT / Yeni Oturum İçin)
+# Antigravity takım liderliği devri
 
-**Tarih:** 2026-12-15  
-**Depo:** `sselimgenc-oss/SG-ML-Otonom`  
-**Aktif Dal:** `development/swing-signal-system` (PR #3 üzerinden `main`'e merge için hazır)  
-**Ana Amaç:** 98 enstrüman (BIST 30, ABD 30, Kripto 29, Emtia 9) üzerinde **1–3 haftalık manuel swing trade** sinyalleri üreten, otomatik gerçek emir göndermeyen (`LiveExecutionDisabledError` kilitli), **Pano A (`trader_panel`) + Telegram** destekli paper test ve sürekli ML öğrenme sistemi.
+**15 Aralık 2026 · SG-ML-Otonom · başlangıç dalı `main`**
 
----
+Proje sahibi liderliği Antigravity'ye devrediyor. İlk görev **12A, Telegram menü tasarımı ve veri incelemesi**. Henüz bot kurulmadı. Kullanıcı telefonda çalışabiliyor. Kısa Türkçe yanıt ver, tek seferde uygulanabilir adımlar sun. Strateji kararları kullanıcıya ait.
+
+98 enstrümanda (BIST 30, ABD 30, Kripto 29, Emtia 9) 1–3 haftalık manuel swing sinyalleri, ML1 puanlama ve sanal işlem takibi hedefleniyor. Canlı veri kullanılsa bile tüm gerçek işlemleri kullanıcı manuel yapar.
 
 ## 1. Şu Ana Kadar Tamamlananlar (Doğrulanmış Durum)
 
@@ -30,22 +29,21 @@
   - 98 enstrümanı tarayıp `main` → `var/learner/status.json` + `ledger.sqlite` + `notifications_main.jsonl`; `shadow` → `olcum/ozet.json` + `ml1_ogren/durum.json` + `shadow_trades.sqlite`; `hidden_archive` → `hidden_archive.sqlite` olarak işler.
   - Son doğrulamada: `ledger.sqlite` **309/309**, `shadow_trades.sqlite` **953/953**, `hidden_archive.sqlite` **1298/1298** kayıt ML1 skoruyla doldu; Pano A (`PanelData.pano("learner")`) `Pano OK: True` döndü.
 - **Testler:** `84/84 PASS` (`test_paper_strategies_32.py`, `test_ml1_32_strategies.py`, `test_faz_h_paper_runner.py`, `test_engine_module_inventory.py`, `test_engine_holdout_lock.py`, `test_panel_pano.py`, `test_panel_server.py`).
-- **Pano Kararı:** Proje sahibinin tek ana panosu **Pano A (`trader/src/trader_panel/`)**'dır; Pano B (`dashboard.html`) kullanılmayacaktır.
+- Telegram günlük takip için ana arayüz olacak. Web geliştirmesi askıda. Pano A kaynakları ve hesapları korunacak. Pano B açılmayacak.
 
 ---
 
-## 2. Sıradaki Görevler (Yeni Takım Liderinin Yapacakları)
-1. **7/24 Paper Test & Sunucu Kurulumu (PC + Telefon Senkron Pano A):**
-   - `trader/deploy/trader-panel.service` ve `trader_panel` (`127.0.0.1:8787`, salt-okunur) üzerinden Pano A'yı kullanıcının sunucusunda/PC'sinde ayağa kaldırıp **Tailscale / SSH tüneli** ile PC + telefondan senkron erişim sağlamak.
-2. **Arka Plan Zamanlayıcısı (Cron / Systemd Timer):**
-   - **Kripto 29 (`4h` + `1d`):** Her 4 saatlik mum kapanışında (ör. TSİ `03:01, 07:01, 11:01, 15:01, 19:01, 23:01`) güncel barları çekip `faz_h_paper_runner.py` çalıştıracak; açık pozisyon MTM/kaçan fiyat takibi için 15–30 dakikada bir hafif durum güncellemesi.
-   - **ABD 30 / BIST 30 / Emtia 9 (`1d`):** Günde 1 kez borsa kapanışından sonra (canlı veri kaynakları/API anahtarları bağlandıkça).
-3. **Gerçek Telegram Entegrasyonu:**
-   - `trader/scripts/faz_g_telegram_digest.py` (şu an dry-run) + `notifications_main.jsonl` kuyruğunu sunucu ortam değişkenindeki `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` ile bağlamak (yalnızca **5 Ana strateji** bildirim gönderecek; Gölge ve Gizli Arşiv sessiz kalacak).
-4. **Veri Kaynağı Bağlantıları (Kullanıcı Anahtar Sağladığında):**
-   - ABD 30 (`Alpaca Basic`), Emtia 9 (`OANDA Practice` + `Dukascopy`), BIST 30 (`BIST DataStore` EOD). Şu an canlı ücretsiz API'miz **Kripto 29** için hazır (`faz_d_ingest_crypto.py`).
+## 2. Sunucu ve son doğrulama
 
----
+Aşağıdaki bilgiler kullanıcının kurulum çıktılarından alındı. Yeniden kurmadan önce güncel durumu doğrula.
+
+- Debian 12, Python 3.11, 2 GB RAM, 2 GB swap, 20 GB disk, UTC. VM'de `/opt/trader` proje dizini, `.venv` sanal ortam, motor hesabı `trader`. Kurulan Git sürümü `ce97e6cfc364`. VM ve Antigravity çalışma ortamı ayrı.
+- Özel üretim yedeğinden dokuz dosya geri yüklendi. Dört SQLite bütünlük kontrolü geçti. Orijinal dosyaların üzerine yeniden yedek açma. Üretim ile araştırma yedeklerini ayrı ve özel tut.
+- Geçmiş aktarımda 786.733 bar, modelde 47.401 eğitim örneği vardı. 309 puanlı kararın 201'i atlandı. 108 girişin 30'u açık, 78'i kapalıydı. 953 gölge ve 1.298 gizli kayıt vardı. Bunlar geçmiş kontrol değerleri. Yeni taramalar için sabit test koşulu yapma.
+- VM'deki dört seçili test dosyasında Node.js kurulduktan sonra 73/73 geçti. Yukarıdaki eski test raporu farklı bir kapsama ait. İki ardışık yenilemede 108/108 ML1 puanı HTML içinde doğrulandı.
+- 11A kapsamında `/usr/local/sbin/sg-sync-panel-data.py` motor hesabıyla `/opt/trader/var/learner/` içinden sadece `status.json`, `ledger.sqlite`, `olcum/ozet.json`, `ml1_ogren/durum.json` kopyalıyor. Hedef `/var/lib/trader-panel/learner/`. SQLite Backup API ve geçici kopyada `journal_mode=DELETE` salt okunur açılış sorununu çözdü. Orijinal WAL ayarını koru. `trader-panel` yalnızca kopyaları okuyabiliyor. Ayarlar `/etc/trader-panel/panel.json` içinde. Dört kopya tüm bot ekranlarını karşılamayabilir.
+- 11B–11D kapsamında özel depoya tek seferlik `pano/latest.html` yüklendi. Yayın ve görüntüleme hesapları bu dosyayla sınırlı. 8787 kapalıydı. Cloud Run üzerinde IAM, IAP ve özel OAuth ile yalnızca deneme sayfası PC'de açıldı. Telefon ve ikinci hesapla ret testi doğrulanmadı. 11E gerçek pano yayını uygulanmadı. Web kaynaklarını silme, erişimi genişletme veya yeniden dağıtma. Kullanılmayan kaynakların maliyetini ve deneme kredisi süresini ayrıca gözden geçir.
+- Zamanlayıcı, otomatik veri yenileme ve Telegram gönderimi henüz etkinleştirilmedi. Eski durum uyarısını saklama. [Telegram görev planını](TELEGRAM_12A.md) izle.
 
 ## 3. Kesin Kırmızı Çizgiler (Asla İhlal Etme)
 - **Canlı Emir Kilidi:** `LiveExecutionDisabledError` asla kaldırılmaz/gevşetilmez.
