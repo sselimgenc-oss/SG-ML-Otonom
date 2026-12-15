@@ -168,18 +168,21 @@ def _scan_latest_main5_signals(
     for inst in crypto_insts:
         bars_4h = _load_bars_from_paper_db(bars_db_path, inst.instrument_id, "4h", limit=260)
         bars_1d = _load_bars_from_paper_db(bars_db_path, inst.instrument_id, "1d", limit=160)
-        if len(bars_4h) < 60 or len(bars_1d) < 30:
+        if len(bars_4h) < 205 or len(bars_1d) < 52:
             continue
 
-        # Yalnızca en son kapanmış 4H barında (scan_bars=1) 5 Ana Stratejiyi tara
-        raw_sigs = scan_candidate_signals(
-            meta=inst,
-            tf="4h",
-            ltf_bars=bars_4h,
-            htf_bars=bars_1d,
-            candidate_ids=main_full_ids,
-            scan_bars=1,
+        # Yalnızca en son kapanmış 4H barında 5 Ana Stratejiyi filtrele
+        all_sigs = scan_candidate_signals(
+            bars_4h,
+            bars_1d,
+            instrument_id=inst.instrument_id,
+            timeframe="4h",
         )
+        latest_idx = len(bars_4h) - 1
+        raw_sigs = [
+            s for s in all_sigs
+            if int(s.get("bar_index", -1)) == latest_idx and str(s.get("strategy_id", "")) in main_full_ids
+        ]
         valid_sigs: list[dict[str, Any]] = []
         for s in raw_sigs:
             entry_px = float(s["entry_price"])
