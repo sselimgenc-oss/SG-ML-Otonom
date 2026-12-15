@@ -1,0 +1,839 @@
+{
+  "phase": "FAZ_D3_LONG_INGEST",
+  "generated_at_utc": "2026-12-14T23:55:38Z",
+  "elapsed_seconds": 445.748,
+  "db_path": "trader/var/faz_d_long_bars.sqlite",
+  "holdout_lock_cutoff_utc": "2026-05-01T00:00:00Z",
+  "notes": [
+    "Yahoo Finance 1h/4h verisi ~730 gunle sinirli oldugundan BIST/ABD/Emtia 2015-2026 icin 1d & 1w indirildi.",
+    "Binance Public Data Spot/USD-M 2017-08..2026-04 arasi 4h/1d/1w indirildi (listeleme oncesi aylar atlandi)."
+  ],
+  "instruments_total": 98,
+  "total_bars_upserted": 620958,
+  "per_instrument": {
+    "BIST:ASTOR:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "ASTOR.IS",
+      "tf_counts": {
+        "1d": 819,
+        "1w": 171
+      }
+    },
+    "BIST:BIMAS:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "BIMAS.IS",
+      "tf_counts": {
+        "1d": 3149,
+        "1w": 643
+      }
+    },
+    "BIST:EKGYO:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "EKGYO.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:ASELS:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "ASELS.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:AKBNK:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "AKBNK.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:AEFES:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "AEFES.IS",
+      "tf_counts": {
+        "1d": 3149,
+        "1w": 643
+      }
+    },
+    "BIST:ENKAI:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "ENKAI.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:FROTO:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "FROTO.IS",
+      "tf_counts": {
+        "1d": 3149,
+        "1w": 643
+      }
+    },
+    "BIST:EREGL:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "EREGL.IS",
+      "tf_counts": {
+        "1d": 3149,
+        "1w": 643
+      }
+    },
+    "BIST:GARAN:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "GARAN.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:ISCTR:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "ISCTR.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:GUBRF:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "GUBRF.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:MGROS:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "MGROS.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:KCHOL:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "KCHOL.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:PETKM:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "PETKM.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:KRDMD:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "KRDMD.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:PGSUS:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "PGSUS.IS",
+      "tf_counts": {
+        "1d": 3149,
+        "1w": 643
+      }
+    },
+    "BIST:SAHOL:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "SAHOL.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:SISE:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "SISE.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:SASA:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "SASA.IS",
+      "tf_counts": {
+        "1d": 3149,
+        "1w": 643
+      }
+    },
+    "BIST:TAVHL:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "TAVHL.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:TCELL:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "TCELL.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:TOASO:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "TOASO.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:THYAO:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "THYAO.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:TRMET:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "TRMET.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:TRALT:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "TRALT.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:TTKOM:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "TTKOM.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:TUPRS:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "TUPRS.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:VAKBN:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "VAKBN.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "BIST:YKBNK:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "YKBNK.IS",
+      "tf_counts": {
+        "1d": 3148,
+        "1w": 643
+      }
+    },
+    "NASDAQ:AAPL:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "AAPL",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:SPCX:EQUITY": {
+      "status": "EMPTY",
+      "yahoo_symbol": "SPCX",
+      "tf_counts": {
+        "1d": 0,
+        "1w": 0
+      }
+    },
+    "NASDAQ:GOOGL:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "GOOGL",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:MSFT:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "MSFT",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:ANT:EQUITY": {
+      "status": "EMPTY",
+      "yahoo_symbol": "ANT",
+      "tf_counts": {
+        "1d": 0,
+        "1w": 0
+      }
+    },
+    "NASDAQ:AMZN:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "AMZN",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:NVDA:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "NVDA",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:META:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "META",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:TSLA:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "TSLA",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:AVGO:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "AVGO",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:LLY:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "LLY",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:BRK.B:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "BRK-B",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:MU:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "MU",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:WMT:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "WMT",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:JPM:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "JPM",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:V:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "V",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:AMD:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "AMD",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:XOM:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "XOM",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:JNJ:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "JNJ",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:CSCO:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "CSCO",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:ABBV:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "ABBV",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:MA:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "MA",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:PLTR:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "PLTR",
+      "tf_counts": {
+        "1d": 1401,
+        "1w": 291
+      }
+    },
+    "NASDAQ:COST:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "COST",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:KO:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "KO",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:PG:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "PG",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:HD:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "HD",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:CVX:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "CVX",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NASDAQ:PANW:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "PANW",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "NYSE:GE:EQUITY": {
+      "status": "OK",
+      "yahoo_symbol": "GE",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "GLOBAL:XAUUSD:SPOT": {
+      "status": "OK",
+      "yahoo_symbol": "GC=F",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "GLOBAL:UKOIL:SPOT": {
+      "status": "OK",
+      "yahoo_symbol": "BZ=F",
+      "tf_counts": {
+        "1d": 3098,
+        "1w": 643
+      }
+    },
+    "GLOBAL:XAGUSD:SPOT": {
+      "status": "OK",
+      "yahoo_symbol": "SI=F",
+      "tf_counts": {
+        "1d": 3098,
+        "1w": 643
+      }
+    },
+    "GLOBAL:NATURALGAS:SPOT": {
+      "status": "OK",
+      "yahoo_symbol": "NG=F",
+      "tf_counts": {
+        "1d": 3100,
+        "1w": 643
+      }
+    },
+    "GLOBAL:PALLADIUM:SPOT": {
+      "status": "OK",
+      "yahoo_symbol": "PA=F",
+      "tf_counts": {
+        "1d": 3096,
+        "1w": 643
+      }
+    },
+    "GLOBAL:COFFEE:SPOT": {
+      "status": "OK",
+      "yahoo_symbol": "KC=F",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 642
+      }
+    },
+    "GLOBAL:WHEAT:SPOT": {
+      "status": "OK",
+      "yahoo_symbol": "ZW=F",
+      "tf_counts": {
+        "1d": 3098,
+        "1w": 643
+      }
+    },
+    "GLOBAL:PLATINUM:SPOT": {
+      "status": "OK",
+      "yahoo_symbol": "PL=F",
+      "tf_counts": {
+        "1d": 3097,
+        "1w": 643
+      }
+    },
+    "GLOBAL:COPPER:SPOT": {
+      "status": "OK",
+      "yahoo_symbol": "HG=F",
+      "tf_counts": {
+        "1d": 3099,
+        "1w": 643
+      }
+    },
+    "BINANCE:BTCUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "BTCUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 19055,
+        "1d": 3178,
+        "1w": 446
+      }
+    },
+    "BINANCE:ETHUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "ETHUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 19055,
+        "1d": 3178,
+        "1w": 446
+      }
+    },
+    "BINANCE:BNBUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "BNBUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 18571,
+        "1d": 3097,
+        "1w": 434
+      }
+    },
+    "BINANCE:XRPUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "XRPUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 17502,
+        "1d": 2918,
+        "1w": 409
+      }
+    },
+    "BINANCE:SOLUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "SOLUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 12532,
+        "1d": 2088,
+        "1w": 290
+      }
+    },
+    "BINANCE:TRXUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "TRXUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 17274,
+        "1d": 2880,
+        "1w": 403
+      }
+    },
+    "BINANCE:HYPEUSDT:PERP": {
+      "status": "OK",
+      "binance_symbol": "HYPEUSDT",
+      "market_path": "futures/um",
+      "tf_counts": {
+        "4h": 2013,
+        "1d": 335,
+        "1w": 0
+      }
+    },
+    "BINANCE:ZECUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "ZECUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 15582,
+        "1d": 2597,
+        "1w": 363
+      }
+    },
+    "OKX:LEOUSDT:SPOT": {
+      "status": "SKIPPED",
+      "reason": "non_binance_provider:okx_public"
+    },
+    "BINANCE:DOGEUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "DOGEUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 14946,
+        "1d": 2491,
+        "1w": 348
+      }
+    },
+    "KUCOIN:XMRUSDT:SPOT": {
+      "status": "SKIPPED",
+      "reason": "non_binance_provider:kucoin_public"
+    },
+    "BINANCE:LINKUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "LINKUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 15964,
+        "1d": 2661,
+        "1w": 372
+      }
+    },
+    "BINANCE:ADAUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "ADAUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 17605,
+        "1d": 2935,
+        "1w": 411
+      }
+    },
+    "BINANCE:XLMUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "XLMUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 17340,
+        "1d": 2891,
+        "1w": 405
+      }
+    },
+    "BINANCE:BCHUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "BCHUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 14072,
+        "1d": 2345,
+        "1w": 327
+      }
+    },
+    "BINANCE:NEARUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "NEARUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 12148,
+        "1d": 2024,
+        "1w": 282
+      }
+    },
+    "BINANCE:LTCUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "LTCUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 18349,
+        "1d": 3060,
+        "1w": 429
+      }
+    },
+    "BINANCE:CCUSDT:PERP": {
+      "status": "OK",
+      "binance_symbol": "CCUSDT",
+      "market_path": "futures/um",
+      "tf_counts": {
+        "4h": 1088,
+        "1d": 181,
+        "1w": 0
+      }
+    },
+    "BINANCE:AVAXUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "AVAXUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 12280,
+        "1d": 2046,
+        "1w": 285
+      }
+    },
+    "BINANCE:UNIUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "UNIUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 12311,
+        "1d": 2051,
+        "1w": 285
+      }
+    },
+    "BINANCE:SUIUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "SUIUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 6560,
+        "1d": 1093,
+        "1w": 154
+      }
+    },
+    "BINANCE:GRAMUSDT:SPOT": {
+      "status": "EMPTY",
+      "binance_symbol": "GRAMUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 0,
+        "1d": 0,
+        "1w": 0
+      }
+    },
+    "BINANCE:HBARUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "HBARUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 14433,
+        "1d": 2405,
+        "1w": 336
+      }
+    },
+    "OKX:CROUSDT:SPOT": {
+      "status": "SKIPPED",
+      "reason": "non_binance_provider:okx_public"
+    },
+    "BINANCE:SHIBUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "SHIBUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 10899,
+        "1d": 1816,
+        "1w": 252
+      }
+    },
+    "BINANCE:TAOUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "TAOUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 4496,
+        "1d": 749,
+        "1w": 105
+      }
+    },
+    "BINANCE:PAXGUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "PAXGUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 12428,
+        "1d": 2071,
+        "1w": 288
+      }
+    },
+    "BINANCE:PEPEUSDT:SPOT": {
+      "status": "OK",
+      "binance_symbol": "PEPEUSDT",
+      "market_path": "spot",
+      "tf_counts": {
+        "4h": 6547,
+        "1d": 1091,
+        "1w": 154
+      }
+    },
+    "BINANCE:PIEVERSEUSDT:PERP": {
+      "status": "OK",
+      "binance_symbol": "PIEVERSEUSDT",
+      "market_path": "futures/um",
+      "tf_counts": {
+        "4h": 1005,
+        "1d": 167,
+        "1w": 0
+      }
+    }
+  }
+}
