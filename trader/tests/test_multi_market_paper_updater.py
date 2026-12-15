@@ -1,13 +1,11 @@
-"""Öncelik 4 — ABD 30 (Alpaca), BIST 30 (EOD) ve Emtia 9 (OANDA/Dukascopy) Testleri (mock)."""
+"""Öncelik 4 — Anahtarsız ABD 30, BIST 30 ve Emtia 9 (69 Enstrüman) Güncelleyici Testleri."""
 from __future__ import annotations
 
 import importlib.util
-import json
 import sqlite3
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -28,14 +26,13 @@ def _load_mod():
     return mod
 
 
-def test_blocks_live_mode_and_research_db(tmp_path: Path):
+def test_keyless_blocks_live_mode_and_research_db(tmp_path: Path):
     mod = _load_mod()
     now = datetime(2026, 12, 15, 16, 0, tzinfo=UTC)
     with pytest.raises(LiveExecutionDisabledError):
         mod.run_multi_market_update(
             bars_db_path=tmp_path / "paper_live_bars.sqlite",
             status_out_path=tmp_path / "status.json",
-            env={},
             now_override=now,
             mode="live",
         )
@@ -43,96 +40,60 @@ def test_blocks_live_mode_and_research_db(tmp_path: Path):
         mod.run_multi_market_update(
             bars_db_path=tmp_path / "faz_d_bars.sqlite",
             status_out_path=tmp_path / "status.json",
-            env={},
             now_override=now,
             mode="paper",
         )
 
 
-def test_missing_credentials_and_eod_reported_honestly(tmp_path: Path):
+def test_keyless_updates_all_69_us_bist_commodity_with_closed_bars_only(tmp_path: Path):
     mod = _load_mod()
     now = datetime(2026, 12, 15, 16, 0, tzinfo=UTC)
-    res = mod.run_multi_market_update(
-        bars_db_path=tmp_path / "paper_live_bars.sqlite",
-        status_out_path=tmp_path / "multi_status.json",
-        env={},
-        now_override=now,
-    )
-    assert res["markets"]["us"]["target"] == 30
-    assert res["markets"]["us"]["status"] == "missing_credentials"
-    assert res["markets"]["bist"]["target"] == 30
-    assert res["markets"]["bist"]["status"] == "awaiting_eod_source"
-    assert res["markets"]["commodity"]["target"] == 9
-    assert res["markets"]["commodity"]["status"] == "missing_credentials_and_eod"
+    closed_ts = int(datetime(2026, 12, 14, 0, 0, tzinfo=UTC).timestamp())
+    open_today_ts = int(datetime(2026, 12, 15, 0, 0, tzinfo=UTC).timestamp())  # henüz kapanmadı -> atılmalı
 
-
-def test_mock_alpaca_oanda_and_licensed_eod_update_without_secret_leak(tmp_path: Path):
-    mod = _load_mod()
-    now = datetime(2026, 12, 15, 16, 0, tzinfo=UTC)
-    secret_key = "SUPER_SECRET_ALPACA_999"
-    oanda_tok = "SUPER_SECRET_OANDA_888"
-
-    # İzinli yerel BIST EOD (THYAO) ve Dukascopy (COFFEECMDUSX -> price_scale=0.01)
-    bist_dir = tmp_path / "bist_eod"
-    bist_dir.mkdir()
-    (bist_dir / "THYAO.IS.csv").write_text(
-        "date,open,high,low,close,volume\n2026-12-14,290,302,288,300,1500000\n",
-        encoding="utf-8",
-    )
-    duka_dir = tmp_path / "duka_eod"
-    duka_dir.mkdir()
-    (duka_dir / "COFFEECMDUSX.csv").write_text(
-        "date,open,high,low,close,volume\n2026-12-14,25000,25500,24800,25200,500\n",
-        encoding="utf-8",
-    )
-
-    def _mock_http(url: str, *, params=None, headers=None, timeout=None):
-        if "data.alpaca.markets" in url:
-            return 200, {
-                "bars": [
-                    {"t": "2026-12-14T00:00:00Z", "o": 210.0, "h": 215.0, "l": 209.0, "c": 214.0, "v": 100000},
+    def _mock_yahoo(url: str, *, params=None, timeout=None):
+        return 200, {
+            "chart": {
+                "result": [
+                    {
+                        "timestamp": [closed_ts, open_today_ts],
+                        "indicators": {
+                            "quote": [
+                                {
+                                    "open": [200.0, 205.0],
+                                    "high": [210.0, 212.0],
+                                    "low": [195.0, 202.0],
+                                    "close": [205.0, 208.0],
+                                    "volume": [100000, 50000],
+                                }
+                            ]
+                        },
+                    }
                 ]
             }
-        if "api-fxpractice.oanda.com" in url:
-            return 200, {
-                "candles": [
-                    {"time": "2026-12-14T00:00:00Z", "complete": True, "volume": 400, "mid": {"o": "5.5", "h": "5.7", "l": "5.4", "c": "5.6"}},
-                    {"time": "2026-12-15T00:00:00Z", "complete": False, "volume": 10, "mid": {"o": "5.6", "h": "5.7", "l": "5.5", "c": "5.65"}},
-                ]
-            }
-        return 404, {}
+        }
 
     db_path = tmp_path / "paper_live_bars.sqlite"
-    status_path = tmp_path / "multi_status.json"
     res = mod.run_multi_market_update(
         bars_db_path=db_path,
-        status_out_path=status_path,
-        bist_eod_dir=bist_dir,
-        dukascopy_eod_dir=duka_dir,
-        env={
-            "APCA_API_KEY_ID": "PK_TEST",
-            "APCA_API_SECRET_KEY": secret_key,
-            "OANDA_API_TOKEN": oanda_tok,
-        },
+        status_out_path=tmp_path / "multi_status.json",
         now_override=now,
-        http_get=_mock_http,
+        http_get=_mock_yahoo,
     )
 
+    assert res["api_key_required"] is False
     assert res["markets"]["us"]["updated"] == 30
-    assert res["markets"]["bist"]["updated"] == 1
-    assert res["markets"]["commodity"]["updated"] == 2  # WHEAT_USD + COFFEECMDUSX
+    assert res["markets"]["bist"]["updated"] == 30
+    assert res["markets"]["commodity"]["updated"] == 9
 
-    # Sır sızıntısı kontrolü
-    status_raw = status_path.read_text(encoding="utf-8")
-    assert secret_key not in status_raw
-    assert oanda_tok not in status_raw
-
-    # COFFEECMDUSX price_scale=0.01 doğrulaması (25200 -> 252.0)
+    # 69 enstrüman x 1 kapanmış bar = 69 bar (bugünün açık barı atıldı!) + COFFEE/WHEAT 0.01 ölçekli
     con = sqlite3.connect(str(db_path))
     try:
-        coffee_close = con.execute(
-            "SELECT close FROM market_bars WHERE instrument_id LIKE '%COFFEE%'"
+        total = con.execute("SELECT COUNT(*) FROM market_bars").fetchone()[0]
+        assert total == 69
+        coffee_c = con.execute(
+            "SELECT close FROM market_bars WHERE instrument_id = 'GLOBAL:COFFEE:SPOT'"
         ).fetchone()[0]
-        assert abs(coffee_close - 252.0) < 1e-6
+        assert abs(coffee_c - 2.05) < 1e-6
     finally:
         con.close()
