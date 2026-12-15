@@ -175,7 +175,7 @@ def fetch_closed_crypto_bars(
     tf: str,
     *,
     now_utc: datetime,
-    limit: int = 120,
+    limit: int = 260,
     http_get: Callable[..., tuple[int, Any]] = _default_http_get,
 ) -> list[MarketBar]:
     """Resmi ücretsiz public REST uçlarından kapanmış mumları çeker."""
