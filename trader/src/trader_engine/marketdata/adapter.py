@@ -960,6 +960,8 @@ class SQLiteBarMarketDataAdapter(MarketDataAdapter):
             (instrument_id, timeframe.lower(), s_iso, e_iso),
         )
         rows = [self._row_to_bar(r) for r in cur.fetchall()]
+        if self.enforce_holdout_lock:
+            rows = [b for b in rows if b.close_ts.astimezone(timezone.utc) < SWING_HOLDOUT_START]
         if decision_ts is not None:
             rows = completed_bars_at(rows, decision_ts)
         return rows

@@ -569,3 +569,122 @@ def test_e7_scan_core8_never_skips_warmup_or_cooldown_and_chronological_maxdd():
     assert summ["n_forced_mtm"] == 1
     assert summ["max_drawdown_r"] == pytest.approx(1.0, abs=1e-6)
 
+
+def test_ex_b_chandelier_uses_dynamic_atr14_series():
+    """EX-B Chandelier trailing stop dondurulmus entry_atr yerine bar-bazli atr14_series[k-1] kullanir."""
+    bars = [
+        MarketBar("TEST:SYM", "fix", "1d", _utc(2026, 4, 1), _utc(2026, 4, 2), _utc(2026, 4, 2), 100.0, 115.0, 100.0, 114.0, 1000.0, "USD"),
+        MarketBar("TEST:SYM", "fix", "1d", _utc(2026, 4, 2), _utc(2026, 4, 3), _utc(2026, 4, 3), 114.0, 116.0, 111.5, 115.0, 1000.0, "USD"),
+        MarketBar("TEST:SYM", "fix", "1d", _utc(2026, 4, 3), _utc(2026, 4, 4), _utc(2026, 4, 4), 115.0, 115.0, 112.5, 113.0, 1000.0, "USD"),
+        MarketBar("TEST:SYM", "fix", "1d", _utc(2026, 4, 4), _utc(2026, 4, 5), _utc(2026, 4, 5), 113.0, 120.0, 113.0, 120.0, 1000.0, "USD"),
+    ]
+    zero_cost = SwingCostProfile(fee_bps_per_side=0.0, entry_slip_bps=0.0, exit_slip_bps=0.0, stop_slip_bps=0.0)
+
+    # 1. atr14_series=None -> frozen entry_atr=10.0 -> chandelier stop stays below 90.0 -> forced MTM at 120.0
+    res_frozen = evaluate_swing_trade_after_costs(
+        signal_id="sig_frozen",
+        instrument_id="TEST:SYM",
+        strategy_id="S01A",
+        timeframe="1d",
+        exit_policy="EX-B",
+        direction="long",
+        entry_price=100.0,
+        initial_stop=90.0,
+        entry_atr=10.0,
+        future_bars=bars,
+        cost=zero_cost,
+        chandelier_n=3.0,
+        force_close_at_end=True,
+    )
+    assert res_frozen.closed is True
+    assert res_frozen.exit_reason == "forced_mtm_end"
+    assert res_frozen.bars_held == 4
+    assert res_frozen.exit_price == pytest.approx(120.0)
+    assert res_frozen.net_r == pytest.approx(2.0)
+
+    # 2. atr14_series=[10.0, 1.0, 1.0, 1.0] -> bar 1 uses 10.0 (stop=90, survives bar 2 low=111.5),
+    #    bar 2 uses 1.0 (stop=116-3=113.0), bar 3 hits 113.0
+    res_step = evaluate_swing_trade_after_costs(
+        signal_id="sig_step",
+        instrument_id="TEST:SYM",
+        strategy_id="S01A",
+        timeframe="1d",
+        exit_policy="EX-B",
+        direction="long",
+        entry_price=100.0,
+        initial_stop=90.0,
+        entry_atr=10.0,
+        future_bars=bars,
+        cost=zero_cost,
+        atr14_series=[10.0, 1.0, 1.0, 1.0],
+        chandelier_n=3.0,
+        force_close_at_end=True,
+    )
+    assert res_step.closed is True
+    assert res_step.exit_reason == "intrabar_stop_hit"
+    assert res_step.bars_held == 3
+    assert res_step.exit_price == pytest.approx(113.0)
+    assert res_step.net_r == pytest.approx(1.3)
+
+    # 3. atr14_series=[1.0, 1.0, 1.0, 1.0] -> bar 1 uses 1.0 (stop=115-3=112.0), bar 2 low=111.5 hits 112.0
+    res_bar1 = evaluate_swing_trade_after_costs(
+        signal_id="sig_bar1",
+        instrument_id="TEST:SYM",
+        strategy_id="S01A",
+        timeframe="1d",
+        exit_policy="EX-B",
+        direction="long",
+        entry_price=100.0,
+        initial_stop=90.0,
+        entry_atr=10.0,
+        future_bars=bars,
+        cost=zero_cost,
+        atr14_series=[1.0, 1.0, 1.0, 1.0],
+        chandelier_n=3.0,
+        force_close_at_end=True,
+    )
+    assert res_bar1.closed is True
+    assert res_bar1.exit_reason == "intrabar_stop_hit"
+    assert res_bar1.bars_held == 2
+    assert res_bar1.exit_price == pytest.approx(112.0)
+    assert res_bar1.net_r == pytest.approx(1.2)
+
+
+def test_sqlite_read_history_excludes_holdout_crossing_weekly_bar(tmp_path):
+    """read_history enforce_holdout_lock=True iken open_ts < 2026-05-01 ama close_ts >= 2026-05-01 olan haftalik mumu dislar."""
+    from trader_engine.marketdata.adapter import SWING_HOLDOUT_START, SQLiteBarMarketDataAdapter
+
+    db_path = tmp_path / "holdout_week.sqlite"
+    iid = "GLOBAL:TEST:SPOT"
+    pre_bar = MarketBar(
+        iid, "test", "1w",
+        _utc(2026, 4, 20), _utc(2026, 4, 27), _utc(2026, 4, 27),
+        100.0, 105.0, 99.0, 104.0, 500.0, "USD",
+    )
+    crossing_bar = MarketBar(
+        iid, "test", "1w",
+        _utc(2026, 4, 27), _utc(2026, 5, 4), _utc(2026, 5, 4),
+        104.0, 108.0, 103.0, 107.0, 600.0, "USD",
+    )
+    exact_boundary_bar = MarketBar(
+        iid, "test", "1w",
+        _utc(2026, 4, 24), _utc(2026, 5, 1), _utc(2026, 5, 1),
+        102.0, 106.0, 101.0, 105.0, 550.0, "USD",
+    )
+
+    store_open = SQLiteBarMarketDataAdapter(db_path, enforce_holdout_lock=False)
+    try:
+        assert store_open.upsert_bars([pre_bar, exact_boundary_bar, crossing_bar], reject_holdout=False) == 3
+        unfiltered = store_open.read_history(iid, "1w", _utc(2026, 4, 1), _utc(2026, 5, 10))
+        assert len(unfiltered) == 3
+    finally:
+        store_open.close()
+
+    store_locked = SQLiteBarMarketDataAdapter(db_path, enforce_holdout_lock=True)
+    try:
+        rows = store_locked.read_history(iid, "1w", _utc(2026, 4, 1), SWING_HOLDOUT_START)
+        assert [b.open_ts for b in rows] == [_utc(2026, 4, 20)]
+        assert all(b.close_ts < SWING_HOLDOUT_START for b in rows)
+    finally:
+        store_locked.close()
+

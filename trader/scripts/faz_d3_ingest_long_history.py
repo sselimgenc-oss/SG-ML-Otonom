@@ -189,7 +189,7 @@ def fetch_yahoo_long(meta: Any) -> tuple[list[MarketBar], dict[str, Any]]:
                     close=c_f,
                     volume=v_f,
                     currency=currency,
-                    adjustment_type="total_return",
+                    adjustment_type="split_adjusted",
                     is_complete=True,
                     quality_flags=(),
                 )

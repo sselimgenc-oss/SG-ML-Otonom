@@ -375,6 +375,7 @@ def evaluate_swing_trade_after_costs(
     future_bars: Sequence[object],
     cost: SwingCostProfile = SwingCostProfile(),
     allow_holdout: bool = False,
+    atr14_series: Sequence[float | None] | None = None,
     close_exit_refs: Sequence[float | None] | None = None,
     confirmed_hls: Sequence[float | None] | None = None,
     confirmed_lhs: Sequence[float | None] | None = None,
@@ -440,6 +441,17 @@ def evaluate_swing_trade_after_costs(
 
     for k, b in enumerate(future_bars, start=1):
         bars_held = k
+        bar_atr = (
+            float(atr14_series[k - 1])
+            if (
+                atr14_series is not None
+                and k - 1 < len(atr14_series)
+                and atr14_series[k - 1] is not None
+                and is_finite_num(atr14_series[k - 1])
+                and float(atr14_series[k - 1]) > 0
+            )
+            else entry_atr
+        )
         ev = evaluate_exit_bar(
             st,
             bar_idx=k,
@@ -447,7 +459,7 @@ def evaluate_swing_trade_after_costs(
             bar_high=float(getattr(b, "high")),
             bar_low=float(getattr(b, "low")),
             bar_close=float(getattr(b, "close")),
-            atr14=entry_atr,
+            atr14=bar_atr,
             close_exit_ref=close_exit_refs[k - 1] if (close_exit_refs and k - 1 < len(close_exit_refs)) else None,
             confirmed_hl=confirmed_hls[k - 1] if (confirmed_hls and k - 1 < len(confirmed_hls)) else None,
             confirmed_lh=confirmed_lhs[k - 1] if (confirmed_lhs and k - 1 < len(confirmed_lhs)) else None,
