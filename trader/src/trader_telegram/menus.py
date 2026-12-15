@@ -555,6 +555,7 @@ class MenuRenderer:
                 ("Ay", "m:perf:month"),
                 ("Tümü", "m:perf:all"),
             ],
+            [("📈 Kümülatif R Grafiği (PNG)", "a:chart:perf")],
             _nav_footer(route, "m:home"),
         ]
         return fit_text("\n".join(lines)), _kb(rows)

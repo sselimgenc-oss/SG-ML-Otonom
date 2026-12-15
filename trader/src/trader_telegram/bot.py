@@ -10,8 +10,10 @@ from typing import Any
 from trader_core.telegram import TelegramClient, TelegramError, mask
 
 from .auth import authorize_callback, authorize_message
+from .charts import render_cumulative_r_png
 from .config import ControlCenterConfig
 from .menus import MenuRenderer, ReadOnlySnapshot
+from .notifier import ControlCenterNotifier
 from .reader import load_readonly_snapshot
 from .state import BotStateStore
 
@@ -53,11 +55,9 @@ class ControlCenterBot:
         self.start_ts = self.now_fn().timestamp()
         self.client = client or TelegramClient(cfg.token, http_post=http_post, sleep=sleep_fn)
         self.state = BotStateStore(cfg.state_dir, now_fn=self.now_fn, token_for_mask=cfg.token)
-        self.renderer = MenuRenderer(
-            cfg,
-            self.state,
-            snapshot_fn=snapshot_fn or (lambda: load_readonly_snapshot(cfg, now_fn=self.now_fn)),
-        )
+        self._snapshot_fn = snapshot_fn or (lambda: load_readonly_snapshot(cfg, now_fn=self.now_fn))
+        self.renderer = MenuRenderer(cfg, self.state, snapshot_fn=self._snapshot_fn)
+        self.notifier = ControlCenterNotifier(cfg, self.client, self.state, now_fn=self.now_fn)
         self._seen_updates: set[int] = set()
 
     def process_updates(self, updates: list[Mapping[str, Any]]) -> int:
@@ -81,7 +81,9 @@ class ControlCenterBot:
     def poll_once(self) -> int:
         offset = self.state.get_offset()
         updates = self.client.get_updates(offset, timeout=self.cfg.poll_timeout_s)
-        return self.process_updates(updates)
+        count = self.process_updates(updates)
+        self.notifier.poll_signal_notifications()
+        return count
 
     def run_forever(self, stop_fn: Callable[[], bool] | None = None) -> None:
         should_stop = stop_fn or (lambda: False)
@@ -169,6 +171,30 @@ class ControlCenterBot:
         data = str(cb.get("data") or "").strip()
         msg = cb.get("message") or {}
         message_id = msg.get("message_id")
+
+        if data == "a:chart:perf":
+            snap = self._snapshot_fn()
+            r_vals = [
+                float(t["r_multiple"])
+                for t in reversed(snap.closed_trades)
+                if isinstance(t.get("r_multiple"), (int, float))
+            ]
+            png = render_cumulative_r_png(r_vals)
+            if png is None:
+                if cb_id:
+                    self.client.answer_callback_query(cb_id, "Grafik için en az 2 kapanan işlem gerekir.")
+            else:
+                self.client.send_document(
+                    self.cfg.chat_id,
+                    "performans_r_egrisi.png",
+                    png,
+                    caption=f"📈 Kümülatif R Eğrisi (n={len(r_vals)} kapanan ana işlem)",
+                    disable_notification=True,
+                )
+                if cb_id:
+                    self.client.answer_callback_query(cb_id, "Grafik gönderildi.")
+            self.state.append_audit("chart_callback", update_id=uid, ok=png is not None)
+            return
 
         text, markup, toast = self.renderer.render(data)
         if isinstance(message_id, int) and not isinstance(message_id, bool):
