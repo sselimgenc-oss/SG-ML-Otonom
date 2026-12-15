@@ -1,5 +1,8 @@
 # SG-ML-Otonom — Antigravity Ajan Bağlamı ve Kuralları (`GEMINI.md`)
 
+> **Antigravity liderlik devri · 15 Aralık 2026**  
+> Güncel başlangıç noktası `main`. Önce [takım devrini](trader/docs/devir/TAKIM_LIDERI_DEVIR_FORMU.md) ve [Telegram 12A planını](trader/docs/devir/TELEGRAM_12A.md) oku. İlk teslim yalnızca menü tasarımı ve veri incelemesi. Telegram öncelikli. Web yayını askıda. Eski görev sıraları ve önceki dal bilgileri tarihsel kayıttır. Güvenlik sınırları geçerlidir.
+
 Bu dosya, `SG-ML-Otonom` projesini **Windows + Google Antigravity** ortamında devralacak yeni yapay zekâ ajanı için tek yetkili başlangıç kılavuzudur. İşe başlamadan önce `trader/docs/devir/` altındaki 7 devamlılık dokümanını (`PROJECT_STATE.md`, `TECHNICAL_DECISIONS.md`, `TASK_QUEUE.md`, `STRATEGY_REGISTRY.md`, `DATA_SOURCE_PLAN.md`, `KNOWN_ISSUES.md`, `NEXT_SESSION_HANDOVER.md`) oku.
 
 ## 1. Proje Kimliği ve Tek Proje Kuralı
@@ -28,8 +31,8 @@ Bu dosya, `SG-ML-Otonom` projesini **Windows + Google Antigravity** ortamında d
 
 ## 3A. Kesin Enstrüman Seçimi Kuralı (`TD-014` & `TD-020` — 2026-12-14)
 - **Tüm enstrümanlar yalnızca proje sahibi tarafından belirlenir.** Ajan kendiliğinden hisse, kripto, emtia veya ETF **seçmez**.
-- Proje sahibinin resmi **98 enstrümanlık listesi** [universe.production.json](file:///home/antigravity/sselimgenc-oss/SG-ML-Otonom/trader/config/universe.production.json) dosyasına işlenmiştir ve `load_universe_config(..., allow_fixture=False)` ile doğrulanmıştır.
-- Boş şablon ([universe.template.json](file:///home/antigravity/sselimgenc-oss/SG-ML-Otonom/trader/config/universe.template.json)) geriye dönük sözleşme testi için korunur; test amaçlı sentetik enstrümanlar (`is_fixture=True` veya `SYN_*`) üretim evrenine **asla eklenmez**.
+- Proje sahibinin resmi **98 enstrümanlık listesi** [universe.production.json](trader/config/universe.production.json) dosyasına işlenmiştir ve `load_universe_config(..., allow_fixture=False)` ile doğrulanmıştır.
+- Boş şablon ([universe.template.json](trader/config/universe.template.json)) geriye dönük sözleşme testi için korunur; test amaçlı sentetik enstrümanlar (`is_fixture=True` veya `SYN_*`) üretim evrenine **asla eklenmez**.
 
 ## 4. Kesin Güvenlik Sınırları ve Kırmızı Çizgiler
 - **Canlı/Testnet Kilidi**: `LiveExecutionDisabledError` kilidini **ASLA** kaldırma veya gevşetme. Otomatik gerçek emir gönderimi yasaktır.
@@ -39,7 +42,7 @@ Bu dosya, `SG-ML-Otonom` projesini **Windows + Google Antigravity** ortamında d
 - **Veri Dürüstlüğü**: Harici veri eksikliğinde ML özelliklerine (`F10, F13, F14, F23, F24`) sahte/sabit değer yazma (`None` + `missing_reason` koru); `open[t+1]` gelecek veri sızıntısına izin verme.
 - **Depo Hijyeni & GitHub Sürekli Senkronu (`TD-021`)**: Proje sahibinin daimi yetkisi gereği `development/swing-signal-system` dalı doğrulanmış test kapısı sonrası otomatik `commit` + `push` ile güncel tutulur. `main` dalına merge/push, `force-push`, dosya silme, sır commit'i ve mevcut testleri `skip`/`xfail` ile bastırma kesinlikle yasaktır.
 
-## 5. Kalan Görevler (Öncelik Sırasıyla)
+## 5. Önceki faz planı (tarihsel)
 1. **Şimdi — FAZ D Kalan Piyasalar & FAZ E Kripto-29 Pilot Backtest (`TD-020`/`TD-021`)**:
    - **Tamamlandı (29/29):** Kripto 29 (Binance Spot/USD-M + KuCoin + OKX — **458.659 bar**, `< 2026-05-01`) yerel `trader/var/faz_d_bars.sqlite` deposuna indirildi.
    - **Hemen Şimdi (Takım Lideri İnisiyatifiyle):** Kripto 29 gerçek verisi üzerinde **FAZ E Pilot Backtest** (8 strateji × 7 çıkış × 5/15/30/60 dk manuel gecikme, maliyet sonrası net-R).
