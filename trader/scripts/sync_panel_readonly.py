@@ -23,6 +23,8 @@ PLAIN_FILES: tuple[str, ...] = (
     "ml1_ogren/durum.json",
     "ml1_ogren/model_32.json",
     "notifications_main.jsonl",
+    "crypto29_scan_state.json",
+    "multi_market_status.json",
 )
 
 SQLITE_FILES: tuple[str, ...] = (

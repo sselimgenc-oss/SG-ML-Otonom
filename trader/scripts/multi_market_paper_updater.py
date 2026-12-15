@@ -440,12 +440,29 @@ def run_multi_market_update(
                 fh.flush()
             emitted_new = len(to_append)
 
+    usdtry_rate: float | None = None
+    try:
+        st_fx, body_fx = http_get(
+            YAHOO_CHART_URL.format(symbol=quote("USDTRY=X", safe="")),
+            params={"interval": "1d", "range": "5d"},
+        )
+        if st_fx == 200 and isinstance(body_fx, Mapping):
+            res_fx = ((body_fx.get("chart") or {}).get("result") or [])
+            if res_fx and isinstance(res_fx[0], Mapping):
+                closes_fx = (((res_fx[0].get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
+                valid_fx = [v for v in (_finite(x) for x in closes_fx) if v is not None and v > 0]
+                if valid_fx:
+                    usdtry_rate = round(valid_fx[-1], 4)
+    except Exception:  # noqa: BLE001
+        usdtry_rate = None
+
     out_path = status_out_path or (learner_dir / "multi_market_status.json")
     report = {
         "schema": "multi_market_paper_updater/3",
         "updated_at_utc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "live_execution_disabled": True,
         "api_key_required": False,
+        "usdtry_rate": usdtry_rate,
         "emitted_new_signals": emitted_new,
         "markets": markets_report,
     }

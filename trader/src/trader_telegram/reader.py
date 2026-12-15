@@ -625,21 +625,58 @@ def load_readonly_snapshot(
         risk_map=risk_map,
     )
 
-    # 8. Piyasa tazeliği (opsiyonel faz_d_bars.sqlite)
+    # 8. 98 Enstrüman Piyasa Tazeliği (crypto29_scan_state.json + multi_market_status.json + opsiyonel faz_d_bars.sqlite)
     mkt_connected = {"crypto": False, "us": False, "bist": False, "commodity": False}
     mkt_notes = {
-        "crypto": "Otomatik 4H tarama henüz etkin değil",
-        "us": "Bağlı değil (sonraki aşama)",
-        "bist": "Bağlı değil (sonraki aşama)",
-        "commodity": "Bağlı değil (sonraki aşama)",
+        "crypto": "İlk 4H tarama bekleniyor",
+        "us": "İlk günlük tarama bekleniyor",
+        "bist": "İlk günlük tarama bekleniyor",
+        "commodity": "İlk günlük tarama bekleniyor",
     }
     active_inst_count = 0
-    bars_info = _read_bars_freshness(cfg.data_dir / "faz_d_bars.sqlite", now)
-    for mkt, (is_conn, note, cnt) in bars_info.items():
-        mkt_connected[mkt] = is_conn
-        mkt_notes[mkt] = note
-        if is_conn:
-            active_inst_count += cnt
+
+    c29_state = _read_json_safe(cfg.data_dir / "crypto29_scan_state.json")
+    if isinstance(c29_state, Mapping):
+        c_ok = bool(c29_state.get("freshness_ok"))
+        c_cnt = int(c29_state.get("fresh_4h_count", 0) or 0)
+        c_tot = int(c29_state.get("total_crypto", 29) or 29)
+        c_bar = parse_iso_utc(c29_state.get("last_processed_4h_close_utc") or c29_state.get("updated_at_utc"))
+        mkt_connected["crypto"] = c_ok
+        mkt_notes["crypto"] = f"{c_cnt}/{c_tot} güncel · Son 4H: {fmt_tsi_short(c_bar)}"
+        if c_ok:
+            active_inst_count += c_cnt
+
+    mm_state = _read_json_safe(cfg.data_dir / "multi_market_status.json")
+    usdtry_live = _f((mm_state or {}).get("usdtry_rate"))
+    if isinstance(mm_state, Mapping) and isinstance(mm_state.get("markets"), Mapping):
+        mm_upd_dt = parse_iso_utc(mm_state.get("updated_at_utc"))
+        for mkt in ("us", "bist", "commodity"):
+            blk = mm_state["markets"].get(mkt)
+            if not isinstance(blk, Mapping):
+                continue
+            upd_n = int(blk.get("updated", 0) or 0)
+            tgt_n = int(blk.get("target", mkt_targets.get(mkt, 0)) or 0)
+            is_ok = blk.get("status") == "ok" and upd_n > 0
+            mkt_connected[mkt] = is_ok
+            mkt_notes[mkt] = f"{upd_n}/{tgt_n} güncel · Son 1D: {fmt_tsi_short(mm_upd_dt)}"
+            if is_ok:
+                active_inst_count += upd_n
+
+    # BIST açık pozisyonlarında USD karşılığı eksikse güncel USD/TRY kuruyla tamamla
+    if usdtry_live is not None and usdtry_live > 0.0:
+        for pos in open_positions:
+            if (pos.get("market") == "bist" or pos.get("quote_currency") == "TRY") and pos.get("unrealized_pnl_usd") is None:
+                pnl_try = _f(pos.get("unrealized_pnl_try"))
+                if pnl_try is not None:
+                    pos["unrealized_pnl_usd"] = round(pnl_try / usdtry_live, 4)
+
+    if active_inst_count == 0:
+        bars_info = _read_bars_freshness(cfg.data_dir / "faz_d_bars.sqlite", now)
+        for mkt, (is_conn, note, cnt) in bars_info.items():
+            mkt_connected[mkt] = is_conn
+            mkt_notes[mkt] = note
+            if is_conn:
+                active_inst_count += cnt
 
     # Kapananları en yeni üstte sırala
     closed_trades.sort(key=lambda x: x["exit_ts"] or datetime.min.replace(tzinfo=UTC), reverse=True)
