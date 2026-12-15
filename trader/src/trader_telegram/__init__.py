@@ -12,6 +12,7 @@ from .auth import AuthResult, authorize_callback, authorize_message
 from .bot import ControlCenterBot
 from .config import ConfigError, ControlCenterConfig
 from .menus import MAIN_MENU_ROUTES, MenuRenderer, ReadOnlySnapshot, build_default_snapshot
+from .reader import load_readonly_snapshot
 from .state import BotStateStore
 
 __all__ = [
@@ -26,4 +27,5 @@ __all__ = [
     "authorize_callback",
     "authorize_message",
     "build_default_snapshot",
+    "load_readonly_snapshot",
 ]

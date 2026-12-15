@@ -1,0 +1,673 @@
+"""GÖREV-12C salt-okunur veri okuyucu ve performans/ML1 hesaplayıcı.
+
+Güvenlik ve bütünlük ilkeleri:
+- Motor (trader_engine) asla import edilmez.
+- Tüm SQLite dosyaları yalnızca salt-okunur (mode=ro) açılır; orijinal dosyalara veya WAL'a yazılmaz.
+- Eksik veride sayı uydurulmaz ('Veri yok' + gerekçe).
+- Farklı para birimleri (TRY, USD, USDT) doğrudan toplanmaz; ortak ölçü R'dir.
+- Eski/süresi dolmuş bildirim kayıtları güncel sinyal gibi gösterilmez.
+- Yalnızca 5 Ana Strateji (paper_strategies.json -> main) aktif sinyal listesine alınır.
+"""
+from __future__ import annotations
+
+import json
+import math
+import sqlite3
+from collections import Counter
+from collections.abc import Callable, Mapping
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from trader_core import ml1_gorunum as MG
+from trader_core import panel_data as P
+
+from .config import ControlCenterConfig
+from .menus import (
+    MARKET_LABELS,
+    ReadOnlySnapshot,
+    fmt_tsi_short,
+    parse_iso_utc,
+)
+
+UTC = timezone.utc
+TR = timezone(timedelta(hours=3))
+CRYPTO_FRESH_MAX_AGE_S = 8 * 3600  # 4H mumlar için 8 saat tazelik eşiği
+MIN_BUCKET_SAMPLE = 5
+
+
+def _read_json_safe(path: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _connect_sqlite_ro(path: Path) -> sqlite3.Connection | None:
+    if not path.is_file():
+        return None
+    uri = f"file:{quote(str(path.resolve()))}?mode=ro"
+    try:
+        return sqlite3.connect(uri, uri=True, timeout=2.0)
+    except sqlite3.Error:
+        try:
+            return sqlite3.connect(f"{uri}&immutable=1", uri=True, timeout=2.0)
+        except sqlite3.Error:
+            return None
+
+
+def _f(val: Any) -> float | None:
+    if isinstance(val, bool) or val is None:
+        return None
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return None
+    return num if math.isfinite(num) else None
+
+
+def _day_start_tr_utc(now: datetime, days_back: int = 0) -> datetime:
+    d0 = now.astimezone(TR).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_back)
+    return d0.astimezone(UTC)
+
+
+def _infer_market_from_pair(pair: str, features: Mapping[str, Any] | None = None) -> str:
+    ft = features if isinstance(features, Mapping) else {}
+    inst = str(ft.get("instrument_id") or "").upper()
+    qcur = str(ft.get("quote_currency") or "").upper()
+    if inst.startswith("BIST:") or qcur == "TRY" or pair.upper().endswith(".IS"):
+        return "bist"
+    if inst.startswith(("DUKASCOPY:", "OANDA:", "COMMODITY:")):
+        return "commodity"
+    if inst.startswith(("NASDAQ:", "NYSE:", "ARCA:", "ALPACA:")):
+        return "us"
+    if inst.startswith(("BINANCE:", "KUCOIN:", "OKX:")) or pair.upper().endswith("USDT"):
+        return "crypto"
+    return "crypto"
+
+
+def _compute_period_perf(
+    closed: list[dict[str, Any]],
+    skipped: list[dict[str, Any]],
+    since: datetime | None,
+) -> dict[str, Any]:
+    sel = [t for t in closed if since is None or (t["exit_ts"] is not None and t["exit_ts"] >= since)]
+    sel_sk = [d for d in skipped if since is None or (d["ts"] is not None and d["ts"] >= since)]
+    n = len(sel)
+    rs = [t["r_multiple"] for t in sel if t["r_multiple"] is not None]
+    wins = sum(1 for r in rs if r > 0.0)
+    losses = sum(1 for r in rs if r <= 0.0)
+    pos_r = math.fsum(r for r in rs if r > 0.0)
+    neg_r = math.fsum(abs(r) for r in rs if r < 0.0)
+    total_r = math.fsum(rs) if rs else None
+    avg_r = (total_r / len(rs)) if rs else None
+    pf = (pos_r / neg_r) if (neg_r > 0.0) else None
+
+    # Kronolojik kümülatif R eğrisinden maksimum düşüş (R)
+    max_dd_r: float | None = None
+    if rs:
+        ordered = sorted(
+            (t for t in sel if t["r_multiple"] is not None),
+            key=lambda x: x["exit_ts"] or datetime.min.replace(tzinfo=UTC),
+        )
+        cum = 0.0
+        peak = 0.0
+        worst_dd = 0.0
+        for t in ordered:
+            cum += float(t["r_multiple"])
+            peak = max(peak, cum)
+            worst_dd = min(worst_dd, cum - peak)
+        max_dd_r = worst_dd
+
+    by_market: dict[str, dict[str, Any]] = {}
+    for t in sel:
+        mkt = t["market"]
+        bucket = by_market.setdefault(mkt, {"n": 0, "total_r": 0.0})
+        bucket["n"] += 1
+        if t["r_multiple"] is not None:
+            bucket["total_r"] += float(t["r_multiple"])
+
+    skip_counts = Counter(d["reason"] for d in sel_sk if d.get("reason"))
+
+    return {
+        "n": n,
+        "wins": wins,
+        "losses": losses,
+        "win_rate": (wins / len(rs) * 100.0) if rs else None,
+        "total_r": round(total_r, 3) if total_r is not None else None,
+        "avg_r": round(avg_r, 3) if avg_r is not None else None,
+        "profit_factor": round(pf, 2) if pf is not None else None,
+        "max_dd_r": round(max_dd_r, 3) if max_dd_r is not None else None,
+        "by_market": {k: {"n": v["n"], "total_r": round(v["total_r"], 2)} for k, v in by_market.items()},
+        "skipped_count": len(sel_sk),
+        "skip_reasons": dict(skip_counts.most_common(4)),
+    }
+
+
+def _compute_ml1_summary(
+    closed: list[dict[str, Any]],
+    scored_decisions: list[float],
+    durum: dict[str, Any] | None,
+    model_doc: dict[str, Any] | None,
+) -> dict[str, Any]:
+    asama = (durum or {}).get("asama")
+    if asama == "suzme":
+        status_txt = "Aktif (Puanlama / Süzme)"
+    elif asama == "ogrenme":
+        status_txt = "Öğrenme aşaması"
+    elif scored_decisions:
+        status_txt = "Puanlama kayıtları mevcut (durum.json yok)"
+    else:
+        status_txt = "Veri yok (durum.json ve puanlı karar bulunamadı)"
+
+    train_samples: Any = "Veri yok (model_32.json 4 kopyada yok)"
+    roc_auc_txt = "Veri yok"
+    if isinstance(model_doc, Mapping):
+        ns = model_doc.get("n_samples") or model_doc.get("train_samples") or model_doc.get("total_samples")
+        if isinstance(ns, int) and ns > 0:
+            train_samples = f"{ns:,}".replace(",", ".")
+        auc = _f(model_doc.get("roc_auc") or (model_doc.get("metrics") or {}).get("roc_auc"))
+        if auc is not None:
+            roc_auc_txt = f"{auc:.4f}"
+
+    kal = (durum or {}).get("kalibrasyon")
+    if isinstance(kal, Mapping) and kal.get("n") is not None:
+        ece = _f(kal.get("ece"))
+        kal_txt = (
+            f"{'Geçti' if kal.get('gecti') else 'Geçmedi'} "
+            f"(n={kal.get('n')}, sapma={f'%{ece*100:.1f}' if ece is not None else 'Veri yok'})"
+        )
+    else:
+        kal_txt = "Henüz hesaplanmadı (gölge gözlem)"
+
+    # Skor kovalarına göre gerçekleşen sonuçlar (yalnız kapanan ve puanlı işlemler)
+    scored_closed = [t for t in closed if t["ml1_skor"] is not None and t["r_multiple"] is not None]
+    bucket_defs = (
+        ("0,60+", lambda s: s >= 0.60),
+        ("0,50–0,60", lambda s: 0.50 <= s < 0.60),
+        ("< 0,50", lambda s: s < 0.50),
+    )
+    buckets: list[str] = []
+    for label, pred in bucket_defs:
+        sub = [t for t in scored_closed if pred(float(t["ml1_skor"]))]
+        if not sub:
+            buckets.append(f"{label}: Veri yok (n=0)")
+        elif len(sub) < MIN_BUCKET_SAMPLE:
+            avg_r = math.fsum(float(t["r_multiple"]) for t in sub) / len(sub)
+            buckets.append(f"{label}: Az örneklem (n={len(sub)}, ort. {avg_r:+.2f} R)")
+        else:
+            wins = sum(1 for t in sub if float(t["r_multiple"]) > 0.0)
+            wr = wins / len(sub) * 100.0
+            avg_r = math.fsum(float(t["r_multiple"]) for t in sub) / len(sub)
+            buckets.append(f"{label}: %{wr:.1f} ({wins}/{len(sub)}) · ort. {avg_r:+.2f} R")
+
+    dist_txt = "Veri yok"
+    if scored_decisions:
+        s_sorted = sorted(scored_decisions)
+        med = s_sorted[len(s_sorted) // 2]
+        dist_txt = f"n={len(s_sorted)} · min {s_sorted[0]:.2f} / medyan {med:.2f} / maks {s_sorted[-1]:.2f}"
+
+    return {
+        "status": status_txt,
+        "train_samples": train_samples,
+        "roc_auc": roc_auc_txt,
+        "calibration": kal_txt,
+        "score_dist": dist_txt,
+        "scored_closed_n": len(scored_closed),
+        "buckets": buckets,
+    }
+
+
+def _read_notifications_jsonl(
+    path: Path,
+    *,
+    main_strategies: set[str],
+    now: datetime,
+    risk_map: Mapping[str, float],
+) -> tuple[list[dict[str, Any]], int]:
+    """notifications_main.jsonl okur: yalnız 5 Ana Strateji ve süresi dolmamış aktif sinyaller."""
+    if not path.is_file():
+        return [], 0
+    active: list[dict[str, Any]] = []
+    expired_count = 0
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return [], 0
+
+    for raw in lines:
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            rec = json.loads(raw)
+        except ValueError:
+            continue
+        if not isinstance(rec, Mapping):
+            continue
+
+        s_ids = [str(s).strip().upper() for s in (rec.get("short_strategy_ids") or []) if str(s).strip()]
+        if not s_ids:
+            sel_s = str(rec.get("selected_strategy_id") or "").strip().upper()
+            if sel_s:
+                s_ids = [sel_s]
+        # Savunmacı kural: yalnızca 5 Ana Strateji aktif sinyal olabilir
+        allowed_s = [s for s in s_ids if s in main_strategies]
+        if not allowed_s:
+            continue
+
+        payload = rec.get("payload") if isinstance(rec.get("payload"), Mapping) else {}
+        ts_block = payload.get("timestamps") if isinstance(payload.get("timestamps"), Mapping) else {}
+        expiry_dt = parse_iso_utc(rec.get("expiry_ts") or ts_block.get("expiry_ts"))
+        decision_dt = parse_iso_utc(rec.get("decision_ts") or ts_block.get("bar_close_ts"))
+
+        # Eski / süresi dolmuş kayıtlar güncel sinyal olarak sunulmaz!
+        is_expired = False
+        if expiry_dt is not None:
+            is_expired = expiry_dt < now
+        elif decision_dt is not None:
+            is_expired = (now - decision_dt) > timedelta(hours=24)
+        else:
+            is_expired = True
+
+        if is_expired:
+            expired_count += 1
+            continue
+
+        mkt = str(rec.get("market") or "crypto").lower()
+        inst_id = str(rec.get("instrument_id") or "?")
+        sym = inst_id.split(":")[1] if ":" in inst_id else inst_id
+        active.append(
+            {
+                "group_id": rec.get("group_id"),
+                "instrument_id": inst_id,
+                "symbol": sym,
+                "market": mkt,
+                "direction": str(payload.get("direction") or rec.get("direction") or "-"),
+                "timeframe": str(payload.get("timeframe") or rec.get("timeframe") or "-"),
+                "strategies": allowed_s,
+                "strategy_id": allowed_s[0],
+                "entry_price": payload.get("signal_close", "Veri yok"),
+                "stop": payload.get("initial_stop", "Veri yok"),
+                "exit_policy": payload.get("exit_policy") or "-",
+                "target": None,  # Sabit hedef yoksa menü "Dinamik çıkış (EX-...)" yazar
+                "last_price": payload.get("signal_close", "Veri yok"),
+                "last_price_ts": fmt_tsi_short(decision_dt),
+                "risk_pct": float(risk_map.get(mkt, 0.01)),
+                "ml1_skor": _f(rec.get("ml1_skor")),
+                "expiry_tsi": fmt_tsi_short(expiry_dt),
+            }
+        )
+
+    return active, expired_count
+
+
+def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] | None:
+    con = _connect_sqlite_ro(path)
+    if con is None:
+        return None
+    try:
+        rows = con.execute(
+            f"SELECT short_strategy_id, status, net_r FROM {table_name}"
+        ).fetchall()
+    except sqlite3.Error:
+        return None
+    finally:
+        con.close()
+
+    by_strat: dict[str, dict[str, Any]] = {}
+    total_closed = 0
+    total_open = 0
+    total_net_r = 0.0
+    total_wins = 0
+
+    for sid, status, net_r in rows:
+        sid_s = str(sid or "?")
+        st = by_strat.setdefault(sid_s, {"closed": 0, "open": 0, "wins": 0, "net_r": 0.0})
+        if status == "closed":
+            total_closed += 1
+            st["closed"] += 1
+            rv = _f(net_r) or 0.0
+            total_net_r += rv
+            st["net_r"] += rv
+            if rv > 0.0:
+                total_wins += 1
+                st["wins"] += 1
+        elif status == "open":
+            total_open += 1
+            st["open"] += 1
+
+    ranked = sorted(
+        (
+            {
+                "strategy_id": k,
+                "closed": v["closed"],
+                "open": v["open"],
+                "win_rate": (v["wins"] / v["closed"] * 100.0) if v["closed"] else None,
+                "net_r": round(v["net_r"], 2),
+                "avg_r": round(v["net_r"] / v["closed"], 3) if v["closed"] else None,
+            }
+            for k, v in by_strat.items()
+        ),
+        key=lambda x: (x["net_r"], x["closed"]),
+        reverse=True,
+    )
+    return {
+        "total_rows": len(rows),
+        "closed": total_closed,
+        "open": total_open,
+        "win_rate": (total_wins / total_closed * 100.0) if total_closed else None,
+        "total_net_r": round(total_net_r, 2),
+        "avg_r": round(total_net_r / total_closed, 3) if total_closed else None,
+        "strategies": ranked,
+    }
+
+
+def _read_shadow_summary(ozet_doc: dict[str, Any] | None, shadow_db_path: Path) -> dict[str, Any]:
+    db_sum = _read_virtual_table_summary(shadow_db_path, "shadow_trades")
+    if db_sum is not None:
+        wr_txt = f"%{db_sum['win_rate']:.1f}" if db_sum["win_rate"] is not None else "Veri yok"
+        return {
+            "source": "shadow_trades.sqlite",
+            "summary_line": (
+                f"Kapanan: {db_sum['closed']} · Açık: {db_sum['open']} · "
+                f"Başarı: {wr_txt} (n={db_sum['closed']}) · Net: {db_sum['total_net_r']:+.2f} R"
+            ),
+            "top_strategies": db_sum["strategies"][:6],
+        }
+
+    if isinstance(ozet_doc, Mapping) and isinstance(ozet_doc.get("olcumler"), Mapping):
+        havuz = ozet_doc["olcumler"].get("golge_havuzu")
+        if isinstance(havuz, Mapping):
+            gos = havuz.get("gosterim") or []
+            parts = [f"{k}: {v}" for k, v in gos if isinstance(k, str)]
+            top_list: list[dict[str, Any]] = []
+            for key, blk in ozet_doc["olcumler"].items():
+                if not key.startswith("golge_") or key == "golge_havuzu" or not isinstance(blk, Mapping):
+                    continue
+                sid = key.removeprefix("golge_").upper()
+                gmap = {str(k): str(v) for k, v in (blk.get("gosterim") or []) if isinstance(k, str)}
+                top_list.append(
+                    {
+                        "strategy_id": sid,
+                        "label": f"{sid}: {gmap.get('Kapanan / Açık', '-')} · WR {gmap.get('Kazanma oranı', '—')} · {gmap.get('Net R', '—')}",
+                    }
+                )
+            return {
+                "source": "olcum/ozet.json",
+                "summary_line": " · ".join(parts) if parts else "Ölçüm özeti mevcut.",
+                "top_strategies": top_list[:6],
+            }
+
+    return {}
+
+
+def _read_bars_freshness(bars_db_path: Path, now: datetime) -> dict[str, tuple[bool, str, int]]:
+    """Varsa faz_d_bars.sqlite üzerinden piyasa bazlı son bar zamanını ve enstrüman sayısını okur."""
+    con = _connect_sqlite_ro(bars_db_path)
+    if con is None:
+        return {}
+    try:
+        rows = con.execute(
+            """
+            SELECT instrument_id, MAX(close_ts)
+            FROM market_bars
+            GROUP BY instrument_id
+            """
+        ).fetchall()
+    except sqlite3.Error:
+        return {}
+    finally:
+        con.close()
+
+    by_mkt: dict[str, list[datetime]] = {"crypto": [], "us": [], "bist": [], "commodity": []}
+    for iid, max_ts in rows:
+        dt = parse_iso_utc(max_ts)
+        if dt is None:
+            continue
+        mkt = _infer_market_from_pair(str(iid), {"instrument_id": str(iid)})
+        by_mkt[mkt].append(dt)
+
+    out: dict[str, tuple[bool, str, int]] = {}
+    for mkt, dts in by_mkt.items():
+        if not dts:
+            out[mkt] = (False, "Bağlı değil (sonraki aşama)", 0)
+            continue
+        latest = max(dts)
+        age_s = (now - latest).total_seconds()
+        is_fresh = mkt == "crypto" and age_s <= CRYPTO_FRESH_MAX_AGE_S
+        if is_fresh:
+            out[mkt] = (True, f"Güncel · Son bar: {fmt_tsi_short(latest)}", len(dts))
+        else:
+            out[mkt] = (False, f"Güncel akış yok · Son bar: {fmt_tsi_short(latest)}", len(dts))
+    return out
+
+
+def load_readonly_snapshot(
+    cfg: ControlCenterConfig,
+    *,
+    now_fn: Callable[[], datetime] | None = None,
+) -> ReadOnlySnapshot:
+    """Tüm salt-okunur kaynakları tek seferde okuyup ReadOnlySnapshot üretir."""
+    now = (now_fn or (lambda: datetime.now(UTC)))().astimezone(UTC)
+
+    # 1. Onaylı strateji ve evren sözleşmeleri
+    main_s = ("C10", "C14", "C16", "C20", "C08")
+    shadow_s = (
+        "S03A", "S05A", "C09", "C06", "C15", "C19",
+        "C03", "C17", "C05", "C18", "C23", "C24",
+    )
+    hidden_s = (
+        "S01A", "S01B", "S02A", "S02B", "S03B", "S04A",
+        "C01", "C02", "C04", "C07", "C11", "C12", "C13", "C21", "C22",
+    )
+    risk_map = {"crypto": 0.005, "us": 0.01, "bist": 0.01, "commodity": 0.01}
+    live_disabled = True
+
+    strat_doc = _read_json_safe(cfg.strategies_path)
+    if strat_doc:
+        tiers = strat_doc.get("tiers") or {}
+        if isinstance(tiers, Mapping):
+            m_list = (tiers.get("main") or {}).get("strategies")
+            s_list = (tiers.get("shadow") or {}).get("strategies")
+            h_list = (tiers.get("hidden_archive") or {}).get("strategies")
+            if isinstance(m_list, list) and m_list:
+                main_s = tuple(str(x) for x in m_list)
+            if isinstance(s_list, list) and s_list:
+                shadow_s = tuple(str(x) for x in s_list)
+            if isinstance(h_list, list) and h_list:
+                hidden_s = tuple(str(x) for x in h_list)
+        rules = strat_doc.get("rules") or {}
+        if isinstance(rules, Mapping) and isinstance(rules.get("risk_pct_by_market"), Mapping):
+            risk_map = {str(k): float(v) for k, v in rules["risk_pct_by_market"].items()}
+        live_disabled = bool(strat_doc.get("live_execution_disabled", True))
+
+    target_total = 98
+    mkt_targets = {"crypto": 29, "us": 30, "bist": 30, "commodity": 9}
+    uni_doc = _read_json_safe(cfg.universe_path)
+    if uni_doc and isinstance(uni_doc.get("instruments"), list):
+        insts = [x for x in uni_doc["instruments"] if isinstance(x, Mapping) and x.get("active", True)]
+        target_total = len(insts)
+        counts = {"crypto": 0, "us": 0, "bist": 0, "commodity": 0}
+        for inst in insts:
+            ac = str(inst.get("asset_class") or "").lower()
+            it = str(inst.get("instrument_type") or "").lower()
+            if ac == "crypto":
+                counts["crypto"] += 1
+            elif ac == "commodity":
+                counts["commodity"] += 1
+            elif it == "bist_equity":
+                counts["bist"] += 1
+            else:
+                counts["us"] += 1
+        mkt_targets = counts
+
+    # 2. status.json
+    warnings: list[str] = []
+    status_doc = _read_json_safe(cfg.data_dir / "status.json")
+    last_scan_at = parse_iso_utc((status_doc or {}).get("loop_at"))
+    mark_ts = parse_iso_utc((status_doc or {}).get("mark_ts")) or last_scan_at
+    mode = str((status_doc or {}).get("mode") or "paper")
+    if status_doc is None:
+        warnings.append("status.json okunamadı (veri kopyası bekleniyor).")
+
+    open_positions: list[dict[str, Any]] = []
+    if status_doc and isinstance(status_doc.get("open_positions"), list):
+        for p in status_doc["open_positions"]:
+            if not isinstance(p, Mapping):
+                continue
+            item = dict(p)
+            item.setdefault("market", _infer_market_from_pair(str(item.get("pair") or ""), item))
+            item.setdefault("mark_tsi", fmt_tsi_short(mark_ts))
+            open_positions.append(item)
+
+    # 3. ledger.sqlite (salt-okunur)
+    closed_trades: list[dict[str, Any]] = []
+    skipped_decisions: list[dict[str, Any]] = []
+    scored_decisions: list[float] = []
+    ledger_path = cfg.data_dir / "ledger.sqlite"
+    if ledger_path.is_file():
+        try:
+            led = P.open_ledger_ro(str(ledger_path), "learner")
+            try:
+                decisions = led.list_decisions()
+                raw_closed = led.list_closed_trades(None, None, P.CLOSED_MAX)
+                raw_open = led.list_open_trades()
+            finally:
+                led.close()
+
+            dec_map = {d.id: d for d in decisions}
+            for d in decisions:
+                sc = MG.skor(d)
+                if sc is not None:
+                    scored_decisions.append(sc)
+                if d.final_action == "skipped":
+                    reason = str(d.veto_reason or d.skip_reason or "bilinmiyor")
+                    skipped_decisions.append(
+                        {
+                            "pair": d.pair,
+                            "strategy_id": d.setup,
+                            "timeframe": d.trigger_tf,
+                            "ts": d.bar_close_ts,
+                            "reason": reason,
+                            "skip_reason": d.skip_reason,
+                            "veto_reason": d.veto_reason,
+                            "ml1_skor": sc,
+                        }
+                    )
+
+            for t in raw_closed:
+                d = dec_map.get(t.decision_id)
+                feats = d.features if (d is not None and isinstance(d.features, Mapping)) else {}
+                mkt = _infer_market_from_pair(t.pair, feats)
+                closed_trades.append(
+                    {
+                        "trade_id": t.trade_id,
+                        "pair": t.pair,
+                        "market": mkt,
+                        "side": t.side,
+                        "strategy_id": t.setup,
+                        "exit_ts": t.exit_ts,
+                        "exit_reason": t.exit_reason,
+                        "r_multiple": _f(t.r_multiple),
+                        "realized_pnl": _f(t.realized_pnl),
+                        "ml1_skor": MG.skor(d) if d is not None else None,
+                        "pnl_try": _f(feats.get("pnl_try")),
+                        "pnl_usd": _f(feats.get("pnl_usd")),
+                    }
+                )
+
+            # Açık pozisyonlara ledger'dan risk ve ML1 skoru zenginleştirmesi
+            open_by_tid = {t.trade_id: t for t in raw_open}
+            for pos in open_positions:
+                tid = pos.get("trade_id")
+                t_rec = open_by_tid.get(tid) if isinstance(tid, int) else None
+                if t_rec is not None:
+                    d_rec = dec_map.get(t_rec.decision_id)
+                    pos.setdefault("ml1_skor", MG.skor(d_rec) if d_rec is not None else None)
+                    risk_amt = _f(getattr(t_rec, "planned_risk", None))
+                    unreal = _f(pos.get("unrealized_pnl_usd"))
+                    if risk_amt and risk_amt > 0 and unreal is not None:
+                        pos["unrealized_r"] = round(unreal / risk_amt, 2)
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"ledger.sqlite okunamadı ({type(exc).__name__}).")
+    else:
+        warnings.append("ledger.sqlite bulunamadı.")
+
+    # 4. Performans (Gün / Hafta / Ay / Tümü)
+    perf_by_period: dict[str, dict[str, Any]] = {}
+    if closed_trades or skipped_decisions:
+        perf_by_period = {
+            "day": _compute_period_perf(closed_trades, skipped_decisions, _day_start_tr_utc(now, 0)),
+            "week": _compute_period_perf(closed_trades, skipped_decisions, _day_start_tr_utc(now, 6)),
+            "month": _compute_period_perf(closed_trades, skipped_decisions, _day_start_tr_utc(now, 29)),
+            "all": _compute_period_perf(closed_trades, skipped_decisions, None),
+        }
+
+    # 5. ML1 özeti (durum.json + model_32.json + ledger skor kovaları)
+    durum_doc = _read_json_safe(cfg.data_dir / "ml1_ogren" / "durum.json")
+    model_doc = _read_json_safe(cfg.data_dir / "ml1_ogren" / "model_32.json")
+    ml1_summary = _compute_ml1_summary(closed_trades, scored_decisions, durum_doc, model_doc)
+
+    # 6. Gölge takip & Gizli Arşiv (salt-okunur)
+    ozet_doc = _read_json_safe(cfg.data_dir / "olcum" / "ozet.json")
+    shadow_summary = _read_shadow_summary(ozet_doc, cfg.data_dir / "shadow_trades.sqlite")
+    hidden_raw = _read_virtual_table_summary(cfg.data_dir / "hidden_archive.sqlite", "hidden_archive_trades")
+    hidden_summary = hidden_raw or {}
+
+    # 7. Aktif sinyaller (notifications_main.jsonl — yalnız 5 Ana + süresi dolmamış)
+    active_signals, expired_signals = _read_notifications_jsonl(
+        cfg.data_dir / "notifications_main.jsonl",
+        main_strategies=set(main_s),
+        now=now,
+        risk_map=risk_map,
+    )
+
+    # 8. Piyasa tazeliği (opsiyonel faz_d_bars.sqlite)
+    mkt_connected = {"crypto": False, "us": False, "bist": False, "commodity": False}
+    mkt_notes = {
+        "crypto": "Otomatik 4H tarama henüz etkin değil",
+        "us": "Bağlı değil (sonraki aşama)",
+        "bist": "Bağlı değil (sonraki aşama)",
+        "commodity": "Bağlı değil (sonraki aşama)",
+    }
+    active_inst_count = 0
+    bars_info = _read_bars_freshness(cfg.data_dir / "faz_d_bars.sqlite", now)
+    for mkt, (is_conn, note, cnt) in bars_info.items():
+        mkt_connected[mkt] = is_conn
+        mkt_notes[mkt] = note
+        if is_conn:
+            active_inst_count += cnt
+
+    # Kapananları en yeni üstte sırala
+    closed_trades.sort(key=lambda x: x["exit_ts"] or datetime.min.replace(tzinfo=UTC), reverse=True)
+    skipped_decisions.sort(key=lambda x: x["ts"] or datetime.min.replace(tzinfo=UTC), reverse=True)
+
+    return ReadOnlySnapshot(
+        generated_at=now,
+        mode=mode,
+        live_execution_disabled=live_disabled,
+        last_scan_at=last_scan_at,
+        active_instruments=active_inst_count,
+        target_instruments=target_total,
+        market_targets=mkt_targets,
+        market_connected=mkt_connected,
+        market_notes=mkt_notes,
+        main_strategies=main_s,
+        shadow_strategies=shadow_s,
+        hidden_strategies=hidden_s,
+        risk_pct_by_market=risk_map,
+        signals=tuple(active_signals),
+        expired_signals_count=expired_signals,
+        open_positions=tuple(open_positions),
+        closed_trades=tuple(closed_trades),
+        skipped_decisions=tuple(skipped_decisions),
+        performance_by_period=perf_by_period,
+        ml1_summary=ml1_summary,
+        shadow_summary=shadow_summary,
+        hidden_summary=hidden_summary,
+        system_warnings=tuple(warnings),
+        version_label="main (12C)",
+    )

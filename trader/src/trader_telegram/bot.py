@@ -11,7 +11,8 @@ from trader_core.telegram import TelegramClient, TelegramError, mask
 
 from .auth import authorize_callback, authorize_message
 from .config import ControlCenterConfig
-from .menus import MenuRenderer, ReadOnlySnapshot, build_default_snapshot
+from .menus import MenuRenderer, ReadOnlySnapshot
+from .reader import load_readonly_snapshot
 from .state import BotStateStore
 
 log = logging.getLogger("trader.telegram.control")
@@ -55,7 +56,7 @@ class ControlCenterBot:
         self.renderer = MenuRenderer(
             cfg,
             self.state,
-            snapshot_fn=snapshot_fn or (lambda: build_default_snapshot(cfg, now_fn=self.now_fn)),
+            snapshot_fn=snapshot_fn or (lambda: load_readonly_snapshot(cfg, now_fn=self.now_fn)),
         )
         self._seen_updates: set[int] = set()
 

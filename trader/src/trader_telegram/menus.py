@@ -134,6 +134,7 @@ class ReadOnlySnapshot:
         default_factory=lambda: {"crypto": 0.005, "us": 0.01, "bist": 0.01, "commodity": 0.01}
     )
     signals: tuple[dict[str, Any], ...] = ()
+    expired_signals_count: int = 0
     open_positions: tuple[dict[str, Any], ...] = ()
     closed_trades: tuple[dict[str, Any], ...] = ()
     skipped_decisions: tuple[dict[str, Any], ...] = ()
@@ -409,7 +410,10 @@ class MenuRenderer:
         ]
         if not items:
             lines.append("Veri yok: Şu an geçerli yeni ana sinyal bulunmuyor.")
-            lines.append("Eski/tarihsel kayıtlar güncel sinyal olarak gösterilmez.")
+            if snap.expired_signals_count > 0:
+                lines.append(f"({snap.expired_signals_count} süresi dolmuş tarihsel kayıt gizlendi.)")
+            else:
+                lines.append("Eski/tarihsel kayıtlar güncel sinyal olarak gösterilmez.")
         else:
             per_page = 5
             total_pages = max(1, (len(items) + per_page - 1) // per_page)
