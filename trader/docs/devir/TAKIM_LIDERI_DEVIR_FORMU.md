@@ -1,54 +1,62 @@
-# Antigravity takım liderliği devri
+# SG-ML-Otonom · Güncel Takım Lideri Devir Formu
 
-**15 Aralık 2026 · SG-ML-Otonom · başlangıç dalı `main`**
+**15 Aralık 2026 · Güncel dal: `main` · Tamamlanan PR'lar: #5 → #14 (ve bu devir PR #15)**
 
-Proje sahibi liderliği Antigravity'ye devrediyor. İlk görev **12A, Telegram menü tasarımı ve veri incelemesi**. Henüz bot kurulmadı. Kullanıcı telefonda çalışabiliyor. Kısa Türkçe yanıt ver, tek seferde uygulanabilir adımlar sun. Strateji kararları kullanıcıya ait.
-
-98 enstrümanda (BIST 30, ABD 30, Kripto 29, Emtia 9) 1–3 haftalık manuel swing sinyalleri, ML1 puanlama ve sanal işlem takibi hedefleniyor. Canlı veri kullanılsa bile tüm gerçek işlemleri kullanıcı manuel yapar.
-
-## 1. Şu Ana Kadar Tamamlananlar (Doğrulanmış Durum)
-
-### A. FAZ E8 Temiz Backtest & Strateji Seçimi
-- Tüm 32 strateji (`8 çekirdek S01A..S05A` + `24 aday C01..C24`) sıfır-lookahead, `2× masraf`, `geç giriş (+0.25 ATR)` ve `0× kaldıraç spot MTM` ile test edildi (`trader/docs/devir/FAZ_E8_CLEAN_BACKTEST_SUMMARY.md`, `FAZ_E8_ALL_32_STRATEGIES_TABLE.md`, `FAZ_E8_SWING_CATALOG_32.md`).
-- **Proje Sahibinin Onayladığı 3 Katmanlı Strateji Dağılımı (`trader/config/paper_strategies.json`):**
-  - **🟢 Ana Bildirim (5 strateji — Telegram + Pano A Açık/Özet):** `C10`, `C14`, `C16`, `C20`, `C08`
-  - **🟡 Gölge Takip (12 strateji — Bildirim yok, Pano A Gölge sekmesi):** `S03A`, `S05A`, `C09`, `C06`, `C15`, `C19`, `C03`, `C17`, `C05`, `C18`, `C23`, `C24`
-  - **⚫ Gizli Arşiv (15 strateji — Bildirim yok, ana ekranda görünmez, sadece `hidden_archive.sqlite`):** `S01A`, `S01B`, `S02A`, `S02B`, `S03B`, `S04A`, `C01`, `C02`, `C04`, `C07`, `C11`, `C12`, `C13`, `C21`, `C22`
-- **Dondurulmuş Risk & Manuel Kurallar:**
-  - Risk: Kripto **%0,5**, ABD / BIST / Emtia **%1,0**.
-  - Minimum stop mesafesi: `>= 0.25 ATR` (altındaysa iptal).
-  - Geç giriş reddi: Fiyat `> 0.25 ATR` kaçtıysa giriş iptal.
-  - Aynı enstrümanda tek pozisyon + aynı barda gelen birden fazla ana strateji sinyali **tek bildirimde birleştirilir**.
-  - BIST işlemlerinde **hem TRY hem USD** karşılığı ayrı kaydedilir.
-
-### B. Paper Test Altyapısı, ML1 & Pano A Bağlantısı
-- **Çekirdek 32 Strateji Modülü:** `trader/src/trader_engine/swing/candidates.py` (`C01–C24` çekirdeğe taşındı, modül envanteri güncellendi).
-- **ML1 32-Strateji Genişlemesi:** `trader/scripts/faz_f_ml1_shadow.py` (`main5`, `main_shadow`, `all32` ve `--save-model` destekli).
-  - 17 strateji (`main_shadow`) üzerinde 47.401 örnekle eğitildi (`roc_auc = 0.5308`, model: `var/learner/ml1_ogren/model_32.json` — yerel `var/` gitignore altında).
-- **Paper Test Motoru:** `trader/scripts/faz_h_paper_runner.py`
-  - 98 enstrümanı tarayıp `main` → `var/learner/status.json` + `ledger.sqlite` + `notifications_main.jsonl`; `shadow` → `olcum/ozet.json` + `ml1_ogren/durum.json` + `shadow_trades.sqlite`; `hidden_archive` → `hidden_archive.sqlite` olarak işler.
-  - Son doğrulamada: `ledger.sqlite` **309/309**, `shadow_trades.sqlite` **953/953**, `hidden_archive.sqlite` **1298/1298** kayıt ML1 skoruyla doldu; Pano A (`PanelData.pano("learner")`) `Pano OK: True` döndü.
-- **Testler:** `84/84 PASS` (`test_paper_strategies_32.py`, `test_ml1_32_strategies.py`, `test_faz_h_paper_runner.py`, `test_engine_module_inventory.py`, `test_engine_holdout_lock.py`, `test_panel_pano.py`, `test_panel_server.py`).
-- Telegram günlük takip için ana arayüz olacak. Web geliştirmesi askıda. Pano A kaynakları ve hesapları korunacak. Pano B açılmayacak.
+Bu belge, projeyi devralacak sonraki yapay zekâ ajanı (Antigravity veya Gemini Masaüstü) için **güncel ve doğrulanmış tek başlangıç özetidir**.
 
 ---
 
-## 2. Sunucu ve son doğrulama
+## 1. Canlı Sistem Durumu (Google Cloud VM — `sg-ml-otonom` · %100 Aktif)
 
-Aşağıdaki bilgiler kullanıcının kurulum çıktılarından alındı. Yeniden kurmadan önce güncel durumu doğrula.
+- **Ana Arayüz:** Telegram Kontrol Merkezi (`sg-telegram-control.service` — `active (running)`, ~28 MB RAM, `trader-panel` hesabıyla **%100 salt-okunur**, long polling, webhook/web yok).
+- **Yetki & Güvenlik:** Yalnızca proje sahibinin sayısal `TELEGRAM_USER_ID` + `TELEGRAM_CHAT_ID` özel sohbeti kabul edilir (`/etc/trader-telegram/env`, `chmod 640`, Git'e asla eklenmez). Botun kendi yazılabilir alanı `/var/lib/trader-telegram/` motor veritabanlarından tamamen ayrıdır (`trader` hesabı erişemez).
+- **Salt-Okunur Kopyalama (`trader/scripts/sync_panel_readonly.py`):** Motor dizininden (`/opt/trader/var/learner/`) `/var/lib/trader-panel/learner/` içine **10 dosya** (SQLite Online Backup API + kopyada `journal_mode=DELETE`, orijinal WAL korunur) kopyalanır:
+  - `status.json`, `ledger.sqlite`, `olcum/ozet.json`, `ml1_ogren/durum.json`, `ml1_ogren/model_32.json`, `notifications_main.jsonl`, `shadow_trades.sqlite`, `hidden_archive.sqlite`, `crypto29_scan_state.json`, `multi_market_status.json`.
+- **98 Enstrüman Otomatik Tarama (Sıfır Piyasa API Anahtarı):**
+  - **Kripto 29 (`sg-crypto29-bridge.timer`):** Her 4 saatte bir (`00:03, 04:03, 08:03, 12:03, 16:03, 20:03 UTC`) Binance Spot/UM + OKX + KuCoin public uçlarından yalnızca kesin kapanmış `4h` + `1d` mumları `/opt/trader/var/paper_live_bars.sqlite` deposuna çeker, tazelik (`>= %80`) ve yeni bar kontrolünden sonra 5 Ana Stratejiyi tarar ve salt-okunur kopyayı yeniler. Canlı doğrulama: **28/29 (%96,55) taze, 0 hata**.
+  - **ABD 30 + BIST 30 + Emtia 9 + USD/TRY + ML1 Kalibrasyon (`sg-multimarket-daily.timer`):** Her gün `21:30 UTC` (`00:30 TSİ`) sıfır API anahtarlı Yahoo Finance public chart ucundan 69 enstrüman + `USDTRY=X` kurunu çeker, haftalık (`1w`) HTF barlarını üretir, 5 Ana Stratejiyi tarar, `ml1_paper_calibration.py` ile `durum.json` kalibrasyonunu günceller ve 10 dosyayı senkronize eder. Canlı doğrulama: **ABD 30/30, BIST 30/30, Emtia 9/9, 0 hata**.
+- **Web Pano Temizliği (Tamamlandı):** Proje sahibinin kararıyla artık web pano kullanılmıyor. Repodan kullanılmayan web arayüzü dosyaları (`trader_panel/static/`, `server.py`, `snapshot.py`, `__main__.py` ve web testleri — **PR #12**) silindi; Google Cloud'da Cloud Run servisi (`sg-ml-pano`), `sg-ml-otonom-pano-2026`, `run-sources-...` kovaları ve Artifact Registry kalıntısı temizlendi. Yalnızca VM sunucusu ve `sg-ml-otonom-backup-2026` yedek kovası korundu.
 
-- Debian 12, Python 3.11, 2 GB RAM, 2 GB swap, 20 GB disk, UTC. VM'de `/opt/trader` proje dizini, `.venv` sanal ortam, motor hesabı `trader`. Kurulan Git sürümü `ce97e6cfc364`. VM ve Antigravity çalışma ortamı ayrı.
-- Özel üretim yedeğinden dokuz dosya geri yüklendi. Dört SQLite bütünlük kontrolü geçti. Orijinal dosyaların üzerine yeniden yedek açma. Üretim ile araştırma yedeklerini ayrı ve özel tut.
-- Geçmiş aktarımda 786.733 bar, modelde 47.401 eğitim örneği vardı. 309 puanlı kararın 201'i atlandı. 108 girişin 30'u açık, 78'i kapalıydı. 953 gölge ve 1.298 gizli kayıt vardı. Bunlar geçmiş kontrol değerleri. Yeni taramalar için sabit test koşulu yapma.
-- VM'deki dört seçili test dosyasında Node.js kurulduktan sonra 73/73 geçti. Yukarıdaki eski test raporu farklı bir kapsama ait. İki ardışık yenilemede 108/108 ML1 puanı HTML içinde doğrulandı.
-- 11A kapsamında `/usr/local/sbin/sg-sync-panel-data.py` motor hesabıyla `/opt/trader/var/learner/` içinden sadece `status.json`, `ledger.sqlite`, `olcum/ozet.json`, `ml1_ogren/durum.json` kopyalıyor. Hedef `/var/lib/trader-panel/learner/`. SQLite Backup API ve geçici kopyada `journal_mode=DELETE` salt okunur açılış sorununu çözdü. Orijinal WAL ayarını koru. `trader-panel` yalnızca kopyaları okuyabiliyor. Ayarlar `/etc/trader-panel/panel.json` içinde. Dört kopya tüm bot ekranlarını karşılamayabilir.
-- 11B–11D kapsamında özel depoya tek seferlik `pano/latest.html` yüklendi. Yayın ve görüntüleme hesapları bu dosyayla sınırlı. 8787 kapalıydı. Cloud Run üzerinde IAM, IAP ve özel OAuth ile yalnızca deneme sayfası PC'de açıldı. Telefon ve ikinci hesapla ret testi doğrulanmadı. 11E gerçek pano yayını uygulanmadı. Web kaynaklarını silme, erişimi genişletme veya yeniden dağıtma. Kullanılmayan kaynakların maliyetini ve deneme kredisi süresini ayrıca gözden geçir.
-- Zamanlayıcı, otomatik veri yenileme ve Telegram gönderimi henüz etkinleştirilmedi. Eski durum uyarısını saklama. [Telegram görev planını](TELEGRAM_12A.md) izle.
+---
 
-## 3. Kesin Kırmızı Çizgiler (Asla İhlal Etme)
-- **Canlı Emir Kilidi:** `LiveExecutionDisabledError` asla kaldırılmaz/gevşetilmez.
-- **Holdout Kilidi:** `2026-05-01` ve sonrası verilere araştırma/backtest eğitiminde asla erişilmez.
-- **Sır Güvenliği:** `.env`, token, API anahtarı asla Git'e commit edilmez/loglanmaz.
-- **Yasal Veri:** TradingView Essential ve Vakıfbank Mobil'den scraping/otomasyon yapılmaz.
-- **Depo Kuralları:** `main` dalına doğrudan push/merge yok (PR ile); dosya silme, `force-push`, testleri `skip`/`xfail` ile bastırma yasak.
-- **Dürüstlük & Dil:** Kullanıcıyla her zaman **sade, teknik jargonsuz Türkçe** konuş; veri/sonuç uydurma; nihai strateji kararlarını kullanıcıya bırak.
+## 2. Onaylanan Stratejiler, Risk Kuralları ve ML1 Durumu
+
+- **3 Katmanlı 32 Strateji (`trader/config/paper_strategies.json`):**
+  - **🟢 Ana Bildirim (5):** `C10`, `C14`, `C16`, `C20`, `C08` *(yalnızca bu 5 strateji otomatik Telegram bildirimi üretebilir; aynı bar + enstrüman tek bildirimde birleştirilir)*.
+  - **🟡 Gölge Takip (12):** `S03A`, `S05A`, `C09`, `C06`, `C15`, `C19`, `C03`, `C17`, `C05`, `C18`, `C23`, `C24` *(bildirim yok, otomatik terfi yok)*.
+  - **⚫ Gizli Arşiv (15):** `S01A`, `S01B`, `S02A`, `S02B`, `S03B`, `S04A`, `C01`, `C02`, `C04`, `C07`, `C11`, `C12`, `C13`, `C21`, `C22` *(yalnızca kullanıcı açıkça seçerse görünür)*.
+- **Dondurulmuş Risk Kuralları:** Kripto `%0,5`, ABD/BIST/Emtia `%1,0`; min stop `>= 0.25 ATR`; geç giriş `> 0.25 ATR` reddi; aynı enstrümanda tek pozisyon; BIST TRY + USD ayrı takip.
+- **ML1 Durumu:** `model_32.json` (47.401 örneklem, `roc_auc = 0.5308`) gölge skorlama modunda aktif. `ml1_paper_calibration.py` gerçek kapanmış paper işlemler üzerinden `ECE`, skor kovaları ve Üst %30 vs Taban sıralama farkını ölçer (`otomatik_degisiklik: False`). Yeterli yeni paper kanıtı birikip proje sahibi onayladığında ML1 süzme moduna geçilebilir.
+
+---
+
+## 3. Tamamlanan PR Özeti (15 Aralık 2026)
+
+| PR | Kapsam |
+| --- | --- |
+| **PR #5** | Telegram Kontrol Merkezi (12B–12E): `trader/src/trader_telegram/`, 12 butonlu menü, güvenlik kapısı, veri okuyucu, bildirim motoru, PNG R grafiği, `TELEGRAM_12E_KURULUM.md` |
+| **PR #6** | Kripto 29 Otomatik 4H + 1D Kapanmış Mum Tarayıcısı (`scripts/crypto29_auto_scanner.py`) |
+| **PR #7** | Kripto 29 → Ana 5 Sinyal Köprüsü (`scripts/crypto29_paper_bridge.py`), 8 dosyalık salt-okunur sync (`scripts/sync_panel_readonly.py`), `CRYPTO29_4H_OTOMASYON.md` |
+| **PR #8** | Paper Performans & ML1 Kalibrasyon Ölçücüsü (`scripts/ml1_paper_calibration.py`) |
+| **PR #9 & #10** | ABD 30 + BIST 30 + Emtia 9 Anahtarsız Günlük Güncelleyici (`scripts/multi_market_paper_updater.py`, sıfır piyasa API anahtarı) |
+| **PR #11** | Canlı sunucu `scan_candidate_signals` imza düzeltmesi + 260 bar çekimi |
+| **PR #12** | Kullanılmayan web pano dosyalarının (HTML/CSS/JS/server/snapshot) repodan temizlenmesi |
+| **PR #13 & #14** | 98 enstrümanın tamamında 5 Ana Strateji Telegram sinyali, 10 dosyalık sync, BIST `USDTRY=X` kuru ve Telegram 4 piyasa canlı görünümü |
+
+---
+
+## 4. Sonraki Oturum İçin Önerilen Görevler
+
+1. **Canlı Paper İşlem Takibi & Kapanış Bildirimleri:** Yeni gelen 4H/1D canlı sinyallerin `ledger.sqlite` içinde otomatik sanal pozisyon açma/kapanış (stop/hedef/çıkış) döngüsünü ve Telegram kapanış bildirimlerini gözlemle/geliştir.
+2. **OKX 2 Coin (LEO-USDT, CRO-USDT) 205+ Bar Geçmişi:** OKX tek sayfada 100 bar döndürdüğü için `crypto29_auto_scanner.py` içinde 2-3 sayfalık geriye dönük çekim eklenerek 29/29 kripto tam bar derinliğine çıkarılabilir.
+3. **ML1 Yeniden Eğitim & Süzme Kararı:** Canlı paper işlemler biriktikçe `ml1_paper_calibration.py` çıktısı proje sahibiyle incelenip onay verilirse ML1 süzme eşiği etkinleştirilebilir.
+
+---
+
+## 5. Değişmez Kırmızı Çizgiler
+
+- **Canlı Emir Kilidi:** `LiveExecutionDisabledError` asla gevşetilmez; tüm gerçek işlemler kullanıcı tarafından manuel yapılır.
+- **Holdout Kilidi:** Araştırma/backtest eğitiminde `2026-05-01` ve sonrası verilere asla erişilmez; canlı paper tarama yalnızca ayrı `paper_live_bars.sqlite` deposunu kullanır (`faz_d_bars.sqlite` korunur).
+- **Sır Güvenliği:** Token, kimlik, `.env` ve yedek dosyaları asla Git'e veya loglara girmez.
+- **Yasal Veri:** TradingView Essential ve Vakıfbank Mobil'den kazıma/otomasyon yapılmaz.
+- **İletişim:** Kullanıcıyla her zaman **sade, teknik jargonsuz Türkçe** konuş; veri uydurma; strateji kararlarını kullanıcıya bırak.
