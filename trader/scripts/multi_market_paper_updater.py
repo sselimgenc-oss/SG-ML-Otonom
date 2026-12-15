@@ -1,26 +1,28 @@
 #!/usr/bin/env python3
-"""Öncelik 4 — ABD 30 (Alpaca), BIST 30 (Resmi EOD) ve Emtia 9 (OANDA/Dukascopy) Paper Bar Güncelleyici.
+"""Öncelik 4 — Anahtarsız ABD 30, BIST 30 ve Emtia 9 Paper Bar Güncelleyici (Yahoo Finance).
+
+Kullanıcı kararı: API anahtarı/üyelik gerektiren Alpaca/OANDA ile uğraşılmaz;
+ABD 30, BIST 30 ve Emtia 9'un tamamı (69 enstrüman) sıfır API anahtarıyla
+ücretsiz Yahoo Finance public chart ucundan (yalnız kapanmış 1D mumlar) güncellenir.
 
 Güvenlik ve Dürüstlük İlkeleri:
 - Canlı/testnet emir gönderimi kilitlidir (LiveExecutionDisabledError).
 - Araştırma holdout deposuna (faz_d_bars.sqlite) ASLA yazmaz; yalnızca ayrı paper_live_bars.sqlite kullanır.
 - Enstrüman listesi yalnızca universe.production.json'dan okunur (ajan enstrüman seçmez).
-- API anahtarı veya izinli EOD kaynağı yoksa sahte veri üretmez; durumu açıkça raporlar.
-- Hiçbir API anahtarı veya token loglanmaz/dosyaya yazılmaz.
 - TradingView / Vakıfbank kazıma (scraping) kesinlikle yoktur.
 """
 from __future__ import annotations
 
 import argparse
-import csv
 import json
+import math
 import os
-import sqlite3
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import requests
 
@@ -49,22 +51,47 @@ from trader_engine.marketdata.adapter import MarketBar  # noqa: E402
 from trader_engine.swing import load_paper_strategy_contract  # noqa: E402
 
 UTC = timezone.utc
-
 DEFAULT_STATUS_OUT = _REPO_TRADER / "var" / "learner" / "multi_market_status.json"
+YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+
+COMMODITY_YAHOO_MAP: dict[str, tuple[str, float]] = {
+    "GLOBAL:XAUUSD:SPOT": ("GC=F", 1.0),
+    "GLOBAL:XAGUSD:SPOT": ("SI=F", 1.0),
+    "GLOBAL:UKOIL:SPOT": ("BZ=F", 1.0),
+    "GLOBAL:NATURALGAS:SPOT": ("NG=F", 1.0),
+    "GLOBAL:PALLADIUM:SPOT": ("PA=F", 1.0),
+    "GLOBAL:PLATINUM:SPOT": ("PL=F", 1.0),
+    "GLOBAL:WHEAT:SPOT": ("ZW=F", 0.01),
+    "GLOBAL:COFFEE:SPOT": ("KC=F", 0.01),
+    "GLOBAL:COPPER:SPOT": ("HG=F", 1.0),
+}
+
+
+def resolve_yahoo_symbol(inst: InstrumentMetadata) -> tuple[str, float]:
+    if inst.instrument_type == InstrumentType.US_EQUITY:
+        return inst.symbol.replace(".", "-"), 1.0
+    if inst.instrument_type == InstrumentType.BIST_EQUITY:
+        return f"{inst.symbol}.IS", 1.0
+    if inst.instrument_type == InstrumentType.COMMODITY_SPOT:
+        if inst.instrument_id not in COMMODITY_YAHOO_MAP:
+            raise KeyError(f"Yahoo emtia eşlemesi yok: {inst.instrument_id}")
+        return COMMODITY_YAHOO_MAP[inst.instrument_id]
+    raise ValueError(f"Desteklenmeyen enstrüman türü: {inst.instrument_type}")
 
 
 def _default_http_get(
     url: str,
     *,
     params: dict[str, Any] | None = None,
-    headers: dict[str, str] | None = None,
     timeout: tuple[int, int] = (5, 12),
 ) -> tuple[int, Any]:
-    hdrs = {"User-Agent": "SG-ML-Otonom/MultiMarket-Paper"}
-    if headers:
-        hdrs.update(headers)
     try:
-        r = requests.get(url, params=params, headers=hdrs, timeout=timeout)
+        r = requests.get(
+            url,
+            params=params,
+            timeout=timeout,
+            headers={"User-Agent": "Mozilla/5.0 (SG-ML-Otonom/Keyless-Paper)"},
+        )
         try:
             body = r.json()
         except ValueError:
@@ -74,159 +101,83 @@ def _default_http_get(
         return 0, {"error": type(exc).__name__}
 
 
-def _parse_iso(raw: str) -> datetime:
-    dt = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
-    return dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
+def _finite(val: Any) -> float | None:
+    if isinstance(val, bool) or val is None:
+        return None
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
 
 
-def _fetch_alpaca_1d(
+def fetch_yahoo_closed_1d(
     inst: InstrumentMetadata,
     *,
-    api_key: str,
-    api_secret: str,
     now_utc: datetime,
-    limit: int = 120,
+    lookback_days: int = 240,
     http_get: Callable[..., tuple[int, Any]] = _default_http_get,
 ) -> list[MarketBar]:
-    start_iso = (now_utc - timedelta(days=max(limit * 2, 180))).strftime("%Y-%m-%dT00:00:00Z")
-    end_iso = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+    """API anahtarsız Yahoo Finance public chart ucundan yalnızca kapanmış 1D barları çeker."""
+    ysym, scale = resolve_yahoo_symbol(inst)
+    period2 = int(now_utc.timestamp())
+    period1 = int((now_utc - timedelta(days=lookback_days)).timestamp())
+    url = YAHOO_CHART_URL.format(symbol=quote(ysym, safe=""))
     status, body = http_get(
-        f"https://data.alpaca.markets/v2/stocks/{inst.provider_symbol}/bars",
-        params={"timeframe": "1Day", "start": start_iso, "end": end_iso, "limit": limit, "adjustment": "split"},
-        headers={"APCA-API-KEY-ID": api_key, "APCA-API-SECRET-KEY": api_secret},
+        url,
+        params={"interval": "1d", "period1": period1, "period2": period2, "includePrePost": "false"},
     )
     if status != 200 or not isinstance(body, Mapping):
         return []
+    chart = body.get("chart")
+    results = (chart.get("result") or []) if isinstance(chart, Mapping) else []
+    if not results or not isinstance(results[0], Mapping):
+        return []
+
+    r0 = results[0]
+    timestamps = r0.get("timestamp") or []
+    ind = r0.get("indicators") or {}
+    quotes = (ind.get("quote") or []) if isinstance(ind, Mapping) else []
+    if not quotes or not isinstance(quotes[0], Mapping):
+        return []
+    q0 = quotes[0]
+    opens = q0.get("open") or []
+    highs = q0.get("high") or []
+    lows = q0.get("low") or []
+    closes = q0.get("close") or []
+    vols = q0.get("volume") or []
+
     bars: list[MarketBar] = []
-    for row in body.get("bars") or []:
-        if not isinstance(row, Mapping):
+    for i, ts_raw in enumerate(timestamps):
+        if i >= len(opens) or i >= len(highs) or i >= len(lows) or i >= len(closes):
             continue
-        ots = _parse_iso(str(row["t"]))
+        o, h, l, c = _finite(opens[i]), _finite(highs[i]), _finite(lows[i]), _finite(closes[i])
+        if o is None or h is None or l is None or c is None or o <= 0 or h <= 0 or l <= 0 or c <= 0:
+            continue
+        v = _finite(vols[i]) if i < len(vols) else 0.0
+        ots = datetime.fromtimestamp(int(ts_raw), tz=UTC).replace(hour=0, minute=0, second=0, microsecond=0)
         cts = ots + timedelta(days=1)
         if cts > now_utc:
-            continue
+            continue  # henüz kapanmamış günlük barı alma
         bars.append(
             MarketBar(
                 instrument_id=inst.instrument_id,
-                provider=inst.provider,
+                provider="yahoo_finance",
                 timeframe="1d",
                 open_ts=ots,
                 close_ts=cts,
                 available_ts=cts,
-                open=float(row["o"]),
-                high=float(row["h"]),
-                low=float(row["l"]),
-                close=float(row["c"]),
-                volume=float(row.get("v", 0.0) or 0.0),
-                currency=inst.quote_currency.value,
-                adjustment_type="split",
-                is_complete=True,
-                quality_flags=(),
-            )
-        )
-    return bars
-
-
-def _fetch_oanda_1d(
-    inst: InstrumentMetadata,
-    *,
-    oanda_token: str,
-    now_utc: datetime,
-    count: int = 120,
-    http_get: Callable[..., tuple[int, Any]] = _default_http_get,
-) -> list[MarketBar]:
-    status, body = http_get(
-        f"https://api-fxpractice.oanda.com/v3/instruments/{inst.provider_symbol}/candles",
-        params={"granularity": "D", "count": str(count), "price": "M"},
-        headers={"Authorization": f"Bearer {oanda_token}"},
-    )
-    if status != 200 or not isinstance(body, Mapping):
-        return []
-    bars: list[MarketBar] = []
-    for row in body.get("candles") or []:
-        if not isinstance(row, Mapping) or row.get("complete") is not True:
-            continue
-        mid = row.get("mid")
-        if not isinstance(mid, Mapping):
-            continue
-        ots = _parse_iso(str(row["time"]))
-        cts = ots + timedelta(days=1)
-        if cts > now_utc:
-            continue
-        bars.append(
-            MarketBar(
-                instrument_id=inst.instrument_id,
-                provider=inst.provider,
-                timeframe="1d",
-                open_ts=ots,
-                close_ts=cts,
-                available_ts=cts,
-                open=float(mid["o"]),
-                high=float(mid["h"]),
-                low=float(mid["l"]),
-                close=float(mid["c"]),
-                volume=float(row.get("volume", 0.0) or 0.0),
+                open=o * scale,
+                high=h * scale,
+                low=l * scale,
+                close=c * scale,
+                volume=max(0.0, v or 0.0),
                 currency=inst.quote_currency.value,
                 adjustment_type="raw",
                 is_complete=True,
-                quality_flags=(),
+                quality_flags=("keyless_yahoo_1d",),
             )
         )
-    return bars
-
-
-def _load_local_eod_csv(
-    inst: InstrumentMetadata,
-    eod_dir: Path | None,
-    *,
-    now_utc: datetime,
-    price_scale: float = 1.0,
-) -> list[MarketBar]:
-    """İzinli yerel EOD CSV (date/open/high/low/close/volume) dosyasından kapanmış 1d barları okur."""
-    if eod_dir is None or not eod_dir.is_dir():
-        return []
-    candidates = [
-        eod_dir / f"{inst.provider_symbol}.csv",
-        eod_dir / f"{inst.symbol}.csv",
-        eod_dir / f"{inst.symbol}.IS.csv",
-    ]
-    csv_path = next((p for p in candidates if p.is_file()), None)
-    if csv_path is None:
-        return []
-
-    bars: list[MarketBar] = []
-    with open(csv_path, "r", encoding="utf-8", newline="") as fh:
-        reader = csv.DictReader(fh)
-        for row in reader:
-            raw_d = (row.get("date") or row.get("close_ts") or row.get("open_ts") or "").strip()
-            if not raw_d:
-                continue
-            if len(raw_d) == 10:
-                ots = datetime.fromisoformat(raw_d).replace(tzinfo=UTC)
-            else:
-                ots = _parse_iso(raw_d)
-            cts = ots + timedelta(days=1)
-            if cts > now_utc:
-                continue
-            bars.append(
-                MarketBar(
-                    instrument_id=inst.instrument_id,
-                    provider=inst.provider,
-                    timeframe="1d",
-                    open_ts=ots,
-                    close_ts=cts,
-                    available_ts=cts,
-                    open=float(row["open"]) * price_scale,
-                    high=float(row["high"]) * price_scale,
-                    low=float(row["low"]) * price_scale,
-                    close=float(row["close"]) * price_scale,
-                    volume=float(row.get("volume", 0.0) or 0.0),
-                    currency=inst.quote_currency.value,
-                    adjustment_type="raw",
-                    is_complete=True,
-                    quality_flags=("local_licensed_eod",),
-                )
-            )
     return bars
 
 
@@ -236,16 +187,12 @@ def run_multi_market_update(
     paper_strategies_path: Path = SCANNER.DEFAULT_PAPER_STRATEGIES_PATH,
     bars_db_path: Path = SCANNER.DEFAULT_PAPER_BARS_DB,
     status_out_path: Path = DEFAULT_STATUS_OUT,
-    bist_eod_dir: Path | None = None,
-    dukascopy_eod_dir: Path | None = None,
-    env: Mapping[str, str] | None = None,
     now_override: datetime | None = None,
     mode: str = "paper",
     http_get: Callable[..., tuple[int, Any]] = _default_http_get,
 ) -> dict[str, Any]:
-    """ABD 30, BIST 30 ve Emtia 9 için mevcut/izinli kaynakları ayrı paper bar deposuna yazar."""
-    src_env = os.environ if env is None else env
-    assert_no_live_env_override(src_env, context="multi_market_paper_updater")
+    """ABD 30, BIST 30 ve Emtia 9'un tamamını sıfır API anahtarıyla paper_live_bars.sqlite'a günceller."""
+    assert_no_live_env_override(os.environ, context="multi_market_paper_updater")
     if str(mode).strip().lower() in ("live", "testnet"):
         block_live_entrypoint(f"multi_market_paper_updater mode={mode!r}")
     assert_supported_mode(mode, context="multi_market_paper_updater")
@@ -260,118 +207,48 @@ def run_multi_market_update(
     now_utc = (now_override or datetime.now(UTC)).astimezone(UTC)
     universe = load_universe_config(universe_path, allow_fixture=False)
 
-    us_insts = [
-        i for i in universe.instruments
-        if i.active and i.asset_class == AssetClass.EQUITY and i.instrument_type == InstrumentType.US_EQUITY
-    ]
-    bist_insts = [
-        i for i in universe.instruments
-        if i.active and i.instrument_type == InstrumentType.BIST_EQUITY
-    ]
-    comm_insts = [
-        i for i in universe.instruments
-        if i.active and i.asset_class == AssetClass.COMMODITY
-    ]
-
-    alpaca_key = (src_env.get("APCA_API_KEY_ID") or "").strip()
-    alpaca_secret = (src_env.get("APCA_API_SECRET_KEY") or "").strip()
-    oanda_token = (src_env.get("OANDA_API_TOKEN") or "").strip()
+    groups: dict[str, list[InstrumentMetadata]] = {
+        "us": [
+            i for i in universe.instruments
+            if i.active and i.asset_class == AssetClass.EQUITY and i.instrument_type == InstrumentType.US_EQUITY
+        ],
+        "bist": [
+            i for i in universe.instruments
+            if i.active and i.instrument_type == InstrumentType.BIST_EQUITY
+        ],
+        "commodity": [
+            i for i in universe.instruments
+            if i.active and i.asset_class == AssetClass.COMMODITY
+        ],
+    }
 
     con = SCANNER._init_paper_bars_db(bars_db_path)
     markets_report: dict[str, Any] = {}
     try:
-        # 1. ABD 30 (Alpaca Basic)
-        if not alpaca_key or not alpaca_secret:
-            markets_report["us"] = {
-                "target": len(us_insts),
-                "updated": 0,
-                "bars_written": 0,
-                "status": "missing_credentials",
-                "note": "Alpaca API anahtarı bekleniyor (APCA_API_KEY_ID / APCA_API_SECRET_KEY).",
-            }
-        else:
-            us_upd, us_bars = 0, 0
-            for inst in us_insts:
-                bars = _fetch_alpaca_1d(
-                    inst, api_key=alpaca_key, api_secret=alpaca_secret, now_utc=now_utc, http_get=http_get
-                )
+        for mkt, insts in groups.items():
+            upd, total_bars = 0, 0
+            for inst in insts:
+                bars = fetch_yahoo_closed_1d(inst, now_utc=now_utc, http_get=http_get)
                 w, _ = SCANNER._upsert_closed_bars(con, bars, now_utc)
                 if w > 0:
-                    us_upd += 1
-                    us_bars += w
-            markets_report["us"] = {
-                "target": len(us_insts),
-                "updated": us_upd,
-                "bars_written": us_bars,
-                "status": "ok" if us_upd > 0 else "no_bars",
-                "note": f"Alpaca 1D: {us_upd}/{len(us_insts)} hisse güncellendi.",
+                    upd += 1
+                    total_bars += w
+            markets_report[mkt] = {
+                "target": len(insts),
+                "updated": upd,
+                "bars_written": total_bars,
+                "provider": "yahoo_finance_keyless",
+                "status": "ok" if upd > 0 else "no_bars",
+                "note": f"Anahtarsız 1D: {upd}/{len(insts)} enstrüman güncellendi.",
             }
-
-        # 2. BIST 30 (Yalnız resmi ve izinli yerel EOD klasörü)
-        if bist_eod_dir is None or not bist_eod_dir.is_dir():
-            markets_report["bist"] = {
-                "target": len(bist_insts),
-                "updated": 0,
-                "bars_written": 0,
-                "status": "awaiting_eod_source",
-                "note": "Resmi BIST DataStore EOD klasörü bekleniyor.",
-            }
-        else:
-            bist_upd, bist_bars = 0, 0
-            for inst in bist_insts:
-                bars = _load_local_eod_csv(inst, bist_eod_dir, now_utc=now_utc)
-                w, _ = SCANNER._upsert_closed_bars(con, bars, now_utc)
-                if w > 0:
-                    bist_upd += 1
-                    bist_bars += w
-            markets_report["bist"] = {
-                "target": len(bist_insts),
-                "updated": bist_upd,
-                "bars_written": bist_bars,
-                "status": "ok" if bist_upd > 0 else "no_bars",
-                "note": f"BIST EOD 1D: {bist_upd}/{len(bist_insts)} hisse güncellendi.",
-            }
-
-        # 3. Emtia 9 (OANDA WHEAT_USD + Dukascopy 8 emtia)
-        comm_upd, comm_bars = 0, 0
-        oanda_missing = False
-        duka_missing = dukascopy_eod_dir is None or not dukascopy_eod_dir.is_dir()
-        for inst in comm_insts:
-            if "oanda" in inst.provider.lower():
-                if not oanda_token:
-                    oanda_missing = True
-                    continue
-                bars = _fetch_oanda_1d(inst, oanda_token=oanda_token, now_utc=now_utc, http_get=http_get)
-            else:
-                if duka_missing:
-                    continue
-                scale = 0.01 if inst.provider_symbol.upper().endswith("USX") else 1.0
-                bars = _load_local_eod_csv(inst, dukascopy_eod_dir, now_utc=now_utc, price_scale=scale)
-            w, _ = SCANNER._upsert_closed_bars(con, bars, now_utc)
-            if w > 0:
-                comm_upd += 1
-                comm_bars += w
-
-        if comm_upd > 0:
-            c_status = "ok" if (not oanda_missing and not duka_missing) else "partial"
-        elif oanda_missing and duka_missing:
-            c_status = "missing_credentials_and_eod"
-        else:
-            c_status = "no_bars"
-        markets_report["commodity"] = {
-            "target": len(comm_insts),
-            "updated": comm_upd,
-            "bars_written": comm_bars,
-            "status": c_status,
-            "note": f"Emtia 1D: {comm_upd}/{len(comm_insts)} enstrüman güncellendi.",
-        }
     finally:
         con.close()
 
     report = {
-        "schema": "multi_market_paper_updater/1",
+        "schema": "multi_market_paper_updater/2",
         "updated_at_utc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "live_execution_disabled": True,
+        "api_key_required": False,
         "markets": markets_report,
     }
     status_out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -382,19 +259,15 @@ def run_multi_market_update(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ABD 30, BIST 30 ve Emtia 9 Paper Bar Güncelleyici")
+    ap = argparse.ArgumentParser(description="Anahtarsız ABD 30, BIST 30 ve Emtia 9 Paper Bar Güncelleyici")
     ap.add_argument("--bars-db", type=Path, default=SCANNER.DEFAULT_PAPER_BARS_DB)
     ap.add_argument("--status-out", type=Path, default=DEFAULT_STATUS_OUT)
-    ap.add_argument("--bist-eod-dir", type=Path, default=None)
-    ap.add_argument("--dukascopy-eod-dir", type=Path, default=None)
     ap.add_argument("--mode", type=str, default="paper")
     args = ap.parse_args(list(argv) if argv is not None else None)
 
     res = run_multi_market_update(
         bars_db_path=args.bars_db,
         status_out_path=args.status_out,
-        bist_eod_dir=args.bist_eod_dir,
-        dukascopy_eod_dir=args.dukascopy_eod_dir,
         mode=args.mode,
     )
     print(json.dumps(res, ensure_ascii=False))
