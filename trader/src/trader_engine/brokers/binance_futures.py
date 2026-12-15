@@ -162,10 +162,13 @@ class _Retry(Exception):
 
 class LiveBroker:
     is_simulated = False
+    _is_live_broker = True
 
     def __init__(self, live: LiveSettings, env: Literal["testnet", "live"], leverage: int, pairs: Sequence[str],
                  rest: Any, clock: Clock, taker_fee_fallback: float, environ: Mapping[str, str] | None = None,
                  contract_types: Sequence[str] | None = None, optional_pairs: Sequence[str] = ()) -> None:
+        from ..execution_guard import block_live_entrypoint
+        block_live_entrypoint(f"brokers.binance_futures.LiveBroker(env={env})")
         self._live, self._env, self._lev = live, env, int(leverage)
         self._optional = frozenset(optional_pairs)       # 23.11: hisse/emtia; baslangic position_risk reddi acilisi DURDURMAZ
         self._contract_types = tuple(contract_types) if contract_types else ("PERPETUAL",)   # 23.11: canli = kagit (cfg.contract_types)

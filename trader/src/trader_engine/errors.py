@@ -76,3 +76,80 @@ def is_code_error(e: BaseException) -> bool:
 def is_strategy_error(e: BaseException) -> bool:
     """Strateji karar kodundaki hata atlanmasi gerekir mi: kod hatasi + ValueError; gecici hatalar HARIC."""
     return isinstance(e, STRATEGY_CODE_ERRORS) and not _is_transient(e)
+
+
+# --- FAZ A: Gercek/testnet emir kilidi (yaprak modul; config.py ve execution_guard.py tarafindan paylasilir) ---
+SUPPORTED_MODES: tuple[str, ...] = ("backtest", "paper", "signal_only", "research")
+BLOCKED_LIVE_MODES: tuple[str, ...] = ("live", "testnet")
+_LIVE_ENV_TRIGGERS: tuple[str, ...] = ("TRADER_MODE", "TRADER_ENV", "ENGINE_MODE")
+_LIVE_FLAG_TRIGGERS: tuple[str, ...] = ("LIVE_CONFIRM", "TRADER_ALLOW_LIVE")
+
+
+class LiveExecutionDisabledError(ConfigError):
+    """Gercek veya testnet emir gonderimi, canli broker veya canli anahtar okuma girisimi engellendi."""
+
+    code = "live_execution_disabled"
+
+
+def assert_supported_mode(mode: str, *, context: str = "") -> str:
+    """Calisma biciminin desteklenen 4 moddan biri oldugunu dogrular; live/testnet icin acik hata firlatir."""
+    if not isinstance(mode, str):
+        raise ConfigError(f"gecersiz calisma bicimi tipi: {mode!r}")
+    m = mode.strip().lower()
+    if m in BLOCKED_LIVE_MODES:
+        prefix = f"[{context}] " if context else ""
+        raise LiveExecutionDisabledError(
+            f"{prefix}gercek/testnet emir gonderimi kapatildi (mode={mode!r}); "
+            f"izinli modlar: {', '.join(SUPPORTED_MODES)}"
+        )
+    if m not in SUPPORTED_MODES:
+        raise ConfigError(
+            f"desteklenmeyen calisma bicimi: {mode!r} (izinli: {', '.join(SUPPORTED_MODES)})"
+        )
+    return m
+
+
+def assert_no_live_env_override(env, *, context: str = "") -> None:
+    """Ortam degiskenleri uzerinden canli/testnet modunun acilmasini engeller."""
+    if not env:
+        return
+    for key in _LIVE_ENV_TRIGGERS:
+        val = env.get(key)
+        if val and str(val).strip().lower() in BLOCKED_LIVE_MODES:
+            prefix = f"[{context}] " if context else ""
+            raise LiveExecutionDisabledError(
+                f"{prefix}ortam degiskeni {key}={val!r} ile gercek/testnet emir modu acilamaz"
+            )
+    for key in _LIVE_FLAG_TRIGGERS:
+        val = env.get(key)
+        if val is not None and str(val).strip().lower() not in ("", "0", "false", "no", "off"):
+            prefix = f"[{context}] " if context else ""
+            raise LiveExecutionDisabledError(
+                f"{prefix}ortam degiskeni {key}={val!r} ile canli onay/emir modu acilamaz"
+            )
+
+
+def assert_non_live_broker(broker, *, context: str = "") -> None:
+    """Broker orneginin veya sinifinin canli/testnet emir broker'i olmadigini dogrular."""
+    if broker is None:
+        return
+    cls_name = broker.__name__ if isinstance(broker, type) else type(broker).__name__
+    mod_name = getattr(broker if isinstance(broker, type) else type(broker), "__module__", "")
+    is_live_cls = (
+        cls_name in ("BinanceFuturesBroker", "LiveBroker")
+        or "binance_futures" in mod_name
+        or bool(getattr(broker, "_is_live_broker", False))
+    )
+    if is_live_cls:
+        prefix = f"[{context}] " if context else ""
+        raise LiveExecutionDisabledError(
+            f"{prefix}canli/testnet broker kullanimi engellendi: {cls_name}"
+        )
+
+
+def block_live_entrypoint(name: str) -> None:
+    """Canli/testnet yardimci scriptlerinin veya REST emir uclarinin calistirilmasini aninda durdurur."""
+    raise LiveExecutionDisabledError(
+        f"[{name}] gercek/testnet emir ve canli baglanti giris noktasi FAZ A ile kapatildi; "
+        f"API anahtari okunmaz ve ag baglantisi kurulmaz."
+    )

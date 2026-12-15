@@ -6,7 +6,6 @@ yapilandirma dosyalarina yazilmaz. Kademe durumu gunlugun saf katlamasidir; hicb
 """
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import math
@@ -16,6 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
+from .filelock import LOCK_EX, LOCK_SH, LOCK_UN, flock
 from .risk import RiskConfig, tightened
 
 SCHEMA = "risk-ladder/1"
@@ -386,8 +386,11 @@ class LadderLog:
         except OSError:
             return self._read_file()
         try:
-            fcntl.flock(lk.fileno(), fcntl.LOCK_SH)
-            return self._read_file()
+            flock(lk.fileno(), LOCK_SH)
+            try:
+                return self._read_file()
+            finally:
+                flock(lk.fileno(), LOCK_UN)
         finally:
             lk.close()
 
@@ -411,7 +414,7 @@ class LadderLog:
         if d:
             os.makedirs(d, exist_ok=True)
         with open(f"{self.path}.lock", "a+") as lk:
-            fcntl.flock(lk.fileno(), fcntl.LOCK_EX)
+            flock(lk.fileno(), LOCK_EX)
             try:
                 rows = self._read_file()
                 row = self._build(rows, kind, by, now, note, fields)
@@ -422,7 +425,7 @@ class LadderLog:
                     os.fsync(f.fileno())
                 return row
             finally:
-                fcntl.flock(lk.fileno(), fcntl.LOCK_UN)
+                flock(lk.fileno(), LOCK_UN)
 
     def _append_to(self, rows: list, kind, by, now, note, fields) -> dict:
         row = self._build(rows, kind, by, now, note, fields)

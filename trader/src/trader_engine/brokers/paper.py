@@ -19,6 +19,10 @@ from trader_core.risk import liquidation_price
 from ..clock import Clock
 from ..config import CostModel
 from ..errors import BrokerError, BrokerUncertain
+from ..execution_profiles import (
+    CurrencyMismatchError,CommodityContractSpec, MultiCurrencyWalletBook, ProfilePolicy,
+                                  compute_gap_aware_stop_fill, resolve_execution_profile)
+from ..instruments import InstrumentMetadata
 from ..funding import due_funding_times, floor_funding_hour, funding_payment
 from ..numeric import is_multiple, round_adverse, round_nearest
 from ..types import (BrokerAccount, BrokerEvent, BrokerOrder, BrokerPosition, Fill, FundingPoint, MinuteBar,
@@ -109,7 +113,10 @@ class PaperBroker:
     def __init__(self, cfg: PaperConfig, rules_fn: Callable[[str], SymbolRules],
                  funding_fn: Callable[[str, datetime, datetime], list[FundingPoint]],
                  clock: Clock, fault_plan: FaultPlan | None = None,
-                 tick_fn: Callable[[str, datetime], float] | None = None) -> None:
+                 tick_fn: Callable[[str, datetime], float] | None = None,
+                 instrument_meta: Mapping[str, InstrumentMetadata] | None = None,
+                 commodity_specs: Mapping[str, CommodityContractSpec] | None = None,
+                 wallet_book: MultiCurrencyWalletBook | None = None) -> None:
         self._cfg = cfg
         self._tick_fn = tick_fn            # yalniz legacy_compat: (cift, giris ani) -> aylik tarihsel tick
         self._rules_fn = rules_fn
@@ -117,7 +124,28 @@ class PaperBroker:
         self._clock = clock
         self._fault = fault_plan
         self._legacy = cfg.cost.fill_model == "legacy_compat"
+        self._instrument_meta: dict[str, InstrumentMetadata] = dict(instrument_meta or {})
+        self._commodity_specs: dict[str, CommodityContractSpec] = dict(commodity_specs or {})
+        self._profiles: dict[str, ProfilePolicy] = {}
+        for k, meta in self._instrument_meta.items():
+            self._profiles[k] = resolve_execution_profile(meta, commodity_spec=self._commodity_specs.get(k))
+        currencies = {m.quote_currency.value for m in self._instrument_meta.values()}
+        if len(currencies) > 1 and wallet_book is None:
+            raise CurrencyMismatchError(
+                f"Coklu dovizli enstrumanlar ({sorted(currencies)}) icin MultiCurrencyWalletBook zorunludur"
+            )
+        self._wallet_book: MultiCurrencyWalletBook | None = wallet_book
         self._init_state()
+
+    def profile_of(self, pair: str) -> ProfilePolicy | None:
+        return self._profiles.get(pair)
+
+    def instrument_of(self, pair: str) -> InstrumentMetadata | None:
+        return self._instrument_meta.get(pair)
+
+    @property
+    def wallet_book(self) -> MultiCurrencyWalletBook | None:
+        return self._wallet_book
 
     def _init_state(self) -> None:
         self._wallet = float(self._cfg.wallet_start)
@@ -300,6 +328,12 @@ class PaperBroker:
                 return self._reject(cid, "leverage_mismatch")
             if pos is not None:
                 return self._reject(cid, "position_exists")
+            prof = self._profiles.get(req.pair)
+            if prof is not None:
+                if req.order_side == "sell" and not prof.allow_short:
+                    return self._reject(cid, "short_not_supported")
+                if float(lev) > float(prof.margin_multiplier_cap):
+                    return self._reject(cid, "leverage_exceeds_profile")
         else:
             if pos is None:
                 return self._reject(cid, "no_position")
@@ -408,6 +442,10 @@ class PaperBroker:
 
     def _funding_step(self, pair: str, bar: MinuteBar) -> None:
         ts = bar.open_ts
+        prof = self._profiles.get(pair)
+        if prof is not None and not prof.allow_funding:
+            self._last_funding[pair] = ts
+            return
         pos = self._pos.get(pair)
         last = self._last_funding.get(pair)
         if pos is None or last is None:
@@ -501,19 +539,35 @@ class PaperBroker:
         if o.pair in self._pos:
             return self._reject_at_fill(o, ts, "position_exists")
         fp = self._slipped(bar.last_o, o.order_side, cost.slip_entry_bps, rules.tick, o.pair, ts)
-        notional = o.qty * fp
+        meta = self._instrument_meta.get(o.pair)
+        prof = self._profiles.get(o.pair)
+        mult = float(meta.contract_multiplier) if meta is not None else 1.0
+        notional = o.qty * fp * mult
         if notional < rules.min_notional:
             return self._reject_at_fill(o, ts, "min_notional")
         lev = o.leverage if o.leverage is not None else self._lev[o.pair]
         margin = notional / lev
         fee = notional * cost.taker_fee
-        used = sum(p.margin for p in self._pos.values())
-        if margin + fee > self._wallet - used:
-            return self._reject_at_fill(o, ts, "insufficient_margin")
+        if self._wallet_book is not None and meta is not None:
+            cur_code = meta.quote_currency.value
+            cur_used = sum(
+                p.margin for pr, p in self._pos.items()
+                if (self._instrument_meta.get(pr) is not None and self._instrument_meta[pr].quote_currency.value == cur_code)
+            )
+            avail_cur = self._wallet_book.wallet(cur_code).balance - cur_used
+            if margin + fee > avail_cur:
+                return self._reject_at_fill(o, ts, "insufficient_cash")
+        else:
+            used = sum(p.margin for p in self._pos.values())
+            if margin + fee > self._wallet - used:
+                return self._reject_at_fill(o, ts, "insufficient_margin")
         side: Side = "long" if o.order_side == "buy" else "short"
         self._wallet -= fee
+        liq_px = 0.0 if (prof is not None and not prof.allow_liquidation) else liquidation_price(
+            fp, side, lev, self._cfg_pair(o.pair).mmr
+        )
         self._pos[o.pair] = _Pos(side=side, qty=o.qty, entry_price=fp, leverage=lev, margin=margin,
-                                 liq_price=liquidation_price(fp, side, lev, self._cfg_pair(o.pair).mmr),
+                                 liq_price=liq_px,
                                  funding_paid=0.0, fee_paid_entry=fee, opened_ts=ts)
         last = self._last_funding.get(o.pair)
         self._last_funding[o.pair] = ts if last is None else max(last, ts)
@@ -529,14 +583,32 @@ class PaperBroker:
             return self._reject_at_fill(o, ts, "no_position")
         qty = min(o.qty, pos.qty)
         fp = self._slipped(bar.last_o, o.order_side, self._cfg.cost.slip_exit_bps, rules.tick, o.pair, pos.opened_ts)
-        fee = qty * fp * self._cfg.cost.taker_fee
+        meta = self._instrument_meta.get(o.pair)
+        mult = float(meta.contract_multiplier) if meta is not None else 1.0
+        fee = qty * fp * mult * self._cfg.cost.taker_fee
         self._close(o, pos, qty, fp, fee, ts, "market", "fill", None, ref_price=bar.last_o)
 
     def _close(self, o: _Order, pos: _Pos, qty: float, price: float, fee: float, ts: datetime,
                reason: str, kind: str, detail: str | None, ref_price: float | None = None) -> None:
         pair = o.pair
-        gross = qty * (price - pos.entry_price) * _sign(pos.side)
+        meta = self._instrument_meta.get(pair)
+        prof = self._profiles.get(pair)
+        mult = float(meta.contract_multiplier) if meta is not None else 1.0
+        gross = qty * (price - pos.entry_price) * _sign(pos.side) * mult
         self._wallet += gross - fee
+        if self._wallet_book is not None and meta is not None and prof is not None:
+            frac = min(1.0, qty / pos.qty) if pos.qty > 0 else 1.0
+            self._wallet_book.apply_trade_settlement(
+                meta=meta,
+                policy=prof,
+                side=pos.side,
+                qty=qty,
+                entry_price=pos.entry_price,
+                exit_price=price,
+                fee=pos.fee_paid_entry * frac + fee,
+                funding=pos.funding_paid * frac,
+                leverage=float(pos.leverage),
+            )
         full = qty >= pos.qty
         if full:
             del self._pos[pair]
@@ -579,20 +651,35 @@ class PaperBroker:
         if stops:
             stop = max(stops, key=lambda x: x.trigger_price) if long else min(stops, key=lambda x: x.trigger_price)  # type: ignore[arg-type,return-value]
         stop_px = stop.trigger_price if stop is not None else None
-        liq_gap = op <= liq if long else op >= liq
-        liq_touch = lo <= liq if long else hi >= liq
+        prof = self._profiles.get(pair)
+        allow_liq = True if prof is None else prof.allow_liquidation
+        liq_gap = allow_liq and (op <= liq if long else op >= liq)
+        liq_touch = allow_liq and (lo <= liq if long else hi >= liq)
         stop_hit = stop_px is not None and (lo <= stop_px if long else hi >= stop_px)
         if liq_gap:
             return self._liquidate(pair, pos, stops, stop_px, ts)
         if stop_hit:
-            beyond = stop_px <= liq if long else stop_px >= liq   # type: ignore[operator]
+            beyond = allow_liq and (stop_px <= liq if long else stop_px >= liq)   # type: ignore[operator]
             if liq_touch and beyond:
                 return self._liquidate(pair, pos, stops, stop_px, ts)
-            gap = op <= stop_px if long else op >= stop_px   # type: ignore[operator]
-            base = bar.last_o if gap else stop_px
-            fp = self._slipped(base, stop.order_side, cost.slip_stop_bps, rules.tick, pair, pos.opened_ts)   # type: ignore[union-attr,arg-type]
+            if prof is not None:
+                _trig, raw_fp, _is_gap = compute_gap_aware_stop_fill(
+                    side=pos.side,
+                    stop_price=stop_px,   # type: ignore[arg-type]
+                    bar_open=bar.last_o,
+                    bar_high=hi,
+                    bar_low=lo,
+                    slip_bps=cost.slip_stop_bps,
+                )
+                fp = round_adverse(raw_fp, stop.order_side, rules.tick)   # type: ignore[union-attr,arg-type]
+            else:
+                gap = op <= stop_px if long else op >= stop_px   # type: ignore[operator]
+                base = bar.last_o if gap else stop_px
+                fp = self._slipped(base, stop.order_side, cost.slip_stop_bps, rules.tick, pair, pos.opened_ts)   # type: ignore[union-attr,arg-type]
             qty = min(stop.qty, pos.qty)   # type: ignore[union-attr]
-            self._close(stop, pos, qty, fp, qty * fp * cost.taker_fee, ts, "stop", "fill", None)   # type: ignore[arg-type]
+            meta = self._instrument_meta.get(pair)
+            mult = float(meta.contract_multiplier) if meta is not None else 1.0
+            self._close(stop, pos, qty, fp, qty * fp * mult * cost.taker_fee, ts, "stop", "fill", None)   # type: ignore[arg-type]
             return
         if liq_touch:
             return self._liquidate(pair, pos, stops, stop_px, ts)
@@ -605,7 +692,9 @@ class PaperBroker:
             base = min(base, bar.last_h) if long else max(base, bar.last_l)
             fp = self._slipped(base, t.order_side, cost.slip_exit_bps, rules.tick, pair, pos.opened_ts)   # type: ignore[arg-type]
             qty = min(t.qty, pos.qty)
-            self._close(t, pos, qty, fp, qty * fp * cost.taker_fee, ts, "target", "fill", None)
+            meta = self._instrument_meta.get(pair)
+            mult = float(meta.contract_multiplier) if meta is not None else 1.0
+            self._close(t, pos, qty, fp, qty * fp * mult * cost.taker_fee, ts, "target", "fill", None)
         if bar.mark_c is not None:
             self._last_mark[pair] = bar.mark_c
 

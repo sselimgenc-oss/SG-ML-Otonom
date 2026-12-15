@@ -75,6 +75,8 @@ def _trader_groups(id_groups) -> tuple[str, ...]:
 
 
 def main(argv=None, *, etc_dir="/etc", config_dir=None, id_groups=None) -> int:
+    from trader_engine.execution_guard import block_live_entrypoint
+    block_live_entrypoint("scripts/live_preflight.py")
     ap = argparse.ArgumentParser(prog="live_preflight.py")
     ap.add_argument("--etc-dir", default=None)
     ap.add_argument("--config-dir", default=None)

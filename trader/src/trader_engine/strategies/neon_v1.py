@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
+from types import MappingProxyType
 
 import numpy as np
 import pandas as pd
@@ -20,12 +21,19 @@ from trader_core import ledger as L
 from trader_core import signals as S
 
 from .. import arm_guard as AG
-from ..bars import STARTUP_BARS, STARTUP_BARS_4H, WINDOW_4H, WINDOW_TRIGGER
+from ..bars import STARTUP_BARS, STARTUP_BARS_4H, WINDOW_4H, WINDOW_TRIGGER, tf_delta
+from ..exit_policies import ExitPolicySpec
 from .base import ExitPolicy, ParamSpec, StrategyContext, StrategyError, StrategyInfo, validate_table
 
 NAME = "neon_v1"
 VERSION = "1.0"
 SETUPS = ("BEAR_TRAP", "ATR_ASYM_REV", "TREND_BAR_BRK", "DARVAS_BRK")
+DEFAULT_EXIT_POLICIES: Mapping[str, ExitPolicySpec] = MappingProxyType({
+    "BEAR_TRAP": ExitPolicySpec(mode="target", time_stop_bars=None),
+    "ATR_ASYM_REV": ExitPolicySpec(mode="target", time_stop_bars=None),
+    "TREND_BAR_BRK": ExitPolicySpec(mode="target", time_stop_bars=None),
+    "DARVAS_BRK": ExitPolicySpec(mode="target", time_stop_bars=None),
+})
 
 
 def _param_specs() -> tuple[ParamSpec, ...]:
@@ -42,15 +50,43 @@ def _param_specs() -> tuple[ParamSpec, ...]:
     return tuple(out)
 
 
-def _htf_direction(bars_4h: pd.DataFrame, target_index: pd.DatetimeIndex) -> tuple[pd.Series, pd.Series]:
-    """Sifir-lookahead 4h HTF yon maskesi (kapali 4h barindan ffill)."""
+def _resolve_trigger_delta(target_index: pd.DatetimeIndex, trigger_tf: str | None) -> pd.Timedelta:
+    """Trigger mumunun karar zamanina eklenen gercek zaman dilimi suresini dondurur."""
+    if trigger_tf is not None:
+        return pd.Timedelta(tf_delta(trigger_tf))
+    if target_index.freq is not None:
+        return pd.Timedelta(target_index.freq)
+    if len(target_index) >= 2:
+        diffs = target_index.to_series().diff().dropna()
+        pos_diffs = diffs[diffs > pd.Timedelta(0)]
+        if len(pos_diffs) > 0:
+            return pd.Timedelta(pos_diffs.min())
+    return pd.Timedelta(hours=1)
+
+
+def _htf_direction(
+    bars_4h: pd.DataFrame,
+    target_index: pd.DatetimeIndex,
+    trigger_tf: str | None = None,
+) -> tuple[pd.Series, pd.Series]:
+    """A10: Nedensel 4h HTF yon maskesi (4h mum yalniz kapandiktan sonra, karar zamanina gore geriye eslesir)."""
+    if len(target_index) == 0 or len(bars_4h) == 0:
+        empty = pd.Series(False, index=target_index, dtype=bool)
+        return empty.copy(), empty.copy()
+    if not bars_4h.index.is_monotonic_increasing:
+        bars_4h = bars_4h.sort_index()
     c4 = bars_4h["close"].astype(float)
     ema50 = c4.ewm(span=50, adjust=False).mean()
-    up_4h = (c4 > ema50).shift(1, fill_value=False)
-    dn_4h = (c4 < ema50).shift(1, fill_value=False)
-    up = up_4h.reindex(target_index, method="ffill").fillna(False).astype(bool)
-    dn = dn_4h.reindex(target_index, method="ffill").fillna(False).astype(bool)
-    return up, dn
+    avail_ts = bars_4h.index + pd.Timedelta(hours=4)
+    up_4h = pd.Series((c4 > ema50).to_numpy(dtype=bool), index=avail_ts)
+    dn_4h = pd.Series((c4 < ema50).to_numpy(dtype=bool), index=avail_ts)
+    decision_ts = target_index + _resolve_trigger_delta(target_index, trigger_tf)
+    up_vals = up_4h.reindex(decision_ts, method="ffill").astype("boolean").fillna(False).to_numpy(dtype=bool)
+    dn_vals = dn_4h.reindex(decision_ts, method="ffill").astype("boolean").fillna(False).to_numpy(dtype=bool)
+    return (
+        pd.Series(up_vals, index=target_index, dtype=bool),
+        pd.Series(dn_vals, index=target_index, dtype=bool),
+    )
 
 
 class NeonV1Strateji:
@@ -105,7 +141,7 @@ class NeonV1Strateji:
         v = df["volume"].astype(float) if "volume" in df.columns else pd.Series(1.0, index=df.index)
         atr = sig["atr_tf"].astype(float)
 
-        htf_up, htf_dn = _htf_direction(bars_4h, df.index)
+        htf_up, htf_dn = _htf_direction(bars_4h, df.index, trigger_tf=ctx.tf)
 
         # Ortak gostergeler (nedensel, ileriye bakmaz)
         lo20 = l.rolling(20, min_periods=20).min().shift(1)
@@ -183,6 +219,9 @@ class NeonV1Strateji:
 
     def post_filter(self, row: pd.Series, ctx: StrategyContext) -> pd.Series:
         return row
+
+    def default_exit_policies(self) -> Mapping[str, ExitPolicySpec]:
+        return DEFAULT_EXIT_POLICIES
 
     def exit_policy(self) -> ExitPolicy | None:
         return None

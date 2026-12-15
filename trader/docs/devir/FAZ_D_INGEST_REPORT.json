@@ -1,0 +1,796 @@
+{
+  "schema": "faz-d-ingest-report/1",
+  "generated_utc": "2026-12-14T21:33:36.350997+00:00",
+  "holdout_cutoff_utc": "2026-05-01T00:00:00+00:00",
+  "crypto_count": 29,
+  "crypto_nonzero_count": 29,
+  "total_bars_written": 458659,
+  "db_total_rows": 458659,
+  "db_max_open_ts": "2026-04-30T22:00:00+00:00",
+  "db_max_close_ts": "2026-04-30T23:00:00+00:00",
+  "instruments": [
+    {
+      "instrument_id": "BINANCE:ADAUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "ADAUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:AVAXUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "AVAXUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:BCHUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "BCHUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:BNBUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "BNBUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:BTCUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "BTCUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:CCUSDT:PERP",
+      "provider": "binance_public_um",
+      "resolved_provider_symbol": "CCUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 4355,
+          "min_open_ts": "2025-10-31T12:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 1088,
+          "min_open_ts": "2025-10-31T12:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 181,
+          "min_open_ts": "2025-10-31T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 25,
+          "min_open_ts": "2025-11-03T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:DOGEUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "DOGEUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:ETHUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "ETHUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:GRAMUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "TONUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 3783,
+          "min_open_ts": "2024-08-08T08:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 630,
+          "min_open_ts": "2024-08-08T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 88,
+          "min_open_ts": "2024-08-05T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:HBARUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "HBARUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:HYPEUSDT:PERP",
+      "provider": "binance_public_um",
+      "resolved_provider_symbol": "HYPEUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 8053,
+          "min_open_ts": "2025-05-30T10:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 2013,
+          "min_open_ts": "2025-05-30T08:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 335,
+          "min_open_ts": "2025-05-30T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 47,
+          "min_open_ts": "2025-06-02T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:LINKUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "LINKUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:LTCUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "LTCUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:NEARUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "NEARUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:PAXGUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "PAXGUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:PEPEUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "PEPEUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:PIEVERSEUSDT:PERP",
+      "provider": "binance_public_um",
+      "resolved_provider_symbol": "PIEVERSEUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 4020,
+          "min_open_ts": "2025-11-14T11:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 1005,
+          "min_open_ts": "2025-11-14T08:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 167,
+          "min_open_ts": "2025-11-14T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 23,
+          "min_open_ts": "2025-11-17T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:SHIBUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "SHIBUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:SOLUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "SOLUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:SUIUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "SUIUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:TAOUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "TAOUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:TRXUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "TRXUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:UNIUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "UNIUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:XLMUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "XLMUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:XRPUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "XRPUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "BINANCE:ZECUSDT:SPOT",
+      "provider": "binance_public_spot",
+      "resolved_provider_symbol": "ZECUSDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 101,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "KUCOIN:XMRUSDT:SPOT",
+      "provider": "kucoin_public",
+      "resolved_provider_symbol": "XMR-USDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 104,
+          "min_open_ts": "2024-05-02T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "OKX:CROUSDT:SPOT",
+      "provider": "okx_public",
+      "resolved_provider_symbol": "CRO-USDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 103,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    },
+    {
+      "instrument_id": "OKX:LEOUSDT:SPOT",
+      "provider": "okx_public",
+      "resolved_provider_symbol": "LEO-USDT",
+      "timeframes": {
+        "1h": {
+          "count": 11639,
+          "min_open_ts": "2025-01-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T23:00:00+00:00"
+        },
+        "4h": {
+          "count": 4379,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T20:00:00+00:00"
+        },
+        "1d": {
+          "count": 729,
+          "min_open_ts": "2024-05-01T00:00:00+00:00",
+          "max_close_ts": "2026-04-30T00:00:00+00:00"
+        },
+        "1w": {
+          "count": 103,
+          "min_open_ts": "2024-05-06T00:00:00+00:00",
+          "max_close_ts": "2026-04-27T00:00:00+00:00"
+        }
+      }
+    }
+  ]
+}

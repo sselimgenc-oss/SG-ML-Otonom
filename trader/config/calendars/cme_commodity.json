@@ -1,0 +1,41 @@
+{
+  "schema": "market-calendar/1",
+  "calendar_id": "CME_COMMODITY",
+  "market_kind": "commodity",
+  "timezone_name": "America/Chicago",
+  "regular_open": "17:00",
+  "regular_close": "16:00",
+  "overnight_open_prev_day": "17:00",
+  "daily_maintenance_start": "16:00",
+  "daily_maintenance_end": "17:00",
+  "years_covered": [2025, 2026],
+  "source_url": "https://www.cmegroup.com/tools-information/holiday-calendar.html",
+  "verified_date": "2026-12-14",
+  "is_fixture": false,
+  "holidays": [
+    "2025-01-01",
+    "2025-04-18",
+    "2025-12-25",
+    "2026-01-01",
+    "2026-04-03",
+    "2026-12-25"
+  ],
+  "early_closes": {
+    "2025-01-20": "12:00",
+    "2025-02-17": "12:00",
+    "2025-05-26": "12:00",
+    "2025-06-19": "12:00",
+    "2025-07-04": "12:00",
+    "2025-09-01": "12:00",
+    "2025-11-27": "12:00",
+    "2025-11-28": "12:45",
+    "2026-01-19": "12:00",
+    "2026-02-16": "12:00",
+    "2026-05-25": "12:00",
+    "2026-06-19": "12:00",
+    "2026-07-03": "12:00",
+    "2026-09-07": "12:00",
+    "2026-11-26": "12:00",
+    "2026-11-27": "12:45"
+  }
+}

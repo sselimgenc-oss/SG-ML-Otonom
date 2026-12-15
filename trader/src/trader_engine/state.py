@@ -230,13 +230,13 @@ class StateStore:
 
     # --- aci/kapa
     def _acquire_lock(self) -> None:
-        import fcntl
+        from trader_core.filelock import LOCK_EX, LOCK_NB, flock
         try:
             fd = os.open(self.path + ".lock", os.O_RDWR | os.O_CREAT, 0o644)
         except OSError as e:
             raise StateError(f"kilit dosyasi acilamadi: {e}") from e
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            flock(fd, LOCK_EX | LOCK_NB)
         except OSError as e:
             os.close(fd)
             raise StateError(f"state kilitli (baska motor calisiyor): {self.path}") from e
@@ -244,6 +244,11 @@ class StateStore:
 
     def _release(self) -> None:
         if self._lock_fd is not None:
+            from trader_core.filelock import LOCK_UN, flock
+            try:
+                flock(self._lock_fd, LOCK_UN)
+            except OSError:
+                pass
             try:
                 os.close(self._lock_fd)  # kapatma flock'u birakir
             except OSError:

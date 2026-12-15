@@ -1437,7 +1437,7 @@ class TestFailClosed:
     def test_disk_low(self, lp, monkeypatch):
         class SV:
             f_bavail = 10; f_bfree = 10; f_frsize = 4096; f_bsize = 4096; f_blocks = 100000
-        monkeypatch.setattr(os, "statvfs", lambda p: SV())
+        monkeypatch.setattr(os, "statvfs", lambda p: SV(), raising=False)
         h = lp.check_writable()
         assert h.ok is False and h.code == "disk_low"
         assert lp.entries_allowed().ok is False
@@ -1445,7 +1445,7 @@ class TestFailClosed:
     def test_disk_ok_when_plenty(self, lp, monkeypatch):
         class SV:
             f_bavail = 10**7; f_bfree = 10**7; f_frsize = 4096; f_bsize = 4096; f_blocks = 10**8
-        monkeypatch.setattr(os, "statvfs", lambda p: SV())
+        monkeypatch.setattr(os, "statvfs", lambda p: SV(), raising=False)
         assert lp.check_writable().ok is True
 
     def test_locked_db(self, lp, dbpath):
@@ -1490,7 +1490,7 @@ class TestFailClosed:
         # sqlite errors during probe are wrapped; simulate by corrupting statvfs raising OSError
         def boom(p):
             raise OSError("io")
-        monkeypatch.setattr(os, "statvfs", boom)
+        monkeypatch.setattr(os, "statvfs", boom, raising=False)
         h = lp.check_writable()
         assert h.ok is False and h.code in ("io_error", "disk_low")
 
@@ -1574,7 +1574,7 @@ class TestFailClosed:
 
         class SV:
             f_bavail = 1; f_bfree = 1; f_frsize = 4096; f_bsize = 4096; f_blocks = 100
-        monkeypatch.setattr(os, "statvfs", lambda p: SV())
+        monkeypatch.setattr(os, "statvfs", lambda p: SV(), raising=False)
         assert lp.check_writable().code == "disk_low"
         assert lp.record_trade_exit(xit()) >= 1
 

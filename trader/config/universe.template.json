@@ -1,0 +1,13 @@
+{
+  "schema": "universe/2",
+  "td014_notice": "TD-014 geregi tum enstrumanlar yalnizca proje sahibi tarafindan doldurulur. Bu sablon kasitli olarak bostur; sentetik (SYN_*) veya is_fixture=true enstrumanlar uretimde reddedilir.",
+  "is_fixture": false,
+  "capacity": {
+    "bist_30": 30,
+    "us_30": 30,
+    "crypto_30": 30,
+    "commodity_7": 7
+  },
+  "instruments": [],
+  "memberships": []
+}

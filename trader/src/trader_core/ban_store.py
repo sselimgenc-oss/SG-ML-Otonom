@@ -7,13 +7,14 @@ Zamanlama YALNIZ enjekte `now_ms` ile ölçülür.
 """
 from __future__ import annotations
 
-import fcntl
 import json
 import logging
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import urlparse
+
+from .filelock import LOCK_EX, flock, safe_fchmod
 
 log = logging.getLogger("trader_core.ban_store")
 
@@ -151,7 +152,7 @@ def write_ban(path: str, *, until_ms: int, http: int | None, source: str, now_ms
     tmp = f"{path}.tmp.{os.getpid()}"
     try:
         try:
-            fcntl.flock(lock_fd, fcntl.LOCK_EX)
+            flock(lock_fd, LOCK_EX)
             try:
                 with open(path, "rb") as fh:
                     raw = fh.read(1_000_000)
@@ -167,7 +168,7 @@ def write_ban(path: str, *, until_ms: int, http: int | None, source: str, now_ms
                                   "written_ms": int(now_ms)}, sort_keys=False).encode("utf-8")
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
             try:
-                os.fchmod(fd, 0o644)
+                safe_fchmod(fd, 0o644)
                 os.write(fd, payload)
                 os.fsync(fd)
             finally:

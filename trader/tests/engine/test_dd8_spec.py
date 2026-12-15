@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import ast
 import dataclasses
-import fcntl
 import importlib
 import importlib.util
 import json
@@ -35,6 +34,7 @@ import pytest
 import test_engine_live_spec as T
 from fake_exchange import KEY, SECRET, FakeExchange, FakeResp
 from test_live_broker_impl_smoke import build as lb_build
+from trader_core import filelock as FL
 from trader_core import ledger as L
 from trader_core import risk_ladder as RL
 from trader_engine import cli
@@ -218,14 +218,14 @@ def patch_rest(mp, ex, events=None):
 
 def patch_order_spies(mp, events):
     """D7-4: state kilidi (flock LOCK_EX|LOCK_NB) ve damga dogrulamasi olay listesine yazilir."""
-    real = fcntl.flock
+    real = FL.flock
 
     def spy(fd, op):
-        if op & fcntl.LOCK_NB and op & fcntl.LOCK_EX:
+        if op & FL.LOCK_NB and op & FL.LOCK_EX:
             events.append(("flock",))
         return real(fd, op)
 
-    mp.setattr(fcntl, "flock", spy)
+    mp.setattr(FL, "flock", spy)
     import trader_engine.stamp as S
     orig = S.verify_or_init_stamp
 
@@ -510,7 +510,7 @@ def test_s0_02_steps_3_4_state_lock_exits_3_and_stamp_reject_exits_8_with_zero_h
     # adim 3: kilit baskasinda -> cikis 3
     fd = os.open(cfg.state_path + ".lock", os.O_RDWR | os.O_CREAT, 0o644)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        FL.flock(fd, FL.LOCK_EX | FL.LOCK_NB)
         assert cli.main(["run", "--bot", "learner", "--config-dir", str(cdir), "--env", "testnet"]) == 3
     finally:
         os.close(fd)
@@ -1229,7 +1229,7 @@ def test_d7_01_state_lock_held_elsewhere_build_engine_raises_state_error_zero_ht
     Path(b.state_path).parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(b.state_path + ".lock", os.O_RDWR | os.O_CREAT, 0o644)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        FL.flock(fd, FL.LOCK_EX)
         with pytest.raises(StateError):
             b.build()
     finally:
@@ -1568,7 +1568,7 @@ def test_e1_04b_cli_run_logs_absolute_pause_path(tmp_path, monkeypatch, caplog):
     monkeypatch.chdir(tmp_path)
     fd = os.open(cfg.state_path + ".lock", os.O_RDWR | os.O_CREAT, 0o644)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        FL.flock(fd, FL.LOCK_EX)
         with caplog.at_level(logging.INFO):
             cli.main(["run", "--bot", "learner", "--config-dir", str(cdir), "--env", "testnet"])
     finally:

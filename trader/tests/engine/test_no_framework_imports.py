@@ -178,7 +178,7 @@ def scan_freqtrade_text(root: Path) -> list[str]:
                     continue
                 for i, ln in enumerate(t.splitlines(), 1):
                     if _FT in ln.lower():
-                        v.append(f"{p.relative_to(root)}:{i}:{ln.strip()[:80]}")
+                        v.append(f"{p.relative_to(root).as_posix()}:{i}:{ln.strip()[:80]}")
     dc = Path(root) / "docker-compose.yml"
     if dc.exists() and (_FT + "org") in dc.read_text(encoding="utf-8"):
         v.append("docker-compose.yml: " + _FT + "org")
@@ -264,13 +264,25 @@ def test_check_pyproject_boundaries(tmp_path):
     assert check_pyproject(p)
 
 
-def test_submodule_and_symlink_detection(tmp_path):
+def test_submodule_and_symlink_detection(tmp_path, monkeypatch):
     repo = tmp_path / "trader"
     repo.mkdir()
     (tmp_path / ".gitmodules").write_text('[submodule "x"]\n path = 1l3a-proje\n')
     assert check_no_submodule_or_mount(repo, tmp_path)
     (tmp_path / ".gitmodules").unlink()
-    os.symlink("/somewhere/1l3a-proje", repo / "link")
+    link = repo / "link"
+    try:
+        os.symlink("/somewhere/1l3a-proje", link)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) != 1314:
+            raise
+        # Windows'ta Developer Mode/admin olmadan os.symlink WinError 1314 verir;
+        # symlink tespit dalini gercek bir dosya uzerinden monkeypatch ile dogrula.
+        link.write_text("", encoding="utf-8")
+        orig_is_symlink = Path.is_symlink
+        orig_readlink = os.readlink
+        monkeypatch.setattr(Path, "is_symlink", lambda self: True if self == link else orig_is_symlink(self))
+        monkeypatch.setattr(os, "readlink", lambda p: "/somewhere/1l3a-proje" if Path(p) == link else orig_readlink(p))
     assert check_no_submodule_or_mount(repo, tmp_path)
 
 

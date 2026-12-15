@@ -1,0 +1,2778 @@
+{
+  "script": "faz_d_ingest_yahoo.py",
+  "started_at": "2026-12-14T22:06:51Z",
+  "finished_at": "2026-12-14T22:07:55Z",
+  "duration_seconds": 63.937,
+  "universe_path": "trader/config/universe.production.json",
+  "db_path": "trader/var/faz_d_bars.sqlite",
+  "holdout_start": "2026-05-01T00:00:00Z",
+  "instrument_count": 69,
+  "totals": {
+    "upserted": 328074,
+    "dropped_invalid": 31412,
+    "dropped_holdout": 206,
+    "errors": 0
+  },
+  "instruments": [
+    {
+      "instrument_id": "BIST:AEFES:EQUITY",
+      "symbol": "AEFES",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "AEFES.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:AKBNK:EQUITY",
+      "symbol": "AKBNK",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "AKBNK.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:ASELS:EQUITY",
+      "symbol": "ASELS",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "ASELS.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:ASTOR:EQUITY",
+      "symbol": "ASTOR",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "ASTOR.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:BIMAS:EQUITY",
+      "symbol": "BIMAS",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "BIMAS.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:EKGYO:EQUITY",
+      "symbol": "EKGYO",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "EKGYO.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:ENKAI:EQUITY",
+      "symbol": "ENKAI",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "ENKAI.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:EREGL:EQUITY",
+      "symbol": "EREGL",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "EREGL.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:FROTO:EQUITY",
+      "symbol": "FROTO",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "FROTO.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:GARAN:EQUITY",
+      "symbol": "GARAN",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "GARAN.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:GUBRF:EQUITY",
+      "symbol": "GUBRF",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "GUBRF.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:ISCTR:EQUITY",
+      "symbol": "ISCTR",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "ISCTR.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2875,
+          "dropped_invalid": 203,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1018,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:KCHOL:EQUITY",
+      "symbol": "KCHOL",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "KCHOL.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:KRDMD:EQUITY",
+      "symbol": "KRDMD",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "KRDMD.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:MGROS:EQUITY",
+      "symbol": "MGROS",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "MGROS.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:PETKM:EQUITY",
+      "symbol": "PETKM",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "PETKM.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:PGSUS:EQUITY",
+      "symbol": "PGSUS",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "PGSUS.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:SAHOL:EQUITY",
+      "symbol": "SAHOL",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "SAHOL.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:SASA:EQUITY",
+      "symbol": "SASA",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "SASA.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:SISE:EQUITY",
+      "symbol": "SISE",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "SISE.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2875,
+          "dropped_invalid": 203,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1018,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:TAVHL:EQUITY",
+      "symbol": "TAVHL",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "TAVHL.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2876,
+          "dropped_invalid": 202,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1018,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:TCELL:EQUITY",
+      "symbol": "TCELL",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "TCELL.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2876,
+          "dropped_invalid": 202,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1018,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:THYAO:EQUITY",
+      "symbol": "THYAO",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "THYAO.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:TOASO:EQUITY",
+      "symbol": "TOASO",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "TOASO.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:TRALT:EQUITY",
+      "symbol": "TRALT",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "TRALT.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 897,
+          "dropped_invalid": 102,
+          "dropped_holdout": 1,
+          "first_close_ts": "2025-11-24T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 328,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2025-11-24T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:TRMET:EQUITY",
+      "symbol": "TRMET",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "TRMET.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 897,
+          "dropped_invalid": 102,
+          "dropped_holdout": 1,
+          "first_close_ts": "2025-11-24T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 328,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2025-11-24T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:TTKOM:EQUITY",
+      "symbol": "TTKOM",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "TTKOM.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:TUPRS:EQUITY",
+      "symbol": "TUPRS",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "TUPRS.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:VAKBN:EQUITY",
+      "symbol": "VAKBN",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "VAKBN.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2878,
+          "dropped_invalid": 200,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "BIST:YKBNK:EQUITY",
+      "symbol": "YKBNK",
+      "instrument_type": "bist_equity",
+      "yahoo_symbol": "YKBNK.IS",
+      "price_scale": 1.0,
+      "currency": "TRY",
+      "timeframes": {
+        "1h": {
+          "upserted": 2877,
+          "dropped_invalid": 201,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T07:30:00Z",
+          "last_close_ts": "2026-04-30T15:30:00Z"
+        },
+        "1d": {
+          "upserted": 582,
+          "dropped_invalid": 1,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T06:30:00Z",
+          "last_close_ts": "2026-04-30T06:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-07T21:00:00Z",
+          "last_close_ts": "2026-04-26T21:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1019,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T08:00:00Z",
+          "last_close_ts": "2026-04-30T16:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:AAPL:EQUITY",
+      "symbol": "AAPL",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "AAPL",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:GOOGL:EQUITY",
+      "symbol": "GOOGL",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "GOOGL",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:MSFT:EQUITY",
+      "symbol": "MSFT",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "MSFT",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:NVDA:EQUITY",
+      "symbol": "NVDA",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "NVDA",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:AMZN:EQUITY",
+      "symbol": "AMZN",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "AMZN",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:SPCX:EQUITY",
+      "symbol": "SPCX",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "SPCX",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 0,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": null,
+          "last_close_ts": null
+        },
+        "1d": {
+          "upserted": 0,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": null,
+          "last_close_ts": null
+        },
+        "1w": {
+          "upserted": 0,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": null,
+          "last_close_ts": null
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 0,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": null,
+          "last_close_ts": null
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:ANT:EQUITY",
+      "symbol": "ANT",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "ANT",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 0,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": null,
+          "last_close_ts": null
+        },
+        "1d": {
+          "upserted": 0,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": null,
+          "last_close_ts": null
+        },
+        "1w": {
+          "upserted": 0,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": null,
+          "last_close_ts": null
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 0,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": null,
+          "last_close_ts": null
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:META:EQUITY",
+      "symbol": "META",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "META",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:AVGO:EQUITY",
+      "symbol": "AVGO",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "AVGO",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:TSLA:EQUITY",
+      "symbol": "TSLA",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "TSLA",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:LLY:EQUITY",
+      "symbol": "LLY",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "LLY",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:BRK.B:EQUITY",
+      "symbol": "BRK.B",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "BRK-B",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:MU:EQUITY",
+      "symbol": "MU",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "MU",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:WMT:EQUITY",
+      "symbol": "WMT",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "WMT",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:V:EQUITY",
+      "symbol": "V",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "V",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:JPM:EQUITY",
+      "symbol": "JPM",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "JPM",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:AMD:EQUITY",
+      "symbol": "AMD",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "AMD",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:JNJ:EQUITY",
+      "symbol": "JNJ",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "JNJ",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:XOM:EQUITY",
+      "symbol": "XOM",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "XOM",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:MA:EQUITY",
+      "symbol": "MA",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "MA",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:ABBV:EQUITY",
+      "symbol": "ABBV",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "ABBV",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:CSCO:EQUITY",
+      "symbol": "CSCO",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "CSCO",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:COST:EQUITY",
+      "symbol": "COST",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "COST",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:PLTR:EQUITY",
+      "symbol": "PLTR",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "PLTR",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:KO:EQUITY",
+      "symbol": "KO",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "KO",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:PG:EQUITY",
+      "symbol": "PG",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "PG",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:CVX:EQUITY",
+      "symbol": "CVX",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "CVX",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NASDAQ:PANW:EQUITY",
+      "symbol": "PANW",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "PANW",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2352,
+          "dropped_invalid": 13,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:GE:EQUITY",
+      "symbol": "GE",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "GE",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "NYSE:HD:EQUITY",
+      "symbol": "HD",
+      "instrument_type": "us_equity",
+      "yahoo_symbol": "HD",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 2351,
+          "dropped_invalid": 14,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T15:30:00Z",
+          "last_close_ts": "2026-04-30T20:30:00Z"
+        },
+        "1d": {
+          "upserted": 583,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T14:30:00Z",
+          "last_close_ts": "2026-04-30T13:30:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 808,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T16:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "GLOBAL:XAUUSD:SPOT",
+      "symbol": "XAU/USD",
+      "instrument_type": "commodity_spot",
+      "yahoo_symbol": "GC=F",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 7745,
+          "dropped_invalid": 2115,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T01:00:00Z",
+          "last_close_ts": "2026-04-30T23:00:00Z"
+        },
+        "1d": {
+          "upserted": 585,
+          "dropped_invalid": 2,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T05:00:00Z",
+          "last_close_ts": "2026-04-30T04:00:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 2101,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T04:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "GLOBAL:XAGUSD:SPOT",
+      "symbol": "XAG/USD",
+      "instrument_type": "commodity_spot",
+      "yahoo_symbol": "SI=F",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 7742,
+          "dropped_invalid": 2118,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T01:00:00Z",
+          "last_close_ts": "2026-04-30T23:00:00Z"
+        },
+        "1d": {
+          "upserted": 585,
+          "dropped_invalid": 2,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T05:00:00Z",
+          "last_close_ts": "2026-04-30T04:00:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 2101,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T04:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "GLOBAL:UKOIL:SPOT",
+      "symbol": "UKOIL",
+      "instrument_type": "commodity_spot",
+      "yahoo_symbol": "BZ=F",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 7726,
+          "dropped_invalid": 2134,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T01:00:00Z",
+          "last_close_ts": "2026-04-30T23:00:00Z"
+        },
+        "1d": {
+          "upserted": 585,
+          "dropped_invalid": 2,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T05:00:00Z",
+          "last_close_ts": "2026-04-30T04:00:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 2098,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T04:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "GLOBAL:NATURALGAS:SPOT",
+      "symbol": "NATURALGAS",
+      "instrument_type": "commodity_spot",
+      "yahoo_symbol": "NG=F",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 7624,
+          "dropped_invalid": 2236,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T01:00:00Z",
+          "last_close_ts": "2026-04-30T23:00:00Z"
+        },
+        "1d": {
+          "upserted": 585,
+          "dropped_invalid": 2,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T05:00:00Z",
+          "last_close_ts": "2026-04-30T04:00:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 2077,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T04:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "GLOBAL:PALLADIUM:SPOT",
+      "symbol": "XPD/USD",
+      "instrument_type": "commodity_spot",
+      "yahoo_symbol": "PA=F",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 7723,
+          "dropped_invalid": 2137,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T01:00:00Z",
+          "last_close_ts": "2026-04-30T23:00:00Z"
+        },
+        "1d": {
+          "upserted": 584,
+          "dropped_invalid": 3,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T05:00:00Z",
+          "last_close_ts": "2026-04-30T04:00:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 2099,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T04:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "GLOBAL:PLATINUM:SPOT",
+      "symbol": "XPT/USD",
+      "instrument_type": "commodity_spot",
+      "yahoo_symbol": "PL=F",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 7736,
+          "dropped_invalid": 2124,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T01:00:00Z",
+          "last_close_ts": "2026-04-30T23:00:00Z"
+        },
+        "1d": {
+          "upserted": 585,
+          "dropped_invalid": 2,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T05:00:00Z",
+          "last_close_ts": "2026-04-30T04:00:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 2099,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T04:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "GLOBAL:WHEAT:SPOT",
+      "symbol": "WHEAT",
+      "instrument_type": "commodity_spot",
+      "yahoo_symbol": "ZW=F",
+      "price_scale": 0.01,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 6251,
+          "dropped_invalid": 3609,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T02:00:00Z",
+          "last_close_ts": "2026-04-30T19:00:00Z"
+        },
+        "1d": {
+          "upserted": 584,
+          "dropped_invalid": 3,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T05:00:00Z",
+          "last_close_ts": "2026-04-30T04:00:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1655,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T04:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "GLOBAL:COFFEE:SPOT",
+      "symbol": "COFFEE",
+      "instrument_type": "commodity_spot",
+      "yahoo_symbol": "KC=F",
+      "price_scale": 0.01,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 3280,
+          "dropped_invalid": 6572,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T10:00:00Z",
+          "last_close_ts": "2026-04-30T18:00:00Z"
+        },
+        "1d": {
+          "upserted": 585,
+          "dropped_invalid": 2,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T05:00:00Z",
+          "last_close_ts": "2026-04-30T04:00:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 1009,
+          "dropped_invalid": 0,
+          "dropped_holdout": 0,
+          "first_close_ts": "2024-12-20T12:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    },
+    {
+      "instrument_id": "GLOBAL:COPPER:SPOT",
+      "symbol": "COPPER",
+      "instrument_type": "commodity_spot",
+      "yahoo_symbol": "HG=F",
+      "price_scale": 1.0,
+      "currency": "USD",
+      "timeframes": {
+        "1h": {
+          "upserted": 7739,
+          "dropped_invalid": 2121,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T01:00:00Z",
+          "last_close_ts": "2026-04-30T23:00:00Z"
+        },
+        "1d": {
+          "upserted": 585,
+          "dropped_invalid": 2,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-03T05:00:00Z",
+          "last_close_ts": "2026-04-30T04:00:00Z"
+        },
+        "1w": {
+          "upserted": 121,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-01-08T05:00:00Z",
+          "last_close_ts": "2026-04-27T04:00:00Z"
+        },
+        "4h": {
+          "derived_from": "1h",
+          "upserted": 2101,
+          "dropped_invalid": 0,
+          "dropped_holdout": 1,
+          "first_close_ts": "2024-12-20T04:00:00Z",
+          "last_close_ts": "2026-04-30T20:00:00Z"
+        }
+      },
+      "errors": []
+    }
+  ]
+}

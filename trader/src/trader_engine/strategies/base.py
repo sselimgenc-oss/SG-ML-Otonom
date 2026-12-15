@@ -12,6 +12,7 @@ import pandas as pd
 
 from trader_core.signals import SIGNAL_COLUMNS
 
+from ..exit_policies import ExitPolicySpec
 from ..position_manager import ExitContext, ExitDecision
 from ..types import Position
 
@@ -62,6 +63,16 @@ class StrategyContext:
 
 class ExitPolicy(Protocol):
     def evaluate(self, pos: Position, ctx: ExitContext | None) -> ExitDecision: ...
+
+
+class DeclarativeExitPolicies(Protocol):
+    """Istege bagli deklaratif setup cikis politikasi protokolu.
+
+    Mevcut `Strategy.exit_policy()` (`evaluate(...)`) protokolunu degistirmez ve
+    mevcut strateji/test siniflarini bu metodu uygulamaya zorlamaz.
+    """
+
+    def default_exit_policies(self) -> Mapping[str, ExitPolicySpec]: ...
 
 
 class Strategy(Protocol):

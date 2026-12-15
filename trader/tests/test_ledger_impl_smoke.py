@@ -182,12 +182,13 @@ def test_twin_and_readonly_and_schema(tmp_path, clock):
 
 
 def test_health_and_spool(led, clock, monkeypatch):
+    from trader_core.filelock import disk_free_bytes
     assert led.entries_allowed().ok
-    st = os.statvfs(".")
+    free_now = disk_free_bytes(".")
 
     class Low:
         f_bavail, f_frsize = 1, 4096
-    monkeypatch.setattr(os, "statvfs", lambda p: Low())
+    monkeypatch.setattr(os, "statvfs", lambda p: Low(), raising=False)
     assert led.check_writable().code == "disk_low"
     assert led.entries_allowed().code == "degraded"
     monkeypatch.undo()
@@ -201,4 +202,4 @@ def test_health_and_spool(led, clock, monkeypatch):
     assert led.entries_allowed().code == "unledgered_trades"
     clock.t += timedelta(hours=2)
     assert led.find_orphan_decisions() == []
-    assert st is not None
+    assert free_now > 0

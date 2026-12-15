@@ -35,7 +35,6 @@ Kullanim:
 from __future__ import annotations
 
 import argparse
-import fcntl
 import hashlib
 import io
 import json
@@ -519,7 +518,8 @@ def main(argv: list[str] | None = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     lock = open(raw_dir / ".fetch.lock", "w")  # noqa: SIM115 - kosu boyunca acik
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        from trader_core.filelock import LOCK_EX, LOCK_NB, flock
+        flock(lock, LOCK_EX | LOCK_NB)
     except OSError:
         print("HATA: baska bir indirme kosusu calisiyor (.fetch.lock)", file=sys.stderr)
         return 3

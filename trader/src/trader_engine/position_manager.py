@@ -13,6 +13,7 @@ from trader_core import ledger as _ledger
 from trader_core import risk, signals
 
 from .bars import arm_floor_tf, floor_tf
+from .exit_policies import ExitPolicyResolver
 from .numeric import round_tight
 from .state import iso_z
 from .types import BrokerEvent, Fill, MinuteBar, Position
@@ -93,27 +94,46 @@ def time_stop_of(setup: str | None) -> int:
     return DEFAULT_TIME_STOP if e is None else e[1]
 
 
-def trail_stop_value(pos: Position, ctx: ExitContext) -> tuple[float, bool]:
+def trail_stop_value(
+    pos: Position,
+    ctx: ExitContext,
+    *,
+    policies: ExitPolicyResolver | None = None,
+) -> tuple[float, bool]:
     highs, lows, atrs = ctx.highs, ctx.lows, ctx.atrs
-    if exit_mode_of(pos.setup) != "trail" or len(highs) == 0:
+    mode = policies.mode_of(pos.setup) if policies is not None else exit_mode_of(pos.setup)
+    if mode != "trail" or len(highs) == 0:
         return float(pos.initial_stop), False
     path = signals.trail_stop_path(pos.side, pos.entry_price, pos.initial_stop, highs, lows, atrs, pos.trail_atr)
     stop = float(path.iloc[-1])
     return stop, stop != pos.initial_stop
 
 
-def evaluate_exit(pos: Position, ctx: ExitContext | None) -> ExitDecision:
+def evaluate_exit(
+    pos: Position,
+    ctx: ExitContext | None,
+    *,
+    policies: ExitPolicyResolver | None = None,
+) -> ExitDecision:
     if ctx is None:
         return _FORCE
-    mode = exit_mode_of(pos.setup)
-    if mode is None:                                # bilinmeyen kurulum: zorla kapat
-        return _FORCE
+    if policies is not None:
+        spec = policies.get(pos.setup)
+        if spec is None:                            # cozumleyicide tanimsiz kurulum: zorla kapat
+            return _FORCE
+        mode = spec.mode
+        ts_bars: int | None = spec.time_stop_bars   # None -> zaman stopu acikca kapali (DEFAULT_TIME_STOP uygulanmaz)
+    else:
+        mode = exit_mode_of(pos.setup)
+        if mode is None:                            # bilinmeyen kurulum: zorla kapat
+            return _FORCE
+        ts_bars = time_stop_of(pos.setup)
     if (not pos.setup or not _fin(pos.initial_stop) or pos.entry_bar_open is None
             or (mode == "trail" and (not _fin(pos.entry_price) or not _fin(pos.trail_atr)))):
         return _FORCE
     if ctx.n_closed == 0:
         return _NONE
-    if mode == "target":                            # R1 yolu: hedef + zaman durdurma (B1, F1 de burada)
+    if mode == "target":                            # R1 yolu: hedef + (tanimliysa) zaman durdurma
         if _fin(pos.planned_target):
             for h, l in zip(ctx.highs, ctx.lows):
                 if signals.target_reached(pos.side, pos.planned_target, h, l):
@@ -121,13 +141,13 @@ def evaluate_exit(pos: Position, ctx: ExitContext | None) -> ExitDecision:
         # trail kipinde zaman stopu YOKTUR (sahip karari #13): bu dal yalniz target kipi icin
         if ctx.rule_exit:                           # 24.11: kutuphane kural cikisi (neden `other`; defter CHECK kisiti)
             return ExitDecision("exit", "other", None, None)
-        if signals.time_stop_due(ctx.n_closed, time_stop_of(pos.setup)):
+        if ts_bars is not None and signals.time_stop_due(ctx.n_closed, ts_bars):
             return ExitDecision("exit", "time_stop", None, None)
         return _NONE
     # trail (T1 yolu): rejim cikisi + iz suren stop (TF1, S1, H2 de burada)
     if signals.regime_flip_exit(pos.side, ctx.regime_last):
         return ExitDecision("exit", "regime_flip", None, None)
-    stop, armed = trail_stop_value(pos, ctx)
+    stop, armed = trail_stop_value(pos, ctx, policies=policies)
     if armed:
         crossed = stop >= ctx.last_close if pos.side == "long" else stop <= ctx.last_close
         if crossed:

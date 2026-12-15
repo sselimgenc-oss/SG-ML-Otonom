@@ -173,10 +173,13 @@ def _vol(setup, side, trig, atr, tf) -> dict:
 
 def _to_row(pair: str, open_ts: datetime, close_ts: datetime, r: pd.Series, version_id: int, trig=None, tf=None) -> SignalRow:
     pe, ps = _opt(r["planned_entry"]), _opt(r["planned_stop"])
-    vf = _vol(_text(r["setup"]), _text(r["side"]), trig, _opt(r["atr_tf"]), tf)
+    setup = _text(r["setup"])
+    row_tf = str(tf) if tf else None
+    arm_id = f"{setup}@{row_tf}" if (setup and row_tf) else None
+    vf = _vol(setup, _text(r["side"]), trig, _opt(r["atr_tf"]), tf)
     return SignalRow(
         pair=pair, bar_open_ts=open_ts, bar_close_ts=close_ts, signal=bool(r["signal"]),
-        setup=_text(r["setup"]), side=_text(r["side"]), skip_reason=_text(r["skip_reason"]),
+        setup=setup, side=_text(r["side"]), skip_reason=_text(r["skip_reason"]),
         planned_entry=pe if pe is not None else float("nan"), planned_stop=ps if ps is not None else float("nan"),
         planned_target=_opt(r["planned_target"]), rr=_opt(r["rr"]), stop_dist_atr=_opt(r["stop_dist_atr"]),
         atr_tf=_opt(r["atr_tf"]), atr_4h=_opt(r["atr_4h"]), atr_ratio=_opt(r["atr_ratio"]),
@@ -184,6 +187,7 @@ def _to_row(pair: str, open_ts: datetime, close_ts: datetime, r: pd.Series, vers
         rh_touches=_int0(r["rh_touches"]), rl_touches=_int0(r["rl_touches"]), ema_value=_opt(r["ema_value"]),
         body_ratio=_opt(r["body_ratio"]), wick_ratio=_opt(r["wick_ratio"]), edge_dist_atr=_opt(r["edge_dist_atr"]),
         pullback_ema=_int0(r["pullback_ema"]), reasons=_text(r["reasons"], "") or "", param_version_id=int(version_id),
+        arm_id=arm_id, tf=row_tf,
         vol_tahmin=vf.get("vol_tahmin"), vol_asim=vf.get("vol_asim"))
 
 
@@ -209,6 +213,7 @@ class WindowedSignalSource:
         self._latest: dict[tuple[str, datetime], SignalFrame] = {}
         self._cache_d: datetime | None = None
         self.pairs = list(pairs) if pairs is not None else []        # taranacak ciftler (biliniyorsa 1g tur ozeti tur biter bitmez yazilir)
+        self.ml1 = None                                              # A04: ML1 giris kapisi (Engine tarafindan baglanir)
 
     def _new_step(self, D: datetime) -> None:
         return None
@@ -268,6 +273,8 @@ class WindowedSignalSource:
             ctx = StrategyContext(pair=pair, D=D, tf=tf, params=params, bars=bars, last_exit=None)
             sig = self.strategy.compute(ctx)
             validate_table(sig, info, trig.index)
+            if self.ml1 is not None and bool(sig.iloc[-1]["signal"]) and "4h" in bars:
+                self.ml1.observe(pair, D, tf, sig.iloc[-1], trig, bars["4h"])
             last_exit = self.last_exit_fn(pair, D) if self.last_exit_fn is not None else None
             fctx = StrategyContext(pair=pair, D=D, tf=tf, params=params, bars=bars, last_exit=last_exit)
             last_row = self.strategy.post_filter(sig.iloc[-1], fctx)
@@ -511,3 +518,116 @@ class MultiArmSignalSource(WindowedSignalSource):
         if v is None or v[0] != pos.trigger_tf or pos.entry_bar_open is None:
             return None
         return v[1]
+
+
+# --------------------------------------------------------------------------- FAZ B R1: MultiMarketWindowedSource
+from .instruments import InstrumentMetadata
+from .market_calendar import (
+    AggregatedBar,
+    CalendarRegistry,
+    FourHourPolicy,
+    MarketCalendarSpec,
+    aggregate_1h_bars,
+    aggregate_4h_bars,
+    aggregate_daily_weekly,
+    completed_bars_at,
+)
+from .marketdata.adapter import MarketBar, MarketDataAdapter, validate_bars
+
+MULTI_TF_ARCHITECTURES: dict[str, tuple[str, ...]] = {
+    "M01": ("4h", "1h"),
+    "M02": ("1d", "4h"),
+    "M03": ("1d", "4h", "1h"),
+    "M04": ("1w", "1d", "4h"),
+    "M05": ("1w", "1d", "4h", "1h"),
+    "M06": ("1w", "1d"),
+}
+
+_TF_DURATION_MIN: dict[str, int] = {
+    "1m": 1,
+    "5m": 5,
+    "15m": 15,
+    "30m": 30,
+    "1h": 60,
+    "4h": 240,
+    "1d": 1440,
+    "1w": 10080,
+}
+
+
+class MultiMarketWindowedSource:
+    """FAZ B R1: MarketDataAdapter + CalendarRegistry uzerinden nedensel coklu-TF pencere kaynagi.
+
+    Her piyasa kendi takvimine gore 1h/4h/1d/1w barlarini uretir (6x4H=1D varsayimi uygulanmaz).
+    """
+
+    def __init__(
+        self,
+        adapter: MarketDataAdapter,
+        calendars: CalendarRegistry,
+        *,
+        allow_fixture_calendars: bool = False,
+        four_hour_policy: FourHourPolicy = FourHourPolicy.SESSION_REMAINDER,
+        one_hour_policy: FourHourPolicy = FourHourPolicy.SESSION_REMAINDER,
+    ) -> None:
+        self.adapter = adapter
+        self.calendars = calendars
+        self.allow_fixture_calendars = allow_fixture_calendars
+        self.four_hour_policy = four_hour_policy
+        self.one_hour_policy = one_hour_policy
+
+    def build_frames(
+        self,
+        meta: InstrumentMetadata,
+        *,
+        base_tf: str,
+        start_utc: datetime,
+        decision_ts: datetime,
+        architecture: str = "M02",
+    ) -> dict[str, Any]:
+        cal: MarketCalendarSpec = self.calendars.get(
+            meta.calendar_id, allow_fixture=self.allow_fixture_calendars
+        )
+        raw_bars = self.adapter.read_history(
+            meta.instrument_id, base_tf, start_utc, decision_ts, decision_ts=decision_ts
+        )
+        clean_causal = completed_bars_at(raw_bars, decision_ts)
+        quality = validate_bars(
+            raw_bars,
+            decision_ts=decision_ts,
+            calendar=cal,
+            expected_step_minutes=30 if base_tf == "30m" else (60 if base_tf == "1h" else None),
+        )
+        tfs = MULTI_TF_ARCHITECTURES.get(architecture, ("1d", "4h"))
+        base_min = _TF_DURATION_MIN.get(base_tf.lower(), 0)
+        frames: dict[str, list[AggregatedBar | MarketBar]] = {}
+        for tf in tfs:
+            tf_min = _TF_DURATION_MIN.get(tf.lower(), 0)
+            if tf != base_tf and base_min > 0 and tf_min > 0 and tf_min < base_min:
+                # Upsampling yasak (ornegin 1d bardan 4h veya 1h bar uretilmez)
+                continue
+            if tf == base_tf:
+                frames[tf] = list(clean_causal)
+            elif tf == "1h":
+                frames[tf] = completed_bars_at(
+                    aggregate_1h_bars(clean_causal, cal, policy=self.one_hour_policy),
+                    decision_ts,
+                )
+            elif tf == "4h":
+                frames[tf] = completed_bars_at(
+                    aggregate_4h_bars(clean_causal, cal, policy=self.four_hour_policy),
+                    decision_ts,
+                )
+            elif tf in ("1d", "1w"):
+                frames[tf] = completed_bars_at(
+                    aggregate_daily_weekly(clean_causal, cal, target_tf=tf),
+                    decision_ts,
+                )
+        return {
+            "instrument_id": meta.instrument_id,
+            "calendar_id": cal.calendar_id,
+            "decision_ts": decision_ts,
+            "architecture": architecture,
+            "frames": frames,
+            "quality": quality,
+        }

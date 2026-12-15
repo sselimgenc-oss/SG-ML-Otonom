@@ -1537,8 +1537,8 @@ def test_c6_memory_and_no_1m_access(tmp_path):
         bars += [(p, "1m", ms("2025-01-05") + k * 60_000, float("nan"), float("nan"), float("nan")) for k in range(50)]
     sc = scenario(tmp_path, dec, tr, bars=bars)
     # lead: ru_maxrss exec oncesi ebeveyn tepe degerini miras alir (Linux); cocugun kendi tepe degeri VmHWM
-    code = ("import resource,runpy,sys\nsys.argv=['report_run.py']+sys.argv[1:]\nrc=0\ntry:\n runpy.run_path(%r, run_name='__main__')\n"
-            "except SystemExit as e:\n rc=e.code or 0\nhwm=[l for l in open('/proc/self/status') if l.startswith('VmHWM')]\nprint('RSS_KB', int(hwm[0].split()[1]) if hwm else resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, 'RC', rc)\n" % str(SCRIPT))
+    code = ("import runpy,sys\nfrom trader_core.filelock import peak_rss_kb\nsys.argv=['report_run.py']+sys.argv[1:]\nrc=0\ntry:\n runpy.run_path(%r, run_name='__main__')\n"
+            "except SystemExit as e:\n rc=e.code or 0\nprint('RSS_KB', peak_rss_kb(), 'RC', rc)\n" % str(SCRIPT))
     args = ["--bot", "learner", "--ledger", sc.ledger, "--cf", tmp_path / "yok.sqlite", "--market", sc.market, "--budget", tmp_path / "yokb.sqlite",
             "--now", "2026-03-01T00:00:00Z", "--out", sc.out]
     p = subprocess.run([sys.executable, "-c", code, *[str(a) for a in args]], capture_output=True, text=True, cwd=str(ROOT),

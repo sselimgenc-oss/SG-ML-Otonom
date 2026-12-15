@@ -59,13 +59,15 @@ class LiveReconciler(Reconciler):
     def __init__(self, cfg, broker, state, ledger, orders, clock: Clock, kill: Killswitch, pause: EntryPause,
                  handle_events: Callable[[list[BrokerEvent], datetime], None] | None = None,
                  close_unopened: Callable[[Position, datetime], None] | None = None,
-                 margin_types: Callable[[], Mapping[str, str]] | None = None) -> None:
+                 margin_types: Callable[[], Mapping[str, str]] | None = None,
+                 exit_mode_fn: Callable[[Position], str | None] | None = None) -> None:
         super().__init__(cfg, broker, state, ledger, orders, clock)
         self.kill = kill
         self.pause = pause
         self._handle = handle_events or self._default_handle_events
         self._close_unopened_cb = close_unopened or self._default_close_unopened
         self._margin_types = margin_types or getattr(broker, "margin_types", None)
+        self._exit_mode_fn = exit_mode_fn
         self.counters: Counter = Counter()
 
     # ================================================================== genel
@@ -601,11 +603,15 @@ class LiveReconciler(Reconciler):
         ama basarisizlik pozisyonu kapatmaz (motor kendi tf kapanisinda `bar_close` yedegiyle hedefi denetler). Kurallar: orders
         tablosunda olmayan bizim onekli hedef iptal; bir pozisyonda tek hedef (fazlasi iptal); hedef yok ya da adedi borsa
         adediyle uyumsuz -> yeni seq ile kur, eskisini kurulduktan sonra iptal et. Durum `target:<trade_id>` anahtarinda."""
-        from .position_manager import exit_mode_of
         cur = self.state.get_position(sp.trade_id) or sp
         if cur.status != "open" or getattr(self.cfg, "target_mode", "bar_close") != "resting":
             return
-        if exit_mode_of(cur.setup) != "target" or not (isinstance(cur.planned_target, (int, float)) and cur.planned_target > 0):
+        if self._exit_mode_fn is not None:
+            mode = self._exit_mode_fn(cur)
+        else:
+            from .position_manager import exit_mode_of
+            mode = exit_mode_of(cur.setup)
+        if mode != "target" or not (isinstance(cur.planned_target, (int, float)) and cur.planned_target > 0):
             return
         tick, step = self._rules(cur.pair)
         mine = [o for o in orders_open if o.role == "target" and o.pair == cur.pair]

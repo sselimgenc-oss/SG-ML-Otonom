@@ -26,6 +26,13 @@ from .clock import Clock
 from .config import EngineConfig
 from .arm_guard import asset_class, load_arms_off, session_tag
 from .errors import ClockError, ConfigError, DataError, EngineExit, FailClosed, StateError
+from .errors import LiveExecutionDisabledError
+from .execution_guard import assert_no_live_env_override, assert_non_live_broker, assert_supported_mode
+from .execution_profiles import CommodityContractSpec, MultiCurrencyWalletBook
+from .instruments import InstrumentMetadata, UniverseSpec
+from .market_calendar import CalendarMissingError, CalendarRegistry
+from .marketdata.adapter import MarketDataAdapter
+from .signal_only import SignalOnlyPipeline, SignalStore
 from .holdout import check_holdout
 from .gates import EntryGate, EntryOutcome, NoVeto, VetoSource, _tf_of, entry_leverage
 from .gates import aday_ozgu_red as AG_ADAY_OZGU
@@ -36,11 +43,13 @@ from .marketdata.sources import MarketView, MinuteStep
 from .mtm import MtmRecorder
 from .numeric import round_tight
 from .order_manager import EXIT_RETRY_LIMIT, OrderManager, SubmitOutcome, make_client_id
-from .position_manager import (ExitContext, ExitDecision, apply_entry_fill, apply_exit_fill, apply_exit_modes, apply_funding,
-                               build_trade_entry, build_trade_exit, close_position, evaluate_exit, exec_fields, exec_payload,
-                               exit_mode_of, fill_risk_violation, partial_due, update_excursion)
+from .exit_policies import ExitPolicyError, ExitPolicyResolver, resolve_policy_provider
+from .position_manager import (_EXIT_REGISTRY as _LEGACY_EXIT_REGISTRY, ClosedTrade, ExitContext, ExitDecision,
+                               apply_entry_fill, apply_exit_fill, apply_exit_modes, apply_funding, build_trade_entry,
+                               build_trade_exit, close_position, evaluate_exit, exec_fields, exec_payload,
+                               fill_risk_violation, partial_due, update_excursion)
 from .reconcile import Reconciler, ReconcileReport
-from .state import OrderRow, StateStore, iso_z
+from .state import OrderRow, StateStore, iso_z, parse_iso_z
 from .status import StatusWriter
 from .strategies.base import Strategy, StrategyError
 from .strategies.registry import check_param_keys, get_strategy, make_label, parse_label
@@ -100,6 +109,56 @@ def _pos_finite(x) -> bool:
     return (not isinstance(x, bool)) and isinstance(x, (int, float)) and math.isfinite(x) and x > 0
 
 
+def _nonneg_finite(x) -> bool:
+    """Sayi, sonlu ve >= 0 (bool/None/str degil)."""
+    return (not isinstance(x, bool)) and isinstance(x, (int, float)) and math.isfinite(x) and x >= 0
+
+
+def _partial_legs(pk: dict | None) -> list[dict]:
+    """partial:<tid> kaydindaki tamamlanmis kismi bacak listesini (eski tek-bacak bicimi dahil) doner."""
+    if not (isinstance(pk, dict) and pk.get("state") == "done"):
+        return []
+    raw_legs = pk.get("legs")
+    if isinstance(raw_legs, list) and raw_legs:
+        return [dict(lg) for lg in raw_legs if isinstance(lg, dict)]
+    if _pos_finite(pk.get("qty")) and _pos_finite(pk.get("price")):
+        leg = {
+            "cid": pk.get("cid"),
+            "qty": float(pk["qty"]),
+            "price": float(pk["price"]),
+            "fee": float(pk.get("fee") or 0.0),
+            "ts": pk.get("ts"),
+            "fee_estimated": bool(pk.get("fee_estimated", False)),
+        }
+        if pk.get("late"):
+            leg["late"] = True
+        return [leg]
+    return []
+
+
+def _build_done_partial_pk(legs: list[dict], *, extra: dict | None = None) -> dict:
+    """Bir veya daha fazla gercek kismi dolum bacagindan geriye uyumlu `partial:<tid>` sozlugu uretir."""
+    total_qty = sum(float(lg["qty"]) for lg in legs)
+    weighted_px = sum(float(lg["qty"]) * float(lg["price"]) for lg in legs) / total_qty
+    total_fee = sum(float(lg["fee"]) for lg in legs)
+    last = legs[-1]
+    out: dict = {
+        "state": "done",
+        "cid": last.get("cid"),
+        "qty": total_qty,
+        "price": weighted_px,
+        "fee": total_fee,
+        "ts": last.get("ts"),
+        "fee_estimated": any(bool(lg.get("fee_estimated")) for lg in legs),
+        "legs": [dict(lg) for lg in legs],
+    }
+    if any(bool(lg.get("late")) for lg in legs):
+        out["late"] = True
+    if extra:
+        out.update(extra)
+    return out
+
+
 @dataclass(frozen=True)
 class RecoveryReport:
     replayed_minutes: int
@@ -148,7 +207,11 @@ class Engine:
                  state: StateStore, signals: SignalSource, strategy: Strategy, veto: VetoSource, kill: Killswitch,
                  status: StatusWriter | None, orders: OrderManager | None = None, entry_ref_fn=None,
                  strict: bool = False, tick_fn=None, pause: EntryPause | None = None, reconciler=None,
-                 ladder=None) -> None:
+                 ladder=None, signal_only_pipeline: SignalOnlyPipeline | None = None,
+                 universe: UniverseSpec | None = None, calendar_registry: CalendarRegistry | None = None,
+                 market_adapter: MarketDataAdapter | None = None) -> None:
+        assert_supported_mode(cfg.mode, context="Engine.__init__")
+        assert_non_live_broker(broker, context="Engine.__init__")
         if cfg.mode == "live" and ladder is None:
             raise ConfigError("mode='live': risk kademe denetimi (ladder) olmadan motor kurulamaz (12 §8.1)")
         self.cfg = cfg
@@ -162,6 +225,10 @@ class Engine:
         self.strategy = strategy
         self.veto = veto
         self.kill = kill
+        self.signal_only_pipeline = signal_only_pipeline
+        self.universe = universe
+        self.calendar_registry = calendar_registry
+        self.market_adapter = market_adapter
         self._wallet_lock = False                      # DD-8 O4: tutus dosyaya yazilamadiysa bellek kilidi (surec omru boyunca)
         if pause is None and cfg.mode == "paper":
             # F10: goreli yol cwd'ye bagli kalmasin (systemd WorkingDirectory'ye guvenilmez): mutlak yola cevrilir (yalniz paper)
@@ -198,32 +265,41 @@ class Engine:
             self.gate.arms_off = lambda: load_arms_off(_arms_path)
             if cfg.etiket_kurallari:                                    # rejim etiketi kurali (sabit; girisi yalniz atlatabilir; docs/strateji/etiket-kurallari-spec.md)
                 self.gate.etiket_cfg = cfg.etiket_kurallari
+        self._c: Counter = Counter()
+        self._exit_policies: ExitPolicyResolver
+        self._exit_policy_error: ExitPolicyError | None = None
+        self._has_declarative_exit_policies: bool = False
+        self._init_exit_policies()
         self.reconciler = reconciler if reconciler is not None else self._make_reconciler()
         if getattr(signals, "last_exit_fn", False) is None:
             signals.last_exit_fn = self._last_exit            # type: ignore[attr-defined]
-        self._c: Counter = Counter()
         self._ledger_son: dict | None = None            # 01.12: son defter hatasi {yer, hata, ts} (bellekte; status ml/durum.json `ledger_hata`)
         self._ledger_yer: Counter = Counter()
-        self.tf: str = strategy.info.allowed_trigger_tfs[0]
+        self.tf: str = strategy.info.allowed_trigger_tfs[0] if strategy is not None else "4h"
         # DD-12 WP-11: bilesik strateji (price_action_lab_ml) karar adimini kendisi belirler (15 dk); `self.tf` parametre/ledger
         # zaman dilimi olarak kalir (1s). Tekli stratejilerde step_tf == tf: davranis bit bit ayni.
-        self.step_tf: str = getattr(strategy, "decision_tf", None) or self.tf
-        self._multi_tf: bool = self.step_tf != self.tf
-        if self._multi_tf and getattr(signals, "position_fn", False) is None:
-            signals.position_fn = self._position_for_arms       # type: ignore[attr-defined]
+        self.step_tf: str = self.tf
+        self._multi_tf: bool = False
+        self._sync_step_tf()
         self.ml1 = None                                         # 25.11 ML1 kagit giris kapisi (config ml1.aktif + paper + cok kurulumlu kaynak)
         self._ml1_ariza: str | None = None                      # D2: ML1 acik ama kapi/ogrenici kurulamadi -> `start()` girisleri kapatir (cikislar calisir)
-        if _ml1_aktif(cfg) and hasattr(signals, "ml1"):
-            try:
-                from .ml1_gate import Ml1Gate
-                self.ml1 = Ml1Gate(cfg.ml1)
-            except Exception as e:  # noqa: BLE001 - kalkis engellenmez; ama ML1 acikken kapisiz yeni islem de ACILMAZ (D2: ml1_kapi_yok engeli)
-                self._ml1_ariza = f"kapi:{type(e).__name__}"
+        if _ml1_aktif(cfg):
+            if not hasattr(signals, "ml1"):
+                self._ml1_ariza = "signal_source_ml1_yok"
                 self._c["ml1_kurulamadi"] += 1
-                log.critical("ML1 kurulamadi, kapi devre disi: %r", e)
+                log.critical("ML1 etkin ama sinyal kaynagi ml1 baglantisini desteklemiyor (%s): girisler kapali", type(signals).__name__)
+            else:
+                try:
+                    from .ml1_gate import Ml1Gate
+                    self.ml1 = Ml1Gate(cfg.ml1)
+                except Exception as e:  # noqa: BLE001 - kalkis engellenmez; ama ML1 acikken kapisiz yeni islem de ACILMAZ (D2: ml1_kapi_yok engeli)
+                    self._ml1_ariza = f"kapi:{type(e).__name__}"
+                    self._c["ml1_kurulamadi"] += 1
+                    log.critical("ML1 kurulamadi, kapi devre disi: %r", e)
         if self.ml1 is not None:
             signals.ml1 = self.ml1                              # type: ignore[attr-defined]
             self.gate.ml1 = self.ml1
+            self.ml1.exit_policy_fn = lambda s: self._exit_policies.get(s) if self._exit_policies is not None else None
         self.ogren = None                                       # ML1 aninda ogrenme (yalniz kagit + ml1.ogrenme.aktif); yeni servis yok
         og = (cfg.ml1 or {}).get("ogrenme") or {}
         if self.ml1 is not None and cfg.mode == "paper" and og.get("aktif"):
@@ -272,6 +348,7 @@ class Engine:
                 self.olcum = None
                 log.error("olcum kurulamadi: %r", e)
         self._exit_seen: dict[int, datetime] = {}                 # canli telafi: trade_id -> en son degerlendirilen TF siniri (bellek)
+        self._partial_recover_seen: dict[tuple[int, str], datetime] = {}   # A28: (trade_id, cid) -> son sorgulanan stratejik adim D
         self._mode_flags: dict[str, int] = {}                  # etkin defter surumunun cikis kipi bayraklari (exit_breakeven/exit_partial)
         self._act_id: int | None = None
         self._version_id = 0
@@ -329,7 +406,125 @@ class Engine:
             return Reconciler(self.cfg, self.broker, self.state, self.ledger, self.orders, self.clock)
         return LiveReconciler(self.cfg, self.broker, self.state, self.ledger, self.orders, self.clock, self.kill,
                               self.pause, handle_events=lambda evs, now: self._handle_events(evs, None, now),
-                              close_unopened=self._close_unopened)
+                              close_unopened=self._close_unopened,
+                              exit_mode_fn=self._position_exit_mode)
+
+    # ================================================================== cikis politikalari (GOREV 004B-2A)
+    @property
+    def exit_policies(self) -> ExitPolicyResolver:
+        """Bu Engine ornegine ozel, dogrulanmis ve salt-okunur cikis politikasi cozumleyicisi."""
+        return self._exit_policies
+
+    def _init_exit_policies(self) -> None:
+        info = getattr(self.strategy, "info", None)
+        name = getattr(info, "name", None) if info is not None else None
+        version = getattr(info, "version", None) if info is not None else None
+        declared = tuple(getattr(info, "setups", ())) if info is not None else ()
+        self._has_declarative_exit_policies = False
+        try:
+            try:
+                has_declarative, provider = resolve_policy_provider(self.strategy, strategy_name=name)
+            except ExitPolicyError:
+                self._has_declarative_exit_policies = True
+                raise
+            self._has_declarative_exit_policies = has_declarative
+            if has_declarative:
+                # Deklaratif strateji: global kayitla EKSIGI ASLA maskeleme (provider tek kez okunur)
+                self._exit_policies = ExitPolicyResolver.from_strategy(
+                    self.strategy, require_complete=True, _provider=provider,
+                )
+            elif not declared:
+                self._exit_policies = ExitPolicyResolver.from_entries(
+                    {}, strategy_name=name, strategy_version=version,
+                )
+            else:
+                # Eski (deklaratif olmayan) strateji: motor ornegine ozel degistirilemez kopya
+                custom_policy = self.strategy.exit_policy() is not None
+                self._exit_policies = ExitPolicyResolver.from_legacy_entries(
+                    _LEGACY_EXIT_REGISTRY,
+                    strategy_name=name,
+                    strategy_version=version,
+                    required_setups=(None if custom_policy else declared),
+                )
+            self._exit_policy_error = None
+        except ExitPolicyError as err:
+            self._exit_policy_error = err
+            self._exit_policies = ExitPolicyResolver.from_entries(
+                {},
+                strategy_name=name if isinstance(name, str) and name else None,
+                strategy_version=version if isinstance(version, str) and version else None,
+            )
+            self._c["exit_policy_errors"] += 1
+            log.critical(
+                "cikis politikasi yuklenemedi (%s): %s; yeni girisler kapatilacak, "
+                "acik pozisyon koruma dongusu (protect_first/stop_watchdog/mutabakat/manuel/kill) devam eder",
+                err.code, err,
+            )
+
+    def _is_position_policy_version_mismatch(self, pos: Position) -> bool:
+        info = self.strategy.info
+        return pos.strategy_name != info.name or pos.strategy_version != info.version
+
+    def _position_exit_mode(self, pos: Position) -> str | None:
+        if self._exit_policy_error is not None:
+            return None
+        if self._is_position_policy_version_mismatch(pos):
+            return None
+        return self._exit_policies.mode_of(pos.setup)
+
+    def _can_apply_strategic_exit_policy(self, pos: Position, *, log_block: bool = True) -> bool:
+        """A24: Otomatik stratejik cikis politikasinin (ana TF, 15m ara adim, basa-bas, kismi, iz suren,
+        zaman stopu, kural cikisi, catchup) pozisyona uygulanabilirligini tum stratejik cikis yollarindan
+        ONCE dogrular. Politika bozuksa veya pozisyon farkli strateji/surume aitse False doner; mevcut
+        koruyucu emir, stop watchdog, manuel/acil kapanis ve kill-switch yollarina dokunmaz."""
+        if self._exit_policy_error is not None:
+            self._block("exit_policy_invalid")
+            if log_block:
+                self._c["exit_policy_blocked"] += 1
+                log.critical(
+                    "cikis politikasi eksik/bozuk (%s), trade %s (%s) icin otomatik stratejik cikis atlandi; "
+                    "mevcut koruyucu stop, manuel kapatma ve kill-switch calismaya devam eder",
+                    self._exit_policy_error.code, pos.trade_id, pos.setup,
+                )
+            return False
+        if self._is_position_policy_version_mismatch(pos):
+            self._block("exit_policy_version_mismatch")
+            if log_block:
+                self._c["exit_policy_version_mismatch"] += 1
+                log.critical(
+                    "trade %s (%s, setup=%s) farkli strateji/surume ait (%s@%s != %s@%s): "
+                    "yeni surumun stratejik cikis/kip politikasi sessizce uygulanmadi; mevcut koruyucu emir korunur "
+                    "(operator mudahalesi gerekli)",
+                    pos.trade_id, pos.pair, pos.setup, pos.strategy_name, pos.strategy_version,
+                    self.strategy.info.name, self.strategy.info.version,
+                )
+            return False
+        return True
+
+    def _check_exit_policies_health(self) -> None:
+        if self._exit_policy_error is not None:
+            self._block("exit_policy_invalid")
+            log.critical(
+                "cikis politikasi eksik/bozuk (%s): yeni girisler kapali; acik pozisyon korumasi, "
+                "stop watchdog, mutabakat, manuel kapatma ve kill-switch calismaya devam eder",
+                self._exit_policy_error.code,
+            )
+        else:
+            self.state.block_remove("exit_policy_invalid")
+
+        info = self.strategy.info
+        mismatched = [p for p in self.state.open_positions() if self._is_position_policy_version_mismatch(p)]
+        if mismatched:
+            self._block("exit_policy_version_mismatch")
+            for p in mismatched:
+                log.critical(
+                    "acik pozisyon #%s (%s, setup=%s) farkli strateji/surume ait (%s@%s != %s@%s): "
+                    "yeni surumun cikis politikasi sessizce uygulanmaz, mevcut koruyucu emirler korunur, "
+                    "yeni girisler kapali (operator mudahalesi gerekli)",
+                    p.trade_id, p.pair, p.setup, p.strategy_name, p.strategy_version, info.name, info.version,
+                )
+        else:
+            self.state.block_remove("exit_policy_version_mismatch")
 
     # ================================================================== yardimcilar
     def _set_clock(self, t: datetime) -> None:
@@ -1079,6 +1274,7 @@ class Engine:
             self._reconcile_orphan_decisions()
         self._refresh_params()
         self._init_tf_and_strategy()
+        self._check_exit_policies_health()
         if self.ml1 is not None:
             self.ml1.warm(self.ledger, now)                       # 25.11 ML1: konfluans tamponu + olay penceresi defterden (firlatmaz)
         if self.ogren is not None:
@@ -1104,6 +1300,15 @@ class Engine:
             except Exception as e:  # noqa: BLE001
                 log.error("prepare %s: %s", pair, e)
         self.orders.resolve_unresolved()
+        if any(
+            isinstance(v, dict) and not v.get("settled")
+            for v in self.state.kv_prefix("close_pending:").values()
+        ) and not self.state.block_has("close_reconcile_pending"):
+            self._block("close_reconcile_pending")
+            log.critical(
+                "yeniden baslatmada kesinlesmemis close_pending tespit edildi: "
+                "close_reconcile_pending blogu geri yuklendi"
+            )
         rep = self._reconcile(now)
         if rep.fatal:
             log.critical("baslangic mutabakati ölümcül: girisler kapali; cikislar calisir")
@@ -1299,6 +1504,13 @@ class Engine:
         self._c["kasa_sifirla_uygulandi"] += 1
         log.warning("kasa_sifirla %s: uygulandi; cuzdan %.2f, pano_baslangic %s", kid, bakiye, pano_ts)
 
+    def _sync_step_tf(self) -> None:
+        """A03: Aktif `self.tf` kesinlestikten sonra `step_tf`, `_multi_tf` ve sinyal kaynagi kancasini hizalar."""
+        self.step_tf = getattr(self.strategy, "decision_tf", None) or self.tf
+        self._multi_tf = self.step_tf != self.tf
+        if self._multi_tf and getattr(self.signals, "position_fn", False) is None:
+            self.signals.position_fn = self._position_for_arms       # type: ignore[attr-defined]
+
     def _init_tf_and_strategy(self) -> None:
         info = self.strategy.info
         kv_tf = self.state.kv_get("trigger_tf")
@@ -1308,6 +1520,7 @@ class Engine:
         if kv_tf and kv_tf != want and has_open:
             log.critical("trigger_tf degisti (%s -> %s) acik pozisyon varken: girisler kapali", kv_tf, want)
         self.tf = tf
+        self._sync_step_tf()
         with self.state.tx():
             self.state.kv_set("trigger_tf", tf)
         # strateji degisikligi / ledger uyumu (§13.2, §13.6)
@@ -1799,17 +2012,454 @@ class Engine:
             self.orders.place_initial_stop(cur)
             self._place_resting_target(pos.trade_id)
 
+    def _validate_partial_execution(
+        self,
+        pos: Position,
+        pk: dict | None,
+        row: OrderRow | None,
+        *,
+        expected_cid: str,
+        actual_cid: str | None,
+        actual_pair: str | None,
+        actual_role: str | None,
+        actual_order_side: str | None,
+        actual_qty: object,
+        actual_price: object,
+        actual_reduce_only: bool | None = None,
+        actual_order_qty: object = None,
+        actual_fee: object = None,
+        allow_full_close_qty: bool = False,
+    ) -> tuple[bool, str | None]:
+        """Kismi cikis dolumu icin query ve event yollarinin ortak dogrulamasi (A33/A37)."""
+        if not expected_cid or actual_cid != expected_cid:
+            return (False, "cid_mismatch")
+        if actual_pair != pos.pair:
+            return (False, "pair_mismatch")
+        if actual_role != "exit":
+            return (False, "role_mismatch")
+        expected_side = order_side_for(pos.side, "exit")
+        if actual_order_side != expected_side:
+            return (False, "side_mismatch")
+        if actual_reduce_only is not None and actual_reduce_only is not True:
+            return (False, "reduce_only_false")
+        if not _pos_finite(actual_qty):
+            return (False, "invalid_qty")
+        if not _pos_finite(actual_price):
+            return (False, "invalid_price")
+        if actual_fee is not None and not _nonneg_finite(actual_fee):
+            return (False, "invalid_fee")
+        if actual_order_qty is not None:
+            if not _pos_finite(actual_order_qty):
+                return (False, "invalid_order_qty")
+            if float(actual_qty) > float(actual_order_qty) + 1e-12:
+                return (False, "filled_exceeds_order_qty")
+        if row is not None and not (
+            row.pair == pos.pair
+            and row.role == "exit"
+            and row.order_side == expected_side
+            and row.trade_id in (None, pos.trade_id)
+        ):
+            return (False, "order_row_mismatch")
+        ordered_qty = pk.get("qty") if isinstance(pk, dict) else None
+        if ordered_qty is None and row is not None:
+            ordered_qty = row.qty
+        if ordered_qty is not None and _pos_finite(ordered_qty) and float(actual_qty) > float(ordered_qty) + 1e-12:
+            return (False, "qty_exceeds_planned")
+        if not allow_full_close_qty and not (float(pos.qty) - float(actual_qty) > 0):
+            return (False, "qty_not_partial")
+        return (True, None)
+
+    def _validate_closing_fill(
+        self,
+        pos: Position,
+        fill: Fill,
+        row: OrderRow | None,
+        e,
+        pk: dict | None,
+    ) -> tuple[bool, str | None, dict | None]:
+        """A35: Kapanis dolumunun kimlik, yon, rol, fiyat, komisyon ve miktar korunumu dogrulamasi."""
+        if fill.pair != pos.pair:
+            return (False, "pair_mismatch", None)
+        if fill.role not in ("exit", "stop", "target"):
+            return (False, "role_mismatch", None)
+        expected_side = order_side_for(pos.side, "exit")
+        if fill.order_side != expected_side:
+            return (False, "side_mismatch", None)
+        if not _pos_finite(getattr(fill, "qty", None)):
+            return (False, "invalid_qty", None)
+        if not _pos_finite(getattr(fill, "price", None)):
+            return (False, "invalid_price", None)
+        if not _nonneg_finite(getattr(fill, "fee", None)):
+            return (False, "invalid_fee", None)
+        if row is not None and not (
+            row.pair == pos.pair
+            and row.role in ("exit", "stop", "target")
+            and row.order_side == expected_side
+            and row.trade_id in (None, pos.trade_id)
+        ):
+            return (False, "order_row_mismatch", None)
+        if self.is_paper or e.kind != "fill" or e.detail == "foreign_close":
+            return (True, None, None)
+        known_cids = {c for c in (getattr(pos, "stop_client_id", None), getattr(pos, "tp_client_id", None), getattr(pos, "exit_client_id", None)) if c}
+        if not fill.client_id or (row is None and fill.client_id not in known_cids) or (row is not None and row.client_id != fill.client_id):
+            return (False, "cid_mismatch", None)
+        fill_qty = float(fill.qty)
+        pos_qty = float(pos.qty)
+        if fill_qty > pos_qty + 1e-9:
+            return (False, "qty_exceeds_position", None)
+        if abs(fill_qty - pos_qty) <= 1e-9:
+            return (True, None, None)
+        # fill_qty < pos_qty: yalnizca bilinen tek bir kesinlesmemis kismi emirle birebir aciklanabilir
+        missing_qty = pos_qty - fill_qty
+        if isinstance(pk, dict) and pk.get("state") in ("pending", "skipped") and pk.get("cid"):
+            exp_cid = str(pk["cid"])
+            exp_row = self.state.get_order(exp_cid)
+            exp_qty = pk.get("qty") if _pos_finite(pk.get("qty")) else (
+                exp_row.qty if (exp_row is not None and _pos_finite(exp_row.qty)) else None
+            )
+            if exp_qty is not None and abs(missing_qty - float(exp_qty)) <= 1e-9:
+                return (True, None, {
+                    "partial_cid": exp_cid,
+                    "expected_missing_qty": float(exp_qty),
+                    "prior_partial_legs": [],
+                })
+        if isinstance(pk, dict) and pk.get("state") == "done":
+            pc = self.state.kv_get(f"partial_conflict:{pos.trade_id}")
+            if isinstance(pc, dict) and pc.get("other_cid"):
+                other_cid = str(pc["other_cid"])
+                done_cids = {lg.get("cid") for lg in _partial_legs(pk)}
+                if other_cid not in done_cids:
+                    other_row = self.state.get_order(other_cid)
+                    if (
+                        other_row is not None
+                        and other_row.trade_id == pos.trade_id
+                        and other_row.status != "filled"
+                        and _pos_finite(other_row.qty)
+                        and abs(missing_qty - float(other_row.qty)) <= 1e-9
+                    ):
+                        return (True, None, {
+                            "partial_cid": other_cid,
+                            "expected_missing_qty": float(other_row.qty),
+                            "prior_partial_legs": _partial_legs(pk),
+                        })
+        return (False, "unexplained_shortfall", None)
+
+    def _reconcile_partial_fee(
+        self,
+        pos: Position,
+        legs: list[dict],
+        leg_idx: int,
+        fill: Fill,
+        row: OrderRow | None,
+    ) -> None:
+        """A37 S4: Sorguyla tahmini komisyonla kapanan kismi bacagin gercek dolum komisyonunu uzlastirir."""
+        leg = legs[leg_idx]
+        expected_side = order_side_for(pos.side, "exit")
+        bad_why: str | None = None
+        if fill.pair != pos.pair:
+            bad_why = "pair_mismatch"
+        elif fill.role != "exit":
+            bad_why = "role_mismatch"
+        elif fill.order_side != expected_side:
+            bad_why = "side_mismatch"
+        elif row is not None and not (
+            row.pair == pos.pair and row.role == "exit" and row.order_side == expected_side
+            and row.trade_id in (None, pos.trade_id)
+        ):
+            bad_why = "order_row_mismatch"
+        elif not _pos_finite(getattr(fill, "qty", None)):
+            bad_why = "invalid_qty"
+        elif not _pos_finite(getattr(fill, "price", None)):
+            bad_why = "invalid_price"
+        elif not _nonneg_finite(getattr(fill, "fee", None)):
+            bad_why = "invalid_fee"
+        elif abs(float(fill.qty) - float(leg["qty"])) > 1e-9:
+            bad_why = "qty_mismatch"
+        elif abs(float(fill.price) - float(leg["price"])) > 1e-9:
+            bad_why = "price_mismatch"
+        if bad_why is not None:
+            self._c["bad_partial_fill_ignored"] += 1
+            self._block("partial_reconcile_required")
+            log.critical(
+                "kismi komisyon mutabakatinda celiskili gercek dolum reddedildi %s trade %s "
+                "(cid=%s neden=%s rec_qty=%r ev_qty=%r rec_px=%r ev_px=%r)",
+                pos.pair, pos.trade_id, fill.client_id, bad_why,
+                leg.get("qty"), getattr(fill, "qty", None),
+                leg.get("price"), getattr(fill, "price", None),
+            )
+            return
+        new_legs = [dict(lg) for lg in legs]
+        new_legs[leg_idx]["fee"] = float(fill.fee)
+        new_legs[leg_idx]["fee_estimated"] = False
+        updated_pk = _build_done_partial_pk(new_legs)
+        with self.state.tx():
+            self.state.kv_set(f"partial:{pos.trade_id}", updated_pk)
+        self._c["partial_fee_reconciled"] += 1
+
+    def _defer_close_for_missing_partial(
+        self,
+        pos: Position,
+        fill: Fill,
+        defer_info: dict,
+        closed_leg: ClosedTrade,
+        xp: dict,
+        lat_out: float | None,
+    ) -> None:
+        """A34/A36: Kapanis bildirimi kismi dolum bildiriminden once geldiginde pozisyonu kapali isaretler,
+        ancak eksik kismi bacak gelene kadar yanlis nihai Ledger satiri yazmaz ve yeni girisleri atomik bloklar."""
+        partial_cid = str(defer_info.get("partial_cid") or "")
+        prior_legs = [dict(lg) for lg in (defer_info.get("prior_partial_legs") or []) if isinstance(lg, dict)]
+        cp_payload = {
+            "trade_id": pos.trade_id,
+            "pair": pos.pair,
+            "side": pos.side,
+            "initial_qty": float(pos.qty),
+            "final_qty": float(fill.qty),
+            "expected_missing_qty": float(pos.qty) - float(fill.qty),
+            "partial_cid": partial_cid,
+            "prior_partial_legs": prior_legs,
+            "final_cid": fill.client_id,
+            "final_reason": fill.reason,
+            "closed_leg": {
+                "exit_ts": iso_z(closed_leg.exit_ts),
+                "exit_price": float(closed_leg.exit_price),
+                "exit_reason": closed_leg.exit_reason,
+                "planned_exit": closed_leg.planned_exit,
+                "fee_exit": float(closed_leg.fee_exit),
+                "funding_paid": float(closed_leg.funding_paid),
+                "max_favorable_price": closed_leg.max_favorable_price,
+                "max_adverse_price": closed_leg.max_adverse_price,
+                "excursion_tf": closed_leg.excursion_tf,
+            },
+            "ex_payload": xp,
+            "lat_out": lat_out,
+            "settled": False,
+        }
+        newp = close_position(pos, closed_leg)
+        with self.state.tx():
+            self._persist(pos, newp)
+            self._mark_order(fill.client_id, "filled")
+            self.state.kv_set(f"close_pending:{pos.trade_id}", cp_payload)
+            if partial_cid:
+                self.state.kv_set(f"close_pending_cid:{partial_cid}", pos.trade_id)
+            if self.state.kv_get(f"naked:{pos.trade_id}") is not None:
+                self.state.kv_set(f"naked:{pos.trade_id}", None)
+            self._block("close_reconcile_pending")
+        self._c["close_pending_partial"] += 1
+        log.critical(
+            "eksik kismi bacak nedeniyle kapanis nihai defter kaydi bekletiliyor %s trade %s "
+            "(final_qty=%r < pos_qty=%r, partial_cid=%s); yeni girisler bloklandi",
+            pos.pair, pos.trade_id, fill.qty, pos.qty, partial_cid,
+        )
+        self.orders.cancel_resting(pos)
+
+    def _settle_pending_close(self, tid: int, cp: dict, partial_fill: Fill) -> None:
+        """A34/A36: Bekleyen kapanis kaydini gecikmeli gelen kismi dolumla tek seferde kesinlestirir."""
+        pos = self.state.get_position(tid)
+        if pos is None:
+            self._c["unexpected_fills"] += 1
+            log.critical("bekleyen kapanis icin pozisyon bulunamadi trade %s", tid)
+            return
+        row = self.state.get_order(partial_fill.client_id) if partial_fill.client_id else None
+        expected_cid = str(cp.get("partial_cid") or "")
+        pk_for_val = {"cid": expected_cid, "qty": cp.get("expected_missing_qty")}
+        ok, why = self._validate_partial_execution(
+            pos, pk_for_val, row,
+            expected_cid=expected_cid,
+            actual_cid=partial_fill.client_id,
+            actual_pair=partial_fill.pair,
+            actual_role=partial_fill.role,
+            actual_order_side=partial_fill.order_side,
+            actual_qty=getattr(partial_fill, "qty", None),
+            actual_price=getattr(partial_fill, "price", None),
+            actual_fee=getattr(partial_fill, "fee", None),
+            allow_full_close_qty=True,
+        )
+        init_qty = float(cp["initial_qty"])
+        final_qty = float(cp["final_qty"])
+        if not ok or abs(float(partial_fill.qty) + final_qty - init_qty) > 1e-9:
+            self._c["bad_partial_fill_ignored"] += 1
+            log.critical(
+                "bekleyen kapanis icin gecersiz kismi dolum yok sayildi %s trade %s (neden=%s cid=%s qty=%r + final=%r != init=%r)",
+                pos.pair, tid, why or "qty_sum_mismatch", partial_fill.client_id,
+                getattr(partial_fill, "qty", None), final_qty, init_qty,
+            )
+            return
+        leg = cp["closed_leg"]
+        px_part = float(partial_fill.price)
+        mfp = leg.get("max_favorable_price")
+        mapr = leg.get("max_adverse_price")
+        if pos.side == "long":
+            mfp = max(float(mfp), px_part) if mfp is not None else px_part
+            mapr = min(float(mapr), px_part) if mapr is not None else px_part
+        else:
+            mfp = min(float(mfp), px_part) if mfp is not None else px_part
+            mapr = max(float(mapr), px_part) if mapr is not None else px_part
+        prior_legs = [dict(lg) for lg in (cp.get("prior_partial_legs") or []) if isinstance(lg, dict)]
+        new_leg = {
+            "cid": partial_fill.client_id,
+            "qty": float(partial_fill.qty),
+            "price": px_part,
+            "fee": float(partial_fill.fee),
+            "ts": iso_z(partial_fill.ts),
+            "fee_estimated": False,
+            "late": True,
+        }
+        done_pk = _build_done_partial_pk(prior_legs + [new_leg], extra={"settled_after_close": True})
+        blend_px = XM.blend_exit(float(done_pk["qty"]), float(done_pk["price"]), final_qty, float(leg["exit_price"]))
+        total_fee_exit = float(leg["fee_exit"]) + float(done_pk["fee"])
+        final_closed = ClosedTrade(
+            trade_id=tid,
+            exit_ts=parse_iso_z(leg["exit_ts"]),
+            exit_price=blend_px,
+            exit_reason=str(leg["exit_reason"]),
+            planned_exit=leg.get("planned_exit"),
+            fee_exit=total_fee_exit,
+            funding_paid=float(leg["funding_paid"]),
+            max_favorable_price=mfp,
+            max_adverse_price=mapr,
+            excursion_tf=leg.get("excursion_tf"),
+            leg_exit_price=float(leg["exit_price"]),
+        )
+        cp_settled = {**cp, "settled": True, "settled_ts": iso_z(self.clock.now())}
+        with self.state.tx():
+            self.state.kv_set(f"partial:{tid}", done_pk)
+            self.state.kv_set(f"close_pending:{tid}", cp_settled)
+            self.state.update_position(tid, mfe_price=mfp, mae_price=mapr)
+            if row is not None:
+                self.state.update_order(
+                    partial_fill.client_id, status="filled", detail="late_partial_fill_settled",
+                    updated_ts=self.clock.now(),
+                )
+            self._store_latency(tid, "cikis_gecikme_sn", cp.get("lat_out"))
+            self.state.outbox_add("exit", tid, build_trade_exit(pos, final_closed, ex=cp.get("ex_payload")))
+        self._c["trades_closed"] += 1
+        self._c["partial_fills"] += 1
+        self._c["partial_late_fills"] += 1
+        self._c["close_pending_settled"] += 1
+        if cp.get("final_reason") == "target":
+            self._c["target_fills"] += 1
+        still_pending = any(
+            isinstance(v, dict) and not v.get("settled")
+            for v in self.state.kv_prefix("close_pending:").values()
+        )
+        if not still_pending and self.state.block_has("close_reconcile_pending"):
+            self.state.block_remove("close_reconcile_pending")
+
     def _on_exit_fill(self, e, step, now: datetime) -> None:
         fill = e.fill
         pos = self.state.position_for_pair(e.pair)
-        if self._duplicate_exit(fill):
+        if self._duplicate_exit(fill, pos):
             self._c["duplicate_fill_ignored"] += 1
             return
-        if pos is None or pos.status == "opening" or pos.entry_price is None:
+        row = self.state.get_order(fill.client_id) if fill.client_id else None
+        if pos is None:
+            pending_tid = row.trade_id if (row is not None and row.trade_id is not None) else None
+            if pending_tid is None and fill.client_id:
+                pending_tid = self.state.kv_get(f"close_pending_cid:{fill.client_id}")
+            if pending_tid is not None:
+                cp = self.state.kv_get(f"close_pending:{pending_tid}")
+                if isinstance(cp, dict) and not cp.get("settled"):
+                    self._settle_pending_close(int(pending_tid), cp, fill)
+                    return
             self._c["unexpected_fills"] += 1
             log.critical("beklenmeyen cikis dolumu %s", e.pair)
             return
+        if pos.status == "opening" or pos.entry_price is None:
+            self._c["unexpected_fills"] += 1
+            log.critical("beklenmeyen cikis dolumu %s", e.pair)
+            return
+        if row is not None and row.trade_id is not None and row.trade_id != pos.trade_id:
+            self._c["stale_exit_fill_ignored"] += 1
+            log.critical(
+                "eski trade cikis dolumu yok sayildi %s: cid=%s order.trade_id=%s != active.trade_id=%s",
+                e.pair, fill.client_id, row.trade_id, pos.trade_id,
+            )
+            return
         pk = self.state.kv_get(f"partial:{pos.trade_id}")
+        done_legs = _partial_legs(pk)
+        if fill.client_id and done_legs:
+            for leg_idx, lg in enumerate(done_legs):
+                if lg.get("cid") == fill.client_id:
+                    if lg.get("fee_estimated") and not self.is_paper:
+                        self._reconcile_partial_fee(pos, done_legs, leg_idx, fill, row)
+                    else:
+                        self._c["duplicate_fill_ignored"] += 1
+                    return
+        # A32 Senaryo 1 + A36: ayni trade_id icin eski/ikinci kismi emir CID'i
+        is_superseded_partial = (
+            row is not None
+            and row.trade_id == pos.trade_id
+            and row.role == "exit"
+            and fill.client_id != pos.exit_client_id
+            and (not isinstance(pk, dict) or fill.client_id != pk.get("cid"))
+            and (
+                row.detail in ("gone_on_query", "partial_unverified")
+                or (row.reduce_only and _pos_finite(row.qty) and float(row.qty) < float(pos.qty) - 1e-12)
+            )
+        )
+        if is_superseded_partial:
+            is_second_real = isinstance(pk, dict) and pk.get("state") == "done"
+            synth_pk = {"state": "skipped", "cid": row.client_id, "qty": row.qty}
+            ok, why = self._validate_partial_execution(
+                pos, synth_pk, row,
+                expected_cid=row.client_id,
+                actual_cid=fill.client_id,
+                actual_pair=fill.pair,
+                actual_role=fill.role,
+                actual_order_side=fill.order_side,
+                actual_qty=getattr(fill, "qty", None),
+                actual_price=getattr(fill, "price", None),
+                actual_fee=getattr(fill, "fee", None),
+                allow_full_close_qty=False,
+            )
+            if not ok:
+                self._c["bad_partial_fill_ignored"] += 1
+                self._block("partial_reconcile_required")
+                log.critical(
+                    "eski/ikinci kismi CID gecersiz dolumu yok sayildi %s trade %s (cid=%s neden=%s)",
+                    e.pair, pos.trade_id, fill.client_id, why,
+                )
+                return
+            if is_second_real:
+                if self._partial_fill(pos, fill, synth_pk, resize=True, allow_late=True, append_to_done=True):
+                    self._c["partial_cid_conflict"] += 1
+                    self._block("partial_reconcile_required")
+                    log.critical(
+                        "ikinci gercek kismi emir dolumu muhasebelestirildi %s trade %s (cid=%s): "
+                        "kalan miktar ve koruyucu emirler guncellendi",
+                        e.pair, pos.trade_id, fill.client_id,
+                    )
+                    return
+            superseded_cid = pk.get("cid") if isinstance(pk, dict) else None
+            if self._partial_fill(pos, fill, synth_pk, resize=True, allow_late=True):
+                self._c["partial_cid_conflict"] += 1
+                with self.state.tx():
+                    self.state.kv_set(
+                        f"partial_conflict:{pos.trade_id}",
+                        {"filled_cid": fill.client_id, "other_cid": superseded_cid, "ts": iso_z(now)},
+                    )
+                self._block("partial_reconcile_required")
+                log.critical(
+                    "eski kismi CID gecikmeli doldu %s trade %s (cid=%s, bekleyen diger cid=%s): "
+                    "gercek dolum islendi, yeni girisler mutabakat icin bloklandi",
+                    e.pair, pos.trade_id, fill.client_id, superseded_cid,
+                )
+                return
+        # A32 Senaryo 3: bilinmeyen kismi miktarli cikis dolumu kapanis oncesi closing=True kurtarmasindan ONCE yakalanir
+        if (not self.is_paper and e.kind == "fill" and e.detail != "foreign_close"
+                and fill.role == "exit" and row is None and fill.client_id != pos.exit_client_id
+                and not (isinstance(pk, dict) and pk.get("cid") == fill.client_id)
+                and _pos_finite(getattr(fill, "qty", None)) and float(fill.qty) < float(pos.qty) - 1e-12):
+            if isinstance(pk, dict) and pk.get("state") == "pending" and pk.get("cid"):
+                self._partial_recover(pos, closing=False)       # pozisyon acik kalacak: stop/hedef yeniden boyutlanir
+            self._c["unknown_partial_exit_ignored"] += 1
+            self._block("partial_reconcile_required")
+            log.critical(
+                "taninmayan kismi miktarli cikis dolumu yok sayildi %s trade %s (cid=%s qty=%r pos_qty=%r)",
+                e.pair, pos.trade_id, fill.client_id, fill.qty, pos.qty,
+            )
+            return
         if (not self.is_paper and isinstance(pk, dict) and pk.get("state") == "pending" and pk.get("cid")
                 and fill.client_id != pk.get("cid")):
             self._partial_recover(pos, closing=True)            # kapanistan ONCE: belirsiz kismi bacak cozulur (dolduysa kaydedilir)
@@ -1819,15 +2469,66 @@ class Engine:
                 self._c["partial_unresolved_at_close"] += 1
                 log.critical("kapanista kismi bacak cozulemedi trade %s (cid %s): defter kismi bacagi icermeyebilir",
                              pos.trade_id, pk.get("cid"))
-        if isinstance(pk, dict) and self._partial_fill(pos, fill, pk):
-            return                                              # kismi kar alma dolumu: pozisyon acik kalir
+        if isinstance(pk, dict) and pk.get("cid") and fill.client_id == pk.get("cid"):
+            pk_state = pk.get("state")
+            if pk_state == "done":
+                self._c["duplicate_fill_ignored"] += 1
+                return
+            if pk_state in ("pending", "skipped"):
+                ok, why = self._validate_partial_execution(
+                    pos, pk, row,
+                    expected_cid=str(pk.get("cid")),
+                    actual_cid=fill.client_id,
+                    actual_pair=fill.pair,
+                    actual_role=fill.role,
+                    actual_order_side=fill.order_side,
+                    actual_qty=getattr(fill, "qty", None),
+                    actual_price=getattr(fill, "price", None),
+                    actual_fee=getattr(fill, "fee", None),
+                    allow_full_close_qty=(pk_state == "pending"),
+                )
+                if not ok:
+                    self._c["bad_partial_fill_ignored"] += 1
+                    self._block("partial_reconcile_required")
+                    log.critical(
+                        "gecersiz kismi cikis dolumu yok sayildi %s trade %s (cid=%s state=%s neden=%s side=%s qty=%r price=%r)",
+                        e.pair, pos.trade_id, fill.client_id, pk_state, why, fill.order_side,
+                        getattr(fill, "qty", None), getattr(fill, "price", None),
+                    )
+                    return
+                if self._partial_fill(pos, fill, pk, allow_late=(pk_state == "skipped")):
+                    return                                      # kismi kar alma dolumu: pozisyon acik kalir
+        # A35: Kapanis bacagi kimlik/yon/miktar korunumu dogrulamasi
+        ok_close, close_why, defer_info = self._validate_closing_fill(pos, fill, row, e, pk)
+        if not ok_close:
+            anomaly = {
+                "trade_id": pos.trade_id,
+                "pair": pos.pair,
+                "cid": fill.client_id,
+                "reason": close_why,
+                "order_side": fill.order_side,
+                "role": fill.role,
+                "qty": getattr(fill, "qty", None),
+                "pos_qty": float(pos.qty),
+                "price": getattr(fill, "price", None),
+                "fee": getattr(fill, "fee", None),
+                "ts": iso_z(now),
+            }
+            with self.state.tx():
+                self.state.kv_set(f"exit_anomaly:{pos.trade_id}", anomaly)
+                self._block("exit_reconcile_required")
+            self._c["bad_exit_fill_ignored"] += 1
+            log.critical(
+                "gecersiz/aciklanamayan kapanis dolumu reddedildi %s trade %s "
+                "(cid=%s neden=%s side=%s role=%s qty=%r pos_qty=%r): pozisyon acik ve koruyucu emirler korundu",
+                e.pair, pos.trade_id, fill.client_id, close_why, fill.order_side, fill.role,
+                getattr(fill, "qty", None), pos.qty,
+            )
+            return
         closed = apply_exit_fill(pos, fill, step.bars.get(e.pair) if step is not None else None, now)
-        if isinstance(pk, dict):
-            closed = self._blend_closed(pos, closed)
         if e.detail == "foreign_close":                          # 11 §5.5 madde 3: bizim olmayan kapanis
             closed = replace(closed, exit_reason="manual")
             log.critical("yabanci kapanis %s trade %s: exit_reason=manual", e.pair, pos.trade_id)
-        newp = close_position(pos, closed)
         dp = self._dec_price.pop(pos.trade_id, None)            # WP-3: yalniz kayit; yalniz KARARIN verdigi piyasa cikisi icin
         extra = {"exit_regime": self._exit_regime_for(pos.pair, fill.ts)}
         if dp is not None and fill.reason == "market" and dp[0] == fill.client_id:
@@ -1835,6 +2536,13 @@ class Engine:
         xp = self._exec_payload("exit", fill, extra)
         dts = self._dec_ts.pop(pos.trade_id, None)               # yalniz KARARIN verdigi piyasa cikisi: dolum - karar mumu kapanisi
         lat_out = self._latency_sn(dts[1]) if (dts is not None and fill.reason == "market" and dts[0] == fill.client_id) else None
+        # A34/A36: Kapanis bildirimi kismi bacaktan once geldi ve eksik miktar bilinen kismi emirle birebir eslesti
+        if defer_info is not None:
+            self._defer_close_for_missing_partial(pos, fill, defer_info, closed, xp, lat_out)
+            return
+        if isinstance(pk, dict):
+            closed = self._blend_closed(pos, closed)
+        newp = close_position(pos, closed)
         with self.state.tx():                                   # G3
             self._persist(pos, newp)
             self._store_latency(pos.trade_id, "cikis_gecikme_sn", lat_out)
@@ -1848,14 +2556,30 @@ class Engine:
                 self.state.kv_set(f"naked:{pos.trade_id}", None)
         self.orders.cancel_resting(pos)
 
-    def _duplicate_exit(self, fill) -> bool:
+    def _duplicate_exit(self, fill, pos: Position | None = None) -> bool:
         """11 §6.6: ayni kapanis iki kez teslim edilirse (emir satiri filled, sahibi pozisyon closed) sessizce yok say."""
+        if fill.client_id:
+            if pos is not None:
+                pk_pos = self.state.kv_get(f"partial:{pos.trade_id}")
+                for lg in _partial_legs(pk_pos):
+                    if lg.get("cid") == fill.client_id:
+                        if lg.get("fee_estimated") and not self.is_paper:
+                            return False                        # A37 S4: tahmini komisyon gercek dolumla uzlastirilacak
+                        return True                             # A32 S2 / A36: OrderRow eksik olsa da cift teslim yakalanir
+            cp_tid = self.state.kv_get(f"close_pending_cid:{fill.client_id}")
+            if cp_tid is not None:
+                cp = self.state.kv_get(f"close_pending:{cp_tid}")
+                if isinstance(cp, dict) and cp.get("settled") is True:
+                    return True                                 # A34: kesinlesmis bekleyen kapanisin kismi cift teslimi
         row = self.state.get_order(fill.client_id) if fill.client_id else None
         if row is None or row.trade_id is None or row.status != "filled":
             return False
         pk = self.state.kv_get(f"partial:{row.trade_id}")
-        if isinstance(pk, dict) and pk.get("state") == "done" and pk.get("cid") == fill.client_id:
-            return True                                         # kismi cikis dolumunun ikinci teslimi: tam kapanis DEGIL
+        for lg in _partial_legs(pk):
+            if lg.get("cid") == fill.client_id:
+                if lg.get("fee_estimated") and not self.is_paper:
+                    return False                                # A37 S4: gercek komisyon uzlastirmasina izin ver
+                return True                                     # kismi cikis dolumunun ikinci teslimi: tam kapanis DEGIL
         owner = self.state.get_position(row.trade_id)
         return owner is not None and owner.status == "closed"
 
@@ -2184,10 +2908,20 @@ class Engine:
         opens = self.state.open_positions()
         seen = self._exit_seen
         resting = self.cfg.target_mode == "resting"
-        for k in [k for k in seen if k not in {p.trade_id for p in opens}]:
+        open_ids = {p.trade_id for p in opens}
+        for k in [k for k in seen if k not in open_ids]:
             seen.pop(k, None)
+        for rk in [rk for rk in self._partial_recover_seen if rk[0] not in open_ids]:
+            self._partial_recover_seen.pop(rk, None)
         for pos in opens:
             if pos.status != "open":
+                continue
+            if not self.is_paper:
+                self._partial_recover(pos, step_ts=D)   # canli: onceden gonderilmis yarim kismi emri cozumle (yeni stratejik partial DEGIL)
+                pos = self.state.get_position(pos.trade_id) or pos
+                if pos.status != "open":
+                    continue
+            if not self._can_apply_strategic_exit_policy(pos):
                 continue
             Dx = D
             if self._multi_tf and not arm_is_tf_close(D, pos.trigger_tf):
@@ -2213,9 +2947,6 @@ class Engine:
                 continue
             seen[pos.trade_id] = Dx
             try:
-                if not self.is_paper:
-                    self._partial_recover(pos)              # canli: belirsiz/yarim kalmis kismi emri cozumle (yeniden baslatma dahil)
-                    pos = self.state.get_position(pos.trade_id) or pos
                 ctx = self.signals.exit_context(pos.pair, pos, Dx)
                 if self._multi_tf and ctx is None:              # baglam yok (kendi tf verisi bosluklu): zorla cikis DEGIL, atla
                     self._c["exit_data_gap"] += 1
@@ -2223,12 +2954,13 @@ class Engine:
                 pos_eval = pos
                 if resting and self._target_active(pos.trade_id):
                     pos_eval = replace(pos, planned_target=None)    # hedef bekleyen emirde: bar kapanisinda hedef kontrolu YOK (zaman durdurma kalir)
-                dec = policy.evaluate(pos_eval, ctx) if policy is not None else evaluate_exit(pos_eval, ctx)
+                eff_policies = None if (not self._has_declarative_exit_policies and len(self._exit_policies) == 0 and not getattr(self.strategy.info, "setups", ())) else self._exit_policies
+                dec = policy.evaluate(pos_eval, ctx) if policy is not None else evaluate_exit(pos_eval, ctx, policies=eff_policies)
                 modes = self._exit_modes(pos)
                 if resting:
                     if modes is not None and dec.kind != "exit":
                         # basa-bas + kismi: ayni 15 dk yolu (mfe/mae); iz suren stop karari bunlardan SONRA, tazelenen stopa gore
-                        self._modes_step(pos, Dx)
+                        self._modes_step(pos, Dx, recover_ts=D)
                         pos = self.state.get_position(pos.trade_id) or pos
                         if pos.status != "open":
                             continue
@@ -2296,16 +3028,20 @@ class Engine:
             self._c["callback_errors"] += 1
             log.critical("15 dk cikis kipi hatasi trade %s: %r", pos.trade_id, e, exc_info=True)
 
-    def _modes_step(self, pos: Position, D: datetime) -> None:
+    def _modes_step(self, pos: Position, D: datetime, *, recover_ts: datetime | None = None) -> None:
         """Basa-bas stop tasima (once) + kismi kar alma (sonra); kagit/canli/geri test AYNI yol. Kip yoksa hicbir sey yapmaz."""
-        modes = self._exit_modes(pos)
-        if modes is None or pos.status != "open" or not pos.qty:
+        if pos.status != "open" or not pos.qty:
             return
         if not self.is_paper:
-            self._partial_recover(pos)
+            self._partial_recover(pos, step_ts=(D if recover_ts is None else recover_ts))
             pos = self.state.get_position(pos.trade_id) or pos
             if pos.status != "open":
                 return
+        if not self._can_apply_strategic_exit_policy(pos, log_block=False):
+            return
+        modes = self._exit_modes(pos)
+        if modes is None:
+            return
         ctx = self._modes_ctx(pos, D)
         if ctx is None:
             return
@@ -2321,7 +3057,7 @@ class Engine:
 
     # ------------------------------------------------------------------ 24.11: bekleyen hedef emri (target_mode=resting)
     def _target_wanted(self, pos: Position) -> bool:
-        return (self.cfg.target_mode == "resting" and exit_mode_of(pos.setup) == "target" and _pos_finite(pos.planned_target))
+        return (self.cfg.target_mode == "resting" and self._position_exit_mode(pos) == "target" and _pos_finite(pos.planned_target))
 
     def _target_state(self, trade_id: int) -> dict | None:
         v = self.state.kv_get(f"target:{trade_id}")
@@ -2403,6 +3139,8 @@ class Engine:
         """Kismi kar alma: tetik gerceklesince BIR kez pozisyonun `pt_frac` kadari piyasada kapanir (kagit ve canli ayni kural;
         canlida reduceOnly piyasa emri). Durum `partial:<trade_id>` anahtarinda (pending | done | skipped); emir kimligi
         gonderimden ONCE kalici yazilir, yeniden baslatmada anahtar bos degilse ikinci kismi emir ASLA gonderilmez."""
+        if not self._can_apply_strategic_exit_policy(pos, log_block=False):
+            return
         prev = self.state.kv_get(f"partial:{pos.trade_id}")
         n_try = 0
         if prev is not None:
@@ -2477,13 +3215,18 @@ class Engine:
             return SubmitOutcome(False, "failed", row, None, "partial_unverified")   # `_partial_recover` sorgular
         return self.orders._apply_result(row, res, None)              # noqa: SLF001
 
-    def _partial_recover(self, pos: Position, *, closing: bool = False) -> None:
+    def _partial_recover(self, pos: Position, *, closing: bool = False, step_ts: datetime | None = None) -> None:
         """Canli: `partial:<id>` pending ve dolum olayi gelmediyse (belirsiz POST, yeniden baslatma) emri kimlikle sorgula.
         Dolduysa dolum uydurulur (`_partial_fill`: adet/stop/durum); dolmadiysa atlandi isaretlenir. Ikinci emir GONDERILMEZ."""
         pk = self.state.kv_get(f"partial:{pos.trade_id}")
         if not (isinstance(pk, dict) and pk.get("state") == "pending" and pk.get("cid")):
             return
         cid = str(pk["cid"])
+        if not closing and step_ts is not None:
+            rec_key = (pos.trade_id, cid)
+            if self._partial_recover_seen.get(rec_key) == step_ts:
+                return
+            self._partial_recover_seen[rec_key] = step_ts
         try:
             bo = self.broker.query(pos.pair, cid)
         except StateError:
@@ -2494,46 +3237,160 @@ class Engine:
             return
         if bo is None:
             key = f"partial_nf:{pos.trade_id}"
-            n = int(self.state.kv_get(key, 0) or 0) + 1
+            rec_kv_key = f"partial_rec:{pos.trade_id}"
+            rec = self.state.kv_get(rec_kv_key)
+            step_iso = iso_z(step_ts) if step_ts is not None else None
+            if isinstance(rec, dict) and rec.get("cid") == cid:
+                if not closing and step_iso is not None and rec.get("last_nf_d") == step_iso:
+                    return                                      # restart sonrasi ayni stratejik D: mukerrer sayilmaz
+                prev_nf = int(rec.get("nf") or 0)
+            elif isinstance(rec, dict):
+                prev_nf = 0                                     # yeni CID eski CID'nin sayacini devralmaz
+            else:
+                prev_nf = int(self.state.kv_get(key, 0) or 0)
+            n = prev_nf + 1
             with self.state.tx():
                 self.state.kv_set(key, n)
+                self.state.kv_set(rec_kv_key, {"cid": cid, "nf": n, "last_nf_d": step_iso})
                 if n >= 2:
-                    self.state.kv_set(f"partial:{pos.trade_id}", {"state": "skipped", "why": "not_found", "cid": cid})
+                    skipped_pk = {"state": "skipped", "why": "not_found", "cid": cid}
+                    if pk.get("qty") is not None:
+                        skipped_pk["qty"] = pk["qty"]
+                    self.state.kv_set(f"partial:{pos.trade_id}", skipped_pk)
             if n >= 2:
                 self._c["partial_skipped"] += 1
                 self._mark_order(cid, "failed", "gone_on_query")
             return
+        expected_side = order_side_for(pos.side, "exit")
         if bo.status == "new":
+            if (
+                bo.client_id != cid
+                or bo.pair != pos.pair
+                or bo.role != "exit"
+                or bo.order_side != expected_side
+                or bo.reduce_only is not True
+                or (bo.qty is not None and not _pos_finite(bo.qty))
+                or (bo.filled_qty is not None and (not _nonneg_finite(bo.filled_qty) or float(bo.filled_qty) > 0))
+            ):
+                self._c["partial_recover_invalid"] += 1
+                self._block("partial_reconcile_required")
+                log.critical(
+                    "celiskili kismi emir 'new' sorgu yaniti %s trade %s (cid=%s): bo=%r",
+                    pos.pair, pos.trade_id, cid, bo,
+                )
             return
-        if bo.filled_qty and bo.filled_qty > 0 and bo.avg_price and bo.avg_price > 0:
+        row = self.state.get_order(cid)
+        has_fill_claim = (
+            bo.status in ("filled", "partially_filled")
+            or (bo.filled_qty is not None and bo.filled_qty != 0)
+        )
+        if has_fill_claim:
+            ok, why = self._validate_partial_execution(
+                pos, pk, row,
+                expected_cid=cid,
+                actual_cid=bo.client_id,
+                actual_pair=bo.pair,
+                actual_role=bo.role,
+                actual_order_side=bo.order_side,
+                actual_qty=bo.filled_qty,
+                actual_price=bo.avg_price,
+                actual_reduce_only=bo.reduce_only,
+                actual_order_qty=bo.qty,
+            )
+            if not ok:
+                self._c["partial_recover_invalid"] += 1
+                self._c["bad_partial_fill_ignored"] += 1
+                self._block("partial_reconcile_required")
+                log.critical(
+                    "celiskili kismi emir sorgu yaniti %s trade %s (cid=%s neden=%s): bo=%r",
+                    pos.pair, pos.trade_id, cid, why, bo,
+                )
+                return
             fee = float(bo.filled_qty) * float(bo.avg_price) * self.cfg.cost.taker_fee      # gercek komisyon bilinmiyor: tahmin
             self._c["partial_fee_estimated"] += 1
-            fill = Fill(client_id=cid, pair=pos.pair, role="exit", order_side=bo.order_side, qty=float(bo.filled_qty),
-                        price=float(bo.avg_price), fee=fee, ts=bo.updated_ts or self.clock.now(), reason="market")
-            if self._partial_fill(pos, fill, pk, resize=not closing):
+            fill = Fill(
+                client_id=bo.client_id, pair=bo.pair, role=bo.role, order_side=bo.order_side,
+                qty=float(bo.filled_qty), price=float(bo.avg_price), fee=fee,
+                ts=bo.updated_ts or self.clock.now(), reason="market",
+            )
+            if self._partial_fill(pos, fill, pk, resize=not closing, fee_estimated=True):
                 self._c["partial_recovered"] += 1
                 return
+        else:
+            expected_side = order_side_for(pos.side, "exit")
+            if (bo.client_id != cid or bo.pair != pos.pair or bo.role != "exit"
+                    or bo.order_side != expected_side or bo.reduce_only is not True):
+                self._c["partial_recover_invalid"] += 1
+                self._block("partial_reconcile_required")
+                log.critical(
+                    "celiskili kismi emir iptal/ret sorgu yaniti %s trade %s (cid=%s): bo=%r",
+                    pos.pair, pos.trade_id, cid, bo,
+                )
+                return
+        skipped_q = {"state": "skipped", "why": f"query:{bo.status}", "cid": cid}
+        if pk.get("qty") is not None:
+            skipped_q["qty"] = pk["qty"]
         with self.state.tx():
-            self.state.kv_set(f"partial:{pos.trade_id}", {"state": "skipped", "why": f"query:{bo.status}", "cid": cid})
+            self.state.kv_set(f"partial:{pos.trade_id}", skipped_q)
         self._c["partial_skipped"] += 1
         self._mark_order(cid, "canceled" if bo.status != "rejected" else "rejected", f"partial_{bo.status}")
 
-    def _partial_fill(self, pos: Position, fill, pk: dict, *, resize: bool = True) -> bool:
+    def _partial_fill(
+        self,
+        pos: Position,
+        fill,
+        pk: dict,
+        *,
+        resize: bool = True,
+        allow_late: bool = False,
+        fee_estimated: bool = False,
+        append_to_done: bool = False,
+    ) -> bool:
         """Kismi cikis dolumu: pozisyon acik kalir (adet/marjin azalir), dolum `partial:<id>`'e yazilir, stop kalan adede
         gore yeniden kurulur. Defter tek cikis satiri yazar (kapanista karma fiyat; bkz. `_blend_closed`)."""
-        if pk.get("state") != "pending" or fill.client_id != pk.get("cid"):
+        pk_state = pk.get("state")
+        is_late = allow_late and pk_state == "skipped"
+        if (pk_state != "pending" and not is_late) or fill.client_id != pk.get("cid"):
             return False
         rest = float(pos.qty) - float(fill.qty)
         if not rest > 0:
             return False                                         # tam kapanis: normal yol
+        existing_pk = self.state.kv_get(f"partial:{pos.trade_id}") if append_to_done else None
+        prev_legs = _partial_legs(existing_pk) if append_to_done else []
+        new_leg = {
+            "cid": pk.get("cid"),
+            "qty": float(fill.qty),
+            "price": float(fill.price),
+            "fee": float(fill.fee),
+            "ts": iso_z(fill.ts),
+            "fee_estimated": bool(fee_estimated),
+        }
+        if is_late:
+            new_leg["late"] = True
+        done_pk = _build_done_partial_pk(prev_legs + [new_leg])
+        px_f = float(fill.price)
+        if pos.side == "long":
+            mfe_px = max(float(pos.mfe_price), px_f) if pos.mfe_price is not None else px_f
+            mae_px = min(float(pos.mae_price), px_f) if pos.mae_price is not None else px_f
+        else:
+            mfe_px = min(float(pos.mfe_price), px_f) if pos.mfe_price is not None else px_f
+            mae_px = max(float(pos.mae_price), px_f) if pos.mae_price is not None else px_f
         with self.state.tx():
-            self.state.kv_set(f"partial:{pos.trade_id}", {"state": "done", "cid": pk.get("cid"), "qty": float(fill.qty),
-                                                          "price": float(fill.price), "fee": float(fill.fee),
-                                                          "ts": iso_z(fill.ts)})
+            self.state.kv_set(f"partial:{pos.trade_id}", done_pk)
             self.state.update_position(pos.trade_id, qty=rest,
-                                       margin=float(pos.margin) * rest / float(pos.qty))
-            self._mark_order(fill.client_id, "filled")           # `_duplicate_exit` ikinci teslimi gorur
+                                       margin=float(pos.margin) * rest / float(pos.qty),
+                                       mfe_price=mfe_px, mae_price=mae_px)
+            if is_late and fill.client_id:
+                row = self.state.get_order(fill.client_id)
+                if row is not None:
+                    self.state.update_order(
+                        fill.client_id, status="filled", detail="late_partial_fill", updated_ts=self.clock.now(),
+                    )
+            else:
+                self._mark_order(fill.client_id, "filled")       # `_duplicate_exit` ikinci teslimi gorur
         self._c["partial_fills"] += 1
+        if is_late:
+            self._c["partial_late_fills"] += 1
         cur = self.state.get_position(pos.trade_id)
         if resize and cur is not None and cur.status == "open":
             self._resize_stop(cur)
@@ -2638,6 +3495,17 @@ class Engine:
         first_skip: EntryOutcome | None = None
         cands = (fr, *fr.extras)
         if pre.ok and self.state.position_for_pair(pair) is None and not self.state.is_decided(pair, D):
+            if self.ml1 is not None:
+                for c in cands:
+                    if self.ml1._uygun(c) and not self.ml1.has_buffered(pair, D, c.last):
+                        try:
+                            ctf = c.last.tf or self.tf
+                            trig_df = self.view.bars(pair, ctf, D, 260)
+                            h4_df = self.view.bars(pair, "4h", D, 260)
+                            if len(trig_df) > 0 and len(h4_df) > 0:
+                                self.ml1.observe_row(pair, D, ctf, c.last, trig_df, h4_df)
+                        except Exception as e:  # noqa: BLE001
+                            log.error("ML1 yedek gozlem hatasi %s: %r", pair, e)
             # 27.11 STOP TABANI: ML1 puanlamasindan ve boyutlamadan ONCE (planned_stop tabana genisletilir / aday elenir; ML1 tamponu SON stopla
             # guncellenir => ML1 nihai stopla puanlar). Sira: stop tabani -> ML1 puanla/sirala -> kapi `decide` (risk/boyut son stopla).
             cands = self.gate.stop_tabani_uygula(pair, D, cands, self._params_map, self.ml1)
@@ -2651,6 +3519,12 @@ class Engine:
                     pre = self.gate.pre(D, self.tf, self._params_ok, self._active_tf or self.tf)
                     self._last_pre = pre
                 out = self.gate.decide(c, D, pre, self._version_id)
+                if out.action == "enter":
+                    out = self._validate_entry_exit_policy(pair, D, c, out)
+                    if out.action != "enter":
+                        tried = True
+                        pre = self.gate.pre(D, self.tf, self._params_ok, self._active_tf or self.tf)
+                        self._last_pre = pre
                 if out.action == "enter" and self.cfg.mode == "testnet" and not self.is_paper:
                     out = self._testnet_price_gate(pair, D, c, out)
                 if out.action != "enter":
@@ -2721,6 +3595,67 @@ class Engine:
         if out.action == "skip":
             self._record_skip(pair, D, out)
 
+    def _validate_entry_exit_policy(self, pair: str, D: datetime, fr: SignalFrame, out: EntryOutcome) -> EntryOutcome:
+        """A23: Deklaratif stratejilerde yeni giristen ONCE cikis politikasi on-dogrulamasi.
+        Setup stratejinin bildirdigi kumede olmali, dogrulanmis cikis politikasi bulunmali, politika
+        gecerli olmali ve target kipinde uygun/sonlu/dogru yonde planned_target mevcut olmalidir.
+        Aksi halde broker emri, entered defter kaydi ve yeni pozisyon uretilmez; gorunur log,
+        sayac ve guvenli giris engeli olusur. Eski custom exit_policy() ve BosStrateji korunur."""
+        row = fr.last
+        if row is None:
+            return out
+        has_declarative = self._has_declarative_exit_policies
+        if not has_declarative and self._exit_policy_error is None:
+            return out
+
+        reject_code: str | None = None
+        detail: str = ""
+        if self._exit_policy_error is not None:
+            reject_code = "exit_policy_invalid"
+            detail = f"exit_policy_error={self._exit_policy_error.code}"
+        elif has_declarative:
+            declared = tuple(getattr(self.strategy.info, "setups", ()))
+            if row.setup not in declared:
+                reject_code = "entry_setup_undeclared"
+                detail = f"setup={row.setup!r} strateji kumesinde degil ({declared!r})"
+            else:
+                spec = self._exit_policies.get(row.setup)
+                if spec is None:
+                    reject_code = "entry_exit_policy_missing"
+                    detail = f"setup={row.setup!r} icin dogrulanmis cikis politikasi yok"
+                elif spec.mode == "target":
+                    pe = row.planned_entry
+                    pt = row.planned_target
+                    valid_target = (
+                        _pos_finite(pe) and _pos_finite(pt)
+                        and ((row.side == "long" and float(pt) > float(pe))
+                             or (row.side == "short" and float(pt) < float(pe)))
+                    )
+                    if not valid_target:
+                        reject_code = "entry_target_invalid"
+                        detail = (
+                            f"target kipinde gecersiz planned_target "
+                            f"(setup={row.setup!r}, side={row.side!r}, entry={pe!r}, target={pt!r})"
+                        )
+
+        if reject_code is None:
+            return out
+
+        self._c[reject_code] += 1
+        self._c["entry_exit_policy_rejected"] += 1
+        self._block(reject_code)
+        log.critical(
+            "A23 yeni giris reddedildi (%s) %s %s setup=%s: %s; broker emri ve pozisyon olusturulmadi",
+            reject_code, pair, row.side, row.setup, detail,
+        )
+        self.gate.counters["enter"] -= 1
+        event_row = row
+        pt = row.planned_target
+        if pt is not None and (isinstance(pt, bool) or not isinstance(pt, (int, float)) or not math.isfinite(float(pt))):
+            event_row = replace(row, planned_target=None)
+        return self.gate._skip(event_row, _tf_of(row), reject_code, skip_reason="entry_gate_closed",  # noqa: SLF001
+                               veto_reason="gate:" + reject_code)
+
     def _testnet_price_gate(self, pair: str, D: datetime, fr: SignalFrame, out: EntryOutcome) -> EntryOutcome:
         """DD-6 D17 (11-canli-broker §11): yalniz testnet. Testnet fiyati (bookTicker orta) `planned_entry`den %0,5'ten fazla
         saparsa giris `testnet_price_divergence` ile atlanir. Fiyat okunamazsa (yasak penceresi/agirlik/hata) sapma
@@ -2743,8 +3678,17 @@ class Engine:
                                veto_reason="gate:" + code)
 
     def _record_skip(self, pair: str, D: datetime, out: EntryOutcome, mark: bool = True) -> None:
+        ev = out.event
+        if getattr(ev, "planned_target", None) is not None:
+            try:
+                pt = float(ev.planned_target)
+            except (TypeError, ValueError):
+                ev = replace(ev, planned_target=None)
+            else:
+                if not math.isfinite(pt):
+                    ev = replace(ev, planned_target=None)
         try:
-            self.ledger.record_decision(out.event)
+            self.ledger.record_decision(ev)
         except Exception as e:  # noqa: BLE001 - skip kayitlari best-effort
             self._c["ledger_errors"] += 1
             self._ledger_hata_kaydet("skip_karari", e)
@@ -3281,8 +4225,124 @@ def signal_source_class(strategy):
     return MultiArmSignalSource if getattr(strategy, "decision_tf", None) else WindowedSignalSource
 
 
+class _SignalOnlyNoOpBroker:
+    """Signal Only modunda emir gonderimini tamamen engelleyen salt-okunur broker kabugu."""
+    is_simulated = True
+
+    def __init__(self) -> None:
+        self.order_calls = 0
+
+    def account(self):
+        return None
+
+    def positions(self):
+        return []
+
+    def open_orders(self, pair: str | None = None):
+        return []
+
+    def rules(self, pair: str):
+        return None
+
+    def counters(self) -> dict:
+        return {"order_calls": self.order_calls}
+
+    def market_order(self, *args, **kwargs):
+        self.order_calls += 1
+        raise LiveExecutionDisabledError("[SignalOnlyNoOpBroker] signal_only modunda emir gonderilemez")
+
+    def place_stop(self, *args, **kwargs):
+        self.order_calls += 1
+        raise LiveExecutionDisabledError("[SignalOnlyNoOpBroker] signal_only modunda stop emri gonderilemez")
+
+    def place_target(self, *args, **kwargs):
+        self.order_calls += 1
+        raise LiveExecutionDisabledError("[SignalOnlyNoOpBroker] signal_only modunda hedef emri gonderilemez")
+
+
+def _engine_run_signal_only_cycle(
+    self: Engine,
+    decision_ts: datetime,
+    *,
+    base_tf: str = "1h",
+    architecture: str = "M02",
+    allow_fixture_calendars: bool = False,
+    market_snapshot: Any = None,
+    lookback_days: int = 30,
+) -> dict[str, Any]:
+    """FAZ A+B R1: Gercek Engine uzerinden Signal Only karar dongusu (emir = 0, otomatik pozisyon = 0)."""
+    if self.cfg.mode != "signal_only" or self.signal_only_pipeline is None:
+        raise ConfigError("run_signal_only_cycle yalniz mode='signal_only' ve aktif SignalOnlyPipeline ile calisir")
+    per_instrument_errors: dict[str, str] = {}
+    if market_snapshot is None and self.market_adapter is not None and self.universe is not None and self.calendar_registry is not None:
+        from .strategy_runner import MultiMarketWindowedSource
+        src = MultiMarketWindowedSource(
+            self.market_adapter,
+            self.calendar_registry,
+            allow_fixture_calendars=allow_fixture_calendars,
+        )
+        start_utc = decision_ts - timedelta(days=lookback_days)
+        snap: dict[str, Any] = {}
+        for meta in self.universe.instruments:
+            if not meta.active:
+                continue
+            try:
+                snap[meta.instrument_id] = src.build_frames(
+                    meta,
+                    base_tf=base_tf,
+                    start_utc=start_utc,
+                    decision_ts=decision_ts,
+                    architecture=architecture,
+                )
+            except (CalendarMissingError, DataError, ValueError) as exc:
+                per_instrument_errors[meta.instrument_id] = f"{type(exc).__name__}: {exc}"
+        market_snapshot = snap
+    out = self.signal_only_pipeline.run_cycle(market_snapshot, decision_ts=decision_ts)
+    out["errors"] = per_instrument_errors
+    self.save_signal_only_state()
+    return out
+
+
+def _engine_save_signal_only_state(self: Engine) -> None:
+    """FAZ C: Swing FSM (Retest/Darvas) ve acik sanal cikis durumlarini StateStore'a atomik kaydeder."""
+    pipe = getattr(self, "signal_only_pipeline", None)
+    if pipe is None:
+        return
+    strat_eng = getattr(getattr(pipe, "_producer", None), "strategy_engine", None)
+    virt_states = pipe.export_virtual_states() if hasattr(pipe, "export_virtual_states") else None
+    if strat_eng is None and not virt_states:
+        return
+    with self.state.tx():
+        if strat_eng is not None and hasattr(strat_eng, "export_fsm_state"):
+            self.state.kv_set("swing_fsm_state", strat_eng.export_fsm_state())
+        if virt_states is not None:
+            self.state.kv_set("virtual_exit_states", virt_states)
+
+
+def _engine_step_virtual_positions(self: Engine, bars_by_instrument: Mapping[str, Any], **kwargs: Any) -> list[dict[str, Any]]:
+    """FAZ C: Acik sanal pozisyonlari 7 cikis politikasiyla ilerletir ve guncel durumu StateStore'a kaydeder."""
+    if self.cfg.mode != "signal_only" or self.signal_only_pipeline is None:
+        raise ConfigError("step_virtual_positions yalniz mode='signal_only' ve aktif SignalOnlyPipeline ile calisir")
+    events = self.signal_only_pipeline.step_virtual_positions(bars_by_instrument, **kwargs)
+    self.save_signal_only_state()
+    return events
+
+
+Engine.run_signal_only_cycle = _engine_run_signal_only_cycle  # type: ignore[attr-defined]
+Engine.save_signal_only_state = _engine_save_signal_only_state  # type: ignore[attr-defined]
+Engine.step_virtual_positions = _engine_step_virtual_positions  # type: ignore[attr-defined]
+
+
 def build_engine(cfg: EngineConfig, *, clock: Clock | None = None, view: MarketView | None = None,
-                 broker: Broker | None = None, env: Mapping[str, str] | None = None) -> Engine:
+                 broker: Broker | None = None, env: Mapping[str, str] | None = None,
+                 signal_producer=None, risk_filter=None, ml_evaluator=None,
+                 universe: UniverseSpec | None = None, calendar_registry: CalendarRegistry | None = None,
+                 market_adapter: MarketDataAdapter | None = None,
+                 instrument_meta: Mapping[str, InstrumentMetadata] | None = None,
+                 commodity_specs: Mapping[str, CommodityContractSpec] | None = None,
+                 wallet_book: MultiCurrencyWalletBook | None = None,
+                 strategy: Strategy | None = None,
+                 allow_empty_strategy: bool = False) -> Engine:
     """Zorunlu acilis sirasi (testnet/live; DD-8 §0): 1 yapilandirma (yollar) -> 2 LIVE_CONFIRM + anahtarlar -> 3 state kilidi
     -> 4 damga dogrulamasi -> 5 `startup_check` (ilk HTTP istegi) -> (Engine.start: 6 tavan tutusu, protect_first, kapi).
     Adim 1-4'te borsaya HIC istek gitmez; enjekte `broker`in hicbir yontemi de 3-4'ten once cagrilmaz."""
@@ -3291,6 +4351,10 @@ def build_engine(cfg: EngineConfig, *, clock: Clock | None = None, view: MarketV
     from .marketdata.sources import StoreSource
 
     env = os.environ if env is None else env
+    assert_supported_mode(cfg.mode, context="engine.build_engine")
+    assert_no_live_env_override(env, context="engine.build_engine")
+    if broker is not None:
+        assert_non_live_broker(broker, context="engine.build_engine")
     if cfg.mode == "paper":
         from . import tam_sifirla
         cfg = tam_sifirla.uygula(cfg, clock or SystemClock())                 # tek seferlik TAM sifirlama (kimlik daha once uygulanmadiysa; defter/state acilmadan ONCE)
@@ -3303,8 +4367,51 @@ def build_engine(cfg: EngineConfig, *, clock: Clock | None = None, view: MarketV
     if live_mode and broker is None:
         from .config import load_keys
         load_keys(env)                               # ConfigError("keys_missing: ...") aynen (11 §3.2)
-    strategy = get_strategy(cfg.strategy, mode=cfg.mode, arms=cfg.arms or None)
     clock = clock or SystemClock()
+    if cfg.mode == "signal_only":
+        if strategy is None and signal_producer is None and not allow_empty_strategy:
+            strategy = get_strategy(cfg.strategy, mode=cfg.mode, arms=cfg.arms or None)
+        sig_store = SignalStore(Path(cfg.var_dir) / "signals.jsonl")
+        sig_pipe = SignalOnlyPipeline(
+            mode="signal_only",
+            strategy_name=(cfg.strategy if (strategy is not None or not allow_empty_strategy) else None),
+            signal_producer=signal_producer,
+            risk_filter=risk_filter,
+            ml_evaluator=ml_evaluator,
+            store=sig_store,
+        )
+        for p in (cfg.ledger_path, cfg.state_path, cfg.status_path, cfg.kill_file, f"{cfg.pause_file}.{cfg.bot}"):
+            Path(p).parent.mkdir(parents=True, exist_ok=True)
+        led = L.open_ledger(cfg.ledger_path, cfg.bot, create=True, clock=clock.now)
+        state = StateStore(cfg.state_path, bot=cfg.bot, ledger_path=cfg.ledger_path)
+        # FAZ C: Restart sonrasi kalici Swing FSM (Retest/Darvas) ve sanal cikis durumlarini geri yukle
+        strat_eng = getattr(signal_producer, "strategy_engine", None)
+        saved_fsm = state.kv_get("swing_fsm_state")
+        if strat_eng is not None and isinstance(saved_fsm, Mapping) and hasattr(strat_eng, "import_fsm_state"):
+            strat_eng.import_fsm_state(saved_fsm)
+        saved_virt = state.kv_get("virtual_exit_states")
+        if isinstance(saved_virt, Mapping) and hasattr(sig_pipe, "import_virtual_states"):
+            sig_pipe.import_virtual_states(saved_virt)
+        noop_broker = _SignalOnlyNoOpBroker()
+        return Engine(
+            cfg,
+            clock=clock,
+            view=view,  # type: ignore[arg-type]
+            broker=noop_broker,  # type: ignore[arg-type]
+            ledger=led,
+            state=state,
+            signals=None,  # type: ignore[arg-type]
+            strategy=strategy,  # type: ignore[arg-type]
+            veto=NoVeto(),
+            kill=Killswitch(cfg.kill_file, clock),
+            status=None,
+            signal_only_pipeline=sig_pipe,
+            universe=universe,
+            calendar_registry=calendar_registry,
+            market_adapter=market_adapter,
+        )
+    if strategy is None:
+        strategy = get_strategy(cfg.strategy, mode=cfg.mode, arms=cfg.arms or None)
     view = view or StoreSource(cfg.market_db)
     if live_mode:
         for p in (cfg.ledger_path, cfg.state_path, cfg.status_path, cfg.kill_file, f"{cfg.pause_file}.{cfg.bot}"):
@@ -3355,7 +4462,15 @@ def build_engine(cfg: EngineConfig, *, clock: Clock | None = None, view: MarketV
         if cfg.mode == "paper" and cfg.cost_overrides:
             broker = session_cost_broker(cfg, pcfg, view.rules, view.funding, clock)       # DD-12 §4.3: seansa gore kayma
         else:
-            broker = PaperBroker(pcfg, view.rules, view.funding, clock)
+            broker = PaperBroker(
+                pcfg,
+                view.rules,
+                view.funding,
+                clock,
+                instrument_meta=instrument_meta,
+                commodity_specs=commodity_specs,
+                wallet_book=wallet_book,
+            )
     for p in (cfg.ledger_path, cfg.state_path, cfg.status_path, cfg.kill_file, f"{cfg.pause_file}.{cfg.bot}"):
         Path(p).parent.mkdir(parents=True, exist_ok=True)
     led = L.open_ledger(cfg.ledger_path, cfg.bot, create=True, clock=(None if cfg.mode == "paper" else clock.now))
