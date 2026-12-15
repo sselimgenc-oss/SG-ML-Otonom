@@ -1,0 +1,78 @@
+{
+  "schema": "paper_strategies/1",
+  "frozen_at": "2026-12-15",
+  "live_execution_disabled": true,
+  "holdout_cutoff_utc": "2026-05-01T00:00:00Z",
+  "rules": {
+    "risk_pct_by_market": {
+      "crypto": 0.005,
+      "us": 0.01,
+      "bist": 0.01,
+      "commodity": 0.01
+    },
+    "min_risk_atr": 0.25,
+    "late_entry_max_drift_atr": 0.25,
+    "one_position_per_instrument": true,
+    "merge_same_bar_notifications": true,
+    "bist_dual_currency_tracking": true
+  },
+  "tiers": {
+    "main": {
+      "notify": true,
+      "panel_tab": "acik_ozet",
+      "strategies": ["C10", "C14", "C16", "C20", "C08"]
+    },
+    "shadow": {
+      "notify": false,
+      "panel_tab": "golge",
+      "strategies": [
+        "S03A", "S05A", "C09", "C06", "C15", "C19",
+        "C03", "C17", "C05", "C18", "C23", "C24"
+      ]
+    },
+    "hidden_archive": {
+      "notify": false,
+      "panel_tab": "gizli_arsiv",
+      "strategies": [
+        "S01A", "S01B", "S02A", "S02B", "S03B", "S04A",
+        "C01", "C02", "C04", "C07", "C11", "C12", "C13", "C21", "C22"
+      ]
+    }
+  },
+  "exit_policies": {
+    "C10":  {"crypto": "EX-D", "us": "EX-G", "bist": "EX-D", "bist_usd": "EX-B", "commodity": "EX-G"},
+    "C14":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-B", "commodity": "EX-B"},
+    "C16":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-F", "bist_usd": "EX-D", "commodity": "EX-G"},
+    "C20":  {"crypto": "EX-D", "us": "EX-B", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-G"},
+    "C08":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+
+    "S03A": {"crypto": "EX-D", "us": "EX-D", "bist": "EX-F", "bist_usd": "EX-F", "commodity": "EX-F"},
+    "S05A": {"crypto": "EX-D", "us": "EX-D", "bist": "EX-F", "bist_usd": "EX-B", "commodity": "EX-F"},
+    "C09":  {"crypto": "EX-D", "us": "EX-G", "bist": "EX-F", "bist_usd": "EX-D", "commodity": "EX-F"},
+    "C06":  {"crypto": "EX-D", "us": "EX-G", "bist": "EX-D", "bist_usd": "EX-F", "commodity": "EX-B"},
+    "C15":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-B", "commodity": "EX-F"},
+    "C19":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-B", "commodity": "EX-B"},
+    "C03":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-F", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C17":  {"crypto": "EX-D", "us": "EX-G", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-F"},
+    "C05":  {"crypto": "EX-D", "us": "EX-B", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-F"},
+    "C18":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-G"},
+    "C23":  {"crypto": "EX-D", "us": "EX-F", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-F"},
+    "C24":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-F", "bist_usd": "EX-F", "commodity": "EX-F"},
+
+    "S01A": {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "S01B": {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "S02A": {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "S02B": {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "S03B": {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "S04A": {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C01":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C02":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C04":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C07":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C11":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C12":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C13":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C21":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"},
+    "C22":  {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"}
+  }
+}

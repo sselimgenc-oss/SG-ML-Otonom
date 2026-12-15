@@ -1,4 +1,10 @@
 """FAZ C — SG-ML-Otonom Swing Trade Strateji, Gösterge, Çıkış ve ML Hazırlık Paketi."""
+from .candidates import (
+    CANDIDATE_IDS,
+    CANDIDATE_STRATEGIES,
+    load_paper_strategy_contract,
+    scan_candidate_signals,
+)
 from .exit_policies import ExitEvaluation, ExitPolicyCode, ExitState, evaluate_exit_bar, init_exit_state
 from .features import FEATURE_IDS_R21, FeatureVectorR21, LearningRecordLedger, compute_r21_features
 from .indicators import (
@@ -66,4 +72,5 @@ __all__ = [
     "STRATEGY_VERSION", "StrategySpec", "FROZEN_8_SPECS", "SUPPORTED_15_PAIRS",
     "StrategyOutcome", "RetestFSMState", "DarvasFSMState", "step_retest_fsm", "step_darvas_fsm",
     "Frozen8StrategyEngine", "build_signal_only_producer",
+    "CANDIDATE_IDS", "CANDIDATE_STRATEGIES", "load_paper_strategy_contract", "scan_candidate_signals",
 ]

@@ -43,7 +43,8 @@ ALLOWED_MODULES_B = ALLOWED_MODULES_A | {"exchange/binance_rest.py", "pause.py",
                                          "swing/exit_policies.py",       # FAZ C: 7 bagimsiz cikis politikasi (EX-A..EX-G)
                                          "swing/strategies.py",          # FAZ C: 8 dondurulmus R2.1 stratejisi + FSM
                                          "swing/lifecycle.py",           # FAZ C: 12 bildirim durumu, 9 zaman damgasi, manuel gecikme
-                                         "swing/features.py"}            # FAZ C: F01-F26 ozellik katmani ve ML ogrenme kayitlari
+                                         "swing/features.py",            # FAZ C: F01-F26 ozellik katmani ve ML ogrenme kayitlari
+                                         "swing/candidates.py"}          # FAZ E5/Adim 2: C01..C24 aday sinyal tarayicisi + 32 strateji sozlesmesi
 PHASE_B_FILES = ["brokers/binance_futures.py", "exchange/binance_rest.py", "marketdata/ws.py", "reconcile_live.py"]
 FORBIDDEN_TEXT_B = ["listen" + "Key", "web" + "sockets"]   # Faz B: algo metni serbest, kullanıcı veri akışı ertelendi (11 §2)
 FORBIDDEN_TEXT = ["listen" + "Key", "userData" + "Stream", "algo" + "Order", "web" + "sockets"]
