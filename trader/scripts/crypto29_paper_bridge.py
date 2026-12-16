@@ -47,6 +47,7 @@ from trader_engine.swing import (  # noqa: E402
     CANDIDATE_IDS,
     NotificationStage,
     build_r21_timestamps,
+    compute_market_feature_context,
     compute_r21_features,
     format_dry_run_telegram,
     group_multi_strategy_signals,
@@ -166,9 +167,13 @@ def _scan_latest_main5_signals(
     universe = load_universe_config(universe_path, allow_fixture=False)
     crypto_insts = [i for i in universe.instruments if i.active and i.asset_class == AssetClass.CRYPTO]
 
+    bars_4h_map: dict[str, list[MarketBar]] = {
+        inst.instrument_id: _load_bars_from_paper_db(bars_db_path, inst.instrument_id, "4h", limit=260)
+        for inst in crypto_insts
+    }
     notifications: list[dict[str, Any]] = []
     for inst in crypto_insts:
-        bars_4h = _load_bars_from_paper_db(bars_db_path, inst.instrument_id, "4h", limit=260)
+        bars_4h = bars_4h_map.get(inst.instrument_id, [])
         bars_1d = _load_bars_from_paper_db(bars_db_path, inst.instrument_id, "1d", limit=160)
         if len(bars_4h) < 205 or len(bars_1d) < 52:
             continue
@@ -208,6 +213,13 @@ def _scan_latest_main5_signals(
         grp = groups[0]
         exit_pol = exit_policies[winner["short_strategy_id"]]["crypto"]
 
+        mctx = compute_market_feature_context(
+            instrument_id=inst.instrument_id,
+            direction=winner["direction"],
+            decision_ts=dts,
+            market="crypto",
+            market_bars_by_inst=bars_4h_map,
+        )
         fv = compute_r21_features(
             signal_id=winner["signal_id"],
             instrument_id=inst.instrument_id,
@@ -224,6 +236,10 @@ def _scan_latest_main5_signals(
             htf_lows=[b.low for b in bars_1d if b.close_ts <= dts],
             initial_stop=float(winner["initial_stop"]),
             estimated_cost_bps=24.0,
+            benchmark_closes=mctx.benchmark_closes,
+            sector_rs_value=mctx.sector_rs_value,
+            universe_rs_percentile=mctx.universe_rs_percentile,
+            index_trend_alignment=mctx.index_trend_alignment,
         )
         ml1_skor = _score_ml1_optional(fv, model_dict)
 

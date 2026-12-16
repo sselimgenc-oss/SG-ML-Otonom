@@ -60,6 +60,7 @@ def compute_r21_features(
     benchmark_closes: Sequence[float] | None = None,
     sector_rs_value: float | None = None,
     universe_rs_percentile: float | None = None,
+    index_trend_alignment: float | None = None,
     days_to_known_event: int | None = None,
     signal_freshness_s: float = 0.0,
 ) -> FeatureVectorR21:
@@ -255,8 +256,11 @@ def compute_r21_features(
     else:
         missing["F22"] = "insufficient_history"
 
-    # F23: index_and_sector_trend_alignment (harici endeks + sektör gerektirir)
-    missing["F23"] = "external_data_required_index_and_sector"
+    # F23: index_and_sector_trend_alignment (piyasa/endeks trend + genişlik uyumu)
+    if index_trend_alignment is not None and is_finite_num(index_trend_alignment):
+        vals["F23"] = float(index_trend_alignment)
+    else:
+        missing["F23"] = "external_data_required_index_and_sector"
 
     # F24: days_to_known_event_earnings (harici bilanço/olay takvimi gerektirir)
     if days_to_known_event is not None:

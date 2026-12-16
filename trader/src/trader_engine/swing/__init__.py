@@ -7,6 +7,8 @@ from .candidates import (
 )
 from .exit_policies import ExitEvaluation, ExitPolicyCode, ExitState, evaluate_exit_bar, init_exit_state
 from .features import FEATURE_IDS_R21, FeatureVectorR21, LearningRecordLedger, compute_r21_features
+from .market_context import MarketFeatureContext, compute_market_feature_context
+from .ml1_v2 import compute_shadow_diagnostics, train_ml1_v2_model
 from .indicators import (
     IndicatorCache,
     adx_dmi,
@@ -73,4 +75,6 @@ __all__ = [
     "StrategyOutcome", "RetestFSMState", "DarvasFSMState", "step_retest_fsm", "step_darvas_fsm",
     "Frozen8StrategyEngine", "build_signal_only_producer",
     "CANDIDATE_IDS", "CANDIDATE_STRATEGIES", "load_paper_strategy_contract", "scan_candidate_signals",
+    "MarketFeatureContext", "compute_market_feature_context",
+    "compute_shadow_diagnostics", "train_ml1_v2_model",
 ]

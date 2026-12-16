@@ -53,7 +53,9 @@ from trader_engine.swing import (  # noqa: E402
     NotificationStage,
     SwingCostProfile,
     build_r21_timestamps,
+    compute_market_feature_context,
     compute_r21_features,
+    compute_shadow_diagnostics,
     evaluate_swing_trade_after_costs,
     format_dry_run_telegram,
     group_multi_strategy_signals,
@@ -706,15 +708,24 @@ def _rebuild_shadow_ozet_json(
         con = sqlite3.connect(str(shadow_db_path))
         try:
             db_rows = con.execute(
-                "SELECT short_strategy_id, status, net_r, ml1_skor FROM shadow_trades"
+                """
+                SELECT short_strategy_id, market, status, net_r,
+                       net_r_usd, net_r_try, pnl_usd, ml1_skor, features_json
+                FROM shadow_trades
+                """
             ).fetchall()
-            for sid, status, net_r, ml1 in db_rows:
+            for sid, mkt, status, net_r, nr_usd, nr_try, pnl_usd, ml1, fjson in db_rows:
                 rows.append(
                     {
                         "short_strategy_id": str(sid or ""),
+                        "market": str(mkt or ""),
                         "status": str(status or ""),
                         "net_r": float(net_r or 0.0),
+                        "net_r_usd": nr_usd,
+                        "net_r_try": nr_try,
+                        "pnl_usd": pnl_usd,
                         "ml1_skor": ml1,
+                        "features_json": fjson,
                     }
                 )
         except sqlite3.Error:
@@ -782,21 +793,105 @@ def _rebuild_shadow_ozet_json(
             ],
         }
 
+    diag = compute_shadow_diagnostics(rows)
+    d_ml1 = diag["ml1"]
+    d_bist = diag["bist_usd"]
+    d_reg = diag["tail_and_regime"]
+
     scored_cnt = sum(1 for r in rows if r["ml1_skor"] is not None)
+    scored_closed = int(d_ml1["scored_closed"])
+    hi_m, lo_m = d_ml1["high_mean_r"], d_ml1["low_mean_r"]
+    ml1_yarar = "bilinmiyor"
+    if scored_closed >= 50 and hi_m is not None and lo_m is not None:
+        ml1_yarar = "evet" if hi_m > lo_m else "hayir"
+
+    ml1_gosterim = [
+        ["Puanlanan / Kapanan", f"{scored_cnt} / {scored_closed}"],
+        [
+            "Yüksek vs Düşük ML1 Ort. R",
+            f"{hi_m:+.2f} R vs {lo_m:+.2f} R" if (hi_m is not None and lo_m is not None) else "—",
+        ],
+        [
+            "Büyük Kayıp (<= -1.5R) Oranı",
+            f"%{d_ml1['tail_loss_rate'] * 100.0:.1f}" if d_ml1["tail_loss_rate"] is not None else "—",
+        ],
+    ]
     sira.append("ml1_golge_skor")
     olcumler["ml1_golge_skor"] = {
         "durum": "ok" if (has_ml1_model and scored_cnt > 0) else "veri_yok",
         "guncellendi": now_utc.isoformat(),
         "baslik": "ML1 Gölge Puanlama İzlemi",
-        "aciklama": "F01–F26 özellik katmanıyla üretilen ML1 olasılık puanlarının gölge takibi.",
+        "aciklama": "F01–F26 özellik katmanıyla üretilen ML1 olasılık puanlarının gölge takibi (veto yok).",
         "grup": "ML1 sağlığı",
         "karar_noktasi": "50 puanlı kapalı işlem",
-        "karar_kurali": "Yüksek ML1 dilimi tabandan daha yüksek net R üretirse model yararlıdır.",
-        "yarar_kurali": "Evet = model puanlı işlemler aktif; aksi halde henüz bilinmiyor.",
+        "karar_kurali": "Yüksek ML1 dilimi (>=0.50) düşük dilimden daha yüksek ort. net R üretirse model yararlıdır.",
+        "yarar_kurali": "Evet = yüksek ML1 dilimi üstün; hayır = üstün değil; aksi halde henüz bilinmiyor.",
         "karar": "bekle",
-        "yarar": "bilinmiyor",
-        "ilerleme": {"n": scored_cnt, "hedef": 50, "birim": "etiketli"},
-        "gosterim": [["Puanlanan gölge sinyal", str(scored_cnt)]],
+        "yarar": ml1_yarar,
+        "ilerleme": {"n": scored_closed if scored_closed > 0 else scored_cnt, "hedef": 50, "birim": "etiketli"},
+        "gosterim": ml1_gosterim,
+    }
+
+    sira.append("bist_usd_reel")
+    olcumler["bist_usd_reel"] = {
+        "durum": "ok" if d_bist["usd_n"] > 0 else "veri_yok",
+        "guncellendi": now_utc.isoformat(),
+        "baslik": "BIST Dolar Bazlı Reel Getiri",
+        "aciklama": "BIST gölge işlemlerinin TL enflasyonundan arındırılmış USD bazlı net R takibi.",
+        "grup": "Reel ölçüm",
+        "karar_noktasi": "20 kapanan BIST işlemi",
+        "karar_kurali": "Dolar bazlı toplam ve ortalama net R pozitif olmalıdır.",
+        "yarar_kurali": "Evet = USD net R pozitif; hayır = negatif; aksi halde henüz bilinmiyor.",
+        "karar": "bekle",
+        "yarar": (
+            ("evet" if (d_bist["total_net_r_usd"] or 0.0) > 0 else "hayir")
+            if d_bist["usd_n"] >= 10
+            else "bilinmiyor"
+        ),
+        "ilerleme": {"n": d_bist["usd_n"], "hedef": 20, "birim": "etiketli"},
+        "gosterim": [
+            ["Kapanan BIST (USD)", str(d_bist["usd_n"])],
+            [
+                "Toplam Net R (USD)",
+                f"{d_bist['total_net_r_usd']:+.2f} R" if d_bist["total_net_r_usd"] is not None else "—",
+            ],
+            [
+                "Toplam K/Z (USD)",
+                f"${d_bist['total_pnl_usd']:+.2f}" if d_bist["total_pnl_usd"] is not None else "—",
+            ],
+        ],
+    }
+
+    sira.append("kuyruk_ve_rejim")
+    al_m, ct_m = d_reg["aligned_mean_r"], d_reg["counter_mean_r"]
+    olcumler["kuyruk_ve_rejim"] = {
+        "durum": "ok" if d_reg["closed_n"] > 0 else "veri_yok",
+        "guncellendi": now_utc.isoformat(),
+        "baslik": "Kuyruk Sağlamlığı ve Piyasa Rejimi (F23)",
+        "aciklama": "En şanslı %1 işlem çıkarıldığında kalan net R ve piyasa rejimi uyumu karşılaştırması.",
+        "grup": "Reel ölçüm",
+        "karar_noktasi": "30 kapanan gölge işlem",
+        "karar_kurali": "%1 trim sonrası net R > 0 ve rejim uyumlu (F23>0) işlemler daha kârlı olmalıdır.",
+        "yarar_kurali": "Evet = trim sonrası net R pozitif; hayır = negatif; aksi halde henüz bilinmiyor.",
+        "karar": "bekle",
+        "yarar": (
+            ("evet" if (d_reg["trim_1pct_total_r"] or 0.0) > 0 else "hayir")
+            if d_reg["trim_1pct_total_r"] is not None and d_reg["closed_n"] >= 20
+            else "bilinmiyor"
+        ),
+        "ilerleme": {"n": d_reg["closed_n"], "hedef": 30, "birim": "etiketli"},
+        "gosterim": [
+            [
+                "%1 Trim Sonrası Net R",
+                f"{d_reg['trim_1pct_total_r']:+.2f} R" if d_reg["trim_1pct_total_r"] is not None else "—",
+            ],
+            [
+                "Rejim Uyumlu vs Karşıtı (F23)",
+                f"{al_m:+.2f} R ({d_reg['aligned_n']}) vs {ct_m:+.2f} R ({d_reg['counter_n']})"
+                if (al_m is not None and ct_m is not None)
+                else "—",
+            ],
+        ],
     }
 
     doc = {
@@ -1242,6 +1337,15 @@ def run_live_paper_step(
                 new_shadow_rows: list[dict[str, Any]] = []
                 new_hidden_rows: list[dict[str, Any]] = []
 
+                # F10/F13/F14/F23 için aynı piyasadaki kapanmış LTF barlarını önbellekten grupla
+                market_ltf_bars: dict[str, dict[str, list[MarketBar]]] = {}
+                for _m in target_insts:
+                    _mkt = _market_of_instrument(_m)
+                    _ltf_tf = MARKET_PRIMARY_TF[_mkt][0]
+                    _bs = get_bars(_m.instrument_id, _ltf_tf)
+                    if _bs:
+                        market_ltf_bars.setdefault(_mkt, {})[_m.instrument_id] = _bs
+
                 for meta in target_insts:
                     mkt = _market_of_instrument(meta)
                     ltf_tf, htf_tf = MARKET_PRIMARY_TF[mkt]
@@ -1274,6 +1378,13 @@ def run_live_paper_step(
                         exit_pol = exit_policies_map.get(short_sid, {}).get(mkt, "EX-D")
 
                         htf_causal = [b for b in htf_bars if b.close_ts <= dts][-200:]
+                        mctx = compute_market_feature_context(
+                            instrument_id=meta.instrument_id,
+                            direction=sig["direction"],
+                            decision_ts=dts,
+                            market=mkt,
+                            market_bars_by_inst=market_ltf_bars.get(mkt, {}),
+                        )
                         fv = compute_r21_features(
                             signal_id=sig["signal_id"],
                             instrument_id=meta.instrument_id,
@@ -1292,6 +1403,10 @@ def run_live_paper_step(
                             breakout_level=sig.get("breakout_level"),
                             retest_bars_waited=sig.get("retest_bars_waited"),
                             estimated_cost_bps=24.0,
+                            benchmark_closes=mctx.benchmark_closes,
+                            sector_rs_value=mctx.sector_rs_value,
+                            universe_rs_percentile=mctx.universe_rs_percentile,
+                            index_trend_alignment=mctx.index_trend_alignment,
                         )
                         ml1_skor = _score_ml1_optional(fv, model_dict)
                         f_clean: dict[str, Any] = {}

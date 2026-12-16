@@ -52,6 +52,7 @@ from trader_engine.swing import (  # noqa: E402
     CANDIDATE_IDS,
     NotificationStage,
     build_r21_timestamps,
+    compute_market_feature_context,
     compute_r21_features,
     format_dry_run_telegram,
     group_multi_strategy_signals,
@@ -243,6 +244,7 @@ def _scan_latest_daily_main5(
     contract: Mapping[str, Any],
     model_dict: Mapping[str, Any] | None,
     now_utc: datetime,
+    market_bars_by_inst: Mapping[str, Sequence[MarketBar]] | None = None,
 ) -> dict[str, Any] | None:
     """Son kapanmış 1D barında yalnızca 5 Ana Strateji (C10, C14, C16, C20, C08) sinyali üretir."""
     if len(bars_1d) < 205 or len(bars_1w) < 52:
@@ -283,6 +285,13 @@ def _scan_latest_daily_main5(
     grp = group_multi_strategy_signals(valid_sigs)[0]
     exit_pol = exit_policies[winner["short_strategy_id"]][market]
 
+    mctx = compute_market_feature_context(
+        instrument_id=inst.instrument_id,
+        direction=winner["direction"],
+        decision_ts=dts,
+        market=market,
+        market_bars_by_inst=market_bars_by_inst or {},
+    )
     fv = compute_r21_features(
         signal_id=winner["signal_id"],
         instrument_id=inst.instrument_id,
@@ -299,6 +308,10 @@ def _scan_latest_daily_main5(
         htf_lows=[b.low for b in bars_1w if b.close_ts <= dts],
         initial_stop=float(winner["initial_stop"]),
         estimated_cost_bps=24.0,
+        benchmark_closes=mctx.benchmark_closes,
+        sector_rs_value=mctx.sector_rs_value,
+        universe_rs_percentile=mctx.universe_rs_percentile,
+        index_trend_alignment=mctx.index_trend_alignment,
     )
     ml1_skor = BRIDGE._score_ml1_optional(fv, model_dict)
     ts_r21 = build_r21_timestamps(bar_close_ts=dts, timeframe="1d", notification_sent_ts=now_utc)

@@ -54,21 +54,25 @@ def _to_float_series(series, name: str = "series") -> pd.Series:
 
 
 def _recursive(x: np.ndarray, alpha: float, length: int, wilder: bool = False) -> np.ndarray:
-    """e_t = e_{t-1} + alpha*(x_t - e_{t-1}); ilk gercek gozlem tohum; NaN'da durum tasinir."""
+    """Ilk gecerli `length` gozlemin SMA'si ile tohumla (Wilder/swing/indicators.py standardi); NaN'da durum tasinir."""
     out = np.full(len(x), np.nan)
     state = None
+    seed_sum = 0.0
     count = 0
     for i, v in enumerate(x):
         if np.isnan(v):
             continue
         if state is None:
-            state = v
+            seed_sum += v
+            count += 1
+            if count == length:
+                state = seed_sum / length
+                out[i] = state
         elif wilder:
-            state = state + (v - state) / length
+            state = ((length - 1.0) * state + v) / length
+            out[i] = state
         else:
             state = alpha * v + (1.0 - alpha) * state
-        count += 1
-        if count >= length:
             out[i] = state
     return out
 
@@ -112,7 +116,7 @@ def atr(df: pd.DataFrame, length: int = 14) -> pd.Series:
 # ---------------------------------------------------------------------------------------------------------------------
 # 24.11 kullanici karari: formasyon kutuphanesi (GF1 grafik + IN1 gostergeler) icin numpy gostergeleri. Yalniz ekleme.
 # Hepsi nedensel (t anindaki deger yalniz <= t verisinden); basi NaN. Tohum: ilk n degerin ortalamasi (yeni_kollar/gostergeler.py
-# ve setuplar_v3.py ile ayni sonuc; mevcut pandas `ema`/`atr` ilk gozlemle tohumlar, onlara dokunulmaz).
+# ve setuplar_v3.py ile ayni sonuc; pandas `ema`/`atr` de ayni SMA tohumuyla hizalanmistir).
 # ---------------------------------------------------------------------------------------------------------------------
 def _tohumlu(x, n: int, alfa: float) -> np.ndarray:
     """Ilk gecerli n degerin ortalamasiyla tohumla, sonra y += alfa*(x-y); basta NaN olabilir."""
