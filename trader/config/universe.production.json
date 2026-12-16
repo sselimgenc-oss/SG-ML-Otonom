@@ -1,11 +1,11 @@
 {
   "schema": "universe/2",
-  "td020_notice": "TD-014 & TD-020: Proje sahibinin resmi 98 enstrumanlik uretim evreni (30 BIST, 30 ABD, 29 Kripto, 9 Kuresel Spot Emtia).",
+  "td020_notice": "TD-014 & TD-020: Proje sahibinin resmi 99 enstrumanlik uretim evreni (30 BIST, 30 ABD, 30 Kripto, 9 Kuresel Spot Emtia).",
   "is_fixture": false,
   "capacity": {
     "bist_30": 30,
     "us_30": 30,
-    "crypto_30": 29,
+    "crypto_30": 30,
     "commodities": 9,
     "commodity_7": 9
   },
@@ -2058,6 +2058,29 @@
       "is_fixture": false
     },
     {
+      "instrument_id": "BINANCE:QNTUSDT:SPOT",
+      "symbol": "QNT/USDT",
+      "provider_symbol": "QNTUSDT",
+      "provider": "binance_public_spot",
+      "asset_class": "crypto",
+      "instrument_type": "crypto_spot",
+      "exchange": "BINANCE",
+      "quote_currency": "USDT",
+      "exchange_timezone": "UTC",
+      "calendar_id": "CRYPTO_24_7",
+      "tick_size": 0.1,
+      "lot_size": 0.001,
+      "minimum_quantity": 0.001,
+      "contract_multiplier": 1.0,
+      "shortable": false,
+      "has_funding": false,
+      "trading_session": "CONTINUOUS_24_7",
+      "benchmark_id": "BTC",
+      "sector": "Infrastructure",
+      "active": true,
+      "is_fixture": false
+    },
+    {
       "instrument_id": "GLOBAL:XAUUSD:SPOT",
       "symbol": "XAU/USD",
       "provider_symbol": "XAUUSD",
@@ -2851,6 +2874,12 @@
     {
       "instrument_id": "GLOBAL:COPPER:SPOT",
       "index_id": "COMMODITY_9",
+      "start_date": "2020-01-01",
+      "end_date": null
+    },
+    {
+      "instrument_id": "BINANCE:QNTUSDT:SPOT",
+      "index_id": "CRYPTO_30",
       "start_date": "2020-01-01",
       "end_date": null
     }

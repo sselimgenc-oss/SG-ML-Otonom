@@ -634,7 +634,7 @@ def load_readonly_snapshot(
         live_disabled = bool(strat_doc.get("live_execution_disabled", True))
 
     target_total = 98
-    mkt_targets = {"crypto": 29, "us": 30, "bist": 30, "commodity": 9}
+    mkt_targets = {"crypto": 30, "us": 30, "bist": 30, "commodity": 9}
     uni_doc = _read_json_safe(cfg.universe_path)
     if uni_doc and isinstance(uni_doc.get("instruments"), list):
         insts = [x for x in uni_doc["instruments"] if isinstance(x, Mapping) and x.get("active", True)]
@@ -813,7 +813,7 @@ def load_readonly_snapshot(
     if isinstance(c29_state, Mapping):
         c_ok = bool(c29_state.get("freshness_ok"))
         c_cnt = int(c29_state.get("fresh_4h_count", 0) or 0)
-        c_tot = int(c29_state.get("total_crypto", 29) or 29)
+        c_tot = int(c29_state.get("total_crypto", 30) or 30)
         c_bar = parse_iso_utc(c29_state.get("last_processed_4h_close_utc") or c29_state.get("updated_at_utc"))
         mkt_connected["crypto"] = c_ok
         mkt_notes["crypto"] = f"{c_cnt}/{c_tot} güncel · Son 4H: {fmt_tsi_short(c_bar)}"

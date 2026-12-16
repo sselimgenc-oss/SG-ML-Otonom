@@ -105,7 +105,7 @@ def test_bridge_end_to_end_updates_status_syncs_and_telegram_reads_it(tmp_path: 
     )
     assert res["live_execution_disabled"] is True
     assert res["scan"]["freshness_ok"] is True
-    assert res["scan"]["total_crypto"] == 29
+    assert res["scan"]["total_crypto"] == 30
     assert res["synced"] is True
     assert (sync_dest / "status.json").is_file()
 
