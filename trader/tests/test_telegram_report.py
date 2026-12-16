@@ -22,6 +22,11 @@ def limit_orani():
     return float(json.loads((ROOT / "config" / "engine.paper.json").read_text(encoding="utf-8"))["risk"]["daily_max_loss"])
 
 
+def baslangic_kasa():
+    """Gercek kagit ayari (config/engine.paper.json wallet_start); sabit yazilmaz."""
+    return float(json.loads((ROOT / "config" / "engine.paper.json").read_text(encoding="utf-8")).get("wallet_start", 1000.0))
+
+
 def tr_usd(x):
     return f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
@@ -123,8 +128,9 @@ def test_rapor_bolumlerinde_ders_yok(tmp_path):
         assert "ders" not in metin.lower() and "M1 " not in metin.replace("ML1 ", "")
 
 def _status(tmp_path, now=NOW, **kw):
-    d = {"mode": "paper", "kill": False, "kill_state": "flat", "entries_open": True, "equity": 1000.0,
-         "day_start_equity": 1000.0, "loop_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "param_version_id": 1,
+    w = baslangic_kasa()
+    d = {"mode": "paper", "kill": False, "kill_state": "flat", "entries_open": True, "equity": w,
+         "day_start_equity": w, "loop_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "param_version_id": 1,
          "open_positions": [], "gate": {"ok": True, "code": "ok"},
          "counters": {"mark_fallbacks": 11, "steps": 326, "decisions": 5, "skip:veto_missing": 1, "skip:stop_width": 1,
                       "skip:bilinmeyen_kod": 4, "ignore:no_signal": 300}}
@@ -144,8 +150,8 @@ def test_report_paper_is_plain_turkish(tmp_path):
     out = T.build_report(cfg, NOW, DAY, T.default_sections(cfg, NOW, DAY))
     lines = out.splitlines()
     assert lines[0] == "[ML] 🌙 Günlük özet · 16 Kasım"
-    for want in ("Bugün kapanan işlem yok.", "Kasa 1.000,00 $ · toplam 0,00 $", "Açık işlem yok.", "ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 0/200; doğruluk testi henüz yapılmadı",
-                 f"Günlük zarar sınırı (bugün 00:00'dan beri): 0 $ / {limit_orani() * 1000:.0f} $", "Yeni işlemler açık."):
+    for want in ("Bugün kapanan işlem yok.", f"Kasa {tr_usd(baslangic_kasa())} $ · toplam 0,00 $", "Açık işlem yok.", "ML1 öğrenme aşamasında, henüz puan vermiyor: sonucu bilinen işlem 0/200; doğruluk testi henüz yapılmadı",
+                 f"Günlük zarar sınırı (bugün 00:00'dan beri): 0 $ / {limit_orani() * baslangic_kasa():.0f} $", "Yeni işlemler açık."):
         assert want in out, want
     assert "Dersler:" not in out and len(lines) <= 10 and lines[-1].startswith("Sürüm ")
     for ham in ("{", "Sayaclar", "PermissionError", "depo_yok", "Spool", "bilgiler okunamadı", "bilinmeyen_kod",
@@ -167,7 +173,7 @@ def test_report_open_positions_and_closed_summary(tmp_path):
     assert len(out.splitlines()) <= 10
     _status(tmp_path, open_positions=pos, unrealized_pnl_usd=3.38)
     r = T.build_report(cfg, NOW, DAY, {})
-    assert "Kasa 1.000,00 $" in r and "Gerçekleşen 996,62 $ · açık +3,38 $ (8 işlem)" in r         # kasa = equity; gerceklesen + acik = kasa
+    assert f"Kasa {tr_usd(baslangic_kasa())} $" in r and f"Gerçekleşen {tr_usd(baslangic_kasa() - 3.38)} $ · açık +3,38 $ (8 işlem)" in r         # kasa = equity; gerceklesen + acik = kasa
 
 
 def test_report_risk_closed_lines(tmp_path):
@@ -201,7 +207,7 @@ def test_report_heartbeat_missing_first_line(tmp_path):
     assert "Yeni işlemler açık" not in out and "(son bilinen)" in out
     _status(tmp_path, now=NOW - timedelta(minutes=7))                       # 2-10 dk: sari: baslik normal, sayilar '(son bilinen)'
     out = T.build_report(cfg, NOW, DAY, {})
-    assert out.splitlines()[0] == "[ML] 🌙 Günlük özet · 16 Kasım" and "Kasa 1.000,00 $ · toplam 0,00 $ (son bilinen)" in out
+    assert out.splitlines()[0] == "[ML] 🌙 Günlük özet · 16 Kasım" and f"Kasa {tr_usd(baslangic_kasa())} $ · toplam 0,00 $ (son bilinen)" in out
 
 
 def test_report_health_line_only_when_not_ok(tmp_path):
