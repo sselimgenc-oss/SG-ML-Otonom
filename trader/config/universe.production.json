@@ -1621,25 +1621,25 @@
       "is_fixture": false
     },
     {
-      "instrument_id": "KUCOIN:XMRUSDT:SPOT",
-      "symbol": "XMR/USDT",
-      "provider_symbol": "XMR-USDT",
-      "provider": "kucoin_public",
+      "instrument_id": "BINANCE:ENAUSDT:SPOT",
+      "symbol": "ENA/USDT",
+      "provider_symbol": "ENAUSDT",
+      "provider": "binance_public_spot",
       "asset_class": "crypto",
       "instrument_type": "crypto_spot",
-      "exchange": "KUCOIN",
+      "exchange": "BINANCE",
       "quote_currency": "USDT",
       "exchange_timezone": "UTC",
       "calendar_id": "CRYPTO_24_7",
-      "tick_size": 0.01,
-      "lot_size": 0.001,
-      "minimum_quantity": 0.001,
+      "tick_size": 0.0001,
+      "lot_size": 1.0,
+      "minimum_quantity": 1.0,
       "contract_multiplier": 1.0,
       "shortable": false,
       "has_funding": false,
       "trading_session": "CONTINUOUS_24_7",
       "benchmark_id": "BTC",
-      "sector": "Privacy",
+      "sector": "DeFi",
       "active": true,
       "is_fixture": false
     },
@@ -2710,7 +2710,7 @@
       "end_date": null
     },
     {
-      "instrument_id": "KUCOIN:XMRUSDT:SPOT",
+      "instrument_id": "BINANCE:ENAUSDT:SPOT",
       "index_id": "CRYPTO_29",
       "start_date": "2020-01-01",
       "end_date": null
