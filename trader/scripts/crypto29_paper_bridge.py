@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Kripto 29 -> 5 Ana Strateji Sinyal Tarayıcı -> Telegram Salt-Okunur Kopya 4H Otomasyon Köprüsü.
+"""Kripto 29 -> 32 Strateji Sanal İşlem Takipçisi -> Telegram Salt-Okunur Kopya 4H Otomasyon Köprüsü.
 
 Güvenlik ve Mimari İlkeler:
 - Canlı/testnet emir gönderimi kesinlikle kilitlidir (LiveExecutionDisabledError).
 - Araştırma holdout deposuna (faz_d_bars.sqlite) ASLA dokunmaz; ayrı paper_live_bars.sqlite kullanır.
-- Yalnızca kesin kapanmış 4H+1D mumlar ve veri tazeliği doğrulandıktan sonra Ana 5 (C10, C14, C16, C20, C08)
-  sinyalleri üretilir.
-- notifications_main.jsonl dosyasına append + group_id dedup ile yazar (tekrarlı çalıştırmada çift kayıt yok).
+- Yalnızca kesin kapanmış 4H+1D mumlar ve veri tazeliği doğrulandıktan sonra 32 strateji
+  (5 Ana + 12 Gölge + 15 Gizli Arşiv) sanal işlem açar/kapatır.
+- Yalnızca 5 Ana Strateji (C10, C14, C16, C20, C08) notifications_main.jsonl dosyasına giriş ve kapanış
+  bildirimi yazar (group_id dedup); Gölge ve Gizli Arşiv ASLA bildirim üretmez.
 - İşlem sonunda sync_panel_readonly ile salt-okunur kopyayı yeniler.
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ import os
 import sqlite3
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,7 @@ if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
 import crypto29_auto_scanner as SCANNER  # noqa: E402
+import live_paper_tracker as TRACKER  # noqa: E402
 import sync_panel_readonly as SYNC  # noqa: E402
 from trader_engine.errors import LiveExecutionDisabledError  # noqa: E402
 from trader_engine.execution_guard import (  # noqa: E402
@@ -171,7 +173,6 @@ def _scan_latest_main5_signals(
         if len(bars_4h) < 205 or len(bars_1d) < 52:
             continue
 
-        # Yalnızca en son kapanmış 4H barında 5 Ana Stratejiyi filtrele
         all_sigs = scan_candidate_signals(
             bars_4h,
             bars_1d,
@@ -201,14 +202,12 @@ def _scan_latest_main5_signals(
         if not valid_sigs:
             continue
 
-        # Aynı enstrüman + aynı bar birleştirme (merge_same_bar_notifications=True)
         winner = valid_sigs[0]
         dts: datetime = winner["decision_ts"]
         groups = group_multi_strategy_signals(valid_sigs)
         grp = groups[0]
         exit_pol = exit_policies[winner["short_strategy_id"]]["crypto"]
 
-        # F01-F26 ve isteğe bağlı ML1 puanı
         fv = compute_r21_features(
             signal_id=winner["signal_id"],
             instrument_id=inst.instrument_id,
@@ -304,7 +303,7 @@ def run_bridge_cycle(
     mode: str = "paper",
     http_get: Callable[..., tuple[int, Any]] = SCANNER._default_http_get,
 ) -> dict[str, Any]:
-    """Tam 4H otomasyon döngüsü: Kripto 29 çek -> tazelik/yeni bar doğrula -> Ana 5 tara -> sync yenile."""
+    """Tam 4H otomasyon döngüsü: Kripto 29 çek -> 32 strateji sanal takip (aç/kapat) -> sync yenile."""
     assert_no_live_env_override(os.environ, context="crypto29_paper_bridge")
     if str(mode).strip().lower() in ("live", "testnet"):
         block_live_entrypoint(f"crypto29_paper_bridge mode={mode!r}")
@@ -325,35 +324,20 @@ def run_bridge_cycle(
         http_get=http_get,
     )
 
+    tracker_res: dict[str, Any] | None = None
     emitted_new = 0
-    if scan_res["should_emit_signals"]:
-        model_path = learner_dir / "ml1_ogren" / "model_32.json"
-        model_dict: dict[str, Any] | None = None
-        if model_path.is_file():
-            try:
-                loaded = json.loads(model_path.read_text(encoding="utf-8"))
-                if isinstance(loaded, dict) and loaded.get("trained"):
-                    model_dict = loaded
-            except (OSError, ValueError):
-                model_dict = None
-
-        candidates = _scan_latest_main5_signals(
+    if scan_res["freshness_ok"]:
+        tracker_res = TRACKER.run_live_paper_step(
             bars_db_path=bars_db_path,
             universe_path=universe_path,
-            contract=contract,
-            model_dict=model_dict,
+            paper_strategies_path=paper_strategies_path,
+            learner_dir=learner_dir,
+            markets=("crypto",),
             now_utc=now_utc,
+            mode=mode,
+            scan_new_signals=bool(scan_res["should_emit_signals"]),
         )
-        notif_path = learner_dir / "notifications_main.jsonl"
-        notif_path.parent.mkdir(parents=True, exist_ok=True)
-        existing_gids = _read_existing_group_ids(notif_path)
-        to_append = [n for n in candidates if str(n.get("group_id") or "") not in existing_gids]
-        if to_append:
-            with open(notif_path, "a", encoding="utf-8") as fh:
-                for rec in to_append:
-                    fh.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
-                fh.flush()
-            emitted_new = len(to_append)
+        emitted_new = int(tracker_res.get("emitted_entry_notifications", 0))
 
     _update_status_heartbeat(
         learner_dir / "status.json",
@@ -376,6 +360,7 @@ def run_bridge_cycle(
         "run_at_utc": _fmt_iso(now_utc),
         "live_execution_disabled": True,
         "scan": scan_res,
+        "paper_tracker": tracker_res,
         "emitted_new_signals": emitted_new,
         "synced": sync_res is not None,
         "sync_copied_count": len(sync_res["copied"]) if sync_res else 0,
@@ -383,7 +368,7 @@ def run_bridge_cycle(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Kripto 29 -> Ana 5 Paper Sinyal -> Salt-Okunur Sync 4H Köprüsü")
+    ap = argparse.ArgumentParser(description="Kripto 29 -> 32 Strateji Sanal İşlem -> Salt-Okunur Sync 4H Köprüsü")
     ap.add_argument("--universe", type=Path, default=SCANNER.DEFAULT_UNIVERSE_PATH)
     ap.add_argument("--paper-strategies", type=Path, default=SCANNER.DEFAULT_PAPER_STRATEGIES_PATH)
     ap.add_argument("--bars-db", type=Path, default=SCANNER.DEFAULT_PAPER_BARS_DB)

@@ -10,9 +10,14 @@ from typing import Any
 from trader_core.telegram import TelegramClient, TelegramError, mask
 
 from .auth import authorize_callback, authorize_message
-from .charts import render_cumulative_r_png
+from .charts import (
+    render_cumulative_r_png,
+    render_markets_card_png,
+    render_ml1_card_png,
+    render_strategy_card_png,
+)
 from .config import ControlCenterConfig
-from .menus import MenuRenderer, ReadOnlySnapshot
+from .menus import TIER_TITLES, MenuRenderer, ReadOnlySnapshot, fmt_tsi
 from .notifier import ControlCenterNotifier
 from .reader import load_readonly_snapshot
 from .state import BotStateStore
@@ -109,7 +114,6 @@ class ControlCenterBot:
         if "message" in upd:
             self._handle_message(uid, upd.get("message"))
             return
-        # channel_post, edited_message vb. tüm diğer olaylar sessizce reddedilir
         self.state.append_audit("ignored_update_type", update_id=uid)
 
     def _handle_message(self, uid: int, msg: Any) -> None:
@@ -144,8 +148,76 @@ class ControlCenterBot:
             text,
             disable_notification=True,
             reply_markup=markup,
+            parse_mode="HTML",
         )
         self.state.append_audit("command_ok", update_id=uid, cmd=cmd, route=route)
+
+    def _handle_chart_callback(self, uid: int, cb_id: str, data: str) -> None:
+        snap = self._snapshot_fn()
+        png: bytes | None = None
+        filename = "kart.png"
+        caption = ""
+        empty_msg = "Görsel kart için yeterli veri yok."
+
+        if data == "a:chart:perf":
+            r_vals = [
+                float(t["r_multiple"])
+                for t in reversed(snap.closed_trades)
+                if isinstance(t.get("r_multiple"), (int, float))
+            ]
+            perf_all = snap.performance_by_period.get("all")
+            png = render_cumulative_r_png(
+                r_vals,
+                title="Kümülatif R Performans Kartı",
+                subtitle=f"5 Ana Strateji · {len(r_vals)} kapanan işlem · {fmt_tsi(snap.last_scan_at)}",
+                stats=perf_all,
+            )
+            filename = "performans_r_egrisi.png"
+            caption = f"📈 <b>Kümülatif R Performans Kartı</b> (<code>n={len(r_vals)}</code> kapanan ana işlem)"
+            empty_msg = "Grafik için en az 2 kapanan işlem gerekir."
+        elif data == "a:chart:ai":
+            png = render_ml1_card_png(snap.ml1_summary)
+            filename = "ml1_kalibrasyon_karti.png"
+            caption = "🧠 <b>Yapay Zekâ (ML1) Görsel Kartı</b> · <i>Sıralama puanıdır, kazanma olasılığı değildir.</i>"
+            empty_msg = "Görsel kart için sunucuda Pillow (PIL) paketi gerekir."
+        elif data == "a:chart:mkt":
+            png = render_markets_card_png(
+                snap.market_targets,
+                snap.market_connected,
+                snap.market_notes,
+                snap.risk_pct_by_market,
+                last_scan_str=fmt_tsi(snap.last_scan_at),
+            )
+            filename = "piyasalar_saglik_karti.png"
+            caption = f"🌍 <b>Piyasalar ve Veri Sağlığı</b> · <code>{fmt_tsi(snap.last_scan_at)}</code>"
+            empty_msg = "Görsel kart için sunucuda Pillow (PIL) paketi gerekir."
+        elif data.startswith("a:chart:str:"):
+            parts = data.split(":")
+            if len(parts) >= 5 and parts[3] in TIER_TITLES:
+                tier = parts[3]
+                sid = parts[4].strip().upper()
+                tier_label = TIER_TITLES[tier][0].split(" ", 1)[-1]
+                det = snap.strategy_details.get(sid) or {}
+                png = render_strategy_card_png(tier_label, sid, det)
+                filename = f"strateji_{sid.lower()}_karti.png"
+                caption = f"🧪 <b>Strateji Kartı · {sid}</b> ({tier_label})"
+                empty_msg = "Grafik için yeterli işlem veya Pillow paketi bulunamadı."
+
+        if png is None:
+            if cb_id:
+                self.client.answer_callback_query(cb_id, empty_msg)
+        else:
+            self.client.send_photo(
+                self.cfg.chat_id,
+                filename,
+                png,
+                caption=caption,
+                disable_notification=True,
+                parse_mode="HTML",
+            )
+            if cb_id:
+                self.client.answer_callback_query(cb_id, "Görsel kart gönderildi.")
+        self.state.append_audit("chart_callback", update_id=uid, route=data, ok=png is not None)
 
     def _handle_callback(self, uid: int, cb: Any) -> None:
         auth = authorize_callback(
@@ -172,36 +244,21 @@ class ControlCenterBot:
         msg = cb.get("message") or {}
         message_id = msg.get("message_id")
 
-        if data == "a:chart:perf":
-            snap = self._snapshot_fn()
-            r_vals = [
-                float(t["r_multiple"])
-                for t in reversed(snap.closed_trades)
-                if isinstance(t.get("r_multiple"), (int, float))
-            ]
-            png = render_cumulative_r_png(r_vals)
-            if png is None:
-                if cb_id:
-                    self.client.answer_callback_query(cb_id, "Grafik için en az 2 kapanan işlem gerekir.")
-            else:
-                self.client.send_document(
-                    self.cfg.chat_id,
-                    "performans_r_egrisi.png",
-                    png,
-                    caption=f"📈 Kümülatif R Eğrisi (n={len(r_vals)} kapanan ana işlem)",
-                    disable_notification=True,
-                )
-                if cb_id:
-                    self.client.answer_callback_query(cb_id, "Grafik gönderildi.")
-            self.state.append_audit("chart_callback", update_id=uid, ok=png is not None)
+        if data.startswith("a:chart:"):
+            self._handle_chart_callback(uid, cb_id, data)
             return
 
         text, markup, toast = self.renderer.render(data)
         if isinstance(message_id, int) and not isinstance(message_id, bool):
             try:
-                self.client.edit_message_text(self.cfg.chat_id, message_id, text, reply_markup=markup)
+                self.client.edit_message_text(
+                    self.cfg.chat_id,
+                    message_id,
+                    text,
+                    reply_markup=markup,
+                    parse_mode="HTML",
+                )
             except TelegramError as exc:
-                # Aynı içerikle yenilemede Telegram 400 "message is not modified" döner; hata değildir
                 if "message is not modified" not in str(exc).lower():
                     raise
         if cb_id:

@@ -152,7 +152,14 @@ def default_http_post(url: str, json: Any = None, timeout: Any = None, token: st
     import requests
     try:
         if files:                      # sendDocument: multipart; alanlar form verisi (bool -> "true"/"false")
-            data = {k: (str(v).lower() if isinstance(v, bool) else v) for k, v in (json or {}).items()}
+            import json as _json_mod
+            data = {
+                k: (
+                    str(v).lower() if isinstance(v, bool)
+                    else (_json_mod.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v)
+                )
+                for k, v in (json or {}).items()
+            }
             r = requests.post(url, data=data, files=files, timeout=timeout)
         else:
             r = requests.post(url, json=json, timeout=timeout)
@@ -194,9 +201,19 @@ class TelegramClient:
             raise TelegramError("permanent", status, desc=desc)
         raise TelegramError("transient", status, desc=desc)
 
-    def send_message(self, chat_id, text: str, *, disable_notification: bool = False, reply_markup=None) -> dict:
+    def send_message(
+        self,
+        chat_id,
+        text: str,
+        *,
+        disable_notification: bool = False,
+        reply_markup=None,
+        parse_mode: str | None = None,
+    ) -> dict:
         p = {"chat_id": chat_id, "text": text, "disable_web_page_preview": True,
              "disable_notification": bool(disable_notification)}
+        if parse_mode:
+            p["parse_mode"] = parse_mode
         if reply_markup is not None:
             p["reply_markup"] = reply_markup
         res = self.call("sendMessage", p)
@@ -204,12 +221,47 @@ class TelegramClient:
             raise TelegramError("transient", 200, desc="message_id yok")
         return res
 
-    def send_document(self, chat_id, filename: str, content: bytes, caption: str = "", *, disable_notification: bool = True) -> dict:
+    def send_document(
+        self,
+        chat_id,
+        filename: str,
+        content: bytes,
+        caption: str = "",
+        *,
+        disable_notification: bool = True,
+        parse_mode: str | None = None,
+    ) -> dict:
         """sendDocument (multipart/form-data): `content` bayt, `caption` <= 1024 karakter; varsayilan SESSIZ."""
         p = {"chat_id": chat_id, "disable_notification": bool(disable_notification)}
         if caption:
             p["caption"] = caption[:1024]
+        if parse_mode:
+            p["parse_mode"] = parse_mode
         res = self.call("sendDocument", p, timeout=(5, 60), files={"document": (filename, content, "text/markdown")})
+        if not isinstance(res, dict) or "message_id" not in res:
+            raise TelegramError("transient", 200, desc="message_id yok")
+        return res
+
+    def send_photo(
+        self,
+        chat_id,
+        filename: str,
+        content: bytes,
+        caption: str = "",
+        *,
+        disable_notification: bool = True,
+        parse_mode: str | None = None,
+        reply_markup=None,
+    ) -> dict:
+        """sendPhoto (multipart/form-data): koyu temali PNG kartlarini sohbet ici fotograf olarak gonderir."""
+        p: dict[str, Any] = {"chat_id": chat_id, "disable_notification": bool(disable_notification)}
+        if caption:
+            p["caption"] = caption[:1024]
+        if parse_mode:
+            p["parse_mode"] = parse_mode
+        if reply_markup is not None:
+            p["reply_markup"] = reply_markup
+        res = self.call("sendPhoto", p, timeout=(5, 60), files={"photo": (filename, content, "image/png")})
         if not isinstance(res, dict) or "message_id" not in res:
             raise TelegramError("transient", 200, desc="message_id yok")
         return res
@@ -224,8 +276,18 @@ class TelegramClient:
     def answer_callback_query(self, callback_query_id: str, text: str = "") -> Any:
         return self.call("answerCallbackQuery", {"callback_query_id": callback_query_id, "text": text[:190]})
 
-    def edit_message_text(self, chat_id, message_id: int, text: str, reply_markup=None) -> Any:
+    def edit_message_text(
+        self,
+        chat_id,
+        message_id: int,
+        text: str,
+        reply_markup=None,
+        *,
+        parse_mode: str | None = None,
+    ) -> Any:
         p = {"chat_id": chat_id, "message_id": message_id, "text": text, "disable_web_page_preview": True}
+        if parse_mode:
+            p["parse_mode"] = parse_mode
         p["reply_markup"] = reply_markup if reply_markup is not None else {"inline_keyboard": []}
         return self.call("editMessageText", p)
 

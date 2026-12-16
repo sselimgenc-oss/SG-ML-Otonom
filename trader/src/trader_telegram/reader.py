@@ -1,4 +1,4 @@
-"""GÖREV-12C salt-okunur veri okuyucu ve performans/ML1 hesaplayıcı.
+"""GÖREV-12C salt-okunur veri okuyucu ve 32 strateji performans/ML1 hesaplayıcı.
 
 Güvenlik ve bütünlük ilkeleri:
 - Motor (trader_engine) asla import edilmez.
@@ -25,7 +25,6 @@ from trader_core import panel_data as P
 
 from .config import ControlCenterConfig
 from .menus import (
-    MARKET_LABELS,
     ReadOnlySnapshot,
     fmt_tsi_short,
     parse_iso_utc,
@@ -35,6 +34,7 @@ UTC = timezone.utc
 TR = timezone(timedelta(hours=3))
 CRYPTO_FRESH_MAX_AGE_S = 8 * 3600  # 4H mumlar için 8 saat tazelik eşiği
 MIN_BUCKET_SAMPLE = 5
+MAX_TRADES_PER_STRATEGY = 50
 
 
 def _read_json_safe(path: Path) -> dict[str, Any] | None:
@@ -79,13 +79,18 @@ def _infer_market_from_pair(pair: str, features: Mapping[str, Any] | None = None
     qcur = str(ft.get("quote_currency") or "").upper()
     if inst.startswith("BIST:") or qcur == "TRY" or pair.upper().endswith(".IS"):
         return "bist"
-    if inst.startswith(("DUKASCOPY:", "OANDA:", "COMMODITY:")):
+    if inst.startswith(("DUKASCOPY:", "OANDA:", "COMMODITY:", "GLOBAL:")):
         return "commodity"
     if inst.startswith(("NASDAQ:", "NYSE:", "ARCA:", "ALPACA:")):
         return "us"
     if inst.startswith(("BINANCE:", "KUCOIN:", "OKX:")) or pair.upper().endswith("USDT"):
         return "crypto"
     return "crypto"
+
+
+def _symbol_from_inst(inst_id: str) -> str:
+    s = str(inst_id or "?")
+    return s.split(":")[1] if ":" in s else s
 
 
 def _compute_period_perf(
@@ -105,7 +110,6 @@ def _compute_period_perf(
     avg_r = (total_r / len(rs)) if rs else None
     pf = (pos_r / neg_r) if (neg_r > 0.0) else None
 
-    # Kronolojik kümülatif R eğrisinden maksimum düşüş (R)
     max_dd_r: float | None = None
     if rs:
         ordered = sorted(
@@ -182,7 +186,6 @@ def _compute_ml1_summary(
     else:
         kal_txt = "Henüz hesaplanmadı (gölge gözlem)"
 
-    # Skor kovalarına göre gerçekleşen sonuçlar (yalnız kapanan ve puanlı işlemler)
     scored_closed = [t for t in closed if t["ml1_skor"] is not None and t["r_multiple"] is not None]
     bucket_defs = (
         ("0,60+", lambda s: s >= 0.60),
@@ -227,7 +230,7 @@ def _read_notifications_jsonl(
     now: datetime,
     risk_map: Mapping[str, float],
 ) -> tuple[list[dict[str, Any]], int]:
-    """notifications_main.jsonl okur: yalnız 5 Ana Strateji ve süresi dolmamış aktif sinyaller."""
+    """notifications_main.jsonl okur: yalnız 5 Ana Strateji ve süresi dolmamış aktif giriş sinyalleri."""
     if not path.is_file():
         return [], 0
     active: list[dict[str, Any]] = []
@@ -247,13 +250,15 @@ def _read_notifications_jsonl(
             continue
         if not isinstance(rec, Mapping):
             continue
+        # Kapanış bildirimleri aktif giriş sinyali listesine eklenmez
+        if str(rec.get("schema") or "") == "main_close_notification/1":
+            continue
 
         s_ids = [str(s).strip().upper() for s in (rec.get("short_strategy_ids") or []) if str(s).strip()]
         if not s_ids:
             sel_s = str(rec.get("selected_strategy_id") or "").strip().upper()
             if sel_s:
                 s_ids = [sel_s]
-        # Savunmacı kural: yalnızca 5 Ana Strateji aktif sinyal olabilir
         allowed_s = [s for s in s_ids if s in main_strategies]
         if not allowed_s:
             continue
@@ -263,7 +268,6 @@ def _read_notifications_jsonl(
         expiry_dt = parse_iso_utc(rec.get("expiry_ts") or ts_block.get("expiry_ts"))
         decision_dt = parse_iso_utc(rec.get("decision_ts") or ts_block.get("bar_close_ts"))
 
-        # Eski / süresi dolmuş kayıtlar güncel sinyal olarak sunulmaz!
         is_expired = False
         if expiry_dt is not None:
             is_expired = expiry_dt < now
@@ -278,7 +282,7 @@ def _read_notifications_jsonl(
 
         mkt = str(rec.get("market") or "crypto").lower()
         inst_id = str(rec.get("instrument_id") or "?")
-        sym = inst_id.split(":")[1] if ":" in inst_id else inst_id
+        sym = _symbol_from_inst(inst_id)
         active.append(
             {
                 "group_id": rec.get("group_id"),
@@ -292,7 +296,7 @@ def _read_notifications_jsonl(
                 "entry_price": payload.get("signal_close", "Veri yok"),
                 "stop": payload.get("initial_stop", "Veri yok"),
                 "exit_policy": payload.get("exit_policy") or "-",
-                "target": None,  # Sabit hedef yoksa menü "Dinamik çıkış (EX-...)" yazar
+                "target": None,
                 "last_price": payload.get("signal_close", "Veri yok"),
                 "last_price_ts": fmt_tsi_short(decision_dt),
                 "risk_pct": float(risk_map.get(mkt, 0.01)),
@@ -305,13 +309,40 @@ def _read_notifications_jsonl(
 
 
 def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] | None:
+    """shadow_trades.sqlite / hidden_archive.sqlite tablosunu şema-duyarlı (3 veya 37 sütun) salt-okunur okur."""
     con = _connect_sqlite_ro(path)
     if con is None:
         return None
     try:
-        rows = con.execute(
-            f"SELECT short_strategy_id, status, net_r FROM {table_name}"
-        ).fetchall()
+        cols_info = con.execute(f"PRAGMA table_info({table_name})").fetchall()
+        avail_cols = {str(c[1]) for c in cols_info}
+        if not {"short_strategy_id", "status", "net_r"}.issubset(avail_cols):
+            return None
+
+        wanted = [
+            "short_strategy_id",
+            "status",
+            "net_r",
+            "instrument_id",
+            "market",
+            "timeframe",
+            "direction",
+            "entry_ts",
+            "entry_price",
+            "effective_entry_price",
+            "initial_stop",
+            "exit_policy",
+            "exit_ts",
+            "exit_price",
+            "exit_reason",
+            "bars_held",
+            "unrealized_r",
+            "pnl_try",
+            "pnl_usd",
+            "ml1_skor",
+        ]
+        sel_cols = [c for c in wanted if c in avail_cols]
+        rows = con.execute(f"SELECT {', '.join(sel_cols)} FROM {table_name}").fetchall()
     except sqlite3.Error:
         return None
     finally:
@@ -323,33 +354,79 @@ def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] |
     total_net_r = 0.0
     total_wins = 0
 
-    for sid, status, net_r in rows:
-        sid_s = str(sid or "?")
-        st = by_strat.setdefault(sid_s, {"closed": 0, "open": 0, "wins": 0, "net_r": 0.0})
+    for raw_row in rows:
+        rec = dict(zip(sel_cols, raw_row))
+        sid_s = str(rec.get("short_strategy_id") or "?").strip().upper()
+        status = str(rec.get("status") or "").strip().lower()
+        st = by_strat.setdefault(
+            sid_s,
+            {"closed": 0, "open": 0, "wins": 0, "net_r": 0.0, "open_trades": [], "closed_trades": []},
+        )
+        iid = str(rec.get("instrument_id") or "")
+        trade_item = {
+            "instrument_id": iid,
+            "symbol": _symbol_from_inst(iid) if iid else "?",
+            "market": str(rec.get("market") or ""),
+            "timeframe": str(rec.get("timeframe") or "-"),
+            "direction": str(rec.get("direction") or "-"),
+            "entry_ts": rec.get("entry_ts"),
+            "entry_price": _f(rec.get("effective_entry_price")) or _f(rec.get("entry_price")),
+            "stop": _f(rec.get("initial_stop")),
+            "exit_policy": str(rec.get("exit_policy") or "-"),
+            "exit_ts": rec.get("exit_ts"),
+            "exit_price": _f(rec.get("exit_price")),
+            "exit_reason": rec.get("exit_reason"),
+            "bars_held": rec.get("bars_held"),
+            "net_r": _f(rec.get("net_r")),
+            "unrealized_r": _f(rec.get("unrealized_r")),
+            "pnl_try": _f(rec.get("pnl_try")),
+            "pnl_usd": _f(rec.get("pnl_usd")),
+            "ml1_skor": _f(rec.get("ml1_skor")),
+        }
+
         if status == "closed":
             total_closed += 1
             st["closed"] += 1
-            rv = _f(net_r) or 0.0
+            rv = _f(rec.get("net_r")) or 0.0
             total_net_r += rv
             st["net_r"] += rv
             if rv > 0.0:
                 total_wins += 1
                 st["wins"] += 1
+            if iid:
+                st["closed_trades"].append(trade_item)
         elif status == "open":
             total_open += 1
             st["open"] += 1
+            if iid:
+                st["open_trades"].append(trade_item)
+
+    by_strategy_detail: dict[str, dict[str, Any]] = {}
+    for k, v in by_strat.items():
+        v["open_trades"].sort(key=lambda x: str(x.get("entry_ts") or ""), reverse=True)
+        v["closed_trades"].sort(key=lambda x: str(x.get("exit_ts") or ""), reverse=True)
+        by_strategy_detail[k] = {
+            "strategy_id": k,
+            "closed": v["closed"],
+            "open": v["open"],
+            "win_rate": (v["wins"] / v["closed"] * 100.0) if v["closed"] else None,
+            "net_r": round(v["net_r"], 2),
+            "avg_r": round(v["net_r"] / v["closed"], 3) if v["closed"] else None,
+            "open_trades": v["open_trades"][:MAX_TRADES_PER_STRATEGY],
+            "closed_trades": v["closed_trades"][:MAX_TRADES_PER_STRATEGY],
+        }
 
     ranked = sorted(
         (
             {
                 "strategy_id": k,
-                "closed": v["closed"],
-                "open": v["open"],
-                "win_rate": (v["wins"] / v["closed"] * 100.0) if v["closed"] else None,
-                "net_r": round(v["net_r"], 2),
-                "avg_r": round(v["net_r"] / v["closed"], 3) if v["closed"] else None,
+                "closed": d["closed"],
+                "open": d["open"],
+                "win_rate": d["win_rate"],
+                "net_r": d["net_r"],
+                "avg_r": d["avg_r"],
             }
-            for k, v in by_strat.items()
+            for k, d in by_strategy_detail.items()
         ),
         key=lambda x: (x["net_r"], x["closed"]),
         reverse=True,
@@ -362,21 +439,28 @@ def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] |
         "total_net_r": round(total_net_r, 2),
         "avg_r": round(total_net_r / total_closed, 3) if total_closed else None,
         "strategies": ranked,
+        "by_strategy": by_strategy_detail,
     }
 
 
-def _read_shadow_summary(ozet_doc: dict[str, Any] | None, shadow_db_path: Path) -> dict[str, Any]:
+def _read_shadow_summary(
+    ozet_doc: dict[str, Any] | None,
+    shadow_db_path: Path,
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     db_sum = _read_virtual_table_summary(shadow_db_path, "shadow_trades")
     if db_sum is not None:
         wr_txt = f"%{db_sum['win_rate']:.1f}" if db_sum["win_rate"] is not None else "Veri yok"
-        return {
-            "source": "shadow_trades.sqlite",
-            "summary_line": (
-                f"Kapanan: {db_sum['closed']} · Açık: {db_sum['open']} · "
-                f"Başarı: {wr_txt} (n={db_sum['closed']}) · Net: {db_sum['total_net_r']:+.2f} R"
-            ),
-            "top_strategies": db_sum["strategies"][:6],
-        }
+        return (
+            {
+                "source": "shadow_trades.sqlite",
+                "summary_line": (
+                    f"Kapanan: {db_sum['closed']} · Açık: {db_sum['open']} · "
+                    f"Başarı: {wr_txt} (n={db_sum['closed']}) · Net: {db_sum['total_net_r']:+.2f} R"
+                ),
+                "top_strategies": db_sum["strategies"][:6],
+            },
+            dict(db_sum.get("by_strategy") or {}),
+        )
 
     if isinstance(ozet_doc, Mapping) and isinstance(ozet_doc.get("olcumler"), Mapping):
         havuz = ozet_doc["olcumler"].get("golge_havuzu")
@@ -395,13 +479,78 @@ def _read_shadow_summary(ozet_doc: dict[str, Any] | None, shadow_db_path: Path) 
                         "label": f"{sid}: {gmap.get('Kapanan / Açık', '-')} · WR {gmap.get('Kazanma oranı', '—')} · {gmap.get('Net R', '—')}",
                     }
                 )
-            return {
-                "source": "olcum/ozet.json",
-                "summary_line": " · ".join(parts) if parts else "Ölçüm özeti mevcut.",
-                "top_strategies": top_list[:6],
-            }
+            return (
+                {
+                    "source": "olcum/ozet.json",
+                    "summary_line": " · ".join(parts) if parts else "Ölçüm özeti mevcut.",
+                    "top_strategies": top_list[:6],
+                },
+                {},
+            )
 
-    return {}
+    return {}, {}
+
+
+def _build_main_strategy_details(
+    main_strategies: tuple[str, ...],
+    open_positions: list[dict[str, Any]],
+    closed_trades: list[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    details: dict[str, dict[str, Any]] = {}
+    for sid in main_strategies:
+        op_items: list[dict[str, Any]] = []
+        for p in open_positions:
+            psid = str(p.get("strategy_id") or "").strip().upper()
+            if psid == sid:
+                op_items.append(
+                    {
+                        "instrument_id": p.get("instrument_id"),
+                        "symbol": str(p.get("pair") or _symbol_from_inst(str(p.get("instrument_id") or ""))),
+                        "market": p.get("market"),
+                        "timeframe": p.get("timeframe") or "-",
+                        "direction": p.get("side"),
+                        "entry_ts": p.get("entry_ts"),
+                        "entry_price": _f(p.get("entry_price")),
+                        "stop": _f(p.get("stop")),
+                        "unrealized_r": _f(p.get("unrealized_r")),
+                    }
+                )
+        cl_items: list[dict[str, Any]] = []
+        net_r = 0.0
+        wins = 0
+        for t in closed_trades:
+            tsid = str(t.get("strategy_id") or "").strip().upper()
+            if tsid == sid:
+                rv = _f(t.get("r_multiple"))
+                if rv is not None:
+                    net_r += rv
+                    if rv > 0.0:
+                        wins += 1
+                cl_items.append(
+                    {
+                        "pair": t.get("pair"),
+                        "symbol": str(t.get("pair") or "?"),
+                        "market": t.get("market"),
+                        "timeframe": t.get("timeframe") or "-",
+                        "direction": t.get("side"),
+                        "exit_ts": t.get("exit_ts").isoformat() if isinstance(t.get("exit_ts"), datetime) else t.get("exit_ts"),
+                        "exit_reason": t.get("exit_reason"),
+                        "net_r": rv,
+                        "r_multiple": rv,
+                    }
+                )
+        cl_n = len(cl_items)
+        details[sid] = {
+            "strategy_id": sid,
+            "open": len(op_items),
+            "closed": cl_n,
+            "win_rate": (wins / cl_n * 100.0) if cl_n else None,
+            "net_r": round(net_r, 2),
+            "avg_r": round(net_r / cl_n, 3) if cl_n else None,
+            "open_trades": op_items[:MAX_TRADES_PER_STRATEGY],
+            "closed_trades": cl_items[:MAX_TRADES_PER_STRATEGY],
+        }
+    return details
 
 
 def _read_bars_freshness(bars_db_path: Path, now: datetime) -> dict[str, tuple[bool, str, int]]:
@@ -569,6 +718,7 @@ def load_readonly_snapshot(
                         "market": mkt,
                         "side": t.side,
                         "strategy_id": t.setup,
+                        "timeframe": d.trigger_tf if d is not None else "-",
                         "exit_ts": t.exit_ts,
                         "exit_reason": t.exit_reason,
                         "r_multiple": _f(t.r_multiple),
@@ -579,7 +729,6 @@ def load_readonly_snapshot(
                     }
                 )
 
-            # Açık pozisyonlara ledger'dan risk ve ML1 skoru zenginleştirmesi
             open_by_tid = {t.trade_id: t for t in raw_open}
             for pos in open_positions:
                 tid = pos.get("trade_id")
@@ -587,9 +736,13 @@ def load_readonly_snapshot(
                 if t_rec is not None:
                     d_rec = dec_map.get(t_rec.decision_id)
                     pos.setdefault("ml1_skor", MG.skor(d_rec) if d_rec is not None else None)
+                    if d_rec is not None:
+                        pos.setdefault("timeframe", d_rec.trigger_tf)
+                    if t_rec.entry_ts is not None:
+                        pos.setdefault("entry_ts", t_rec.entry_ts.isoformat())
                     risk_amt = _f(getattr(t_rec, "planned_risk", None))
                     unreal = _f(pos.get("unrealized_pnl_usd"))
-                    if risk_amt and risk_amt > 0 and unreal is not None:
+                    if risk_amt and risk_amt > 0 and unreal is not None and pos.get("unrealized_r") is None:
                         pos["unrealized_r"] = round(unreal / risk_amt, 2)
         except Exception as exc:  # noqa: BLE001
             warnings.append(f"ledger.sqlite okunamadı ({type(exc).__name__}).")
@@ -606,16 +759,33 @@ def load_readonly_snapshot(
             "all": _compute_period_perf(closed_trades, skipped_decisions, None),
         }
 
-    # 5. ML1 özeti (durum.json + model_32.json + ledger skor kovaları)
+    # 5. ML1 özeti
     durum_doc = _read_json_safe(cfg.data_dir / "ml1_ogren" / "durum.json")
     model_doc = _read_json_safe(cfg.data_dir / "ml1_ogren" / "model_32.json")
     ml1_summary = _compute_ml1_summary(closed_trades, scored_decisions, durum_doc, model_doc)
 
-    # 6. Gölge takip & Gizli Arşiv (salt-okunur)
+    # 6. Gölge takip & Gizli Arşiv (salt-okunur) + 32 strateji tekil detay sözlüğü
     ozet_doc = _read_json_safe(cfg.data_dir / "olcum" / "ozet.json")
-    shadow_summary = _read_shadow_summary(ozet_doc, cfg.data_dir / "shadow_trades.sqlite")
+    shadow_summary, shadow_by_strat = _read_shadow_summary(ozet_doc, cfg.data_dir / "shadow_trades.sqlite")
     hidden_raw = _read_virtual_table_summary(cfg.data_dir / "hidden_archive.sqlite", "hidden_archive_trades")
     hidden_summary = hidden_raw or {}
+    hidden_by_strat = dict((hidden_raw or {}).get("by_strategy") or {})
+
+    closed_trades.sort(key=lambda x: x["exit_ts"] or datetime.min.replace(tzinfo=UTC), reverse=True)
+    skipped_decisions.sort(key=lambda x: x["ts"] or datetime.min.replace(tzinfo=UTC), reverse=True)
+
+    strategy_details: dict[str, dict[str, Any]] = {}
+    strategy_details.update(_build_main_strategy_details(main_s, open_positions, closed_trades))
+    for sid in shadow_s:
+        strategy_details[sid] = shadow_by_strat.get(
+            sid,
+            {"strategy_id": sid, "open": 0, "closed": 0, "win_rate": None, "net_r": 0.0, "avg_r": None, "open_trades": [], "closed_trades": []},
+        )
+    for sid in hidden_s:
+        strategy_details[sid] = hidden_by_strat.get(
+            sid,
+            {"strategy_id": sid, "open": 0, "closed": 0, "win_rate": None, "net_r": 0.0, "avg_r": None, "open_trades": [], "closed_trades": []},
+        )
 
     # 7. Aktif sinyaller (notifications_main.jsonl — yalnız 5 Ana + süresi dolmamış)
     active_signals, expired_signals = _read_notifications_jsonl(
@@ -625,7 +795,7 @@ def load_readonly_snapshot(
         risk_map=risk_map,
     )
 
-    # 8. 98 Enstrüman Piyasa Tazeliği (crypto29_scan_state.json + multi_market_status.json + opsiyonel faz_d_bars.sqlite)
+    # 8. 98 Enstrüman Piyasa Tazeliği
     mkt_connected = {"crypto": False, "us": False, "bist": False, "commodity": False}
     mkt_notes = {
         "crypto": "İlk 4H tarama bekleniyor",
@@ -662,7 +832,6 @@ def load_readonly_snapshot(
             if is_ok:
                 active_inst_count += upd_n
 
-    # BIST açık pozisyonlarında USD karşılığı eksikse güncel USD/TRY kuruyla tamamla
     if usdtry_live is not None and usdtry_live > 0.0:
         for pos in open_positions:
             if (pos.get("market") == "bist" or pos.get("quote_currency") == "TRY") and pos.get("unrealized_pnl_usd") is None:
@@ -678,15 +847,23 @@ def load_readonly_snapshot(
             if is_conn:
                 active_inst_count += cnt
 
-    # Kapananları en yeni üstte sırala
-    closed_trades.sort(key=lambda x: x["exit_ts"] or datetime.min.replace(tzinfo=UTC), reverse=True)
-    skipped_decisions.sort(key=lambda x: x["ts"] or datetime.min.replace(tzinfo=UTC), reverse=True)
+    has_crypto = bool(mkt_connected.get("crypto"))
+    has_daily = any(bool(mkt_connected.get(k)) for k in ("us", "bist", "commodity"))
+    if has_crypto and has_daily:
+        next_scan_note = "Aktif — Kripto 4H (03/07/11/15/19/23 TSİ) · ABD/BIST/Emtia 1D (00:30 TSİ)"
+    elif has_crypto:
+        next_scan_note = "Aktif — Kripto 4H (03/07/11/15/19/23 TSİ)"
+    elif has_daily:
+        next_scan_note = "Aktif — ABD/BIST/Emtia 1D (00:30 TSİ)"
+    else:
+        next_scan_note = "Planlı tarama henüz etkinleştirilmedi"
 
     return ReadOnlySnapshot(
         generated_at=now,
         mode=mode,
         live_execution_disabled=live_disabled,
         last_scan_at=last_scan_at,
+        next_scan_note=next_scan_note,
         active_instruments=active_inst_count,
         target_instruments=target_total,
         market_targets=mkt_targets,
@@ -705,6 +882,7 @@ def load_readonly_snapshot(
         ml1_summary=ml1_summary,
         shadow_summary=shadow_summary,
         hidden_summary=hidden_summary,
+        strategy_details=strategy_details,
         system_warnings=tuple(warnings),
-        version_label="main (12C)",
+        version_label="main (12C-32S-UX)",
     )

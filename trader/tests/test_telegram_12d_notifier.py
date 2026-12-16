@@ -24,7 +24,7 @@ class FakeTransport:
     def __call__(self, url: str, json: Any = None, timeout: Any = None, files: Any = None):
         method = url.rsplit("/", 1)[-1]
         self.calls.append((method, dict(json or {}), files))
-        if method in ("sendMessage", "sendDocument"):
+        if method in ("sendMessage", "sendDocument", "sendPhoto"):
             self._seq += 1
             return 200, {"ok": True, "result": {"message_id": self._seq}}
         if method == "getUpdates":
@@ -178,7 +178,7 @@ def test_periodic_summary_and_png_chart_generation(tmp_path: Path):
             }
         ]
     )
-    doc_calls = [c for c in tr.calls if c[0] == "sendDocument"]
-    assert len(doc_calls) == 1
-    assert doc_calls[0][2]["document"][0] == "performans_r_egrisi.png"
-    assert doc_calls[0][2]["document"][1].startswith(b"\x89PNG\r\n\x1a\n")
+    photo_calls = [c for c in tr.calls if c[0] == "sendPhoto"]
+    assert len(photo_calls) == 1
+    assert photo_calls[0][2]["photo"][0] == "performans_r_egrisi.png"
+    assert photo_calls[0][2]["photo"][1].startswith(b"\x89PNG\r\n\x1a\n")

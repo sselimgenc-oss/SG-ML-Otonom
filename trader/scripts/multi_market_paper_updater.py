@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""SG-ML-Otonom — ABD 30, BIST 30 ve Emtia 9 Günlük (1D) Anahtarsız Güncelleyici ve 5 Ana Strateji Tarayıcısı.
+"""SG-ML-Otonom — ABD 30, BIST 30 ve Emtia 9 Günlük (1D) Anahtarsız Güncelleyici ve 32 Strateji Sanal Takipçisi.
 
 - Sıfır piyasa API anahtarı (Yahoo Finance public chart, yalnız kapanmış 1D mumlar).
-- Kapanmış 1D barlarından haftalık (1W) HTF barlarını üretir ve son kapanmış günlük barda
-  5 Ana Stratejiyi (C10, C14, C16, C20, C08) tarar.
-- Yeni sinyalleri group_id dedup ile notifications_main.jsonl dosyasına ekler (Telegram Kontrol Merkezi gönderir).
+- Kapanmış 1D barlarından haftalık (1W) HTF barlarını üretir ve 32 stratejiyi
+  (5 Ana + 12 Gölge + 15 Gizli Arşiv) canlı sanal işlem takipçisi üzerinden çalıştırır.
+- Yalnızca 5 Ana Strateji (C10, C14, C16, C20, C08) notifications_main.jsonl dosyasına giriş/kapanış
+  bildirimi yazar; Gölge ve Gizli Arşiv ASLA bildirim üretmez.
 - Canlı/testnet emir kilidi (LiveExecutionDisabledError) ve araştırma holdout deposu (faz_d_bars.sqlite) koruması aktiftir.
 """
 from __future__ import annotations
@@ -32,6 +33,8 @@ if str(_HERE) not in sys.path:
 
 import crypto29_auto_scanner as SCANNER  # noqa: E402
 import crypto29_paper_bridge as BRIDGE  # noqa: E402
+import live_paper_tracker as TRACKER  # noqa: E402
+import sync_panel_readonly as SYNC  # noqa: E402
 from trader_engine.errors import LiveExecutionDisabledError  # noqa: E402
 from trader_engine.execution_guard import (  # noqa: E402
     assert_no_live_env_override,
@@ -343,11 +346,12 @@ def run_multi_market_update(
     bars_db_path: Path = SCANNER.DEFAULT_PAPER_BARS_DB,
     learner_dir: Path = DEFAULT_LEARNER_DIR,
     status_out_path: Path | None = None,
+    sync_dest_dir: Path | None = None,
     now_override: datetime | None = None,
     mode: str = "paper",
     http_get: Callable[..., tuple[int, Any]] = _default_http_get,
 ) -> dict[str, Any]:
-    """ABD 30, BIST 30 ve Emtia 9'u günceller, 5 Ana Stratejiyle tarar ve yeni sinyalleri notifications_main.jsonl'a ekler."""
+    """ABD 30, BIST 30 ve Emtia 9'u günceller, 32 stratejiyi sanal işlem takipçisiyle çalıştırır."""
     assert_no_live_env_override(os.environ, context="multi_market_paper_updater")
     if str(mode).strip().lower() in ("live", "testnet"):
         block_live_entrypoint(f"multi_market_paper_updater mode={mode!r}")
@@ -378,22 +382,11 @@ def run_multi_market_update(
         ],
     }
 
-    model_dict: dict[str, Any] | None = None
-    model_path = learner_dir / "ml1_ogren" / "model_32.json"
-    if model_path.is_file():
-        try:
-            loaded = json.loads(model_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict) and loaded.get("trained"):
-                model_dict = loaded
-        except (OSError, ValueError):
-            model_dict = None
-
     con = SCANNER._init_paper_bars_db(bars_db_path)
     markets_report: dict[str, Any] = {}
-    new_notifications: list[dict[str, Any]] = []
     try:
         for mkt, insts in groups.items():
-            upd, total_bars, sig_cnt = 0, 0, 0
+            upd, total_bars = 0, 0
             for inst in insts:
                 bars_1d = fetch_yahoo_closed_1d(inst, now_utc=now_utc, http_get=http_get)
                 w, _ = SCANNER._upsert_closed_bars(con, bars_1d, now_utc)
@@ -403,43 +396,19 @@ def run_multi_market_update(
                 bars_1w = aggregate_1d_to_1w(bars_1d, now_utc=now_utc)
                 if bars_1w:
                     SCANNER._upsert_closed_bars(con, bars_1w, now_utc)
-                notif = _scan_latest_daily_main5(
-                    inst=inst,
-                    market=mkt,
-                    bars_1d=bars_1d,
-                    bars_1w=bars_1w,
-                    contract=contract,
-                    model_dict=model_dict,
-                    now_utc=now_utc,
-                )
-                if notif is not None:
-                    new_notifications.append(notif)
-                    sig_cnt += 1
             markets_report[mkt] = {
                 "target": len(insts),
                 "updated": upd,
                 "bars_written": total_bars,
-                "signals_found": sig_cnt,
+                "signals_found": 0,
                 "provider": "yahoo_finance_keyless",
                 "status": "ok" if upd > 0 else "no_bars",
-                "note": f"Anahtarsız 1D: {upd}/{len(insts)} güncellendi · {sig_cnt} yeni Ana sinyal.",
+                "note": f"Anahtarsız 1D: {upd}/{len(insts)} güncellendi.",
             }
     finally:
         con.close()
 
-    emitted_new = 0
-    if new_notifications:
-        notif_path = learner_dir / "notifications_main.jsonl"
-        notif_path.parent.mkdir(parents=True, exist_ok=True)
-        existing_gids = BRIDGE._read_existing_group_ids(notif_path)
-        to_append = [n for n in new_notifications if str(n.get("group_id") or "") not in existing_gids]
-        if to_append:
-            with open(notif_path, "a", encoding="utf-8") as fh:
-                for rec in to_append:
-                    fh.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
-                fh.flush()
-            emitted_new = len(to_append)
-
+    # BIST çift para birimi takibi için canlı USD/TRY kuru
     usdtry_rate: float | None = None
     try:
         st_fx, body_fx = http_get(
@@ -456,6 +425,20 @@ def run_multi_market_update(
     except Exception:  # noqa: BLE001
         usdtry_rate = None
 
+    # 32 Strateji (5 Ana + 12 Gölge + 15 Gizli Arşiv) canlı sanal işlem adımı
+    tracker_res = TRACKER.run_live_paper_step(
+        bars_db_path=bars_db_path,
+        universe_path=universe_path,
+        paper_strategies_path=paper_strategies_path,
+        learner_dir=learner_dir,
+        markets=("us", "bist", "commodity"),
+        now_utc=now_utc,
+        usdtry_rate=usdtry_rate,
+        mode=mode,
+        scan_new_signals=True,
+    )
+    emitted_new = int(tracker_res.get("emitted_entry_notifications", 0))
+
     out_path = status_out_path or (learner_dir / "multi_market_status.json")
     report = {
         "schema": "multi_market_paper_updater/3",
@@ -464,12 +447,17 @@ def run_multi_market_update(
         "api_key_required": False,
         "usdtry_rate": usdtry_rate,
         "emitted_new_signals": emitted_new,
+        "paper_tracker": tracker_res,
         "markets": markets_report,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
     tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     os.replace(tmp, out_path)
+
+    if sync_dest_dir is not None:
+        SYNC.sync_readonly_copies(learner_dir, sync_dest_dir)
+
     return report
 
 
@@ -478,6 +466,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--bars-db", type=Path, default=SCANNER.DEFAULT_PAPER_BARS_DB)
     ap.add_argument("--learner-dir", type=Path, default=DEFAULT_LEARNER_DIR)
     ap.add_argument("--status-out", type=Path, default=None)
+    ap.add_argument("--sync-dest", type=Path, default=None)
     ap.add_argument("--mode", type=str, default="paper")
     args = ap.parse_args(list(argv) if argv is not None else None)
 
@@ -485,6 +474,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         bars_db_path=args.bars_db,
         learner_dir=args.learner_dir,
         status_out_path=args.status_out,
+        sync_dest_dir=args.sync_dest,
         mode=args.mode,
     )
     print(json.dumps(res, ensure_ascii=False))
