@@ -361,6 +361,7 @@ def run_multi_market_update(
     status_out_path: Path | None = None,
     sync_dest_dir: Path | None = None,
     now_override: datetime | None = None,
+    markets: Sequence[str] = ("us", "bist", "commodity"),
     mode: str = "paper",
     http_get: Callable[..., tuple[int, Any]] = _default_http_get,
 ) -> dict[str, Any]:
@@ -380,7 +381,12 @@ def run_multi_market_update(
     now_utc = (now_override or datetime.now(UTC)).astimezone(UTC)
     universe = load_universe_config(universe_path, allow_fixture=False)
 
-    groups: dict[str, list[InstrumentMetadata]] = {
+    valid_markets = ("us", "bist", "commodity")
+    active_markets = tuple(m for m in (str(x).strip().lower() for x in markets) if m in valid_markets)
+    if not active_markets:
+        raise ValueError(f"Gecersiz piyasa listesi: {markets!r} (beklenen: {valid_markets})")
+
+    all_groups: dict[str, list[InstrumentMetadata]] = {
         "us": [
             i for i in universe.instruments
             if i.active and i.asset_class == AssetClass.EQUITY and i.instrument_type == InstrumentType.US_EQUITY
@@ -394,6 +400,7 @@ def run_multi_market_update(
             if i.active and i.asset_class == AssetClass.COMMODITY
         ],
     }
+    groups: dict[str, list[InstrumentMetadata]] = {m: all_groups[m] for m in active_markets}
 
     con = SCANNER._init_paper_bars_db(bars_db_path)
     markets_report: dict[str, Any] = {}
@@ -423,20 +430,21 @@ def run_multi_market_update(
 
     # BIST çift para birimi takibi için canlı USD/TRY kuru
     usdtry_rate: float | None = None
-    try:
-        st_fx, body_fx = http_get(
-            YAHOO_CHART_URL.format(symbol=quote("USDTRY=X", safe="")),
-            params={"interval": "1d", "range": "5d"},
-        )
-        if st_fx == 200 and isinstance(body_fx, Mapping):
-            res_fx = ((body_fx.get("chart") or {}).get("result") or [])
-            if res_fx and isinstance(res_fx[0], Mapping):
-                closes_fx = (((res_fx[0].get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
-                valid_fx = [v for v in (_finite(x) for x in closes_fx) if v is not None and v > 0]
-                if valid_fx:
-                    usdtry_rate = round(valid_fx[-1], 4)
-    except Exception:  # noqa: BLE001
-        usdtry_rate = None
+    if "bist" in active_markets:
+        try:
+            st_fx, body_fx = http_get(
+                YAHOO_CHART_URL.format(symbol=quote("USDTRY=X", safe="")),
+                params={"interval": "1d", "range": "5d"},
+            )
+            if st_fx == 200 and isinstance(body_fx, Mapping):
+                res_fx = ((body_fx.get("chart") or {}).get("result") or [])
+                if res_fx and isinstance(res_fx[0], Mapping):
+                    closes_fx = (((res_fx[0].get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
+                    valid_fx = [v for v in (_finite(x) for x in closes_fx) if v is not None and v > 0]
+                    if valid_fx:
+                        usdtry_rate = round(valid_fx[-1], 4)
+        except Exception:  # noqa: BLE001
+            usdtry_rate = None
 
     # 32 Strateji (5 Ana + 12 Gölge + 15 Gizli Arşiv) canlı sanal işlem adımı
     tracker_res = TRACKER.run_live_paper_step(
@@ -444,7 +452,7 @@ def run_multi_market_update(
         universe_path=universe_path,
         paper_strategies_path=paper_strategies_path,
         learner_dir=learner_dir,
-        markets=("us", "bist", "commodity"),
+        markets=active_markets,
         now_utc=now_utc,
         usdtry_rate=usdtry_rate,
         mode=mode,
@@ -453,15 +461,30 @@ def run_multi_market_update(
     emitted_new = int(tracker_res.get("emitted_entry_notifications", 0))
 
     out_path = status_out_path or (learner_dir / "multi_market_status.json")
+    merged_markets: dict[str, Any] = {}
+    prev_usdtry = usdtry_rate
+    if out_path.is_file():
+        try:
+            prev_doc = json.loads(out_path.read_text(encoding="utf-8"))
+            if isinstance(prev_doc, Mapping):
+                if isinstance(prev_doc.get("markets"), Mapping):
+                    merged_markets.update(prev_doc["markets"])
+                if prev_usdtry is None and isinstance(prev_doc.get("usdtry_rate"), (int, float)):
+                    prev_usdtry = float(prev_doc["usdtry_rate"])
+        except (OSError, ValueError):
+            pass
+    merged_markets.update(markets_report)
+
     report = {
         "schema": "multi_market_paper_updater/3",
         "updated_at_utc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "target_markets": list(active_markets),
         "live_execution_disabled": True,
         "api_key_required": False,
-        "usdtry_rate": usdtry_rate,
+        "usdtry_rate": prev_usdtry,
         "emitted_new_signals": emitted_new,
         "paper_tracker": tracker_res,
-        "markets": markets_report,
+        "markets": merged_markets,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
@@ -480,14 +503,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--learner-dir", type=Path, default=DEFAULT_LEARNER_DIR)
     ap.add_argument("--status-out", type=Path, default=None)
     ap.add_argument("--sync-dest", type=Path, default=None)
+    ap.add_argument(
+        "--markets",
+        type=str,
+        default="us,bist,commodity",
+        help="Virgülle ayrılmış hedef piyasalar: bist | us | commodity",
+    )
     ap.add_argument("--mode", type=str, default="paper")
     args = ap.parse_args(list(argv) if argv is not None else None)
 
+    req_markets = tuple(m.strip().lower() for m in str(args.markets).split(",") if m.strip())
     res = run_multi_market_update(
         bars_db_path=args.bars_db,
         learner_dir=args.learner_dir,
         status_out_path=args.status_out,
         sync_dest_dir=args.sync_dest,
+        markets=req_markets,
         mode=args.mode,
     )
     print(json.dumps(res, ensure_ascii=False))
