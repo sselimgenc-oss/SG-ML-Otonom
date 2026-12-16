@@ -478,6 +478,36 @@ def _resolve_usdtry(
     return fx_series[pos][1]
 
 
+
+MARKET_COST_PROFILES: dict[str, tuple[SwingCostProfile, float]] = {
+    "bist": (
+        SwingCostProfile(fee_bps_per_side=15.0, entry_slip_bps=8.0, exit_slip_bps=8.0, stop_slip_bps=15.0),
+        46.0,
+    ),
+    "crypto": (
+        SwingCostProfile(fee_bps_per_side=10.0, entry_slip_bps=4.0, exit_slip_bps=4.0, stop_slip_bps=12.0),
+        28.0,
+    ),
+    "us_equity": (
+        SwingCostProfile(fee_bps_per_side=5.0, entry_slip_bps=3.0, exit_slip_bps=3.0, stop_slip_bps=8.0),
+        16.0,
+    ),
+    "commodity": (
+        SwingCostProfile(fee_bps_per_side=8.0, entry_slip_bps=4.0, exit_slip_bps=4.0, stop_slip_bps=10.0),
+        24.0,
+    ),
+}
+DEFAULT_COST_PROFILE: tuple[SwingCostProfile, float] = (
+    SwingCostProfile(fee_bps_per_side=10.0, entry_slip_bps=3.0, exit_slip_bps=3.0, stop_slip_bps=8.0),
+    26.0,
+)
+
+
+def get_market_cost_profile(market: str) -> tuple[SwingCostProfile, float]:
+    """Piyasa bazlı gerçekçi komisyon + kayma profilini döndürür."""
+    return MARKET_COST_PROFILES.get(str(market or "").strip().lower(), DEFAULT_COST_PROFILE)
+
+
 def check_entry_rules(
     *,
     direction: str,
@@ -508,13 +538,18 @@ def check_entry_rules(
 
     dir_sign = 1.0 if direction == "long" else -1.0
     drift_atr = dir_sign * (delayed_price - entry_price) / max(entry_atr, EPS)
-    if drift_atr > late_entry_max_drift_atr:
+    if abs(drift_atr) > late_entry_max_drift_atr:
+        reason = (
+            f"drift_atr={drift_atr:.4f}_gt_{late_entry_max_drift_atr:.2f}"
+            if drift_atr > 0
+            else f"adverse_drift_atr={drift_atr:.4f}_lt_-{late_entry_max_drift_atr:.2f}"
+        )
         return {
             "ok": False,
             "status": "late_entry_rejected",
             "stop_dist_atr": round(stop_dist_atr, 6),
             "drift_atr": round(drift_atr, 6),
-            "reason": f"drift_atr={drift_atr:.4f}_gt_{late_entry_max_drift_atr:.2f}",
+            "reason": reason,
         }
 
     # Lifecycle gecikme doğrulayıcısı ile tutarlılık (path stop kırılımı varsa da bilgi ver)
@@ -1169,8 +1204,7 @@ def run_paper_runner(
 
     run_now = now_override.astimezone(UTC) if now_override else datetime.now(UTC)
     started_at = run_now
-    cost_profile = SwingCostProfile(fee_bps_per_side=10.0, entry_slip_bps=2.0, exit_slip_bps=2.0, stop_slip_bps=5.0)
-    estimated_cost_bps = 24.0
+    cost_profile, estimated_cost_bps = DEFAULT_COST_PROFILE
 
     start_hist = datetime(2024, 1, 1, tzinfo=UTC)
     end_hist = SWING_HOLDOUT_START  # SQLiteBarMarketDataAdapter strict < SWING_HOLDOUT_START
@@ -1301,7 +1335,7 @@ def run_paper_runner(
                     initial_stop=sig["initial_stop"],
                     breakout_level=sig.get("breakout_level"),
                     retest_bars_waited=sig.get("retest_bars_waited"),
-                    estimated_cost_bps=estimated_cost_bps,
+                    estimated_cost_bps=get_market_cost_profile(market)[1],
                 )
                 ml1_skor = score_features_from_model(fv, model_dict) if model_dict is not None else None
                 f_clean: dict[str, Any] = {}
@@ -1356,7 +1390,7 @@ def run_paper_runner(
                             atr14_seq=atr14_by_tf[tf],
                             hl_seq=hl_by_tf[tf],
                             lh_seq=lh_by_tf[tf],
-                            cost=cost_profile,
+                            cost=get_market_cost_profile(market)[0],
                             entry_price_override=delayed_px,
                         )
                         status_str = "closed" if ev_res["closed"] else "open"
@@ -1518,7 +1552,7 @@ def run_paper_runner(
                     atr14_seq=atr14_by_tf[tf],
                     hl_seq=hl_by_tf[tf],
                     lh_seq=lh_by_tf[tf],
-                    cost=cost_profile,
+                    cost=get_market_cost_profile(winner["market"])[0],
                     entry_price_override=winner["delayed_price"],
                 )
 
@@ -1530,7 +1564,7 @@ def run_paper_runner(
                 notional = qty * eff_entry * float(meta.contract_multiplier)
                 leverage = 3 if meta.instrument_type == InstrumentType.CRYPTO_PERPETUAL else 1
                 margin = notional / leverage
-                fee_rate = cost_profile.fee_bps_per_side / 10_000.0
+                fee_rate = get_market_cost_profile(winner["market"])[0].fee_bps_per_side / 10_000.0
                 fee_entry = notional * fee_rate
 
                 entry_ts = winner["entry_ts"]

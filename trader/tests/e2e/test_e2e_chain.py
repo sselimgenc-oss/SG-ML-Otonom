@@ -107,7 +107,7 @@ class Chain:
         tmp.mkdir(parents=True, exist_ok=True)
         self.tmp = tmp
         cfg = load_engine_config(ROOT / "config" / "engine.base.json", ROOT / "config" / "engine.learner.json")
-        kw = dict(mode="paper", pairs=PAIRS, var_dir=str(tmp / "var"), kill_file=str(tmp / "KILL"), strategy=strategy, history_dir=str(hist),
+        kw = dict(mode="paper", pairs=PAIRS, optional_pairs=[], var_dir=str(tmp / "var"), kill_file=str(tmp / "KILL"), strategy=strategy, history_dir=str(hist),
                   cost=dict(fill_model="native", granularity="15m", trigger_source="last"))
         self.cfg = apply_overrides(cfg, **kw)
         self.clock = SimClock(START)

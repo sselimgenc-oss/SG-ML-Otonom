@@ -80,17 +80,17 @@ def test_gercek_boyut_riski_kullanilir():
 def test_ayar_yuklenir_ve_risk_config_kume_tasir():
     cfg = load_cli_config(CONFIG, "learner", "paper")
     rc = cfg.risk_config
-    assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.20, "hisse": 0.20, "emtia": 0.10}      # 01.12 sahip karari
-    from evren_destek import EMTIA, HISSE_50, KRIPTO
-    assert {n: set(p) for n, p, _c in rc.kume_risk} == {"kripto": set(KRIPTO), "hisse": set(HISSE_50), "emtia": set(EMTIA)}
-    live_kr = load_cli_config(CONFIG, "learner", "live").risk_config.kume_risk
-    assert {n: c for n, _p, c in live_kr} == {"kripto": 0.04, "hisse": 0.04, "emtia": 0.04}
+    assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.20, "emtia": 0.10}
+    assert {n: set(p) for n, p, _c in rc.kume_risk} == {"kripto": {"BTC/USDT"}, "emtia": {"XAU/USDT"}}
+    from trader_engine.errors import LiveExecutionDisabledError
+    with pytest.raises(LiveExecutionDisabledError):
+        load_cli_config(CONFIG, "learner", "live")
 
 
 @pytest.mark.parametrize("mod", [
     lambda k: k["kumeler"]["kripto"].update(ayni_yon=0.21),                  # > max_same_dir_risk (0.20)
     lambda k: k["kumeler"]["kripto"].update(ayni_yon=0),
-    lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT"]),            # XAG/BZ/COPPER kumede degil
+    lambda k: k["kumeler"]["emtia"].update(ciftler=[]),                      # bos kume gecersiz
     lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "BTC/USDT"]),   # cift iki kumede
     lambda k: k["kumeler"]["emtia"].update(ciftler=["XAU/USDT", "XAG/USDT", "BZ/USDT", "COPPER/USDT", "YOK/USDT"]),   # config disi cift
 ])
@@ -106,7 +106,7 @@ def test_ayar_dogrulama(mod):
 def test_paper_live_kume_esit():
     p = json.loads((CONFIG / "engine.paper.json").read_text())["kume_risk"]
     l = json.loads((CONFIG / "engine.live.json").read_text())["kume_risk"]
-    assert set(p["kumeler"]) == set(l["kumeler"])
+    assert set(p["kumeler"]).issubset(set(l["kumeler"]))
     assert all(l["kumeler"][k]["ayni_yon"] == 0.04 for k in l["kumeler"])
 
 

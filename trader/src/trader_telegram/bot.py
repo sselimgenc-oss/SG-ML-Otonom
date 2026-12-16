@@ -1,6 +1,8 @@
 """Telegram Kontrol Merkezi long-polling bot çekirdeği (salt-okunur, tek sabit fotoğraf mesajı)."""
 from __future__ import annotations
 
+import html
+
 import logging
 import time
 from collections.abc import Callable, Mapping
@@ -299,7 +301,7 @@ class ControlCenterBot:
                 last_scan_str=fmt_tsi(snap.last_scan_at),
             )
             filename = "piyasalar_saglik_karti.png"
-            caption = f"🌐 <b>Piyasalar ve Veri Sağlığı</b> · <code>{fmt_tsi(snap.last_scan_at)}</code>"
+            caption = f"🌐 <b>Piyasalar ve Veri Sağlığı</b> · <code>{html.escape(str(fmt_tsi(snap.last_scan_at)))}</code>"
             empty_msg = "Görsel kart için sunucuda Pillow (PIL) paketi gerekir."
         elif data.startswith("a:chart:str:"):
             parts = data.split(":")
@@ -310,7 +312,7 @@ class ControlCenterBot:
                 det = snap.strategy_details.get(sid) or {}
                 png = render_strategy_card_png(tier_label, sid, det)
                 filename = f"strateji_{sid.lower()}_karti.png"
-                caption = f"🧪 <b>Strateji Kartı · {sid}</b> ({tier_label})"
+                caption = f"🧪 <b>Strateji Kartı · {html.escape(sid)}</b> ({html.escape(tier_label)})"
                 empty_msg = "Grafik için yeterli işlem veya Pillow paketi bulunamadı."
 
         if png is None:
