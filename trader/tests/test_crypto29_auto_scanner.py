@@ -127,9 +127,9 @@ def test_crypto29_closed_candles_only_and_no_duplicates_on_rerun(tmp_path: Path)
         now_override=now,
         http_get=http,
     )
-    assert res1["total_crypto"] == 30
-    assert res1["fresh_4h_count"] == 30
-    assert res1["fresh_1d_count"] == 30
+    assert res1["total_crypto"] == 35
+    assert res1["fresh_4h_count"] == 35
+    assert res1["fresh_1d_count"] == 35
     assert res1["freshness_ok"] is True
     assert res1["already_processed_bar"] is False
     assert res1["should_emit_signals"] is True
@@ -139,7 +139,7 @@ def test_crypto29_closed_candles_only_and_no_duplicates_on_rerun(tmp_path: Path)
     try:
         # 29 coin x (1 kapanmış 4h + 1 kapanmış 1d) = 58 bar; kapanmamış mumlar yazılmadı!
         count1 = con.execute("SELECT COUNT(*) FROM market_bars").fetchone()[0]
-        assert count1 == 60
+        assert count1 == 70
     finally:
         con.close()
 
@@ -170,7 +170,7 @@ def test_crypto29_stale_data_blocks_signal_emission(tmp_path: Path):
         now_override=now,
         http_get=_make_mock_http(now, stale=True),
     )
-    assert res["total_crypto"] == 30
+    assert res["total_crypto"] == 35
     assert res["fresh_4h_count"] == 0
     assert res["freshness_ok"] is False
     assert res["should_emit_signals"] is False

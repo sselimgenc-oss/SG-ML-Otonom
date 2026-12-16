@@ -310,8 +310,8 @@ def test_td020_production_universe_98_instruments_and_calendars():
     """TD-020: Resmi 98 enstrumanlik uretim evreni (30 BIST, 30 ABD, 29 Kripto, 9 Emtia) yuklenir ve dogrulanir."""
     u = load_universe_config(UNIVERSE_PRODUCTION, allow_fixture=False)
     assert u.is_fixture is False
-    assert len(u.instruments) == 99
-    assert u.capacity.total_target == 99
+    assert len(u.instruments) == 104
+    assert u.capacity.total_target == 104
     assert u.capacity.commodities == 9
 
     by_type: dict[InstrumentType, int] = {}
@@ -324,8 +324,8 @@ def test_td020_production_universe_98_instruments_and_calendars():
 
     assert by_type[InstrumentType.BIST_EQUITY] == 30
     assert by_type[InstrumentType.US_EQUITY] == 30
-    assert by_type[InstrumentType.CRYPTO_SPOT] == 27
-    assert by_type[InstrumentType.CRYPTO_PERPETUAL] == 3
+    assert by_type[InstrumentType.CRYPTO_SPOT] == 35
+    assert by_type.get(InstrumentType.CRYPTO_PERPETUAL, 0) == 0
     assert by_type[InstrumentType.COMMODITY_SPOT] == 9
 
     # SPCX ve ANT holdout oncesinde (2026-04-30) aktif uye degil; IPO sonrasi (2026-12-01) aktif uye
