@@ -102,6 +102,7 @@ def _sample_snapshot(now: datetime) -> ReadOnlySnapshot:
                 "stop": 17.215843,
                 "unrealized_pnl_try": -3.96,
                 "unrealized_pnl_usd": -0.08,
+                "entry_ts": "2026-12-10T09:00:00Z",
             },
             {
                 "pair": "ASELS/TRY",
@@ -119,7 +120,7 @@ def _sample_snapshot(now: datetime) -> ReadOnlySnapshot:
         closed_trades=(
             {"pair": "AKBNK/TRY", "strategy_id": "C10", "r_multiple": -1.02, "exit_reason": "stop"},
             {"pair": "XMR/USDT", "strategy_id": "C16", "r_multiple": 0.82, "exit_reason": "regime_flip"},
-            {"pair": "ETH/USDT", "strategy_id": "C20", "r_multiple": 1.45, "exit_reason": "target"},
+            {"pair": "ETH/USDT", "strategy_id": "C20", "r_multiple": 1.45, "exit_reason": "target", "entry_ts": "2026-12-12T08:00:00Z", "exit_ts": "2026-12-15T08:00:00Z"},
         ),
         performance_by_period={
             "all": {"n": 3, "win_rate": 66.7, "total_r": 1.25, "avg_r": 0.42, "profit_factor": 2.23, "max_dd_r": -1.02},
@@ -215,6 +216,9 @@ def test_v3_no_pre_boxes_live_portfolio_pnl_position_detail_and_limits(tmp_path:
     assert "18.610001" not in det_cap
     assert "18,61" in det_cap
     assert "TRY" in det_cap and "USD" in det_cap
+    assert "Açılış" in det_cap and "10.12.2026" in det_cap and "gün" in det_cap
+    hist_view = bot.renderer.render_screen("m:hist:closed:1")
+    assert "12.12.2026 → 15.12.2026 (3 gün)" in hist_view.text
 
     # 3) ML1: '< 0,50' HTML içinde '&lt; 0,50' olarak kaçırılmalı
     bot.process_updates([_cb(3, "m:ai", ts)])

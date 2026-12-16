@@ -719,6 +719,7 @@ def load_readonly_snapshot(
                         "side": t.side,
                         "strategy_id": t.setup,
                         "timeframe": d.trigger_tf if d is not None else "-",
+                        "entry_ts": getattr(t, "entry_ts", None),
                         "exit_ts": t.exit_ts,
                         "exit_reason": t.exit_reason,
                         "r_multiple": _f(t.r_multiple),
@@ -730,9 +731,12 @@ def load_readonly_snapshot(
                 )
 
             open_by_tid = {t.trade_id: t for t in raw_open}
+            open_by_key = {(str(t.pair or ""), str(t.setup or "")): t for t in raw_open}
             for pos in open_positions:
                 tid = pos.get("trade_id")
                 t_rec = open_by_tid.get(tid) if isinstance(tid, int) else None
+                if t_rec is None:
+                    t_rec = open_by_key.get((str(pos.get("pair") or ""), str(pos.get("strategy_id") or "")))
                 if t_rec is not None:
                     d_rec = dec_map.get(t_rec.decision_id)
                     pos.setdefault("ml1_skor", MG.skor(d_rec) if d_rec is not None else None)

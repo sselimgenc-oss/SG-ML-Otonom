@@ -194,6 +194,21 @@ def fmt_tsi(dt: datetime | None) -> str:
     return dt.astimezone(TR).strftime("%d.%m.%Y %H:%M TSİ")
 
 
+def _fmt_holding_duration(entry_dt: datetime, end_dt: datetime) -> str:
+    """İki zaman damgası arasındaki taşıma süresini sade Türkçe gösterir."""
+    secs = max(0, int((end_dt - entry_dt).total_seconds()))
+    if secs < 3600:
+        return "< 1 saat"
+    hours = secs // 3600
+    if hours < 24:
+        return f"{hours} saat"
+    days = hours // 24
+    rem_h = hours % 24
+    if days < 7 and rem_h > 0:
+        return f"{days} gün {rem_h} saat"
+    return f"{days} gün"
+
+
 def fmt_tsi_short(dt: datetime | None) -> str:
     if dt is None:
         return "Veri yok"
@@ -391,9 +406,9 @@ def _kb(rows: list[list[tuple[str, str]]]) -> dict[str, Any]:
     }
 
 
-def _nav_footer(current_route: str, back_route: str | None = None) -> list[tuple[str, str]]:
+def _nav_footer(current_route: str, back_route: str | None = "m:home") -> list[tuple[str, str]]:
     row: list[tuple[str, str]] = []
-    if back_route and back_route != "m:home":
+    if back_route:
         row.append(("← Geri", back_route))
     row.append(("↻ Yenile", f"a:ref:{current_route}"))
     row.append(("⌂ Özet", "m:home"))
@@ -917,6 +932,12 @@ class MenuRenderer:
         ]
         if live_r is not None:
             lines.append(f"Anlık R　<b>{_fmt_r(live_r)}</b>")
+        entry_dt = parse_iso_utc(found.get("entry_ts") or found.get("opened_at"))
+        if entry_dt is not None:
+            held_txt = _fmt_holding_duration(entry_dt, snap.generated_at)
+            lines.append(f"Açılış　<b>{_esc(fmt_tsi(entry_dt))}</b> ({_esc(held_txt)})")
+        else:
+            lines.append("Açılış　<b>Tarih kaydı yok</b>")
 
         if found.get("market") == "bist" or quote == "TRY":
             pnl_try = found.get("unrealized_pnl_try")
@@ -1222,9 +1243,18 @@ class MenuRenderer:
                     icon = "🟢" if isinstance(rv, (int, float)) and rv > 0 else "🔴"
                     rsn = _short_reason_tr(row.get("exit_reason"))
                     lines.append(f"{icon} <b>{_esc(sym)}</b> ({_esc(strat)})　{_fmt_r(rv)} · {_esc(rsn)}")
+                    e_dt = parse_iso_utc(row.get("entry_ts"))
+                    x_dt = parse_iso_utc(row.get("exit_ts"))
+                    if e_dt is not None and x_dt is not None:
+                        d_str = f"{e_dt.astimezone(TR):%d.%m.%Y} → {x_dt.astimezone(TR):%d.%m.%Y} ({_fmt_holding_duration(e_dt, x_dt)})"
+                        lines.append(f"<i>　{_esc(d_str)}</i>")
+                    elif x_dt is not None:
+                        lines.append(f"<i>　Kapanış {x_dt.astimezone(TR):%d.%m.%Y %H:%M} TSİ</i>")
                 else:
                     rsn = _short_reason_tr(row.get("skip_reason") or row.get("veto_reason"))
-                    lines.append(f"• <b>{_esc(sym)}</b> ({_esc(strat)})　{_esc(rsn)}")
+                    ts_dt = parse_iso_utc(row.get("ts"))
+                    ts_sfx = f" · {ts_dt.astimezone(TR):%d.%m %H:%M}" if ts_dt is not None else ""
+                    lines.append(f"• <b>{_esc(sym)}</b> ({_esc(strat)})　{_esc(rsn)}{_esc(ts_sfx)}")
 
         cl_lbl = f"{'✓ ' if tab == 'closed' else ''}Kapanan · {len(snap.closed_trades)}"
         sk_lbl = f"{'✓ ' if tab == 'skipped' else ''}Atlanan · {len(snap.skipped_decisions)}"
