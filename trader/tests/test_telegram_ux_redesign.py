@@ -1,4 +1,4 @@
-"""Telegram Kontrol Merkezi yeni HTML UX tasarımı, görsel kartlar ve 2 UI hata düzeltmesi testleri."""
+"""Telegram Kontrol Merkezi v3 koyu lacivert/turkuaz görsel sistem, canlı Portföy K/Z ve temiz bildirim testleri."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -9,12 +9,20 @@ from trader_telegram.bot import ControlCenterBot
 from trader_telegram.charts import (
     _render_cumulative_r_stdlib,
     render_cumulative_r_png,
+    render_header_banner_png,
+    render_home_card_png,
     render_markets_card_png,
     render_ml1_card_png,
+    render_performance_card_png,
     render_strategy_card_png,
 )
 from trader_telegram.config import ControlCenterConfig
 from trader_telegram.menus import ReadOnlySnapshot
+from trader_telegram.notifier import (
+    build_periodic_summary,
+    format_close_notification,
+    format_signal_notification,
+)
 
 UTC = timezone.utc
 REPO_TRADER = Path(__file__).resolve().parents[1]
@@ -30,8 +38,27 @@ class FakePhotoTransport:
         self.calls.append((method, dict(json or {}), files))
         if method in ("sendMessage", "sendPhoto", "sendDocument"):
             self._seq += 1
-            return 200, {"ok": True, "result": {"message_id": self._seq}}
+            res: dict[str, Any] = {"message_id": self._seq}
+            if method == "sendPhoto":
+                res["photo"] = [{"file_id": f"fid_{self._seq}"}]
+            return 200, {"ok": True, "result": res}
+        if method == "editMessageMedia":
+            return 200, {
+                "ok": True,
+                "result": {
+                    "message_id": (json or {}).get("message_id", 10),
+                    "photo": [{"file_id": f"fid_banner_{len(self.calls)}"}],
+                },
+            }
         return 200, {"ok": True, "result": True}
+
+
+def _extract_caption_or_text(payload: dict[str, Any]) -> str:
+    if "caption" in payload:
+        return str(payload["caption"])
+    if isinstance(payload.get("media"), dict) and "caption" in payload["media"]:
+        return str(payload["media"]["caption"])
+    return str(payload.get("text") or "")
 
 
 def _cfg(tmp_path: Path) -> ControlCenterConfig:
@@ -76,6 +103,18 @@ def _sample_snapshot(now: datetime) -> ReadOnlySnapshot:
                 "unrealized_pnl_try": -3.96,
                 "unrealized_pnl_usd": -0.08,
             },
+            {
+                "pair": "ASELS/TRY",
+                "market": "bist",
+                "quote_currency": "TRY",
+                "side": "long",
+                "strategy_id": "C14",
+                "entry_price": 324.10,
+                "mark": 425.50,
+                "stop": 297.72,
+                "unrealized_pnl_try": 101.40,
+                "unrealized_pnl_usd": 2.95,
+            },
         ),
         closed_trades=(
             {"pair": "AKBNK/TRY", "strategy_id": "C10", "r_multiple": -1.02, "exit_reason": "stop"},
@@ -112,95 +151,157 @@ def _sample_snapshot(now: datetime) -> ReadOnlySnapshot:
     )
 
 
-def test_html_screens_rounded_prices_untruncated_buttons_and_system_schedule(tmp_path: Path):
+def _cb(uid: int, data: str, ts: int) -> dict[str, Any]:
+    return {
+        "update_id": uid,
+        "callback_query": {
+            "id": f"cb-{uid}",
+            "data": data,
+            "from": {"id": 900111222, "is_bot": False},
+            "message": {"message_id": 10, "date": ts, "chat": {"id": 900111222, "type": "private"}},
+        },
+    }
+
+
+def test_v3_no_pre_boxes_live_portfolio_pnl_position_detail_and_limits(tmp_path: Path):
     now = datetime(2026, 12, 16, 11, 7, tzinfo=UTC)
     snap = _sample_snapshot(now)
     tr = FakePhotoTransport()
     bot = ControlCenterBot(_cfg(tmp_path), http_post=tr, now_fn=lambda: now, snapshot_fn=lambda: snap)
     ts = int(now.timestamp())
 
-    # 1) Portföy: yuvarlatılmış fiyat (ham 18.610001 görünmemeli) ve HTML parse_mode
-    bot.process_updates(
-        [
-            {
-                "update_id": 1,
-                "callback_query": {
-                    "id": "cb-pf",
-                    "data": "m:pf:all:1",
-                    "from": {"id": 900111222, "is_bot": False},
-                    "message": {"message_id": 10, "date": ts, "chat": {"id": 900111222, "type": "private"}},
-                },
-            }
-        ]
-    )
-    pf_call = [c for c in tr.calls if c[0] == "editMessageText"][-1][1]
-    assert pf_call["parse_mode"] == "HTML"
-    assert "<pre>" in pf_call["text"]
-    assert "18.610001" not in pf_call["text"]
-    assert "18.61" in pf_call["text"]
+    # Tüm ana ve alt ekranlar: sıfır <pre>, caption <= 1024, callback_data <= 64 byte
+    routes = [
+        "m:home",
+        "m:more",
+        "m:sig:all:1",
+        "m:pf:all:1",
+        "m:mktpick:pf:all",
+        "m:perf:all",
+        "m:mkt",
+        "m:str",
+        "m:str:main",
+        "m:shw:1",
+        "m:str:hidden:1",
+        "m:strd:main:C10:1",
+        "m:ai",
+        "m:hist:closed:1",
+        "m:notif",
+        "m:sys",
+    ]
+    for idx, route in enumerate(routes, start=1):
+        view = bot.renderer.render_screen(route)
+        assert "<pre>" not in view.text, f"<pre> bulundu: {route}"
+        assert len(view.text) <= 1024, f"caption 1024 karakteri aştı: {route} ({len(view.text)})"
+        for row in view.reply_markup["inline_keyboard"]:
+            for btn in row:
+                assert len(btn["callback_data"].encode("utf-8")) <= 64, f"callback_data > 64B: {btn['callback_data']}"
 
-    # 2) ML1: '< 0,50' HTML içinde '&lt; 0,50' olarak güvenli kaçırılmalı
-    bot.process_updates(
-        [
-            {
-                "update_id": 2,
-                "callback_query": {
-                    "id": "cb-ai",
-                    "data": "m:ai",
-                    "from": {"id": 900111222, "is_bot": False},
-                    "message": {"message_id": 10, "date": ts, "chat": {"id": 900111222, "type": "private"}},
-                },
-            }
-        ]
-    )
-    ai_call = [c for c in tr.calls if c[0] == "editMessageText"][-1][1]
-    assert "&lt; 0,50" in ai_call["text"]
+    # 1) Portföy: canlı 🟢/🔴 % K/Z doğrudan pozisyon butonlarında görünmeli
+    bot.process_updates([_cb(1, "m:pf:all:1", ts)])
+    pf_payload = [c for c in tr.calls if c[0] == "editMessageMedia"][-1][1]
+    pf_cap = _extract_caption_or_text(pf_payload)
+    assert "1 kârda" in pf_cap and "1 zararda" in pf_cap
+    pf_btns = [b for row in pf_payload["reply_markup"]["inline_keyboard"] for b in row]
+    asels_btn = next(b for b in pf_btns if "ASELS" in b["text"])
+    aefes_btn = next(b for b in pf_btns if "AEFES" in b["text"])
+    assert "🟢" in asels_btn["text"] and "%" in asels_btn["text"]
+    assert "🔴" in aefes_btn["text"] and "%" in aefes_btn["text"]
 
-    # 3) Bildirim Tercihleri: buton yazıları ortadan kesilmemeli
-    bot.process_updates(
-        [
-            {
-                "update_id": 3,
-                "callback_query": {
-                    "id": "cb-nt",
-                    "data": "m:notif",
-                    "from": {"id": 900111222, "is_bot": False},
-                    "message": {"message_id": 10, "date": ts, "chat": {"id": 900111222, "type": "private"}},
-                },
-            }
-        ]
-    )
-    nt_call = [c for c in tr.calls if c[0] == "editMessageText"][-1][1]
-    btn_texts = [btn["text"] for row in nt_call["reply_markup"]["inline_keyboard"] for btn in row]
-    assert all("Yeni sinyal (5 Ana" not in t for t in btn_texts)
-    assert all("Veri kesintisi / s" not in t for t in btn_texts)
-    assert any("Yeni Sinyal" in t for t in btn_texts)
-    assert any("Sistem Uyarı" in t for t in btn_texts)
+    # 2) Pozisyon detay ekranı: yuvarlatılmış fiyat (ham 18.610001 yok), BIST TRY & USD K/Z görünür
+    bot.process_updates([_cb(2, aefes_btn["callback_data"], ts)])
+    det_payload = [c for c in tr.calls if c[0] == "editMessageMedia"][-1][1]
+    det_cap = _extract_caption_or_text(det_payload)
+    assert "18.610001" not in det_cap
+    assert "18,61" in det_cap
+    assert "TRY" in det_cap and "USD" in det_cap
 
-    # 4) Sistem Durumu: canlı planlı tarama metni görünmeli
-    bot.process_updates(
-        [
-            {
-                "update_id": 4,
-                "callback_query": {
-                    "id": "cb-sys",
-                    "data": "m:sys",
-                    "from": {"id": 900111222, "is_bot": False},
-                    "message": {"message_id": 10, "date": ts, "chat": {"id": 900111222, "type": "private"}},
-                },
-            }
-        ]
-    )
-    sys_call = [c for c in tr.calls if c[0] == "editMessageText"][-1][1]
-    assert "henüz etkinleştirilmedi" not in sys_call["text"]
-    assert "Kripto 4H" in sys_call["text"]
+    # 3) ML1: '< 0,50' HTML içinde '&lt; 0,50' olarak kaçırılmalı
+    bot.process_updates([_cb(3, "m:ai", ts)])
+    ai_cap = _extract_caption_or_text([c for c in tr.calls if c[0] == "editMessageMedia"][-1][1])
+    assert "&lt; 0,50" in ai_cap
+
+    # 4) Bildirim Tercihleri: temiz ✓/○ toggle butonları, kesilmiş yazı yok
+    bot.process_updates([_cb(4, "m:notif", ts)])
+    nt_payload = [c for c in tr.calls if c[0] == "editMessageMedia"][-1][1]
+    btn_texts = [btn["text"] for row in nt_payload["reply_markup"]["inline_keyboard"] for btn in row]
+    assert any("✓ Yeni sinyal" in t for t in btn_texts)
+    assert any("✓ Sistem uyarısı" in t for t in btn_texts)
+
+    # 5) Sistem Durumu: canlı planlı tarama metni görünmeli
+    bot.process_updates([_cb(5, "m:sys", ts)])
+    sys_cap = _extract_caption_or_text([c for c in tr.calls if c[0] == "editMessageMedia"][-1][1])
+    assert "henüz etkinleştirilmedi" not in sys_cap
+    assert "Kripto 4H" in sys_cap
+
+    # 6) Aynı başlık şeridine ikinci geçişte file_id önbelleği kullanılmalı (multipart upload yok)
+    bot.process_updates([_cb(6, "m:sys", ts)])
+    last_method, last_payload, last_files = [c for c in tr.calls if c[0] == "editMessageMedia"][-1]
+    assert last_method == "editMessageMedia"
+    assert last_files is None
+    assert str(last_payload["media"]["media"]).startswith("fid_banner_")
 
 
-def test_all_four_dark_mode_png_cards_and_stdlib_fallback(tmp_path: Path):
+def test_clean_notifications_without_pre_boxes(tmp_path: Path):
     now = datetime(2026, 12, 16, 11, 7, tzinfo=UTC)
     snap = _sample_snapshot(now)
 
-    # Doğrudan üreticiler + saf Python stdlib yedek
+    sig_txt = format_signal_notification(
+        {
+            "instrument_id": "BINANCE:ETHUSDT:SPOT",
+            "decision_ts": "2026-12-16T11:00:00Z",
+            "ml1_skor": 0.64,
+            "payload": {
+                "direction": "long",
+                "timeframe": "4h",
+                "signal_close": 3420.5,
+                "initial_stop": 3310.0,
+                "exit_policy": "EX-D",
+                "timestamps": {"expiry_ts": "2026-12-16T15:00:00Z"},
+            },
+        },
+        main_strategies=["C10", "C14"],
+        risk_pct=0.005,
+    )
+    close_txt = format_close_notification(
+        {
+            "symbol": "ETHUSDT",
+            "direction": "long",
+            "timeframe": "4h",
+            "entry_price": 3420.5,
+            "exit_price": 3695.0,
+            "exit_reason": "target",
+            "exit_policy": "EX-D",
+            "bars_held": 9,
+            "net_r": 2.48,
+            "exit_ts": "2026-12-17T23:00:00Z",
+        },
+        main_strategies=["C10"],
+    )
+    sum_txt = build_periodic_summary(snap, period="all")
+
+    for msg in (sig_txt, close_txt, sum_txt):
+        assert "<pre>" not in msg
+    assert "%3.2 mesafe" in sig_txt
+    assert "+2.48 R" in close_txt and "+8.03%" in close_txt
+
+
+def test_all_v3_dark_mode_png_cards_and_stdlib_fallback(tmp_path: Path):
+    now = datetime(2026, 12, 16, 11, 7, tzinfo=UTC)
+    snap = _sample_snapshot(now)
+
+    p_home = render_home_card_png(
+        signals_count=0,
+        open_count=2,
+        closed_count=3,
+        net_r=1.25,
+    )
+    p_banner = render_header_banner_png("PORTFÖY")
+    p_perf_card = render_performance_card_png(
+        period_label="Tüm dönem",
+        perf_data=snap.performance_by_period["all"],
+        r_values=[-1.02, 0.82, 1.45],
+    )
     p_perf = render_cumulative_r_png([-1.02, 0.82, 1.45])
     p_std = _render_cumulative_r_stdlib([-1.02, 0.82, 1.45])
     p_ai = render_ml1_card_png(snap.ml1_summary)
@@ -209,7 +310,7 @@ def test_all_four_dark_mode_png_cards_and_stdlib_fallback(tmp_path: Path):
     )
     p_str = render_strategy_card_png("Ana Strateji", "C10", snap.strategy_details["C10"])
 
-    for png in (p_perf, p_std, p_ai, p_mkt, p_str):
+    for png in (p_home, p_banner, p_perf_card, p_perf, p_std, p_ai, p_mkt, p_str):
         assert png is not None
         assert png.startswith(b"\x89PNG\r\n\x1a\n")
         assert len(png) > 500
@@ -219,19 +320,7 @@ def test_all_four_dark_mode_png_cards_and_stdlib_fallback(tmp_path: Path):
     bot = ControlCenterBot(_cfg(tmp_path), http_post=tr, now_fn=lambda: now, snapshot_fn=lambda: snap)
     ts = int(now.timestamp())
     for uid, route in enumerate(("a:chart:perf", "a:chart:ai", "a:chart:mkt", "a:chart:str:main:C10"), start=10):
-        bot.process_updates(
-            [
-                {
-                    "update_id": uid,
-                    "callback_query": {
-                        "id": f"cb-{uid}",
-                        "data": route,
-                        "from": {"id": 900111222, "is_bot": False},
-                        "message": {"message_id": 10, "date": ts, "chat": {"id": 900111222, "type": "private"}},
-                    },
-                }
-            ]
-        )
+        bot.process_updates([_cb(uid, route, ts)])
     photo_calls = [c for c in tr.calls if c[0] == "sendPhoto"]
     assert len(photo_calls) == 4
     for _, payload, files in photo_calls:

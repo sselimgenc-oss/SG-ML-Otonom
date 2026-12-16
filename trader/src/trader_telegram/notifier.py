@@ -8,12 +8,14 @@ Güvenlik ve teslim kuralları:
 - Süresi dolmuş (expiry_ts < now) sinyaller gönderilmez.
 - Ana 5 sanal kapanış bildirimleri (main_close_notification/1) tercih açıksa gönderilir.
 - Gerçek mesaj yalnızca TelegramClient üzerinden gönderilir (testlerde mock).
+- Büyük siyah <pre> (copy) kod kutuları kullanılmaz; temiz HTML tipografi kullanılır.
 """
 from __future__ import annotations
 
 import hashlib
 import html
 import json
+import re
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,14 +24,31 @@ from typing import Any
 from trader_core.telegram import TelegramClient
 
 from .config import ControlCenterConfig
-from .menus import ReadOnlySnapshot, _fmt_price, _pre, _safe_html, fmt_tsi, fmt_tsi_short, parse_iso_utc
+from .menus import ReadOnlySnapshot, _fmt_price, fmt_tsi, fmt_tsi_short, parse_iso_utc
 from .state import BotStateStore
 
 UTC = timezone.utc
+_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+_EXIT_REASON_TR: dict[str, str] = {
+    "stop": "Stop Tetiklendi",
+    "target": "Hedef Gerçekleşti",
+    "regime_flip": "Rejim Değişimi",
+    "timeout": "Süre Dolumu",
+    "trailing_stop": "İz Süren Stop",
+    "manual": "Manuel",
+}
 
 
 def _esc(val: Any) -> str:
     return html.escape(str(val), quote=False)
+
+
+def _safe_msg_html(text: str, limit: int = 3800) -> str:
+    cleaned = _CTRL_RE.sub(" ", text).strip()
+    if len(cleaned) <= limit:
+        return cleaned
+    return cleaned[: limit - 3] + "..."
 
 
 def _event_id(rec: Mapping[str, Any]) -> str:
@@ -52,13 +71,22 @@ def _extract_main_strategies(rec: Mapping[str, Any], main_set: set[str]) -> list
     return [s for s in s_ids if s in main_set]
 
 
+def _dir_tr(direction: str) -> str:
+    d = direction.strip().upper()
+    if d == "LONG":
+        return "LONG (Alış)"
+    if d == "SHORT":
+        return "SHORT (Satış)"
+    return d or "-"
+
+
 def format_signal_notification(
     rec: Mapping[str, Any],
     *,
     main_strategies: list[str],
     risk_pct: float,
 ) -> str:
-    """Sade Türkçe, TSİ zamanlı, HTML biçimli birleştirilmiş Ana 5 sinyal bildirimi."""
+    """Sade Türkçe, TSİ zamanlı, <pre> kutusuz temiz HTML Ana 5 sinyal bildirimi."""
     inst_id = str(rec.get("instrument_id") or "?")
     sym = inst_id.split(":")[1] if ":" in inst_id else inst_id
     payload = rec.get("payload") if isinstance(rec.get("payload"), Mapping) else {}
@@ -66,8 +94,20 @@ def format_signal_notification(
 
     direction = str(payload.get("direction") or rec.get("direction") or "-").upper()
     tf = str(payload.get("timeframe") or rec.get("timeframe") or "-")
-    entry = _fmt_price(payload.get("signal_close"))
-    stop = _fmt_price(payload.get("initial_stop"))
+    raw_entry = payload.get("signal_close")
+    raw_stop = payload.get("initial_stop")
+    entry = _fmt_price(raw_entry)
+    stop = _fmt_price(raw_stop)
+
+    stop_dist_txt = ""
+    if (
+        isinstance(raw_entry, (int, float))
+        and isinstance(raw_stop, (int, float))
+        and float(raw_entry) > 0
+    ):
+        dist_pct = abs(float(raw_entry) - float(raw_stop)) / float(raw_entry) * 100.0
+        stop_dist_txt = f" (%{dist_pct:.1f} mesafe)"
+
     exit_pol = str(payload.get("exit_policy") or "-")
     expiry_dt = parse_iso_utc(rec.get("expiry_ts") or ts_block.get("expiry_ts"))
     decision_dt = parse_iso_utc(rec.get("decision_ts") or ts_block.get("bar_close_ts"))
@@ -77,22 +117,18 @@ def format_signal_notification(
     strat_txt = " + ".join(main_strategies)
     merged_note = f" ({len(main_strategies)} strateji birleştirildi)" if len(main_strategies) > 1 else ""
 
-    tbl = [
-        f"Yon / TF : {direction} / {tf}",
-        f"Giris    : {entry}",
-        f"Stop     : {stop}",
-        f"Cikis    : Dinamik ({exit_pol})",
-        f"Risk     : %{risk_pct * 100.0:.1f}",
-    ]
     lines = [
-        f"🎯 <b>YENİ ANA SİNYAL (PAPER)</b> · <code>{_esc(sym)}</code>",
-        f"🧪 Strateji: <b>{_esc(strat_txt)}</b>{_esc(merged_note)}",
-        _pre(tbl),
-        f"🧠 ML1: <code>{_esc(ml1_txt)}</code>",
-        f"🕒 Sinyal: <code>{_esc(fmt_tsi_short(decision_dt))}</code> · Son: <code>{_esc(fmt_tsi_short(expiry_dt))}</code>",
-        "<i>🔒 Otomatik gerçek emir kapalıdır; işlemler manuel değerlendirilir.</i>",
+        f"🎯 <b>YENİ ANA SİNYAL · {_esc(sym)}</b>",
+        f"<i>{_esc(_dir_tr(direction))} · {_esc(tf)} · {_esc(strat_txt)}{_esc(merged_note)}</i>",
+        "",
+        f"Giriş: <b>{_esc(entry)}</b>  ·  Stop: <b>{_esc(stop)}</b>{_esc(stop_dist_txt)}",
+        f"Çıkış: Dinamik ({_esc(exit_pol)})  ·  Risk: <b>%{risk_pct * 100.0:.1f}</b>",
+        f"ML1 puanı: <b>{_esc(ml1_txt)}</b>",
+        f"Geçerlilik: <b>{_esc(fmt_tsi_short(decision_dt))} → {_esc(fmt_tsi_short(expiry_dt))}</b>",
+        "",
+        "<blockquote>🔒 Paper modu · Otomatik gerçek emir kapalıdır; işlemler manuel değerlendirilir.</blockquote>",
     ]
-    return _safe_html("\n".join(lines))
+    return _safe_msg_html("\n".join(lines))
 
 
 def format_close_notification(
@@ -100,43 +136,55 @@ def format_close_notification(
     *,
     main_strategies: list[str],
 ) -> str:
-    """Sade Türkçe, TSİ zamanlı, HTML biçimli Ana 5 sanal işlem kapanış bildirimi."""
+    """Sade Türkçe, TSİ zamanlı, <pre> kutusuz temiz HTML Ana 5 sanal kapanış bildirimi."""
     inst_id = str(rec.get("instrument_id") or "?")
     sym = str(rec.get("symbol") or (inst_id.split(":")[1] if ":" in inst_id else inst_id))
     direction = str(rec.get("direction") or "-").upper()
     tf = str(rec.get("timeframe") or "-")
     strat_txt = " + ".join(main_strategies)
-    entry_px = _fmt_price(rec.get("entry_price"))
-    exit_px = _fmt_price(rec.get("exit_price"))
-    reason = str(rec.get("exit_reason") or "-")
+    raw_entry = rec.get("entry_price")
+    raw_exit = rec.get("exit_price")
+    entry_px = _fmt_price(raw_entry)
+    exit_px = _fmt_price(raw_exit)
+
+    pct_txt = ""
+    if (
+        isinstance(raw_entry, (int, float))
+        and isinstance(raw_exit, (int, float))
+        and float(raw_entry) > 0
+    ):
+        raw_pct = (float(raw_exit) - float(raw_entry)) / float(raw_entry) * 100.0
+        if direction == "SHORT":
+            raw_pct = -raw_pct
+        pct_txt = f" ({raw_pct:+.2f}%)"
+
+    raw_reason = str(rec.get("exit_reason") or "-")
+    reason_tr = _EXIT_REASON_TR.get(raw_reason.lower(), raw_reason)
     exit_pol = str(rec.get("exit_policy") or "-")
     bars_held = rec.get("bars_held")
     net_r = rec.get("net_r")
     exit_dt = parse_iso_utc(rec.get("exit_ts"))
 
-    icon = "✅" if isinstance(net_r, (int, float)) and float(net_r) > 0 else "🔴"
+    icon = "🟢" if isinstance(net_r, (int, float)) and float(net_r) > 0 else "🔴"
     r_txt = f"{float(net_r):+.2f} R" if isinstance(net_r, (int, float)) else "Veri yok"
     held_txt = f"{int(bars_held)} bar" if isinstance(bars_held, int) else "-"
 
-    tbl = [
-        f"Yon / TF : {direction} / {tf}",
-        f"Strateji : {strat_txt}",
-        f"Giris    : {entry_px}",
-        f"Cikis    : {exit_px}",
-        f"Sonuc    : {r_txt} ({held_txt})",
-        f"Neden    : {reason} ({exit_pol})",
-    ]
     lines = [
-        f"{icon} <b>PAPER İŞLEM KAPANDI (ANA)</b> · <code>{_esc(sym)}</code>",
-        _pre(tbl),
-        f"🕒 Kapanış: <code>{_esc(fmt_tsi_short(exit_dt))}</code>",
-        "<i>🔒 Otomatik gerçek emir kapalıdır; bu sanal (paper) takip sonucudur.</i>",
+        f"{icon} <b>PAPER İŞLEM KAPANDI · {_esc(sym)}</b>",
+        f"<i>{_esc(_dir_tr(direction))} · {_esc(tf)} · {_esc(strat_txt)}</i>",
+        "",
+        f"Sonuç: <b>{_esc(r_txt)}</b>{_esc(pct_txt)}  ·  Süre: <b>{_esc(held_txt)}</b>",
+        f"Giriş: <b>{_esc(entry_px)}</b>  →  Çıkış: <b>{_esc(exit_px)}</b>",
+        f"Neden: <b>{_esc(reason_tr)}</b> ({_esc(exit_pol)})",
+        f"Kapanış: <b>{_esc(fmt_tsi_short(exit_dt))}</b>",
+        "",
+        "<blockquote>🔒 Paper modu · Sanal takip sonucudur, gerçek emir iletilmez.</blockquote>",
     ]
-    return _safe_html("\n".join(lines))
+    return _safe_msg_html("\n".join(lines))
 
 
 def build_periodic_summary(snap: ReadOnlySnapshot, *, period: str) -> str:
-    """Günlük ('day') veya Haftalık ('week') HTML özet metni (yalnız Ana 5, R bazlı, gölge/gizli hariç)."""
+    """Günlük ('day') veya Haftalık ('week') <pre> kutusuz HTML özet metni (yalnız Ana 5)."""
     title = "🌙 Günlük Paper Özeti" if period == "day" else "📅 Haftalık Paper Özeti"
     perf = snap.performance_by_period.get(period) or {}
     n = int(perf.get("n", 0) or 0)
@@ -147,22 +195,23 @@ def build_periodic_summary(snap: ReadOnlySnapshot, *, period: str) -> str:
     skipped = int(perf.get("skipped_count", 0) or 0)
 
     wr_txt = f"%{wr:.1f} (n={n})" if isinstance(wr, (int, float)) and n > 0 else f"Veri yok (n={n})"
-    r_txt = f"{tot_r:+.2f} R (ort. {avg_r:+.2f} R)" if isinstance(tot_r, (int, float)) and isinstance(avg_r, (int, float)) else "Veri yok"
+    r_txt = (
+        f"{tot_r:+.2f} R (ort. {avg_r:+.2f} R)"
+        if isinstance(tot_r, (int, float)) and isinstance(avg_r, (int, float))
+        else "Veri yok"
+    )
     pf_txt = f"{pf:.2f}" if isinstance(pf, (int, float)) else "Veri yok"
 
-    tbl = [
-        f"Mod       : {snap.mode.upper()} (Emir Kapali)",
-        f"Kapanan   : {n} | Basari: {wr_txt}",
-        f"Net R     : {r_txt}",
-        f"Kar Fakt. : {pf_txt}",
-        f"Acik      : {len(snap.open_positions)} | Atlanan: {skipped}",
-    ]
     lines = [
-        f"<b>{_esc(title)}</b> · <code>{_esc(fmt_tsi(snap.generated_at))}</code>",
-        _pre(tbl),
-        "<i>ℹ️ Yalnızca 5 Ana Strateji dahildir; gölge ve gizli arşiv dışarıda tutulur.</i>",
+        f"<b>{_esc(title)}</b> · <i>{_esc(fmt_tsi(snap.generated_at))}</i>",
+        "",
+        f"Net R: <b>{_esc(r_txt)}</b>",
+        f"Kapanan: <b>{n}</b>  ·  Başarı: <b>{_esc(wr_txt)}</b>  ·  Kâr faktörü: <b>{_esc(pf_txt)}</b>",
+        f"Açık pozisyon: <b>{len(snap.open_positions)}</b>  ·  Atlanan: <b>{skipped}</b>",
+        "",
+        "<blockquote>ℹ️ Yalnızca 5 Ana Strateji dahildir; gölge ve gizli arşiv dışarıda tutulur.</blockquote>",
     ]
-    return _safe_html("\n".join(lines))
+    return _safe_msg_html("\n".join(lines))
 
 
 class ControlCenterNotifier:

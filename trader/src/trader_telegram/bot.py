@@ -1,4 +1,4 @@
-"""Telegram Kontrol Merkezi long-polling bot çekirdeği (salt-okunur)."""
+"""Telegram Kontrol Merkezi long-polling bot çekirdeği (salt-okunur, tek sabit fotoğraf mesajı)."""
 from __future__ import annotations
 
 import logging
@@ -17,7 +17,7 @@ from .charts import (
     render_strategy_card_png,
 )
 from .config import ControlCenterConfig
-from .menus import TIER_TITLES, MenuRenderer, ReadOnlySnapshot, fmt_tsi
+from .menus import TIER_TITLES, MenuRenderer, ReadOnlySnapshot, ScreenView, fmt_tsi
 from .notifier import ControlCenterNotifier
 from .reader import load_readonly_snapshot
 from .state import BotStateStore
@@ -34,7 +34,7 @@ ALLOWED_TEXT_COMMANDS: dict[str, str] = {
     "/ml1": "m:ai",
     "/piyasalar": "m:mkt",
     "/stratejiler": "m:str",
-    "/golge": "m:shw",
+    "/golge": "m:shw:1",
     "/gecmis": "m:hist:closed:1",
     "/bildirimler": "m:notif",
     "/sistem": "m:sys",
@@ -64,6 +64,122 @@ class ControlCenterBot:
         self.renderer = MenuRenderer(cfg, self.state, snapshot_fn=self._snapshot_fn)
         self.notifier = ControlCenterNotifier(cfg, self.client, self.state, now_fn=self.now_fn)
         self._seen_updates: set[int] = set()
+        # Sabit 960x92 başlık şeritleri için Telegram file_id önbelleği (anında geçiş)
+        self._banner_file_ids: dict[str, str] = {}
+
+    def _cache_photo_file_id(self, cache_key: str | None, res: Any) -> None:
+        if not cache_key or not isinstance(res, Mapping):
+            return
+        photos = res.get("photo")
+        if isinstance(photos, list) and photos:
+            last = photos[-1]
+            if isinstance(last, Mapping):
+                fid = last.get("file_id")
+                if isinstance(fid, str) and fid:
+                    self._banner_file_ids[cache_key] = fid
+
+    def _send_view(self, view: ScreenView) -> None:
+        if view.media_bytes:
+            try:
+                res = self.client.send_photo(
+                    self.cfg.chat_id,
+                    view.media_filename,
+                    view.media_bytes,
+                    caption=view.text,
+                    disable_notification=True,
+                    parse_mode="HTML",
+                    reply_markup=view.reply_markup,
+                )
+                self._cache_photo_file_id(view.media_cache_key, res)
+                return
+            except TelegramError:
+                pass
+        self.client.send_message(
+            self.cfg.chat_id,
+            view.text,
+            disable_notification=True,
+            reply_markup=view.reply_markup,
+            parse_mode="HTML",
+        )
+
+    def _edit_view(self, message_id: int, view: ScreenView) -> None:
+        if view.media_bytes:
+            cached_id = self._banner_file_ids.get(view.media_cache_key) if view.media_cache_key else None
+            try:
+                res = self.client.edit_message_media(
+                    self.cfg.chat_id,
+                    message_id,
+                    filename=view.media_filename,
+                    content=None if cached_id else view.media_bytes,
+                    media_file_id=cached_id,
+                    caption=view.text,
+                    reply_markup=view.reply_markup,
+                    parse_mode="HTML",
+                )
+                if not cached_id:
+                    self._cache_photo_file_id(view.media_cache_key, res)
+                return
+            except TelegramError as exc:
+                low = str(exc).lower()
+                if "message is not modified" in low:
+                    return
+                if cached_id and ("wrong file identifier" in low or "file_id" in low):
+                    if view.media_cache_key:
+                        self._banner_file_ids.pop(view.media_cache_key, None)
+                    try:
+                        res = self.client.edit_message_media(
+                            self.cfg.chat_id,
+                            message_id,
+                            filename=view.media_filename,
+                            content=view.media_bytes,
+                            caption=view.text,
+                            reply_markup=view.reply_markup,
+                            parse_mode="HTML",
+                        )
+                        self._cache_photo_file_id(view.media_cache_key, res)
+                        return
+                    except TelegramError as exc2:
+                        if "message is not modified" in str(exc2).lower():
+                            return
+                        low = str(exc2).lower()
+                # Eski metin-tabanlı mesajdan basılan butonlarda güvenli geçiş
+                if any(
+                    k in low
+                    for k in (
+                        "there is no media",
+                        "no media",
+                        "can't be edited",
+                        "message to edit not found",
+                        "bad request",
+                    )
+                ):
+                    try:
+                        self.client.edit_message_text(
+                            self.cfg.chat_id,
+                            message_id,
+                            view.text,
+                            reply_markup=view.reply_markup,
+                            parse_mode="HTML",
+                        )
+                        return
+                    except TelegramError as exc3:
+                        if "message is not modified" in str(exc3).lower():
+                            return
+                        self._send_view(view)
+                        return
+                raise
+
+        try:
+            self.client.edit_message_text(
+                self.cfg.chat_id,
+                message_id,
+                view.text,
+                reply_markup=view.reply_markup,
+                parse_mode="HTML",
+            )
+        except TelegramError as exc:
+            if "message is not modified" not in str(exc).lower():
+                raise
 
     def process_updates(self, updates: list[Mapping[str, Any]]) -> int:
         """Gelen güncellemeleri işler ve offset'i ilerletir. Dönen değer işlenen güncelleme sayısıdır."""
@@ -142,14 +258,8 @@ class ControlCenterBot:
             )
             return
 
-        text, markup, _ = self.renderer.render(route)
-        self.client.send_message(
-            self.cfg.chat_id,
-            text,
-            disable_notification=True,
-            reply_markup=markup,
-            parse_mode="HTML",
-        )
+        view = self.renderer.render_screen(route)
+        self._send_view(view)
         self.state.append_audit("command_ok", update_id=uid, cmd=cmd, route=route)
 
     def _handle_chart_callback(self, uid: int, cb_id: str, data: str) -> None:
@@ -189,14 +299,14 @@ class ControlCenterBot:
                 last_scan_str=fmt_tsi(snap.last_scan_at),
             )
             filename = "piyasalar_saglik_karti.png"
-            caption = f"🌍 <b>Piyasalar ve Veri Sağlığı</b> · <code>{fmt_tsi(snap.last_scan_at)}</code>"
+            caption = f"🌐 <b>Piyasalar ve Veri Sağlığı</b> · <code>{fmt_tsi(snap.last_scan_at)}</code>"
             empty_msg = "Görsel kart için sunucuda Pillow (PIL) paketi gerekir."
         elif data.startswith("a:chart:str:"):
             parts = data.split(":")
             if len(parts) >= 5 and parts[3] in TIER_TITLES:
                 tier = parts[3]
                 sid = parts[4].strip().upper()
-                tier_label = TIER_TITLES[tier][0].split(" ", 1)[-1]
+                tier_label = TIER_TITLES[tier][0]
                 det = snap.strategy_details.get(sid) or {}
                 png = render_strategy_card_png(tier_label, sid, det)
                 filename = f"strateji_{sid.lower()}_karti.png"
@@ -248,19 +358,9 @@ class ControlCenterBot:
             self._handle_chart_callback(uid, cb_id, data)
             return
 
-        text, markup, toast = self.renderer.render(data)
+        view = self.renderer.render_screen(data)
         if isinstance(message_id, int) and not isinstance(message_id, bool):
-            try:
-                self.client.edit_message_text(
-                    self.cfg.chat_id,
-                    message_id,
-                    text,
-                    reply_markup=markup,
-                    parse_mode="HTML",
-                )
-            except TelegramError as exc:
-                if "message is not modified" not in str(exc).lower():
-                    raise
+            self._edit_view(message_id, view)
         if cb_id:
-            self.client.answer_callback_query(cb_id, toast)
+            self.client.answer_callback_query(cb_id, view.toast)
         self.state.append_audit("callback_ok", update_id=uid, route=data)

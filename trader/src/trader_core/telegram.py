@@ -291,6 +291,64 @@ class TelegramClient:
         p["reply_markup"] = reply_markup if reply_markup is not None else {"inline_keyboard": []}
         return self.call("editMessageText", p)
 
+    def edit_message_caption(
+        self,
+        chat_id,
+        message_id: int,
+        caption: str,
+        reply_markup=None,
+        *,
+        parse_mode: str | None = None,
+    ) -> Any:
+        p: dict[str, Any] = {
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "caption": caption[:1024],
+        }
+        if parse_mode:
+            p["parse_mode"] = parse_mode
+        p["reply_markup"] = reply_markup if reply_markup is not None else {"inline_keyboard": []}
+        return self.call("editMessageCaption", p)
+
+    def edit_message_media(
+        self,
+        chat_id,
+        message_id: int,
+        *,
+        filename: str = "card.png",
+        content: bytes | None = None,
+        media_file_id: str | None = None,
+        caption: str = "",
+        reply_markup=None,
+        parse_mode: str | None = None,
+    ) -> Any:
+        """editMessageMedia: tek sabit mesajda gorsel kart + aciklama + klavyeyi yerinde gunceller."""
+        media_obj: dict[str, Any] = {
+            "type": "photo",
+            "media": media_file_id if media_file_id else "attach://photo",
+        }
+        if caption:
+            media_obj["caption"] = caption[:1024]
+        if parse_mode:
+            media_obj["parse_mode"] = parse_mode
+
+        p: dict[str, Any] = {
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "media": media_obj,
+            "reply_markup": reply_markup if reply_markup is not None else {"inline_keyboard": []},
+        }
+        if media_file_id:
+            return self.call("editMessageMedia", p, timeout=(5, 20))
+        if content is None:
+            raise ValueError("content veya media_file_id zorunlu")
+        return self.call(
+            "editMessageMedia",
+            p,
+            timeout=(5, 60),
+            files={"photo": (filename, content, "image/png")},
+        )
+
 
 # ---------------------------------------------------------------------------
 # Ortam / yapilandirma

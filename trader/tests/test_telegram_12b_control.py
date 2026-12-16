@@ -1,8 +1,7 @@
-"""GÖREV-12B güvenlik, yetki, salt-okunur izolasyon ve 12 butonlu menü testleri (tamamen mock)."""
+"""GÖREV-12B güvenlik, yetki, salt-okunur izolasyon ve v3 tek sabit fotoğraf mesajlı menü testleri."""
 from __future__ import annotations
 
 import ast
-import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -32,18 +31,31 @@ class FakeTelegramTransport:
         method = url.rsplit("/", 1)[-1]
         payload = dict(json or {})
         self.calls.append((method, payload))
-        if method == "sendMessage":
+        if method in ("sendMessage", "sendPhoto"):
             self._msg_seq += 1
-            return 200, {"ok": True, "result": {"message_id": self._msg_seq}}
-        if method == "editMessageText":
+            res: dict[str, Any] = {"message_id": self._msg_seq}
+            if method == "sendPhoto":
+                res["photo"] = [{"file_id": f"fid_{self._msg_seq}"}]
+            return 200, {"ok": True, "result": res}
+        if method in ("editMessageText", "editMessageMedia"):
             if self.fail_not_modified:
                 return 400, {"ok": False, "description": "Bad Request: message is not modified"}
+            if method == "editMessageMedia":
+                return 200, {"ok": True, "result": {"message_id": payload.get("message_id", 101), "photo": [{"file_id": f"fid_edit_{len(self.calls)}"}]}}
             return 200, {"ok": True, "result": True}
         if method == "answerCallbackQuery":
             return 200, {"ok": True, "result": True}
         if method == "getUpdates":
             return 200, {"ok": True, "result": []}
         return 200, {"ok": True, "result": {}}
+
+
+def _extract_view_text(payload: dict[str, Any]) -> str:
+    if "caption" in payload:
+        return str(payload["caption"])
+    if isinstance(payload.get("media"), dict) and "caption" in payload["media"]:
+        return str(payload["media"]["caption"])
+    return str(payload.get("text") or "")
 
 
 def _make_cfg(tmp_path: Path) -> ControlCenterConfig:
@@ -185,7 +197,9 @@ def test_stale_command_and_stale_button_rejected(tmp_path: Path):
 
     methods = [m for m, _ in transport.calls]
     assert "sendMessage" not in methods
+    assert "sendPhoto" not in methods
     assert "editMessageText" not in methods
+    assert "editMessageMedia" not in methods
     assert methods == ["answerCallbackQuery"]
     assert "süresi doldu" in transport.calls[0][1]["text"].lower()
 
@@ -206,7 +220,7 @@ def test_trading_or_mutation_commands_blocked(tmp_path: Path):
 
 
 # ---------------------------------------------------------------------------
-# 3. 12 butonlu Ana Menü, ekran geçişleri, sayfalama, BIST TRY/USD, Gizli Arşiv
+# 3. 3x2 Ana Menü, fotoğraf-tabanlı navigasyon, tıklanabilir Portföy + BIST TRY/USD, Gizli Arşiv
 # ---------------------------------------------------------------------------
 def test_main_menu_layout_and_navigation(tmp_path: Path):
     now = datetime(2026, 12, 15, 12, 0, tzinfo=UTC)
@@ -236,46 +250,64 @@ def test_main_menu_layout_and_navigation(tmp_path: Path):
     bot = ControlCenterBot(cfg, http_post=transport, now_fn=lambda: now, snapshot_fn=lambda: snap)
     ts = int(now.timestamp())
 
-    # 1) /start -> 6x2 = 12 butonlu Ana Menü
+    # 1) /start -> 3x2 = 6 butonlu Özet (sendPhoto + koyu lacivert kart)
     bot.process_updates([_msg_update(100, "/start", msg_ts=ts)])
     method, payload = transport.calls[-1]
-    assert method == "sendMessage"
+    assert method in ("sendPhoto", "sendMessage")
     kb = payload["reply_markup"]["inline_keyboard"]
-    assert len(kb) == 6
+    assert len(kb) == 3
     assert all(len(row) == 2 for row in kb)
     expected_labels = [[l[0], r[0]] for l, r in MAIN_MENU_ROUTES]
     actual_labels = [[row[0]["text"], row[1]["text"]] for row in kb]
     assert actual_labels == expected_labels
-    assert "TSİ" in payload["text"]
-    assert "Otomatik Emir Kapalı" in payload["text"]
+    home_txt = _extract_view_text(payload)
+    assert "TSİ" in home_txt
+    assert "otomatik emir kapalı" in home_txt.lower()
 
-    # 2) Portföy sayfa 1 (5 satır + BIST TRY/USD) -> editMessageText
+    # 2) Portföy sayfa 1 (5 tıklanabilir pozisyon butonu, anlık % K/Z görünür)
     bot.process_updates([_cb_update(101, "m:pf:all:1", msg_ts=ts)])
-    edit_call = [c for c in transport.calls if c[0] == "editMessageText"][-1]
-    pf_text = edit_call[1]["text"]
+    edit_call = [c for c in transport.calls if c[0] in ("editMessageMedia", "editMessageText")][-1]
+    pf_text = _extract_view_text(edit_call[1])
+    pf_btns = [b for row in edit_call[1]["reply_markup"]["inline_keyboard"] for b in row]
+    pf_btn_texts = [b["text"] for b in pf_btns]
     assert "Sayfa 1/2" in pf_text
-    assert "THYAO.IS" in pf_text
-    assert "Veri yok (kur kaynağı bağlı değil)" in pf_text
-    assert "COIN6USDT" not in pf_text  # 6. işlem 2. sayfada
+    assert any("THYAO" in t and "%" in t for t in pf_btn_texts)
+    assert not any("COIN6" in t for t in pf_btn_texts)
+
+    # 2b) THYAO.IS pozisyon detay ekranı: BIST TRY/USD kur bilgisi görünür
+    thyao_cb = next(b["callback_data"] for b in pf_btns if "THYAO" in b["text"])
+    bot.process_updates([_cb_update(1010, thyao_cb, msg_ts=ts)])
+    det_call = [c for c in transport.calls if c[0] in ("editMessageMedia", "editMessageText")][-1]
+    det_text = _extract_view_text(det_call[1])
+    assert "C10" in det_text and "+150,00 TRY" in det_text
+    assert "Veri yok (kur kaynağı bağlı değil)" in det_text
 
     # 3) Portföy sayfa 2
     bot.process_updates([_cb_update(102, "m:pf:all:2", msg_ts=ts)])
-    pf_text_2 = [c for c in transport.calls if c[0] == "editMessageText"][-1][1]["text"]
+    pf2_call = [c for c in transport.calls if c[0] in ("editMessageMedia", "editMessageText")][-1]
+    pf_text_2 = _extract_view_text(pf2_call[1])
+    pf2_btn_texts = [b["text"] for row in pf2_call[1]["reply_markup"]["inline_keyboard"] for b in row]
     assert "Sayfa 2/2" in pf_text_2
-    assert "COIN6USDT" in pf_text_2
+    assert any("COIN6" in t for t in pf2_btn_texts)
 
     # 4) ML1 ekranı: skorun kazanma olasılığı olmadığı açıkça belirtilir
     bot.process_updates([_cb_update(103, "m:ai", msg_ts=ts)])
-    ai_text = [c for c in transport.calls if c[0] == "editMessageText"][-1][1]["text"]
+    ai_call = [c for c in transport.calls if c[0] in ("editMessageMedia", "editMessageText")][-1]
+    ai_text = _extract_view_text(ai_call[1])
     assert "kazanma olasılığı" in ai_text.lower()
 
     # 5) Stratejiler -> Gizli Arşiv varsayılan gizli, yalnızca açık seçimde listelenir
     bot.process_updates([_cb_update(104, "m:str", msg_ts=ts)])
-    str_text = [c for c in transport.calls if c[0] == "editMessageText"][-1][1]["text"]
+    str_call = [c for c in transport.calls if c[0] in ("editMessageMedia", "editMessageText")][-1]
+    str_text = _extract_view_text(str_call[1])
+    str_btns = [b["text"] for row in str_call[1]["reply_markup"]["inline_keyboard"] for b in row]
     assert "S01A" not in str_text
+    assert all("S01A" not in t for t in str_btns)
     bot.process_updates([_cb_update(105, "m:str:hidden", msg_ts=ts)])
-    hid_text = [c for c in transport.calls if c[0] == "editMessageText"][-1][1]["text"]
-    assert "S01A" in hid_text
+    hid_call = [c for c in transport.calls if c[0] in ("editMessageMedia", "editMessageText")][-1]
+    hid_text = _extract_view_text(hid_call[1])
+    hid_btns = [b["text"] for row in hid_call[1]["reply_markup"]["inline_keyboard"] for b in row]
+    assert any("S01A" in t for t in hid_btns)
     assert "otomatik terfi yoktur" in hid_text.lower()
 
     # 6) Bildirim tercihi aç/kapa yalnızca state_dir içine yazar, ro_data temiz kalır
