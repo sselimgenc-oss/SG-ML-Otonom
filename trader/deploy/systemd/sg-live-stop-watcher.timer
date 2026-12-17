@@ -1,0 +1,10 @@
+[Unit]
+Description=SG-ML-Otonom 15dk Canlı Stop Zamanlayıcı
+
+[Timer]
+OnCalendar=*:00,15,30,45
+Persistent=true
+Unit=sg-live-stop-watcher.service
+
+[Install]
+WantedBy=timers.target

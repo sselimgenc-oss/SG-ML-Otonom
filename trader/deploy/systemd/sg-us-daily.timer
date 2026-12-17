@@ -1,0 +1,10 @@
+[Unit]
+Description=SG-ML-Otonom ABD 30 Zamanlayıcı (Sal-Cmt 00:15 TSİ)
+
+[Timer]
+OnCalendar=Mon..Fri 21:15:00 UTC
+Persistent=true
+Unit=sg-us-daily.service
+
+[Install]
+WantedBy=timers.target

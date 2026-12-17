@@ -1,0 +1,21 @@
+[Unit]
+Description=SG-ML-Otonom Telegram Kontrol Merkezi (Salt-Okunur)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=trader-panel
+Group=trader-panel
+WorkingDirectory=/opt/trader
+EnvironmentFile=/etc/trader-telegram/env
+ExecStart=/opt/trader/.venv/bin/python /opt/trader/scripts/telegram_control_bot.py run
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/trader-telegram
+
+[Install]
+WantedBy=multi-user.target

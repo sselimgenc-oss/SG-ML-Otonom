@@ -1,0 +1,12 @@
+[Unit]
+Description=SG-ML-Otonom 15dk Canlı Stop ve Fiyat İzleyici
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=trader
+Group=trader
+WorkingDirectory=/opt/trader
+Environment=PYTHONPATH=/opt/trader/src:/opt/trader/scripts
+ExecStart=/bin/bash /opt/trader/scripts/live_stop_watcher.py --learner-dir /opt/trader/var/learner --mode paper

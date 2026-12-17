@@ -1,0 +1,10 @@
+[Unit]
+Description=SG-ML-Otonom Emtia 9 Zamanlayıcı (Sal-Cmt 01:15 TSİ)
+
+[Timer]
+OnCalendar=Mon..Fri 22:15:00 UTC
+Persistent=true
+Unit=sg-commodity-daily.service
+
+[Install]
+WantedBy=timers.target

@@ -1074,6 +1074,7 @@ def run_live_paper_step(
     # -----------------------------------------------------------------------
     led = L.open_ledger(str(ledger_path), "learner", clock=lambda: now)
     open_main_instruments: set[str] = set()
+    open_main_keys: set[tuple[str, str]] = set()
     try:
         try:
             pvid = led.get_active_params().version_id
@@ -1175,6 +1176,7 @@ def run_live_paper_step(
                     )
             else:
                 open_main_instruments.add(meta.instrument_id)
+                open_main_keys.add((meta.instrument_id, short_sid))
                 mark = float(ev["last_mark"])
                 sgn = 1.0 if t.side == "long" else -1.0
                 unreal_quote = sgn * (mark - float(t.entry_price)) * float(t.qty)
@@ -1475,155 +1477,178 @@ def run_live_paper_step(
                                 )
                             continue
 
-                        winner = max(
-                            main_bucket,
-                            key=lambda x: (
-                                x["ml1_skor"] if x["ml1_skor"] is not None else -1.0,
-                                -main_rank.get(x["short_strategy_id"], 99),
-                            ),
-                        )
-                        eff_entry = float(winner["entry_price"])
-                        stop_dist = max(abs(eff_entry - float(winner["initial_stop"])), EPS)
-                        qty = risk_amt / (stop_dist * float(meta.contract_multiplier))
-                        notional = qty * eff_entry * float(meta.contract_multiplier)
-                        leverage = 3 if meta.instrument_type == InstrumentType.CRYPTO_PERPETUAL else 1
-                        margin = notional / leverage
-                        fee_entry = notional * fee_rate
-                        entry_ts = winner["decision_ts"] + timedelta(seconds=3)
-                        entry_info = {
-                            "entry_ts": entry_ts,
-                            "entry_price": eff_entry,
-                            "qty": qty,
-                            "leverage": leverage,
-                            "fee_entry": fee_entry,
-                            "risk_amount": risk_amt,
-                            "notional": notional,
-                            "margin": margin,
-                        }
-
-                        did = _record_main_decision(
-                            led=led,
-                            pvid=pvid,
-                            meta=meta,
-                            pair_name=pair_name,
-                            em=winner,
-                            final_action="entered",
-                            skip_reason=None,
-                            veto_reason=None,
-                            entry_info=entry_info,
-                            usdtry_rate=usdtry_rate,
-                        )
-                        if did is not None:
-                            tid = next_tid
-                            next_tid += 1
-                            led.record_trade_entry(
-                                L.TradeEntry(
-                                    trade_id=tid,
-                                    decision_id=did,
-                                    entry_ts=entry_ts,
-                                    entry_price=eff_entry,
-                                    qty=qty,
-                                    leverage=leverage,
-                                    fee_entry=fee_entry,
+                        if one_pos_per_inst:
+                            selected_list = [
+                                max(
+                                    main_bucket,
+                                    key=lambda x: (
+                                        x["ml1_skor"] if x["ml1_skor"] is not None else -1.0,
+                                        -main_rank.get(x["short_strategy_id"], 99),
+                                    ),
                                 )
-                            )
-                            open_main_instruments.add(meta.instrument_id)
-                            counts["main_opened"] += 1
-
-                            notional_usd = (notional / usdtry_rate) if (mkt == "bist" and usdtry_rate and usdtry_rate > 0) else (None if mkt == "bist" else notional)
-                            target_open_positions.append(
-                                {
-                                    "trade_id": tid,
-                                    "pair": pair_name,
-                                    "instrument_id": meta.instrument_id,
-                                    "market": mkt,
-                                    "side": winner["direction"],
-                                    "qty": round(qty, 8),
-                                    "entry_price": round(eff_entry, 6),
-                                    "stop": round(float(winner["initial_stop"]), 6),
-                                    "mark": round(eff_entry, 6),
-                                    "notional_usd": round(notional_usd, 4) if notional_usd is not None else None,
-                                    "unrealized_pnl_usd": 0.0 if mkt != "bist" or (usdtry_rate and usdtry_rate > 0) else None,
-                                    "unrealized_pnl_try": 0.0 if mkt == "bist" else None,
-                                    "unrealized_r": 0.0,
-                                    "unrealized_pct": 0.0,
-                                    "fee_paid_entry": round(fee_entry, 6),
-                                    "asset_class": _panel_asset_class(mkt),
-                                    "quote_currency": meta.quote_currency.value,
-                                    "strategy_id": winner["short_strategy_id"],
-                                    "exit_policy": winner["exit_policy"],
-                                    "usdtry_rate": usdtry_rate if mkt == "bist" else None,
-                                }
-                            )
-
+                            ]
+                        else:
+                            selected_list = []
                             for em in main_bucket:
-                                if em is winner:
-                                    continue
-                                _record_main_decision(
-                                    led=led,
-                                    pvid=pvid,
-                                    meta=meta,
-                                    pair_name=pair_name,
-                                    em=em,
-                                    final_action="skipped",
-                                    skip_reason="arm_conflict",
-                                    veto_reason="same_bar_merged",
-                                    entry_info=None,
-                                    usdtry_rate=usdtry_rate,
+                                if (meta.instrument_id, em["short_strategy_id"]) in open_main_keys:
+                                    _record_main_decision(
+                                        led=led,
+                                        pvid=pvid,
+                                        meta=meta,
+                                        pair_name=pair_name,
+                                        em=em,
+                                        final_action="skipped",
+                                        skip_reason="max_positions",
+                                        veto_reason="one_position_per_strategy_instrument",
+                                        entry_info=None,
+                                        usdtry_rate=usdtry_rate,
+                                    )
+                                else:
+                                    selected_list.append(em)
+
+                        for winner in selected_list:
+                            eff_entry = float(winner["entry_price"])
+                            stop_dist = max(abs(eff_entry - float(winner["initial_stop"])), EPS)
+                            qty = risk_amt / (stop_dist * float(meta.contract_multiplier))
+                            notional = qty * eff_entry * float(meta.contract_multiplier)
+                            leverage = 3 if meta.instrument_type == InstrumentType.CRYPTO_PERPETUAL else 1
+                            margin = notional / leverage
+                            fee_entry = notional * fee_rate
+                            entry_ts = winner["decision_ts"] + timedelta(seconds=3)
+                            entry_info = {
+                                "entry_ts": entry_ts,
+                                "entry_price": eff_entry,
+                                "qty": qty,
+                                "leverage": leverage,
+                                "fee_entry": fee_entry,
+                                "risk_amount": risk_amt,
+                                "notional": notional,
+                                "margin": margin,
+                            }
+
+                            did = _record_main_decision(
+                                led=led,
+                                pvid=pvid,
+                                meta=meta,
+                                pair_name=pair_name,
+                                em=winner,
+                                final_action="entered",
+                                skip_reason=None,
+                                veto_reason=None,
+                                entry_info=entry_info,
+                                usdtry_rate=usdtry_rate,
+                            )
+                            if did is not None:
+                                tid = next_tid
+                                next_tid += 1
+                                led.record_trade_entry(
+                                    L.TradeEntry(
+                                        trade_id=tid,
+                                        decision_id=did,
+                                        entry_ts=entry_ts,
+                                        entry_price=eff_entry,
+                                        qty=qty,
+                                        leverage=leverage,
+                                        fee_entry=fee_entry,
+                                    )
+                                )
+                                open_main_instruments.add(meta.instrument_id)
+                                open_main_keys.add((meta.instrument_id, winner["short_strategy_id"]))
+                                counts["main_opened"] += 1
+
+                                notional_usd = (notional / usdtry_rate) if (mkt == "bist" and usdtry_rate and usdtry_rate > 0) else (None if mkt == "bist" else notional)
+                                target_open_positions.append(
+                                    {
+                                        "trade_id": tid,
+                                        "pair": pair_name,
+                                        "instrument_id": meta.instrument_id,
+                                        "market": mkt,
+                                        "side": winner["direction"],
+                                        "qty": round(qty, 8),
+                                        "entry_price": round(eff_entry, 6),
+                                        "stop": round(float(winner["initial_stop"]), 6),
+                                        "mark": round(eff_entry, 6),
+                                        "notional_usd": round(notional_usd, 4) if notional_usd is not None else None,
+                                        "unrealized_pnl_usd": 0.0 if mkt != "bist" or (usdtry_rate and usdtry_rate > 0) else None,
+                                        "unrealized_pnl_try": 0.0 if mkt == "bist" else None,
+                                        "unrealized_r": 0.0,
+                                        "unrealized_pct": 0.0,
+                                        "fee_paid_entry": round(fee_entry, 6),
+                                        "asset_class": _panel_asset_class(mkt),
+                                        "quote_currency": meta.quote_currency.value,
+                                        "strategy_id": winner["short_strategy_id"],
+                                        "exit_policy": winner["exit_policy"],
+                                        "usdtry_rate": usdtry_rate if mkt == "bist" else None,
+                                    }
                                 )
 
-                            # Ana 5 giriş bildirimi
-                            dts = winner["decision_ts"]
-                            groups = group_multi_strategy_signals(main_bucket) if merge_same_bar else []
-                            grp = groups[0] if groups else None
-                            ts_r21 = build_r21_timestamps(
-                                bar_close_ts=dts,
-                                timeframe=ltf_tf,
-                                notification_sent_ts=now,
-                                virtual_entry_ts=entry_ts,
-                            )
-                            stop_dist_w = abs(float(winner["entry_price"]) - float(winner["initial_stop"]))
-                            s_ids_full = list(grp.strategy_ids) if grp else [winner["strategy_id"]]
-                            sig_ids_all = list(grp.signal_ids) if grp else [winner["signal_id"]]
-                            gid_str = grp.group_id if grp else winner["signal_id"]
-                            rel_str = grp.relation if grp else "SINGLE"
-                            dry_payload = format_dry_run_telegram(
-                                stage=NotificationStage.ENTRY_READY,
-                                instrument_id=meta.instrument_id,
-                                strategy_id=",".join(s_ids_full),
-                                strategy_version="2.1.0",
-                                timeframe=ltf_tf,
-                                direction=winner["direction"],
-                                signal_close=float(winner["entry_price"]),
-                                initial_stop=float(winner["initial_stop"]),
-                                entry_zone=(
-                                    float(winner["entry_price"]) - 0.15 * stop_dist_w,
-                                    float(winner["entry_price"]) + 0.25 * stop_dist_w,
-                                ),
-                                exit_policy=winner["exit_policy"],
-                                timestamps=ts_r21,
-                                reason=f"merged_{len(main_bucket)}_signals:{rel_str}",
-                                group_id=gid_str,
-                            )
-                            main_entry_notifs.append(
-                                {
-                                    "schema": "main_notification/1",
-                                    "group_id": gid_str,
-                                    "instrument_id": meta.instrument_id,
-                                    "market": mkt,
-                                    "decision_ts": _fmt_iso(dts),
-                                    "relation": rel_str,
-                                    "strategy_ids": s_ids_full,
-                                    "short_strategy_ids": [_short_sid(x) for x in s_ids_full],
-                                    "signal_ids": sig_ids_all,
-                                    "selected_signal_id": winner["signal_id"],
-                                    "selected_strategy_id": winner["short_strategy_id"],
-                                    "merged_count": len(main_bucket),
-                                    "ml1_skor": winner["ml1_skor"],
-                                    "payload": dry_payload,
-                                }
-                            )
+                                for em in (main_bucket if one_pos_per_inst else []):
+                                    if em is winner:
+                                        continue
+                                    _record_main_decision(
+                                        led=led,
+                                        pvid=pvid,
+                                        meta=meta,
+                                        pair_name=pair_name,
+                                        em=em,
+                                        final_action="skipped",
+                                        skip_reason="arm_conflict",
+                                        veto_reason="same_bar_merged",
+                                        entry_info=None,
+                                        usdtry_rate=usdtry_rate,
+                                    )
 
+                                # Ana 5 giriş bildirimi
+                                dts = winner["decision_ts"]
+                                groups = group_multi_strategy_signals(main_bucket) if merge_same_bar else []
+                                grp = groups[0] if groups else None
+                                ts_r21 = build_r21_timestamps(
+                                    bar_close_ts=dts,
+                                    timeframe=ltf_tf,
+                                    notification_sent_ts=now,
+                                    virtual_entry_ts=entry_ts,
+                                )
+                                stop_dist_w = abs(float(winner["entry_price"]) - float(winner["initial_stop"]))
+                                s_ids_full = list(grp.strategy_ids) if grp else [winner["strategy_id"]]
+                                sig_ids_all = list(grp.signal_ids) if grp else [winner["signal_id"]]
+                                gid_str = grp.group_id if grp else winner["signal_id"]
+                                rel_str = grp.relation if grp else "SINGLE"
+                                dry_payload = format_dry_run_telegram(
+                                    stage=NotificationStage.ENTRY_READY,
+                                    instrument_id=meta.instrument_id,
+                                    strategy_id=",".join(s_ids_full),
+                                    strategy_version="2.1.0",
+                                    timeframe=ltf_tf,
+                                    direction=winner["direction"],
+                                    signal_close=float(winner["entry_price"]),
+                                    initial_stop=float(winner["initial_stop"]),
+                                    entry_zone=(
+                                        float(winner["entry_price"]) - 0.15 * stop_dist_w,
+                                        float(winner["entry_price"]) + 0.25 * stop_dist_w,
+                                    ),
+                                    exit_policy=winner["exit_policy"],
+                                    timestamps=ts_r21,
+                                    reason=f"merged_{len(main_bucket)}_signals:{rel_str}",
+                                    group_id=gid_str,
+                                )
+                                main_entry_notifs.append(
+                                    {
+                                        "schema": "main_notification/1",
+                                        "group_id": gid_str,
+                                        "instrument_id": meta.instrument_id,
+                                        "market": mkt,
+                                        "decision_ts": _fmt_iso(dts),
+                                        "relation": rel_str,
+                                        "strategy_ids": s_ids_full,
+                                        "short_strategy_ids": [_short_sid(x) for x in s_ids_full],
+                                        "signal_ids": sig_ids_all,
+                                        "selected_signal_id": winner["signal_id"],
+                                        "selected_strategy_id": winner["short_strategy_id"],
+                                        "merged_count": len(main_bucket),
+                                        "ml1_skor": winner["ml1_skor"],
+                                        "payload": dry_payload,
+                                    }
+                                )
                 _upsert_virtual_rows(shadow_con, "shadow_trades", new_shadow_rows, now_iso)
                 _upsert_virtual_rows(hidden_con, "hidden_archive_trades", new_hidden_rows, now_iso)
 

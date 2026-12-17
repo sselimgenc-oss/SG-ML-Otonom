@@ -1,0 +1,12 @@
+[Unit]
+Description=SG-ML-Otonom ABD 30 Günlük Tarayıcı (00:15 TSİ)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=trader
+Group=trader
+WorkingDirectory=/opt/trader
+Environment=PYTHONPATH=/opt/trader/src:/opt/trader/scripts
+ExecStart=/opt/trader/.venv/bin/python /opt/trader/scripts/multi_market_paper_updater.py --bars-db /opt/trader/var/paper_live_bars.sqlite --learner-dir /opt/trader/var/learner --mode paper --markets us

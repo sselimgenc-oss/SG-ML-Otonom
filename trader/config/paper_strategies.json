@@ -12,25 +12,47 @@
     },
     "min_risk_atr": 0.25,
     "late_entry_max_drift_atr": 0.25,
-    "one_position_per_instrument": true,
-    "merge_same_bar_notifications": true,
+    "one_position_per_instrument": false,
+    "merge_same_bar_notifications": false,
     "bist_dual_currency_tracking": true
   },
   "tiers": {
     "main": {
-      "notify": true,
+      "notify": false,
       "panel_tab": "acik_ozet",
       "strategies": [
+        "C16",
         "C09",
         "C10",
+        "C15",
+        "C11",
+        "S03A",
+        "S03B",
         "C14",
+        "C06",
         "C12",
+        "C13",
+        "S01A",
+        "S01B",
         "C04",
+        "C01",
         "C05",
+        "C07",
+        "S04A",
+        "S02A",
+        "S02B",
         "C08",
-        "C17",
+        "C20",
+        "C21",
+        "C03",
+        "C02",
+        "C19",
+        "C23",
         "C24",
-        "C15"
+        "C17",
+        "C22",
+        "C18",
+        "S05A"
       ]
     },
     "shadow": {
@@ -45,6 +67,13 @@
     }
   },
   "exit_policies": {
+    "C16": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-F",
+      "bist_usd": "EX-D",
+      "commodity": "EX-G"
+    },
     "C09": {
       "crypto": "EX-D",
       "us": "EX-G",
@@ -59,6 +88,34 @@
       "bist_usd": "EX-B",
       "commodity": "EX-G"
     },
+    "C15": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-B",
+      "commodity": "EX-F"
+    },
+    "C11": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-F",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "S03A": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-F",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "S03B": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-D"
+    },
     "C14": {
       "crypto": "EX-D",
       "us": "EX-D",
@@ -66,7 +123,35 @@
       "bist_usd": "EX-B",
       "commodity": "EX-B"
     },
+    "C06": {
+      "crypto": "EX-D",
+      "us": "EX-G",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-B"
+    },
     "C12": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-D"
+    },
+    "C13": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "S01A": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-D"
+    },
+    "S01B": {
       "crypto": "EX-D",
       "us": "EX-D",
       "bist": "EX-D",
@@ -80,12 +165,47 @@
       "bist_usd": "EX-D",
       "commodity": "EX-D"
     },
+    "C01": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
     "C05": {
       "crypto": "EX-D",
       "us": "EX-B",
       "bist": "EX-D",
       "bist_usd": "EX-D",
       "commodity": "EX-F"
+    },
+    "C07": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "S04A": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-D"
+    },
+    "S02A": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-D"
+    },
+    "S02B": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-D"
     },
     "C08": {
       "crypto": "EX-D",
@@ -94,9 +214,44 @@
       "bist_usd": "EX-D",
       "commodity": "EX-D"
     },
-    "C17": {
+    "C20": {
       "crypto": "EX-D",
-      "us": "EX-G",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "C21": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "C03": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "C02": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "C19": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "C23": {
+      "crypto": "EX-D",
+      "us": "EX-F",
       "bist": "EX-D",
       "bist_usd": "EX-D",
       "commodity": "EX-F"
@@ -108,12 +263,67 @@
       "bist_usd": "EX-F",
       "commodity": "EX-F"
     },
-    "C15": {
+    "C17": {
+      "crypto": "EX-D",
+      "us": "EX-G",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "C22": {
       "crypto": "EX-D",
       "us": "EX-D",
       "bist": "EX-D",
-      "bist_usd": "EX-B",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "C18": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
+      "commodity": "EX-F"
+    },
+    "S05A": {
+      "crypto": "EX-D",
+      "us": "EX-D",
+      "bist": "EX-D",
+      "bist_usd": "EX-D",
       "commodity": "EX-F"
     }
+  },
+  "display_names": {
+    "C16": "Kırılım-1",
+    "C09": "Kırılım-2",
+    "C10": "Kırılım-3",
+    "C15": "Kırılım-4",
+    "C11": "Kırılım-5",
+    "S03A": "Kırılım-6",
+    "S03B": "Kırılım-7",
+    "C14": "Sıkışma-1",
+    "C06": "Sıkışma-2",
+    "C12": "Sıkışma-3",
+    "C13": "Sıkışma-4",
+    "S01A": "Sıkışma-5",
+    "S01B": "Sıkışma-6",
+    "C04": "Pullback-1",
+    "C01": "Pullback-2",
+    "C05": "Pullback-3",
+    "C07": "Pullback-4",
+    "S04A": "Pullback-5",
+    "S02A": "Pullback-6",
+    "S02B": "Pullback-7",
+    "C08": "Dip-1",
+    "C20": "Dip-2",
+    "C21": "Dip-3",
+    "C03": "Dip-4",
+    "C02": "Dip-5",
+    "C19": "Trend-1",
+    "C23": "Trend-2",
+    "C24": "Trend-3",
+    "C17": "Trend-4",
+    "C22": "Trend-5",
+    "C18": "Trend-6",
+    "S05A": "Trend-7"
   }
 }

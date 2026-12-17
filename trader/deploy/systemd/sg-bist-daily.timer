@@ -1,0 +1,10 @@
+[Unit]
+Description=SG-ML-Otonom BIST 30 Zamanlayıcı (Pzt-Cum 18:20 TSİ)
+
+[Timer]
+OnCalendar=Mon..Fri 15:20:00 UTC
+Persistent=true
+Unit=sg-bist-daily.service
+
+[Install]
+WantedBy=timers.target

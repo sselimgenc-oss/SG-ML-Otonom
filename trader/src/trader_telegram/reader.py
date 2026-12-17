@@ -632,6 +632,8 @@ def load_readonly_snapshot(
         if isinstance(rules, Mapping) and isinstance(rules.get("risk_pct_by_market"), Mapping):
             risk_map = {str(k): float(v) for k, v in rules["risk_pct_by_market"].items()}
         live_disabled = bool(strat_doc.get("live_execution_disabled", True))
+    raw_dn = strat_doc.get("display_names") if isinstance(strat_doc, Mapping) else None
+    display_names = {str(k).strip().upper(): str(v).strip() for k, v in raw_dn.items()} if isinstance(raw_dn, Mapping) else {}
 
     target_total = 98
     mkt_targets = {"crypto": 35, "us": 30, "bist": 30, "commodity": 9}
@@ -874,6 +876,7 @@ def load_readonly_snapshot(
         market_connected=mkt_connected,
         market_notes=mkt_notes,
         main_strategies=main_s,
+        strategy_display_names=display_names,
         shadow_strategies=shadow_s,
         hidden_strategies=hidden_s,
         risk_pct_by_market=risk_map,

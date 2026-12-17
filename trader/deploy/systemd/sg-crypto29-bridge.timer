@@ -1,0 +1,10 @@
+[Unit]
+Description=SG-ML-Otonom Kripto 29 4H Kapanis Zamanlayicisi
+
+[Timer]
+OnCalendar=*-*-* 00,04,08,12,16,20:03:00 UTC
+Persistent=true
+RandomizedDelaySec=15
+
+[Install]
+WantedBy=timers.target

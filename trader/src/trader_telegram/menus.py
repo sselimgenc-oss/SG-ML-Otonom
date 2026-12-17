@@ -298,6 +298,7 @@ class ReadOnlySnapshot:
     shadow_summary: dict[str, Any] = field(default_factory=dict)
     hidden_summary: dict[str, Any] = field(default_factory=dict)
     strategy_details: dict[str, dict[str, Any]] = field(default_factory=dict)
+    strategy_display_names: dict[str, str] = field(default_factory=dict)
     system_warnings: tuple[str, ...] = ()
     version_label: str = "main"
 
@@ -740,7 +741,7 @@ class MenuRenderer:
                 sym = str(sig.get("symbol") or sig.get("instrument_id") or "?")
                 star = "⭐ " if sym.upper() in favs else ""
                 direction = str(sig.get("direction") or "").upper()
-                strats = "+".join(sig.get("strategies") or [str(sig.get("strategy_id") or "-")])
+                strats = "+".join(self._sname(snap, x) for x in (sig.get("strategies") or [str(sig.get("strategy_id") or "-")]))
                 exp = str(sig.get("expiry_tsi") or "")
                 rows.append([(f"{star}{_short_sym(sym, 9)} · {direction} · {strats[:8]}", f"m:sigd:{idx - 1}:{market}:{page}")])
                 if exp:
@@ -779,7 +780,7 @@ class MenuRenderer:
         sig = items[index]
         sym = str(sig.get("symbol") or sig.get("instrument_id") or "?")
         is_fav = sym.upper() in set(self.state.get_favorites())
-        strats = " + ".join(sig.get("strategies") or [str(sig.get("strategy_id") or "-")])
+        strats = " + ".join(self._sname(snap, x) for x in (sig.get("strategies") or [str(sig.get("strategy_id") or "-")]))
         target_txt = str(sig.get("target") or f"Dinamik ({sig.get('exit_policy') or 'kural'})")
         ml1 = sig.get("ml1_skor")
         ml1_txt = f"{_fmt_tr_num(float(ml1), 2)} (sıralama puanı)" if isinstance(ml1, (int, float)) else "Veri yok"
@@ -924,7 +925,7 @@ class MenuRenderer:
 
         pct_str = f"  ({'🟢 ' if pct >= 0 else '🔴 '}{_fmt_tr_num(pct, 2, signed=True)}%)" if pct is not None else ""
         lines = [
-            f"<b>{_esc(strat)} · {_esc(side)} · Açık pozisyon</b>",
+            f"<b>{_esc(self._sname(snap, strat))} · {_esc(side)} · Açık pozisyon</b>",
             "",
             f"Giriş　<b>{_esc(_fmt_price(found.get('entry_price')))}{_esc(q_sfx)}</b>",
             f"Son　　<b>{_esc(_fmt_price(found.get('mark')))}{_esc(q_sfx)}</b>{pct_str}",
@@ -1082,6 +1083,13 @@ class MenuRenderer:
     # ------------------------------------------------------------------
     # 6) STRATEJİLER (ANA / GÖLGE / ARŞİV) & TEKİL STRATEJİ DETAYI
     # ------------------------------------------------------------------
+    @staticmethod
+    def _sname(snap: ReadOnlySnapshot, sid: str) -> str:
+        s = str(sid or "").strip()
+        if not s:
+            return "-"
+        return snap.strategy_display_names.get(s.upper(), s)
+
     def _strat_button_label(self, snap: ReadOnlySnapshot, sid: str) -> str:
         det = snap.strategy_details.get(sid) or {}
         op = int(det.get("open", 0) or 0)
@@ -1110,7 +1118,7 @@ class MenuRenderer:
             lines = [
                 f"<b>{total_s} strateji</b> · Salt okunur",
                 "Yalnızca ana grup otomatik sinyal bildirimi üretir.",
-                f"<blockquote>Ana liste: {_esc(', '.join(snap.main_strategies))}</blockquote>",
+                f"<blockquote>Ana liste: {_esc(', '.join(self._sname(snap, s) for s in snap.main_strategies))}</blockquote>",
             ]
             tier_row = [(f"Ana · {len(snap.main_strategies)}", "m:str:main")]
             if snap.shadow_strategies:
@@ -1196,7 +1204,9 @@ class MenuRenderer:
         page = min(page, total_pages)
         route = f"m:strd:{tier}:{sid}:{page}"
 
-        lines = [f"<b>{_esc(sid)}</b> · {_esc(tier_label)} · Ort. {_fmt_r(avg_r)}"]
+        dname = self._sname(snap, sid)
+        title_s = f"{dname} ({sid})" if dname != sid else sid
+        lines = [f"<b>{_esc(title_s)}</b> · {_esc(tier_label)} · Ort. {_fmt_r(avg_r)}"]
         if not combined:
             lines.append("Bu strateji için henüz açık veya kapanmış sanal işlem kaydı yok.")
         else:

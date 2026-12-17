@@ -214,6 +214,10 @@ def test_32_strategy_open_close_isolation_and_telegram_tracking(tmp_path: Path, 
     monkeypatch.setattr(tracker, "_scan_all_32_on_latest_bar", _fake_scan_open)
 
     strat_cfg = json.loads((REPO_TRADER / "config" / "paper_strategies.json").read_text(encoding="utf-8"))
+    strat_cfg["tiers"]["main"]["notify"] = True
+    strat_cfg["tiers"]["main"]["strategies"] = [s for s in strat_cfg["tiers"]["main"]["strategies"] if s not in ("S03A", "S01A")]
+    strat_cfg["tiers"]["main"]["notify"] = True
+    strat_cfg["tiers"]["main"]["strategies"] = [s for s in strat_cfg["tiers"]["main"]["strategies"] if s not in ("S03A", "S01A")]
     strat_cfg["tiers"]["shadow"]["strategies"] = ["S03A"]
     strat_cfg["tiers"]["hidden_archive"]["strategies"] = ["S01A"]
     for s in ("S03A", "S01A"):
@@ -256,7 +260,7 @@ def test_32_strategy_open_close_isolation_and_telegram_tracking(tmp_path: Path, 
         universe_path=REPO_TRADER / "config" / "universe.production.json",
     )
     snap1 = load_readonly_snapshot(cfg, now_fn=lambda: bar_219_close + timedelta(minutes=5))
-    assert len(snap1.strategy_details) == 12
+    assert len(snap1.strategy_details) == 32
     assert snap1.strategy_details["C10"]["open"] == 1
     assert snap1.strategy_details["S03A"]["open"] == 1
     assert snap1.strategy_details["S01A"]["open"] == 1

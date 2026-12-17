@@ -1,5 +1,6 @@
 """GÖREV-12D bildirim motoru, ilk açılış geçmiş atlama, tekrar koruma ve PNG grafik testleri."""
 from __future__ import annotations
+from dataclasses import replace
 
 import json
 from datetime import datetime, timedelta, timezone
@@ -86,6 +87,9 @@ def test_initial_startup_skips_existing_history_and_dedups_across_restart(tmp_pa
     ]
     notif_path.write_text("\n".join(old_lines) + "\n", encoding="utf-8")
 
+    sp = tmp_path / "notify_test_strat.json"
+    sp.write_text(json.dumps({"tiers": {"main": {"notify": True, "strategies": ["C10", "C14", "C16", "C20", "C08"]}}}), encoding="utf-8")
+    cfg = replace(cfg, strategies_path=sp)
     tr1 = FakeTransport()
     bot1 = ControlCenterBot(cfg, http_post=tr1, now_fn=lambda: now)
     assert bot1.notifier.poll_signal_notifications() == 0

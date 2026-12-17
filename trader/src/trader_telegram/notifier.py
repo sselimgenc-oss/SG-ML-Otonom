@@ -214,6 +214,21 @@ def build_periodic_summary(snap: ReadOnlySnapshot, *, period: str) -> str:
     return _safe_msg_html("\n".join(lines))
 
 
+
+def _is_main_notify_enabled(cfg: ControlCenterConfig) -> bool:
+    try:
+        p = Path(cfg.strategies_path)
+        if p.is_file():
+            doc = json.loads(p.read_text(encoding="utf-8"))
+            tiers = doc.get("tiers") if isinstance(doc, Mapping) else None
+            main_t = tiers.get("main") if isinstance(tiers, Mapping) else None
+            if isinstance(main_t, Mapping) and "notify" in main_t:
+                return bool(main_t["notify"])
+    except Exception:
+        pass
+    return True
+
+
 class ControlCenterNotifier:
     """Salt-okunur notifications_main.jsonl izleyicisi ve tekrar-korumalı gönderici."""
 
@@ -244,6 +259,11 @@ class ControlCenterNotifier:
 
         raw_bytes = path.read_bytes()
         file_size = len(raw_bytes)
+        if not _is_main_notify_enabled(self.cfg):
+            wm_s = self.state.get_watermark()
+            if file_size != wm_s.get("byte_offset") or not wm_s.get("initialized"):
+                self.state.save_watermark(byte_offset=file_size, seen_ids=list(wm_s.get("seen_ids", [])), initialized=True)
+            return 0
         wm = self.state.get_watermark()
         seen: list[str] = list(wm["seen_ids"])
         seen_set: set[str] = set(seen)

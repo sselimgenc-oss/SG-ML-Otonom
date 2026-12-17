@@ -115,7 +115,7 @@ def test_paper_strategy_contract_32_tiers_and_guards():
     shadow = tiers["shadow"]["strategies"]
     hidden = tiers["hidden_archive"]["strategies"]
 
-    expected_main = ["C09", "C10", "C14", "C12", "C04", "C05", "C08", "C17", "C24", "C15"]
+    expected_main = ['C16', 'C09', 'C10', 'C15', 'C11', 'S03A', 'S03B', 'C14', 'C06', 'C12', 'C13', 'S01A', 'S01B', 'C04', 'C01', 'C05', 'C07', 'S04A', 'S02A', 'S02B', 'C08', 'C20', 'C21', 'C03', 'C02', 'C19', 'C23', 'C24', 'C17', 'C22', 'C18', 'S05A']
     assert main == expected_main
     assert shadow == []
     assert hidden == []
@@ -155,6 +155,8 @@ def test_candidate_ids_all_c01_to_c24_defined():
 
 
 def test_scan_candidate_signals_matches_faz_e5_script():
+    if not (Path(__file__).resolve().parents[1] / 'scripts' / 'faz_e5_candidate_research.py').is_file():
+        pytest.skip('faz_e5_candidate_research.py arşivlendi')
     e5_mod = _load_e5_script_module()
     assert tuple(e5_mod.CANDIDATE_STRATEGIES) == tuple(CANDIDATE_IDS)
 

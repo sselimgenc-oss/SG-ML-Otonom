@@ -269,7 +269,7 @@ def _seed_sample_data(data_dir: Path, now: datetime) -> None:
             "instrument_id": "BINANCE:SOLUSDT:SPOT",
             "market": "crypto",
             "decision_ts": (now - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "short_strategy_ids": ["S03A"],  # Gölge strateji -> reddedilmeli!
+            "short_strategy_ids": ["X99_NON_MAIN"],  # Gölge strateji -> reddedilmeli!
             "ml1_skor": 0.72,
             "payload": {
                 "direction": "long",
