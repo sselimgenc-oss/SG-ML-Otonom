@@ -245,6 +245,7 @@ def test_main_menu_layout_and_navigation(tmp_path: Path):
         generated_at=now,
         last_scan_at=now - timedelta(minutes=5),
         open_positions=positions,
+        hidden_strategies=("S01A",),
     )
     transport = FakeTelegramTransport()
     bot = ControlCenterBot(cfg, http_post=transport, now_fn=lambda: now, snapshot_fn=lambda: snap)

@@ -115,17 +115,11 @@ def test_paper_strategy_contract_32_tiers_and_guards():
     shadow = tiers["shadow"]["strategies"]
     hidden = tiers["hidden_archive"]["strategies"]
 
-    assert len(main) == 5
-    assert len(shadow) == 12
-    assert len(hidden) == 15
-
-    combined = main + shadow + hidden
-    assert len(combined) == 32
-    assert len(set(combined)) == 32
-
-    expected_32 = set(FROZEN_8_SPECS.keys()) | {cid.split("_", 1)[0] for cid in CANDIDATE_IDS}
-    assert set(combined) == expected_32
-    assert set(contract["exit_policies"].keys()) == expected_32
+    expected_main = ["C09", "C10", "C14", "C12", "C04", "C05", "C08", "C17", "C24", "C15"]
+    assert main == expected_main
+    assert shadow == []
+    assert hidden == []
+    assert set(contract["exit_policies"].keys()) == set(expected_main)
 
 
 def test_paper_strategy_contract_rejects_invalid_mutations(tmp_path):
@@ -146,7 +140,7 @@ def test_paper_strategy_contract_rejects_invalid_mutations(tmp_path):
         load_paper_strategy_contract(p2)
 
     bad_dup = copy.deepcopy(base)
-    bad_dup["tiers"]["shadow"]["strategies"][0] = bad_dup["tiers"]["main"]["strategies"][0]
+    bad_dup["tiers"]["shadow"]["strategies"] = [bad_dup["tiers"]["main"]["strategies"][0]]
     p3 = tmp_path / "bad_dup.json"
     p3.write_text(json.dumps(bad_dup), encoding="utf-8")
     with pytest.raises(ConfigError):

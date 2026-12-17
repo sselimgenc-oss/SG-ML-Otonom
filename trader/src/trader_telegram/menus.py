@@ -1094,26 +1094,45 @@ class MenuRenderer:
 
     def _render_strategies(self, snap: ReadOnlySnapshot, sub: str, page: int) -> ScreenView:
         if sub == "overview":
+            if not snap.shadow_strategies and not snap.hidden_strategies:
+                lines = [
+                    f"<b>{len(snap.main_strategies)} Ana Strateji</b> · Salt okunur",
+                    "Tüm stratejiler aktiftir; detay için dokunun.",
+                ]
+                sids = snap.main_strategies
+                rows = [
+                    [(self._strat_button_label(snap, s), f"m:strd:main:{s}:1") for s in sids[i : i + 2]]
+                    for i in range(0, len(sids), 2)
+                ]
+                rows.append(_nav_footer("m:str", "m:more"))
+                return self._banner_view(snap, "Stratejiler", "\n".join(lines), rows)
             total_s = len(snap.main_strategies) + len(snap.shadow_strategies) + len(snap.hidden_strategies)
             lines = [
                 f"<b>{total_s} strateji</b> · Salt okunur",
                 "Yalnızca ana grup otomatik sinyal bildirimi üretir.",
                 f"<blockquote>Ana liste: {_esc(', '.join(snap.main_strategies))}</blockquote>",
             ]
-            rows = [
-                [(f"Ana · {len(snap.main_strategies)}", "m:str:main"), (f"Gölge · {len(snap.shadow_strategies)}", "m:shw:1")],
-                [(f"Arşiv · {len(snap.hidden_strategies)}", "m:str:hidden:1")],
-                _nav_footer("m:str", "m:more"),
-            ]
+            tier_row = [(f"Ana · {len(snap.main_strategies)}", "m:str:main")]
+            if snap.shadow_strategies:
+                tier_row.append((f"Gölge · {len(snap.shadow_strategies)}", "m:shw:1"))
+            rows = [tier_row]
+            if snap.hidden_strategies:
+                rows.append([(f"Arşiv · {len(snap.hidden_strategies)}", "m:str:hidden:1")])
+            rows.append(_nav_footer("m:str", "m:more"))
             return self._banner_view(snap, "Stratejiler", "\n".join(lines), rows)
 
         if sub == "main":
             lines = [
                 f"<b>{len(snap.main_strategies)} Ana Strateji</b>",
-                "Yalnızca bu stratejiler otomatik bildirim üretir. Detay için dokunun.",
+                "Detay için stratejiye dokunun.",
             ]
-            rows = [[(self._strat_button_label(snap, sid), f"m:strd:main:{sid}:1")] for sid in snap.main_strategies]
-            rows.append(_nav_footer("m:str:main", "m:str"))
+            sids = snap.main_strategies
+            rows = [
+                [(self._strat_button_label(snap, s), f"m:strd:main:{s}:1") for s in sids[i : i + 2]]
+                for i in range(0, len(sids), 2)
+            ]
+            back_r = "m:more" if (not snap.shadow_strategies and not snap.hidden_strategies) else "m:str"
+            rows.append(_nav_footer("m:str:main", back_r))
             return self._banner_view(snap, "Ana stratejiler", "\n".join(lines), rows)
 
         # sub == "hidden" (Gizli Arşiv — 5'erli sayfalı)

@@ -1346,7 +1346,9 @@ def run_paper_runner(
                     f_clean[fid] = v
 
                 short_sid = sig["short_strategy_id"]
-                tier = strategy_tier_map[short_sid]
+                tier = strategy_tier_map.get(short_sid)
+                if tier is None:
+                    continue
                 exit_policy = exit_policies_map[short_sid][market]
                 risk_pct = risk_pct_by_market[market]
 

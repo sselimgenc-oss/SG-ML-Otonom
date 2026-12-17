@@ -253,7 +253,7 @@ def _seed_sample_data(data_dir: Path, now: datetime) -> None:
             "instrument_id": "BINANCE:ETHUSDT:SPOT",
             "market": "crypto",
             "decision_ts": (now - timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "short_strategy_ids": ["C16"],
+            "short_strategy_ids": ["C09"],
             "ml1_skor": 0.61,
             "payload": {
                 "direction": "long",

@@ -213,10 +213,18 @@ def test_32_strategy_open_close_isolation_and_telegram_tracking(tmp_path: Path, 
 
     monkeypatch.setattr(tracker, "_scan_all_32_on_latest_bar", _fake_scan_open)
 
+    strat_cfg = json.loads((REPO_TRADER / "config" / "paper_strategies.json").read_text(encoding="utf-8"))
+    strat_cfg["tiers"]["shadow"]["strategies"] = ["S03A"]
+    strat_cfg["tiers"]["hidden_archive"]["strategies"] = ["S01A"]
+    for s in ("S03A", "S01A"):
+        strat_cfg["exit_policies"][s] = {"crypto": "EX-D", "us": "EX-D", "bist": "EX-D", "bist_usd": "EX-D", "commodity": "EX-D"}
+    test_strat_path = tmp_path / "paper_strategies_test.json"
+    test_strat_path.write_text(json.dumps(strat_cfg), encoding="utf-8")
+
     res1 = tracker.run_live_paper_step(
         bars_db_path=bars_db,
         universe_path=REPO_TRADER / "config" / "universe.production.json",
-        paper_strategies_path=REPO_TRADER / "config" / "paper_strategies.json",
+        paper_strategies_path=test_strat_path,
         learner_dir=learner_dir,
         markets=("crypto",),
         now_utc=bar_219_close + timedelta(minutes=2),
@@ -244,11 +252,11 @@ def test_32_strategy_open_close_isolation_and_telegram_tracking(tmp_path: Path, 
         user_id=1001,
         data_dir=learner_dir,
         state_dir=state_dir,
-        strategies_path=REPO_TRADER / "config" / "paper_strategies.json",
+        strategies_path=test_strat_path,
         universe_path=REPO_TRADER / "config" / "universe.production.json",
     )
     snap1 = load_readonly_snapshot(cfg, now_fn=lambda: bar_219_close + timedelta(minutes=5))
-    assert len(snap1.strategy_details) == 32
+    assert len(snap1.strategy_details) == 12
     assert snap1.strategy_details["C10"]["open"] == 1
     assert snap1.strategy_details["S03A"]["open"] == 1
     assert snap1.strategy_details["S01A"]["open"] == 1
@@ -283,7 +291,7 @@ def test_32_strategy_open_close_isolation_and_telegram_tracking(tmp_path: Path, 
     res2 = tracker.run_live_paper_step(
         bars_db_path=bars_db,
         universe_path=REPO_TRADER / "config" / "universe.production.json",
-        paper_strategies_path=REPO_TRADER / "config" / "paper_strategies.json",
+        paper_strategies_path=test_strat_path,
         learner_dir=learner_dir,
         markets=("crypto",),
         now_utc=bar_220_close + timedelta(minutes=2),

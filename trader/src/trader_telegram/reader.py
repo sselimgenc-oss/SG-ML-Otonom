@@ -888,5 +888,5 @@ def load_readonly_snapshot(
         hidden_summary=hidden_summary,
         strategy_details=strategy_details,
         system_warnings=tuple(warnings),
-        version_label="main (12C-32S-UX)",
+        version_label="main (10S-UX)",
     )
