@@ -40,9 +40,9 @@ def parse_existing_service_args(service_text: str) -> dict[str, str]:
             info["workdir"] = s.split("=", 1)[1].strip()
         elif s.startswith("ExecStart="):
             cmd = s.split("=", 1)[1].strip()
-            parts = cmd.split()
-            if parts:
-                info["python"] = parts[0]
+            m_py = re.search(r"(/\S*python\S*)", cmd)
+            if m_py:
+                info["python"] = m_py.group(1).strip("'\"")
             for flag, key in (("--bars-db", "bars_db"), ("--learner-dir", "learner_dir"), ("--sync-dest", "sync_dest")):
                 m = re.search(rf"{flag}[=\s]+(\S+)", cmd)
                 if m:

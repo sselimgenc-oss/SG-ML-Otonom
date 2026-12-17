@@ -32,6 +32,7 @@ def test_keyless_blocks_live_mode_and_research_db(tmp_path: Path):
     with pytest.raises(LiveExecutionDisabledError):
         mod.run_multi_market_update(
             bars_db_path=tmp_path / "paper_live_bars.sqlite",
+            learner_dir=tmp_path / "learner",
             status_out_path=tmp_path / "status.json",
             now_override=now,
             mode="live",
@@ -39,6 +40,7 @@ def test_keyless_blocks_live_mode_and_research_db(tmp_path: Path):
     with pytest.raises(ValueError, match="faz_d_bars.sqlite"):
         mod.run_multi_market_update(
             bars_db_path=tmp_path / "faz_d_bars.sqlite",
+            learner_dir=tmp_path / "learner",
             status_out_path=tmp_path / "status.json",
             now_override=now,
             mode="paper",
@@ -76,6 +78,7 @@ def test_keyless_updates_all_69_us_bist_commodity_with_closed_bars_only(tmp_path
     db_path = tmp_path / "paper_live_bars.sqlite"
     res = mod.run_multi_market_update(
         bars_db_path=db_path,
+        learner_dir=tmp_path / "learner",
         status_out_path=tmp_path / "multi_status.json",
         now_override=now,
         http_get=_mock_yahoo,
