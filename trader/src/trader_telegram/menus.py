@@ -743,7 +743,7 @@ class MenuRenderer:
                 direction = str(sig.get("direction") or "").upper()
                 strats = "+".join(self._sname(snap, x) for x in (sig.get("strategies") or [str(sig.get("strategy_id") or "-")]))
                 exp = str(sig.get("expiry_tsi") or "")
-                rows.append([(f"{star}{_short_sym(sym, 9)} · {direction} · {strats[:8]}", f"m:sigd:{idx - 1}:{market}:{page}")])
+                rows.append([(f"{star}{_short_sym(sym, 9)} · {direction} · {strats[:14]}", f"m:sigd:{idx - 1}:{market}:{page}")])
                 if exp:
                     lines.append(f"{idx}) <b>{_esc(sym)}</b> {direction} ({_esc(strats)}) · Son: {_esc(exp)}")
             if total_pages > 1:
