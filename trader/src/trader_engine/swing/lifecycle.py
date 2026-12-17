@@ -319,6 +319,16 @@ def format_dry_run_telegram(
         "actionable_entry": is_actionable_entry_stage(stage),
         "stage": stage.value,
         "group_id": group_id,
+        "direction": direction,
+        "timeframe": timeframe,
+        "signal_close": round(float(signal_close), 6),
+        "initial_stop": round(float(initial_stop), 6),
+        "entry_zone": [round(float(entry_zone[0]), 6), round(float(entry_zone[1]), 6)],
+        "exit_policy": exit_policy,
+        "timestamps": {
+            "bar_close_ts": timestamps.bar_close_ts.isoformat(),
+            "expiry_ts": timestamps.expiry_ts.isoformat(),
+        },
         "text": text,
     }
 
