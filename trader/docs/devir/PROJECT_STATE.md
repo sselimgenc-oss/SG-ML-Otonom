@@ -1,3 +1,5 @@
+> **Güncel Not (2026-12-17):** Aktif sözleşme `config/paper_strategies.json` üzerinde **32 bağımsız Ana strateji** (`one_position_per_instrument=false`, `notify=false`, 5 aile Türkçe isimleri) ve `config/universe.production.json` üzerinde **104 enstrüman**dır. Eski Binance Futures / live servis dosyaları temizlenmiştir.
+
 # SG-ML-Otonom — Proje Durumu (`PROJECT_STATE.md`)
 
 - **Güncelleme Tarihi**: 2026-12-14 (Paket 1 Windows Uyumluluğu + Paket 2 FAZ C Gerçek Entegrasyon ve Kalite Kapanışı)

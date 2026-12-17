@@ -1,3 +1,5 @@
+> **Güncel Not (2026-12-17):** Aktif sözleşme `config/paper_strategies.json` üzerinde **32 bağımsız Ana strateji** (`one_position_per_instrument=false`, `notify=false`, 5 aile Türkçe isimleri) ve `config/universe.production.json` üzerinde **104 enstrüman**dır. Eski Binance Futures / live servis dosyaları temizlenmiştir.
+
 # Bilinen Sorunlar, Denetim Kanıtları ve Açık Kısıtlar (`KNOWN_ISSUES.md`)
 
 - **Güncelleme Tarihi**: 2026-12-14 (`TD-020` / `TD-021` + FAZ D Kripto-29)

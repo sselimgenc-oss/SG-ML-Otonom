@@ -2597,7 +2597,7 @@ class Engine:
             with self.state.tx():
                 self.state.update_position(pos.trade_id, status="open", exit_client_id=None, exit_reason=None)
             if not self.is_paper:
-                self.orders._count_exit_failure(pos.trade_id)       # noqa: SLF001  F16: reddedilen cikis de sayilir
+                self.orders._count_exit_failure(pos.trade_id)       # noqa: SLF001  # F16: reddedilen cikis de sayilir
         elif row.role == "stop" and pos.status == "open":
             log.critical("stop reddedildi trade %s (%s): mutabakat yeniden kuracak", pos.trade_id, e.detail)
             self._block("stop_failed")
@@ -4147,7 +4147,8 @@ class Engine:
 
 # ====================================================================== insa
 def _build_live_broker(cfg: EngineConfig, clock: Clock | None, env: Mapping[str, str]):
-    """11 §6.2 adim 1: load_keys -> SignedRestClient -> LiveBroker -> startup_check (EngineExit 8/5)."""
+    """Canli broker kalici olarak kaldirildi."""
+    raise LiveExecutionDisabledError("canli broker kalici olarak kaldirildi")
     from .brokers.binance_futures import LiveBroker
     from .clock import SystemClock
     from .config import check_live_confirm, load_keys

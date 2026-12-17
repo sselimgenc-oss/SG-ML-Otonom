@@ -599,17 +599,8 @@ def check_key_collision(key: str, secret: str, env: Mapping[str, str]) -> None:
 
 
 def load_keys(env: Mapping[str, str]) -> tuple[str, str]:
+    """Canli/testnet API anahtari okuma kalici olarak kapatildi."""
     raise LiveExecutionDisabledError("gercek/testnet API anahtari okuma FAZ A ile kalici olarak kapatildi")
-    """11 §3.2: (BINANCE_API_KEY, BINANCE_API_SECRET). Eksik/bos/bosluklu/<32 karakter => ConfigError('keys_missing').
-    Iletide yalniz degisken adi vardir, deger asla."""
-    out = []
-    for name in _KEY_VARS:
-        v = env.get(name)
-        if not isinstance(v, str) or len(v) < 32 or any(c.isspace() for c in v):
-            raise ConfigError(f"keys_missing: {name}")
-        out.append(v)
-    check_key_collision(out[0], out[1], env)       # 5c: yalniz ozet karsilastirmasi; deger iletiye yazilmaz
-    return out[0], out[1]
 
 
 def check_live_confirm(cfg: "EngineConfig", env: Mapping[str, str] | None = None) -> None:

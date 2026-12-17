@@ -1,3 +1,11 @@
+# SG-ML-Otonom — Güncel Üretim Durumu (Paper Modu)
+
+- **Çalışma Modu:** Salt-okunur / Sanal İşlem (`paper`), canlı/testnet emir gönderimi kalıcı olarak kilitli (`LiveExecutionDisabledError`; eski Binance Futures broker kodları kaldırıldı).
+- **Aktif Stratejiler:** **32 bağımsız strateji** tamamı `main` katmanında (`one_position_per_instrument: false`, birbirini bloklamadan yarışır; `shadow: []`, `hidden_archive: []`).
+- **Telegram Arayüzü:** **Sessiz pano modu** (`notify: false`, anlık push kapalı) ve **5 aile Türkçe isimleri** (`Kırılım-1..7`, `Sıkışma-1..6`, `Pullback-1..7`, `Dip-1..5`, `Trend-1..7`).
+- **Aktif Evren:** **104 enstrüman** (`35` Kripto 4H/1D, `30` ABD 1D, `30` BIST 1D, `9` Emtia 1D) — kaynak: `trader/config/universe.production.json`.
+- **Sunucu Servisleri:** Canlı VM systemd birimleri `trader/deploy/systemd/` altında senkronizedir.
+
 # SG-ML-Otonom
 
 Çoklu piyasa (BIST, ABD Hisse, Kripto, Emtia) uzun-yönlü (long-only) swing sinyal ve paper takip sistemi.

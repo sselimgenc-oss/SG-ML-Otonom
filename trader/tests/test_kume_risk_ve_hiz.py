@@ -83,7 +83,7 @@ def test_ayar_yuklenir_ve_risk_config_kume_tasir():
     assert {n: c for n, _p, c in rc.kume_risk} == {"kripto": 0.20, "emtia": 0.10}
     assert {n: set(p) for n, p, _c in rc.kume_risk} == {"kripto": {"BTC/USDT"}, "emtia": {"XAU/USDT"}}
     from trader_engine.errors import LiveExecutionDisabledError
-    with pytest.raises(LiveExecutionDisabledError):
+    with pytest.raises((LiveExecutionDisabledError, ConfigError)):
         load_cli_config(CONFIG, "learner", "live")
 
 
@@ -104,6 +104,8 @@ def test_ayar_dogrulama(mod):
 
 
 def test_paper_live_kume_esit():
+    if not (CONFIG / "engine.live.json").is_file():
+        pytest.skip("engine.live.json canlı temizliğinde kaldırıldı")
     p = json.loads((CONFIG / "engine.paper.json").read_text())["kume_risk"]
     l = json.loads((CONFIG / "engine.live.json").read_text())["kume_risk"]
     assert set(p["kumeler"]).issubset(set(l["kumeler"]))

@@ -3,7 +3,7 @@
 
 - Sıfır piyasa API anahtarı (Yahoo Finance public chart, yalnız kapanmış 1D mumlar).
 - Kapanmış 1D barlarından haftalık (1W) HTF barlarını üretir ve 32 stratejiyi
-  (5 Ana + 12 Gölge + 15 Gizli Arşiv) canlı sanal işlem takipçisi üzerinden çalıştırır.
+  (32 Bağımsız Ana Strateji — paper_strategies.json) canlı sanal işlem takipçisi üzerinden çalıştırır.
 - Yalnızca 5 Ana Strateji (C10, C14, C16, C20, C08) notifications_main.jsonl dosyasına giriş/kapanış
   bildirimi yazar; Gölge ve Gizli Arşiv ASLA bildirim üretmez.
 - Canlı/testnet emir kilidi (LiveExecutionDisabledError) ve araştırma holdout deposu (faz_d_bars.sqlite) koruması aktiftir.
@@ -448,7 +448,7 @@ def run_multi_market_update(
         except Exception:  # noqa: BLE001
             usdtry_rate = None
 
-    # 32 Strateji (5 Ana + 12 Gölge + 15 Gizli Arşiv) canlı sanal işlem adımı
+    # 32 Strateji (32 Bağımsız Ana Strateji — paper_strategies.json) canlı sanal işlem adımı
     tracker_res = TRACKER.run_live_paper_step(
         bars_db_path=bars_db_path,
         universe_path=universe_path,
