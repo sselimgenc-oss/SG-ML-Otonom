@@ -6,7 +6,7 @@ Güvenlik ve bütünlük ilkeleri:
 - Eksik veride sayı uydurulmaz ('Veri yok' + gerekçe).
 - Farklı para birimleri (TRY, USD, USDT) doğrudan toplanmaz; ortak ölçü R'dir.
 - Eski/süresi dolmuş bildirim kayıtları güncel sinyal gibi gösterilmez.
-- Yalnızca 5 Ana Strateji (paper_strategies.json -> main) aktif sinyal listesine alınır.
+- Yalnızca 10 Ana Strateji (paper_strategies.json -> main) aktif sinyal listesine alınır.
 """
 from __future__ import annotations
 
@@ -230,7 +230,7 @@ def _read_notifications_jsonl(
     now: datetime,
     risk_map: Mapping[str, float],
 ) -> tuple[list[dict[str, Any]], int]:
-    """notifications_main.jsonl okur: yalnız 5 Ana Strateji ve süresi dolmamış aktif giriş sinyalleri."""
+    """notifications_main.jsonl okur: yalnız 10 Ana Strateji ve süresi dolmamış aktif giriş sinyalleri."""
     if not path.is_file():
         return [], 0
     active: list[dict[str, Any]] = []
@@ -603,7 +603,7 @@ def load_readonly_snapshot(
     now = (now_fn or (lambda: datetime.now(UTC)))().astimezone(UTC)
 
     # 1. Onaylı strateji ve evren sözleşmeleri
-    main_s = ("C10", "C14", "C16", "C20", "C08")
+    main_s = ("C09", "C10", "C14", "C12", "C04", "C05", "C08", "C17", "C24", "C15")
     shadow_s = (
         "S03A", "S05A", "C09", "C06", "C15", "C19",
         "C03", "C17", "C05", "C18", "C23", "C24",
@@ -624,9 +624,9 @@ def load_readonly_snapshot(
             h_list = (tiers.get("hidden_archive") or {}).get("strategies")
             if isinstance(m_list, list) and m_list:
                 main_s = tuple(str(x) for x in m_list)
-            if isinstance(s_list, list) and s_list:
+            if isinstance(s_list, list):
                 shadow_s = tuple(str(x) for x in s_list)
-            if isinstance(h_list, list) and h_list:
+            if isinstance(h_list, list):
                 hidden_s = tuple(str(x) for x in h_list)
         rules = strat_doc.get("rules") or {}
         if isinstance(rules, Mapping) and isinstance(rules.get("risk_pct_by_market"), Mapping):

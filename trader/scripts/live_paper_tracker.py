@@ -515,6 +515,8 @@ def _scan_all_32_on_latest_bar(
         htf_bars,
         instrument_id=meta.instrument_id,
         timeframe=timeframe,
+        allow_holdout=True,
+        include_last_bar=True,
     )
     for s in cand_sigs:
         if int(s.get("bar_index", -1)) != latest_idx:
@@ -1374,7 +1376,8 @@ def run_live_paper_step(
                     for sig in raw_sigs:
                         dts: datetime = sig["decision_ts"]
                         short_sid = sig["short_strategy_id"]
-                        tier = strategy_tier_map[short_sid]
+                        tier = strategy_tier_map.get(short_sid)
+                        if tier is None: continue
                         exit_pol = exit_policies_map.get(short_sid, {}).get(mkt, "EX-D")
 
                         htf_causal = [b for b in htf_bars if b.close_ts <= dts][-200:]

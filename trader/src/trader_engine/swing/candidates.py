@@ -265,6 +265,8 @@ def scan_candidate_signals(
     instrument_id: str,
     timeframe: str,
     lh_series: Sequence[float | None] | None = None,
+    allow_holdout: bool = False,
+    include_last_bar: bool = False,
 ) -> list[dict[str, Any]]:
     """C01..C24 aday stratejileri için sıfır lookahead sinyal taraması."""
     n = len(ltf_bars)
@@ -313,9 +315,10 @@ def scan_candidate_signals(
     last_fired: dict[str, int] = {s: -10_000 for s in CANDIDATE_IDS}
     signals: list[dict[str, Any]] = []
 
-    for t in range(200, n - 1):
+    end_t = n if include_last_bar else (n - 1)
+    for t in range(200, end_t):
         bar = ltf_bars[t]
-        if bar.close_ts >= SWING_HOLDOUT_START:
+        if not allow_holdout and bar.close_ts >= SWING_HOLDOUT_START:
             break
 
         a_t = atr14[t]
@@ -731,29 +734,19 @@ def load_paper_strategy_contract(path: str | Path = "config/paper_strategies.jso
     if not isinstance(tiers, dict):
         raise ConfigError("paper_strategies sözleşmesinde 'tiers' sözlüğü zorunludur")
 
-    expected_counts = (("main", 5), ("shadow", 12), ("hidden_archive", 15))
+    tier_min = (("main", 1), ("shadow", 0), ("hidden_archive", 0))
     all_strategies: list[str] = []
-    for tier_name, expected_n in expected_counts:
+    for tier_name, min_n in tier_min:
         tier_obj = tiers.get(tier_name)
-        if not isinstance(tier_obj, dict):
-            raise ConfigError(f"tiers.{tier_name} nesnesi eksik")
+        if not isinstance(tier_obj, dict): raise ConfigError(f"tiers.{tier_name} eksik")
         strats = tier_obj.get("strategies")
-        if not isinstance(strats, list) or not all(isinstance(s, str) and s for s in strats):
-            raise ConfigError(f"tiers.{tier_name}.strategies geçerli dize listesi olmalıdır")
-        if len(strats) != expected_n:
-            raise ConfigError(
-                f"tiers.{tier_name} tam {expected_n} strateji içermelidir, bulunan: {len(strats)}"
-            )
+        if not isinstance(strats, list) or not all(isinstance(s, str) and s for s in strats): raise ConfigError(f"tiers.{tier_name}.strategies gecersiz")
+        if len(strats) < min_n: raise ConfigError(f"tiers.{tier_name} en az {min_n} olmali")
         all_strategies.extend(strats)
-
-    if len(all_strategies) != 32 or len(set(all_strategies)) != 32:
-        raise ConfigError(
-            f"toplam 32 benzersiz strateji zorunludur (toplam={len(all_strategies)}, benzersiz={len(set(all_strategies))})"
-        )
-
+    if len(all_strategies) != len(set(all_strategies)): raise ConfigError("yinelenen strateji olamaz")
     exit_policies = raw.get("exit_policies")
-    if not isinstance(exit_policies, dict) or set(exit_policies.keys()) != set(all_strategies):
-        raise ConfigError("exit_policies tüm 32 benzersiz stratejiyi kapsamalıdır")
+    if not isinstance(exit_policies, dict) or not set(all_strategies).issubset(set(exit_policies.keys())):
+        raise ConfigError("exit_policies tum aktif stratejileri kapsamali")
 
     return raw
 

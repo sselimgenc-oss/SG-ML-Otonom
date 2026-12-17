@@ -281,7 +281,7 @@ class ControlCenterBot:
             png = render_cumulative_r_png(
                 r_vals,
                 title="Kümülatif R Performans Kartı",
-                subtitle=f"5 Ana Strateji · {len(r_vals)} kapanan işlem · {fmt_tsi(snap.last_scan_at)}",
+                subtitle=f"10 Ana Strateji · {len(r_vals)} kapanan işlem · {fmt_tsi(snap.last_scan_at)}",
                 stats=perf_all,
             )
             filename = "performans_r_egrisi.png"

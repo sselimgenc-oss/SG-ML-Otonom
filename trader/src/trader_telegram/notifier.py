@@ -1,4 +1,4 @@
-"""GÖREV-12D otomatik bildirim motoru (yalnızca 5 Ana Strateji, ilk açılış geçmiş atlama, dedup).
+"""GÖREV-12D otomatik bildirim motoru (yalnızca 10 Ana Strateji, ilk açılış geçmiş atlama, dedup).
 
 Güvenlik ve teslim kuralları:
 - Yalnızca C10, C14, C16, C20, C08 (paper_strategies.json -> main) bildirim üretebilir.
@@ -209,7 +209,7 @@ def build_periodic_summary(snap: ReadOnlySnapshot, *, period: str) -> str:
         f"Kapanan: <b>{n}</b>  ·  Başarı: <b>{_esc(wr_txt)}</b>  ·  Kâr faktörü: <b>{_esc(pf_txt)}</b>",
         f"Açık pozisyon: <b>{len(snap.open_positions)}</b>  ·  Atlanan: <b>{skipped}</b>",
         "",
-        "<blockquote>ℹ️ Yalnızca 5 Ana Strateji dahildir; gölge ve gizli arşiv dışarıda tutulur.</blockquote>",
+        "<blockquote>ℹ️ Yalnızca 10 Ana Strateji dahildir; gölge ve gizli arşiv dışarıda tutulur.</blockquote>",
     ]
     return _safe_msg_html("\n".join(lines))
 
@@ -224,7 +224,7 @@ class ControlCenterNotifier:
         state: BotStateStore,
         *,
         now_fn: Callable[[], datetime] | None = None,
-        main_strategies: tuple[str, ...] = ("C10", "C14", "C16", "C20", "C08"),
+        main_strategies: tuple[str, ...] = ("C09", "C10", "C14", "C12", "C04", "C05", "C08", "C17", "C24", "C15"),
         risk_pct_by_market: Mapping[str, float] | None = None,
     ) -> None:
         self.cfg = cfg

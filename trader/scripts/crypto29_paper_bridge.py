@@ -183,6 +183,8 @@ def _scan_latest_main5_signals(
             bars_1d,
             instrument_id=inst.instrument_id,
             timeframe="4h",
+            allow_holdout=True,
+            include_last_bar=True,
         )
         latest_idx = len(bars_4h) - 1
         raw_sigs = [
@@ -196,7 +198,7 @@ def _scan_latest_main5_signals(
             atr_val = float(s["entry_atr"])
             if not (is_finite_num(entry_px) and is_finite_num(stop_px) and is_finite_num(atr_val)) or atr_val <= 0:
                 continue
-            stop_dist = (entry_px - stop_px) if s["direction"] == "long" else (stop_px - entry_px)
+            stop_dist = (entry_px - stop_px) if str(s.get("direction") or "long") == "long" else (stop_px - entry_px)
             if stop_dist <= 0 or (stop_dist / max(atr_val, EPS)) < min_risk_atr:
                 continue
             short_sid = CANDIDATE_FULL_TO_SHORT.get(str(s["strategy_id"]), str(s["strategy_id"]))
