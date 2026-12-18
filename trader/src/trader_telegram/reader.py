@@ -98,6 +98,10 @@ def _compute_period_perf(
     closed: list[dict[str, Any]],
     skipped: list[dict[str, Any]],
     since: datetime | None,
+    *,
+    history_truncated: bool = False,
+    history_limit: int | None = None,
+    total_available: int | None = None,
 ) -> dict[str, Any]:
     sel = [t for t in closed if since is None or (t["exit_ts"] is not None and t["exit_ts"] >= since)]
     sel_sk = [d for d in skipped if since is None or (d["ts"] is not None and d["ts"] >= since)]
@@ -135,6 +139,12 @@ def _compute_period_perf(
             bucket["total_r"] += float(t["r_multiple"])
 
     skip_counts = Counter(d["reason"] for d in sel_sk if d.get("reason"))
+    exit_dts = [t["exit_ts"] for t in sel if isinstance(t.get("exit_ts"), datetime)]
+    date_start = min(exit_dts).astimezone(UTC).isoformat() if exit_dts else None
+    date_end = max(exit_dts).astimezone(UTC).isoformat() if exit_dts else None
+    strat_ids = sorted(
+        {str(t.get("strategy_id") or "").strip().upper() for t in sel if str(t.get("strategy_id") or "").strip()}
+    )
 
     return {
         "n": n,
@@ -148,6 +158,13 @@ def _compute_period_perf(
         "by_market": {k: {"n": v["n"], "total_r": round(v["total_r"], 2)} for k, v in by_market.items()},
         "skipped_count": len(sel_sk),
         "skip_reasons": dict(skip_counts.most_common(4)),
+        "date_start": date_start,
+        "date_end": date_end,
+        "strategy_count": len(strat_ids),
+        "strategy_ids": strat_ids,
+        "history_truncated": bool(history_truncated),
+        "history_limit": int(history_limit) if (history_truncated and history_limit is not None) else None,
+        "total_available": int(total_available) if (history_truncated and total_available is not None) else None,
     }
 
 
@@ -778,6 +795,9 @@ def load_readonly_snapshot(
 
     # 3. ledger.sqlite (salt-okunur)
     closed_trades: list[dict[str, Any]] = []
+    closed_trades_truncated = False
+    closed_trades_limit: int | None = None
+    closed_trades_total: int | None = None
     skipped_decisions: list[dict[str, Any]] = []
     scored_decisions: list[float] = []
     ledger_path = cfg.data_dir / "ledger.sqlite"
@@ -788,6 +808,26 @@ def load_readonly_snapshot(
                 decisions = led.list_decisions()
                 raw_closed = led.list_closed_trades(None, None, P.CLOSED_MAX)
                 raw_open = led.list_open_trades()
+                if len(raw_closed) >= int(P.CLOSED_MAX):
+                    closed_trades_limit = int(P.CLOSED_MAX)
+                    try:
+                        with led._read() as conn:  # noqa: SLF001
+                            if getattr(led, "pano_baslangic", None) is not None:
+                                row_cnt = conn.execute(
+                                    "SELECT COUNT(*) FROM v_closed_trades WHERE bot=? AND exit_ts>=?",
+                                    (led.bot, led.pano_baslangic.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")),
+                                ).fetchone()
+                            else:
+                                row_cnt = conn.execute(
+                                    "SELECT COUNT(*) FROM v_closed_trades WHERE bot=?",
+                                    (led.bot,),
+                                ).fetchone()
+                            total_cnt = int(row_cnt[0]) if row_cnt else len(raw_closed)
+                        if total_cnt > len(raw_closed):
+                            closed_trades_truncated = True
+                            closed_trades_total = total_cnt
+                    except Exception:  # noqa: BLE001
+                        closed_trades_truncated = True
             finally:
                 led.close()
 
@@ -861,10 +901,38 @@ def load_readonly_snapshot(
     perf_by_period: dict[str, dict[str, Any]] = {}
     if closed_trades or skipped_decisions:
         perf_by_period = {
-            "day": _compute_period_perf(closed_trades, skipped_decisions, _day_start_tr_utc(now, 0)),
-            "week": _compute_period_perf(closed_trades, skipped_decisions, _day_start_tr_utc(now, 6)),
-            "month": _compute_period_perf(closed_trades, skipped_decisions, _day_start_tr_utc(now, 29)),
-            "all": _compute_period_perf(closed_trades, skipped_decisions, None),
+            "day": _compute_period_perf(
+                closed_trades,
+                skipped_decisions,
+                _day_start_tr_utc(now, 0),
+                history_truncated=closed_trades_truncated,
+                history_limit=closed_trades_limit,
+                total_available=closed_trades_total,
+            ),
+            "week": _compute_period_perf(
+                closed_trades,
+                skipped_decisions,
+                _day_start_tr_utc(now, 6),
+                history_truncated=closed_trades_truncated,
+                history_limit=closed_trades_limit,
+                total_available=closed_trades_total,
+            ),
+            "month": _compute_period_perf(
+                closed_trades,
+                skipped_decisions,
+                _day_start_tr_utc(now, 29),
+                history_truncated=closed_trades_truncated,
+                history_limit=closed_trades_limit,
+                total_available=closed_trades_total,
+            ),
+            "all": _compute_period_perf(
+                closed_trades,
+                skipped_decisions,
+                None,
+                history_truncated=closed_trades_truncated,
+                history_limit=closed_trades_limit,
+                total_available=closed_trades_total,
+            ),
         }
 
     # 5. ML1 özeti
@@ -1205,6 +1273,9 @@ def load_readonly_snapshot(
         expired_signals_count=expired_signals,
         open_positions=tuple(open_positions),
         closed_trades=tuple(closed_trades),
+        closed_trades_truncated=closed_trades_truncated,
+        closed_trades_limit=closed_trades_limit,
+        closed_trades_total=closed_trades_total,
         skipped_decisions=tuple(skipped_decisions),
         performance_by_period=perf_by_period,
         ml1_summary=ml1_summary,

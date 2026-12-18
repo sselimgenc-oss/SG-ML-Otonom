@@ -18,6 +18,7 @@ import re
 import struct
 import zlib
 from collections.abc import Mapping, Sequence
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +29,7 @@ BG_CARD = (26, 44, 61)         # #1A2C3D
 BG_TILE = (24, 52, 72)         # #183448 (yarı şeffaf cam kutu etkisi)
 BORDER = (52, 83, 100)         # #345364
 GRID_LINE = (38, 62, 84)       # #263E54
-ZERO_LINE = (84, 114, 140)     # #54728C
+ZERO_LINE = (112, 148, 178)    # #7094B2
 BAR_TRACK = (64, 88, 117)      # #405875
 TEXT_MAIN = (243, 248, 255)    # #F3F8FF
 TEXT_MUTED = (182, 203, 221)   # #B6CBDD
@@ -239,17 +240,175 @@ def _render_cumulative_r_stdlib(
     )
 
 
+def _fmt_tr_int(val: int) -> str:
+    return f"{int(val):,}".replace(",", ".")
+
+
+def _parse_iso_to_tr_date(raw: Any) -> str | None:
+    if raw is None:
+        return None
+    if isinstance(raw, datetime):
+        dt = raw if raw.tzinfo is not None else raw.replace(tzinfo=timezone.utc)
+    elif isinstance(raw, str) and raw.strip():
+        s = raw.strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        try:
+            dt = datetime.fromisoformat(s)
+        except ValueError:
+            return None
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+    else:
+        return None
+    tr_tz = timezone(timedelta(hours=3))
+    return dt.astimezone(tr_tz).strftime("%d.%m.%Y")
+
+
+def _format_date_range_label(
+    date_range: str | None,
+    perf_data: Mapping[str, Any] | None,
+) -> str:
+    if isinstance(date_range, str) and date_range.strip():
+        return date_range.strip()
+    if isinstance(perf_data, Mapping):
+        dr = perf_data.get("date_range")
+        if isinstance(dr, str) and dr.strip():
+            return dr.strip()
+        d0 = _parse_iso_to_tr_date(perf_data.get("date_start"))
+        d1 = _parse_iso_to_tr_date(perf_data.get("date_end"))
+        if d0 and d1:
+            return d0 if d0 == d1 else f"{d0} – {d1}"
+        if d0 or d1:
+            return d0 or d1 or ""
+    return "Tarih aralığı yok"
+
+
+def build_performance_card_metadata(
+    *,
+    period_label: str,
+    perf_data: Mapping[str, Any] | None,
+    r_values: Sequence[float],
+    date_range: str | None = None,
+    strategy_count: int | None = None,
+    history_truncated: bool = False,
+    history_limit: int | None = None,
+    total_available: int | None = None,
+) -> dict[str, Any]:
+    """Performans / Kümülatif R kartı metin ve kapsam özetini tek yerde üretir."""
+    vals = [float(v) for v in r_values]
+    pd_map = perf_data if isinstance(perf_data, Mapping) else {}
+    n_reported = int(pd_map.get("n", 0) or 0)
+    n = n_reported if n_reported > 0 else len(vals)
+
+    tot_r = pd_map.get("total_r")
+    if not isinstance(tot_r, (int, float)) and vals:
+        tot_r = math.fsum(vals)
+
+    wr = pd_map.get("win_rate")
+    if not isinstance(wr, (int, float)) and vals:
+        wr = (sum(1 for v in vals if v > 0.0) / len(vals)) * 100.0
+
+    # Strateji sayısı yalnız veri kapsamından geliyorsa gösterilir (sabit sayı yazılmaz).
+    sc: int | None = strategy_count if (isinstance(strategy_count, int) and strategy_count > 0) else None
+    if sc is None:
+        raw_sc = pd_map.get("strategy_count")
+        if isinstance(raw_sc, int) and raw_sc > 0:
+            sc = raw_sc
+
+    # Geçmiş sınırı kontrolü: açık bayrak, perf_data bayrağı veya gösterilen < toplam
+    trunc_flag = bool(history_truncated or pd_map.get("history_truncated"))
+    lim = history_limit if isinstance(history_limit, int) and history_limit > 0 else None
+    if lim is None:
+        raw_lim = pd_map.get("history_limit")
+        if isinstance(raw_lim, int) and raw_lim > 0:
+            lim = raw_lim
+    tot_avail = total_available if isinstance(total_available, int) and total_available > 0 else None
+    if tot_avail is None:
+        raw_tot = pd_map.get("total_available")
+        if isinstance(raw_tot, int) and raw_tot > 0:
+            tot_avail = raw_tot
+    if len(vals) > 0 and n_reported > len(vals):
+        trunc_flag = True
+        if tot_avail is None:
+            tot_avail = n_reported
+        if lim is None:
+            lim = len(vals)
+
+    truncation_text: str | None = None
+    if trunc_flag:
+        shown = len(vals) if len(vals) > 0 else (lim or n)
+        if tot_avail is not None and tot_avail > shown:
+            truncation_text = (
+                f"Geçmiş sınırı: son {_fmt_tr_int(shown)}/{_fmt_tr_int(tot_avail)} kayıt gösteriliyor"
+            )
+        elif lim is not None:
+            truncation_text = (
+                f"Geçmiş sınırı (son {_fmt_tr_int(lim)}): tüm kayıtlar gösterilemiyor"
+            )
+        else:
+            truncation_text = "Geçmiş sınırı nedeniyle tüm kayıtlar gösterilemiyor"
+
+    clean_period = (period_label or "Tüm dönem").strip()
+    trade_count_text = f"{_fmt_tr_int(n)} işlem"
+    scope_parts = [clean_period, trade_count_text]
+    if sc is not None and n > 0:
+        scope_parts.append(f"{_fmt_tr_int(sc)} strateji")
+    scope_text = " · ".join(scope_parts)
+
+    date_range_text = _format_date_range_label(date_range, pd_map) if n > 0 else "Tarih aralığı yok"
+
+    if isinstance(tot_r, (int, float)) and n > 0:
+        hero_text = f"{_fmt_tr_num(float(tot_r), 2, signed=True)} R"
+    else:
+        hero_text = "Veri yok"
+
+    last_cum_r = math.fsum(vals) if vals else (float(tot_r) if isinstance(tot_r, (int, float)) and n > 0 else None)
+    last_value_text = (
+        f"Son: {_fmt_tr_num(last_cum_r, 2, signed=True)} R"
+        if last_cum_r is not None and len(vals) >= 1
+        else None
+    )
+
+    wins = sum(1 for v in vals if v > 0.0) if (len(vals) == n and n > 0) else None
+    if wins is None and isinstance(pd_map.get("wins"), int) and n > 0:
+        wins = int(pd_map["wins"])
+
+    return {
+        "n": n,
+        "total_r": float(tot_r) if isinstance(tot_r, (int, float)) and n > 0 else None,
+        "win_rate": float(wr) if isinstance(wr, (int, float)) and n > 0 else None,
+        "wins": wins,
+        "strategy_count": sc if n > 0 else None,
+        "period_label": clean_period,
+        "trade_count_text": trade_count_text,
+        "scope_text": scope_text,
+        "date_range_text": date_range_text,
+        "hero_text": hero_text,
+        "last_value_text": last_value_text,
+        "last_cum_r": last_cum_r,
+        "history_truncated": trunc_flag,
+        "truncation_text": truncation_text,
+        "unit_note": "Risk birimi (R) · Parasal getiri değil",
+    }
+
+
 def _draw_curve_panel(
     img: Any,
     plot_box: tuple[int, int, int, int],
     r_values: Sequence[float],
+    *,
+    show_header: bool = True,
 ) -> None:
     x0, y0, x1, y1 = plot_box
+    box_h = y1 - y0
+    compact = box_h < 280 or not show_header
+
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle(plot_box, radius=16, fill=BG_CARD, outline=BORDER, width=1)
+    draw.rounded_rectangle(plot_box, radius=18, fill=BG_CARD, outline=BORDER, width=2)
 
     vals = [float(v) for v in r_values]
-    if len(vals) < 2:
+    if len(vals) < 1:
         return
 
     cum: list[float] = [0.0]
@@ -258,58 +417,112 @@ def _draw_curve_panel(
         acc += v
         cum.append(acc)
 
-    pad_l, pad_r, pad_t, pad_b = 76, 28, 20, 30
+    line_col = PROFIT_GREEN if cum[-1] > 0.0 else (LOSS_CORAL if cum[-1] < 0.0 else ACCENT_TEAL)
+
+    if compact:
+        pad_l, pad_r, pad_t, pad_b = 104, 28, 22, 36
+        f_axis = _load_font("bold", 20)
+        line_w = 5
+        dot_r = 7
+    else:
+        pad_l, pad_r, pad_t, pad_b = 148, 34, 72, 56
+        f_axis = _load_font("bold", 27)
+        f_hdr = _load_font("bold", 28)
+        f_pill = _load_font("bold", 28)
+        line_w = 6
+        dot_r = 10
+
+        # Panel başlığı (sol) ve Son değer rozeti (sağ)
+        draw.text((x0 + 24, y0 + 18), "Kümülatif R Eğrisi", fill=TEXT_MAIN, font=f_hdr)
+        last_lbl = f"Son: {_fmt_tr_num(cum[-1], 2, signed=True)} R"
+        pbb = draw.textbbox((0, 0), last_lbl, font=f_pill)
+        pw_txt = pbb[2] - pbb[0]
+        ph_txt = pbb[3] - pbb[1]
+        pill_x1 = x1 - 22
+        pill_x0 = pill_x1 - pw_txt - 28
+        pill_y0 = y0 + 12
+        pill_y1 = pill_y0 + ph_txt + 18
+        draw.rounded_rectangle(
+            (pill_x0, pill_y0, pill_x1, pill_y1),
+            radius=12,
+            fill=BG_TILE,
+            outline=line_col,
+            width=2,
+        )
+        draw.text((pill_x0 + 14, pill_y0 + 7), last_lbl, fill=line_col, font=f_pill)
+
     px0, py0, px1, py1 = x0 + pad_l, y0 + pad_t, x1 - pad_r, y1 - pad_b
     pw = max(1, px1 - px0)
     ph = max(1, py1 - py0)
 
     lo = min(min(cum), 0.0)
     hi = max(max(cum), 0.0)
-    margin = max((hi - lo) * 0.14, 0.4)
+    span_raw = hi - lo
+    margin = max(span_raw * 0.16, 0.35)
     lo -= margin
     hi += margin
     span = max(hi - lo, 0.5)
 
     def to_xy(idx: int, val: float) -> tuple[float, float]:
-        x = px0 + (idx / (len(cum) - 1)) * pw
+        x = px0 + (idx / max(1, len(cum) - 1)) * pw
         y = py0 + ((hi - val) / span) * ph
         return x, y
 
-    f_axis = _load_font("regular", 15)
-    for step in range(4):
-        val = lo + (hi - lo) * (step / 3.0)
+    # Y-ekseni: mobilde çakışmayan 3 veya 4 seviye
+    tick_count = 3 if compact else 4
+    min_gap = 34 if compact else 44
+    last_gy: float | None = None
+    for step in range(tick_count):
+        val = hi - (hi - lo) * (step / max(1, tick_count - 1))
         _, gy = to_xy(0, val)
+        if last_gy is not None and abs(gy - last_gy) < min_gap:
+            continue
+        last_gy = gy
         draw.line((px0, gy, px1, gy), fill=GRID_LINE, width=1)
         lbl = f"{_fmt_tr_num(val, 1, signed=True)}R"
         bb = draw.textbbox((0, 0), lbl, font=f_axis)
-        draw.text((px0 - 12 - (bb[2] - bb[0]), gy - 8), lbl, fill=TEXT_MUTED, font=f_axis)
+        tw = bb[2] - bb[0]
+        th = bb[3] - bb[1]
+        draw.text((px0 - 14 - tw, gy - th / 2 - 2), lbl, fill=TEXT_MUTED, font=f_axis)
 
+    # Sıfır çizgisi (belirgin)
     _, y_zero = to_xy(0, 0.0)
     if py0 <= y_zero <= py1:
-        draw.line((px0, y_zero, px1, y_zero), fill=ZERO_LINE, width=2)
+        draw.line((px0, y_zero, px1, y_zero), fill=ZERO_LINE, width=3)
 
     pts = [to_xy(i, v) for i, v in enumerate(cum)]
-    line_col = PROFIT_GREEN if cum[-1] >= 0.0 else LOSS_CORAL
 
     overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     odraw = ImageDraw.Draw(overlay)
     base_y = min(max(y_zero, py0), py1)
     poly = [(pts[0][0], base_y)] + pts + [(pts[-1][0], base_y)]
-    odraw.polygon(poly, fill=(line_col[0], line_col[1], line_col[2], 38))
+    odraw.polygon(poly, fill=(line_col[0], line_col[1], line_col[2], 44))
     img.paste(Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB"))
 
     draw = ImageDraw.Draw(img)
     for i in range(len(pts) - 1):
-        draw.line((pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]), fill=line_col, width=4)
+        draw.line((pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]), fill=line_col, width=line_w)
+
+    # Tek işlemde başlangıç noktasını da belirgin göster
+    if len(vals) == 1:
+        sx, sy = pts[0]
+        draw.ellipse((sx - 6, sy - 6, sx + 6, sy + 6), fill=TEXT_MUTED, outline=BG_CARD, width=2)
 
     lx, ly = pts[-1]
-    draw.ellipse((lx - 6, ly - 6, lx + 6, ly + 6), fill=line_col, outline=TEXT_MAIN, width=2)
+    draw.ellipse((lx - dot_r, ly - dot_r, lx + dot_r, ly + dot_r), fill=line_col, outline=TEXT_MAIN, width=3)
 
+    # X-ekseni etiketleri
     n_trades = len(vals)
-    draw.text((px0, py1 + 6), "0", fill=TEXT_MUTED, font=f_axis)
-    end_lbl = f"#{n_trades} işlem"
-    bb = draw.textbbox((0, 0), end_lbl, font=f_axis)
-    draw.text((px1 - (bb[2] - bb[0]), py1 + 6), end_lbl, fill=TEXT_MUTED, font=f_axis)
+    y_lbl = py1 + (8 if compact else 14)
+    draw.text((px0, y_lbl), "0", fill=TEXT_MUTED, font=f_axis)
+    if not compact and n_trades >= 4:
+        mid_lbl = f"#{n_trades // 2}"
+        mbb = draw.textbbox((0, 0), mid_lbl, font=f_axis)
+        mx = px0 + pw / 2 - (mbb[2] - mbb[0]) / 2
+        draw.text((mx, y_lbl), mid_lbl, fill=TEXT_MUTED, font=f_axis)
+    end_lbl = f"#{_fmt_tr_int(n_trades)} işlem"
+    ebb = draw.textbbox((0, 0), end_lbl, font=f_axis)
+    draw.text((px1 - (ebb[2] - ebb[0]), y_lbl), end_lbl, fill=TEXT_MUTED, font=f_axis)
 
 
 # ---------------------------------------------------------------------------
@@ -400,51 +613,138 @@ def render_performance_card_png(
     r_values: Sequence[float],
     mode_badge: str = "SANAL İŞLEM",
     width: int = 960,
+    title: str = "Performans",
+    date_range: str | None = None,
+    strategy_count: int | None = None,
+    history_truncated: bool = False,
+    history_limit: int | None = None,
+    total_available: int | None = None,
 ) -> bytes | None:
-    """SG-ML-Telegram Performans kartı: Dev Net R + Başarı çubuğu + R eğrisi."""
-    if not _HAS_PIL:
-        return _render_cumulative_r_stdlib(r_values) if len(r_values) >= 2 else None
-
+    """SG-ML-Telegram Performans kartı: 360px mobilde okunur Net R + Kapsam + Kümülatif R Eğrisi."""
     vals = [float(v) for v in r_values]
-    has_curve = len(vals) >= 2
-    height = 560 if has_curve else 340
+    if not _HAS_PIL:
+        return _render_cumulative_r_stdlib(vals) if len(vals) >= 2 else None
+
+    meta = build_performance_card_metadata(
+        period_label=period_label,
+        perf_data=perf_data,
+        r_values=vals,
+        date_range=date_range,
+        strategy_count=strategy_count,
+        history_truncated=history_truncated,
+        history_limit=history_limit,
+        total_available=total_available,
+    )
+
+    has_curve = len(vals) >= 1
+    trunc_txt = meta["truncation_text"]
+    trunc_h = 62 if trunc_txt else 0
+    curve_h = 392 if has_curve else 148
+    height = 312 + trunc_h + curve_h + 26
 
     img = _make_gradient_canvas(width, height)
     draw = ImageDraw.Draw(img)
-    _draw_brand_bar(draw, width, "Performans", mode_badge)
 
-    n = int((perf_data or {}).get("n", 0) or 0)
-    tot_r = (perf_data or {}).get("total_r")
-    wr = (perf_data or {}).get("win_rate")
+    # Üst marka / başlık bandı
+    f_title = _load_font("bold", 38)
+    f_badge = _load_font("bold", 22)
+    draw.text((36, 24), (title or "Performans")[:28], fill=BRAND_TEAL, font=f_title)
+    badge_txt = (mode_badge or "SANAL İŞLEM")[:18]
+    bbb = draw.textbbox((0, 0), badge_txt, font=f_badge)
+    bw = (bbb[2] - bbb[0]) + 24
+    bh = (bbb[3] - bbb[1]) + 14
+    draw.rounded_rectangle(
+        (width - 36 - bw, 26, width - 36, 26 + bh),
+        radius=12,
+        fill=BG_TILE,
+        outline=BORDER,
+        width=2,
+    )
+    draw.text((width - 36 - bw + 12, 31), badge_txt, fill=TEXT_MUTED, font=f_badge)
 
-    f_sub = _load_font("regular", 24)
-    f_hero = _load_font("bold", 80)
-    draw.text((40, 92), f"{period_label} · {n} kapanış", fill=TEXT_MUTED, font=f_sub)
+    # Dönem + işlem sayısı + veri kapsamındaki strateji sayısı
+    f_scope = _load_font("bold", 30)
+    f_date = _load_font("bold", 25)
+    f_unit = _load_font("regular", 23)
+    draw.text((36, 82), meta["scope_text"], fill=TEXT_MAIN, font=f_scope)
 
+    # Tarih aralığı (sol) + Risk birimi notu (sağ, parasal getiri olmadığını netleştirir)
+    draw.text((36, 122), meta["date_range_text"], fill=BRAND_TEAL, font=f_date)
+    unit_txt = meta["unit_note"]
+    ubb = draw.textbbox((0, 0), unit_txt, font=f_unit)
+    if (36 + (draw.textbbox((0, 0), meta["date_range_text"], font=f_date)[2])) < (width - 36 - (ubb[2] - ubb[0]) - 16):
+        draw.text((width - 36 - (ubb[2] - ubb[0]), 124), unit_txt, fill=TEXT_MUTED, font=f_unit)
+
+    # Hero Net R (sol) + İşlem / Başarı kutusu (sağ)
+    n = int(meta["n"])
+    tot_r = meta["total_r"]
+    wr = meta["win_rate"]
+    f_hero = _load_font("bold", 92)
     if isinstance(tot_r, (int, float)) and n > 0:
-        hero_txt = f"{_fmt_tr_num(float(tot_r), 2, signed=True)} R"
         hero_col = PROFIT_GREEN if tot_r > 0 else (LOSS_CORAL if tot_r < 0 else TEXT_MAIN)
     else:
-        hero_txt = "Veri yok"
         hero_col = TEXT_MUTED
-    draw.text((40, 128), hero_txt, fill=hero_col, font=f_hero)
+    draw.text((36, 166), meta["hero_text"], fill=hero_col, font=f_hero)
 
-    # Başarı oranı çubuğu (yalnız doğrulanmış veri varsa)
-    bar_y0, bar_y1 = 232, 248
-    draw.rounded_rectangle((40, bar_y0, width - 40, bar_y1), radius=8, fill=BAR_TRACK)
+    # Sağ bilgi kutusu (İşlem & Başarı oranı)
+    box_x0, box_y0, box_x1, box_y1 = width - 36 - 310, 168, width - 36, 266
+    draw.rounded_rectangle((box_x0, box_y0, box_x1, box_y1), radius=16, fill=BG_TILE, outline=BORDER, width=2)
+    f_stat_lbl = _load_font("regular", 23)
+    f_stat_val = _load_font("bold", 34)
+    if isinstance(wr, (int, float)) and n > 0:
+        wins = meta["wins"]
+        top_lbl = f"Başarı ({wins}/{n} kazanç)" if isinstance(wins, int) else "Başarı oranı"
+        val_txt = f"%{_fmt_tr_num(wr, 1)}"
+        val_col = ACCENT_TEAL
+    else:
+        top_lbl = "Kapanan işlem"
+        val_txt = "0 işlem"
+        val_col = TEXT_MUTED
+    draw.text((box_x0 + 20, box_y0 + 14), top_lbl, fill=TEXT_MUTED, font=f_stat_lbl)
+    draw.text((box_x0 + 20, box_y0 + 48), val_txt, fill=val_col, font=f_stat_val)
+
+    # Başarı oranı ince çubuğu
+    bar_y0, bar_y1 = 282, 296
+    draw.rounded_rectangle((36, bar_y0, width - 36, bar_y1), radius=7, fill=BAR_TRACK)
     if isinstance(wr, (int, float)) and n > 0:
         pct = max(0.0, min(100.0, float(wr)))
         if pct > 0:
-            fw = max(16, int((width - 80) * (pct / 100.0)))
-            draw.rounded_rectangle((40, bar_y0, 40 + fw, bar_y1), radius=8, fill=ACCENT_TEAL)
-        wins = sum(1 for v in vals if v > 0) if len(vals) == n else None
-        win_part = f"{wins} kazanç · " if wins is not None else ""
-        draw.text((40, 264), f"{win_part}%{_fmt_tr_num(pct, 1)} başarı", fill=TEXT_MAIN, font=f_sub)
-    else:
-        draw.text((40, 264), "Bu dönem için kapanan işlem verisi yok", fill=TEXT_MUTED, font=f_sub)
+            fw = max(16, int((width - 72) * (pct / 100.0)))
+            draw.rounded_rectangle((36, bar_y0, 36 + fw, bar_y1), radius=7, fill=ACCENT_TEAL)
+
+    y_cursor = 312
+    # Geçmiş sınırı uyarısı (varsa)
+    if trunc_txt:
+        draw.rounded_rectangle(
+            (36, y_cursor, width - 36, y_cursor + 48),
+            radius=12,
+            fill=BG_TILE,
+            outline=WARN_AMBER,
+            width=2,
+        )
+        f_warn = _load_font("bold", 24)
+        draw.text((54, y_cursor + 10), trunc_txt, fill=WARN_AMBER, font=f_warn)
+        y_cursor += trunc_h
 
     if has_curve:
-        _draw_curve_panel(img, (40, 312, width - 40, height - 26), vals)
+        _draw_curve_panel(img, (36, y_cursor, width - 36, height - 26), vals, show_header=True)
+    else:
+        draw.rounded_rectangle(
+            (36, y_cursor, width - 36, height - 26),
+            radius=18,
+            fill=BG_CARD,
+            outline=BORDER,
+            width=2,
+        )
+        f_empty = _load_font("bold", 30)
+        f_empty_sub = _load_font("regular", 24)
+        draw.text((62, y_cursor + 34), "Bu dönem için kapanan işlem verisi yok", fill=TEXT_MAIN, font=f_empty)
+        draw.text(
+            (62, y_cursor + 78),
+            "Risk birimi (R) eğrisi ilk kapanan işlemle birlikte çizilir.",
+            fill=TEXT_MUTED,
+            font=f_empty_sub,
+        )
 
     draw = ImageDraw.Draw(img)
     draw.line((0, height - 2, width, height - 2), fill=BORDER, width=2)
@@ -521,11 +821,16 @@ def render_cumulative_r_png(
     *,
     width: int = 960,
     height: int = 540,
-    title: str = "Kümülatif R Performans Eğrisi",
+    title: str = "Kümülatif R",
     subtitle: str | None = None,
     stats: Mapping[str, Any] | None = None,
+    date_range: str | None = None,
+    strategy_count: int | None = None,
+    history_truncated: bool = False,
+    history_limit: int | None = None,
+    total_available: int | None = None,
 ) -> bytes | None:
-    """En az 2 kapanan işlemle kümülatif R PNG kartı üretir."""
+    """En az 2 kapanan işlemle mobil okunaklı kümülatif R PNG kartı üretir."""
     vals = [float(x) for x in r_values]
     if len(vals) < 2:
         return None
@@ -544,6 +849,12 @@ def render_cumulative_r_png(
         perf_data=perf,
         r_values=vals,
         width=width,
+        title=title or "Kümülatif R",
+        date_range=date_range,
+        strategy_count=strategy_count,
+        history_truncated=history_truncated,
+        history_limit=history_limit,
+        total_available=total_available,
     )
 
 
