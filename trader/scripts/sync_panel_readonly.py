@@ -5,17 +5,18 @@
 - SQLite dosyalarını Online Backup API ile geçici kopyaya alır, kopyada
   PRAGMA journal_mode=DELETE uygular ve atomik os.replace ile hedefe taşır.
 - JSON/JSONL dosyalarını atomik kopyalar.
+- Stage içinde oluşturulan alt dizinlere (olcum/, ml1_ogren/ vb.) açık 0o755 izni uygular.
 """
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import shutil
 import sqlite3
 import sys
 import tempfile
-import fcntl
 import uuid
 from pathlib import Path
 from typing import Any
@@ -37,8 +38,28 @@ SQLITE_FILES: tuple[str, ...] = (
 )
 
 
-def _copy_plain_atomic(src: Path, dst: Path) -> None:
+def _chmod_dirs_0755(root: Path) -> None:
+    """root ve altındaki tüm alt dizinlere açık 0o755 izni uygular."""
+    os.chmod(root, 0o755)
+    for dirpath, dirnames, _ in os.walk(root):
+        for dname in dirnames:
+            os.chmod(Path(dirpath) / dname, 0o755)
+
+
+def _ensure_parent_0755(dst: Path, stop_at: Path | None = None) -> None:
+    """dst.parent dizinini oluşturur ve stop_at sınırına kadar 0o755 izni verir."""
     dst.parent.mkdir(parents=True, exist_ok=True)
+    cur = dst.parent
+    stop_resolved = stop_at.resolve() if stop_at is not None else None
+    while True:
+        os.chmod(cur, 0o755)
+        if stop_resolved is None or cur.resolve() == stop_resolved or cur.parent == cur:
+            break
+        cur = cur.parent
+
+
+def _copy_plain_atomic(src: Path, dst: Path, *, root_dir: Path | None = None) -> None:
+    _ensure_parent_0755(dst, stop_at=root_dir)
     tmp = dst.with_name(f".{dst.name}.tmp.{os.getpid()}")
     try:
         shutil.copyfile(src, tmp)
@@ -49,9 +70,9 @@ def _copy_plain_atomic(src: Path, dst: Path) -> None:
         raise
 
 
-def _copy_sqlite_backup_delete_mode(src: Path, dst: Path) -> None:
+def _copy_sqlite_backup_delete_mode(src: Path, dst: Path, *, root_dir: Path | None = None) -> None:
     """SQLite Backup API + geçici kopyada journal_mode=DELETE (orijinal WAL korunur)."""
-    dst.parent.mkdir(parents=True, exist_ok=True)
+    _ensure_parent_0755(dst, stop_at=root_dir)
     tmp = dst.with_name(f".{dst.name}.tmp.{os.getpid()}")
     tmp.unlink(missing_ok=True)
     src_con = sqlite3.connect(str(src), timeout=10.0)
@@ -77,13 +98,15 @@ def sync_readonly_copies(src_dir: Path, dst_dir: Path) -> dict[str, Any]:
     if src_dir.resolve() == dst_dir.resolve():
         raise ValueError("GÜVENLİK: Kaynak ve hedef dizin aynı olamaz.")
 
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(dst_dir, 0o755)
     copied: list[str] = []
     skipped: list[str] = []
 
     for rel in PLAIN_FILES:
         s = src_dir / rel
         if s.is_file():
-            _copy_plain_atomic(s, dst_dir / rel)
+            _copy_plain_atomic(s, dst_dir / rel, root_dir=dst_dir)
             copied.append(rel)
         else:
             skipped.append(rel)
@@ -91,7 +114,7 @@ def sync_readonly_copies(src_dir: Path, dst_dir: Path) -> dict[str, Any]:
     for rel in SQLITE_FILES:
         s = src_dir / rel
         if s.is_file():
-            _copy_sqlite_backup_delete_mode(s, dst_dir / rel)
+            _copy_sqlite_backup_delete_mode(s, dst_dir / rel, root_dir=dst_dir)
             copied.append(rel)
         else:
             skipped.append(rel)
@@ -149,13 +172,16 @@ def publish_snapshot(src_dir: Path, dst_dir: Path) -> dict[str, Any]:
         published = False
         try:
             result = sync_readonly_copies(src_dir, stage)
+            _chmod_dirs_0755(stage)
             try:
                 status = json.loads((stage / "status.json").read_text(encoding="utf-8"))
             except (OSError, ValueError) as exc:
                 raise RuntimeError("Snapshot status.json invalid; publication canceled.") from exc
             if not isinstance(status, dict):
                 raise RuntimeError("Snapshot status.json eksik; yayın iptal edildi.")
-            (stage / ".source-fingerprint.json").write_text(json.dumps(fingerprint, sort_keys=True))
+            fp_path = stage / ".source-fingerprint.json"
+            fp_path.write_text(json.dumps(fingerprint, sort_keys=True))
+            os.chmod(fp_path, 0o644)
             os.replace(stage, generation)
             link_tmp.unlink(missing_ok=True)
             os.symlink(os.path.relpath(generation, dst_dir), link_tmp)

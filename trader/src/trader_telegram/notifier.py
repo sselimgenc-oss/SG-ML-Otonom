@@ -222,7 +222,7 @@ def build_periodic_summary(snap: ReadOnlySnapshot, *, period: str) -> str:
         f"Kapanan: <b>{n}</b>  ·  Başarı: <b>{_esc(wr_txt)}</b>  ·  Kâr faktörü: <b>{_esc(pf_txt)}</b>",
         f"Açık pozisyon: <b>{len(snap.open_positions)}</b>  ·  Atlanan: <b>{skipped}</b>",
         "",
-        "<blockquote>ℹ️ Yalnızca ana paper stratejiler dahildir; gölge ve gizli arşiv dışarıda tutulur.</blockquote>",
+        "<blockquote>ℹ️ Yalnızca yapılandırılmış ana paper stratejiler dahildir.</blockquote>",
     ]
     return _safe_msg_html("\n".join(lines))
 

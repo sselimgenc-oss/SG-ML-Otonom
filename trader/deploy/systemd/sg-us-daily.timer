@@ -1,8 +1,9 @@
 [Unit]
-Description=SG-ML-Otonom ABD 30 Zamanlayıcı (Sal-Cmt 00:15 TSİ)
+Description=SG-ML-Otonom ABD 30 Zamanlayıcı (Sal-Cmt 00:18 TSİ)
 
 [Timer]
-OnCalendar=Mon..Fri 21:15:00 UTC
+OnCalendar=Mon..Fri 21:18:00 UTC
+RandomizedDelaySec=15
 Persistent=true
 Unit=sg-us-daily.service
 

@@ -198,9 +198,9 @@ def test_v3_no_pre_boxes_live_portfolio_pnl_position_detail_and_limits(tmp_path:
             for btn in row:
                 assert len(btn["callback_data"].encode("utf-8")) <= 64, f"callback_data > 64B: {btn['callback_data']}"
 
-    # 1) Portföy: canlı 🟢/🔴 % K/Z doğrudan pozisyon butonlarında görünmeli
+    # 1) Portföy: düz HTML editMessageText + canlı 🟢/🔴 % K/Z pozisyon butonlarında
     bot.process_updates([_cb(1, "m:pf:all:1", ts)])
-    pf_payload = [c for c in tr.calls if c[0] == "editMessageMedia"][-1][1]
+    pf_payload = [c for c in tr.calls if c[0] == "editMessageText"][-1][1]
     pf_cap = _extract_caption_or_text(pf_payload)
     assert "1 kârda" in pf_cap and "1 zararda" in pf_cap
     pf_btns = [b for row in pf_payload["reply_markup"]["inline_keyboard"] for b in row]
@@ -211,7 +211,7 @@ def test_v3_no_pre_boxes_live_portfolio_pnl_position_detail_and_limits(tmp_path:
 
     # 2) Pozisyon detay ekranı: yuvarlatılmış fiyat (ham 18.610001 yok), BIST TRY & USD K/Z görünür
     bot.process_updates([_cb(2, aefes_btn["callback_data"], ts)])
-    det_payload = [c for c in tr.calls if c[0] == "editMessageMedia"][-1][1]
+    det_payload = [c for c in tr.calls if c[0] == "editMessageText"][-1][1]
     det_cap = _extract_caption_or_text(det_payload)
     assert "18.610001" not in det_cap
     assert "18,61" in det_cap
@@ -222,28 +222,27 @@ def test_v3_no_pre_boxes_live_portfolio_pnl_position_detail_and_limits(tmp_path:
 
     # 3) ML1: '< 0,50' HTML içinde '&lt; 0,50' olarak kaçırılmalı
     bot.process_updates([_cb(3, "m:ai", ts)])
-    ai_cap = _extract_caption_or_text([c for c in tr.calls if c[0] == "editMessageMedia"][-1][1])
+    ai_cap = _extract_caption_or_text([c for c in tr.calls if c[0] == "editMessageText"][-1][1])
     assert "&lt; 0,50" in ai_cap
 
-    # 4) Bildirim Tercihleri: temiz ✓/○ toggle butonları, kesilmiş yazı yok
+    # 4) Bildirim Tercihleri: geriye dönük çalışır, kesilmiş yazı yok
     bot.process_updates([_cb(4, "m:notif", ts)])
-    nt_payload = [c for c in tr.calls if c[0] == "editMessageMedia"][-1][1]
+    nt_payload = [c for c in tr.calls if c[0] == "editMessageText"][-1][1]
     btn_texts = [btn["text"] for row in nt_payload["reply_markup"]["inline_keyboard"] for btn in row]
-    assert any("✓ Günlük özet" in t for t in btn_texts)
+    assert all("Günlük özet" not in t and "Haftalık özet" not in t for t in btn_texts)
     assert all("Sistem uyarısı" not in t for t in btn_texts)
 
-    # 5) Sistem Durumu: canlı planlı tarama metni görünmeli
+    # 5) Sistem Durumu: canlı planlı tarama metni görünmeli (düz HTML editMessageText)
     bot.process_updates([_cb(5, "m:sys", ts)])
-    sys_cap = _extract_caption_or_text([c for c in tr.calls if c[0] == "editMessageMedia"][-1][1])
+    sys_cap = _extract_caption_or_text([c for c in tr.calls if c[0] == "editMessageText"][-1][1])
     assert "henüz etkinleştirilmedi" not in sys_cap
     assert "Kripto 4H" in sys_cap
 
-    # 6) Aynı başlık şeridine ikinci geçişte file_id önbelleği kullanılmalı (multipart upload yok)
+    # 6) Standart ekran geçişlerinde multipart upload / editMessageMedia yapılmaz
     bot.process_updates([_cb(6, "m:sys", ts)])
-    last_method, last_payload, last_files = [c for c in tr.calls if c[0] == "editMessageMedia"][-1]
-    assert last_method == "editMessageMedia"
+    last_method, last_payload, last_files = [c for c in tr.calls if c[0] == "editMessageText"][-1]
+    assert last_method == "editMessageText"
     assert last_files is None
-    assert str(last_payload["media"]["media"]).startswith("fid_banner_")
 
 
 def test_clean_notifications_without_pre_boxes(tmp_path: Path):
@@ -319,14 +318,16 @@ def test_all_v3_dark_mode_png_cards_and_stdlib_fallback(tmp_path: Path):
         assert png.startswith(b"\x89PNG\r\n\x1a\n")
         assert len(png) > 500
 
-    # Bot üzerinden tüm görsel kart callback'leri sendPhoto ile gönderilmeli
+    # Bot üzerinden 3 yeni mobil grafik sendPhoto, eski a:chart:ai temiz HTML sendMessage ile gönderilir
     tr = FakePhotoTransport()
     bot = ControlCenterBot(_cfg(tmp_path), http_post=tr, now_fn=lambda: now, snapshot_fn=lambda: snap)
     ts = int(now.timestamp())
-    for uid, route in enumerate(("a:chart:perf", "a:chart:ai", "a:chart:mkt", "a:chart:str:main:C10"), start=10):
+    for uid, route in enumerate(("a:chart:perf", "a:chart:rank", "a:chart:mkt", "a:chart:str:main:C10", "a:chart:ai"), start=10):
         bot.process_updates([_cb(uid, route, ts)])
     photo_calls = [c for c in tr.calls if c[0] == "sendPhoto"]
     assert len(photo_calls) == 4
     for _, payload, files in photo_calls:
         assert payload["parse_mode"] == "HTML"
         assert files["photo"][1].startswith(b"\x89PNG\r\n\x1a\n")
+    msg_calls = [c for c in tr.calls if c[0] == "sendMessage"]
+    assert len(msg_calls) == 1

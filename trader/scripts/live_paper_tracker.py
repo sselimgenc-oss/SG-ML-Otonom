@@ -964,6 +964,27 @@ def _update_status_file(
     os.replace(tmp, status_path)
 
 
+def _next_trade_id(led: L.Ledger, ledger_path: Path) -> int:
+    """LIST_CLOSED_MAX sınırından bağımsız olarak trade_entries üzerinden sonraki trade_id değerini döner."""
+    bot_name = str(getattr(led, "bot", "learner"))
+    conn = getattr(getattr(led, "_local", None), "conn", None)
+    if isinstance(conn, sqlite3.Connection):
+        row = conn.execute(
+            "SELECT COALESCE(MAX(trade_id), 0) + 1 FROM trade_entries WHERE bot = ?",
+            (bot_name,),
+        ).fetchone()
+        return int(row[0]) if row and row[0] is not None else 1
+    con = sqlite3.connect(str(ledger_path))
+    try:
+        row = con.execute(
+            "SELECT COALESCE(MAX(trade_id), 0) + 1 FROM trade_entries WHERE bot = ?",
+            (bot_name,),
+        ).fetchone()
+        return int(row[0]) if row and row[0] is not None else 1
+    finally:
+        con.close()
+
+
 def run_live_paper_step(
     *,
     bars_db_path: Path,
@@ -1083,8 +1104,7 @@ def run_live_paper_step(
             pvid = led.init_params(DEFAULT_LEDGER_PARAMS, reason="live_paper_tracker")
 
         decisions = {d.id: d for d in led.list_decisions()}
-        existing_trades = led.list_closed_trades(limit=L.Ledger.LIST_CLOSED_MAX) + led.list_open_trades()
-        next_tid = max((t.trade_id for t in existing_trades), default=0) + 1
+        next_tid = _next_trade_id(led, ledger_path)
         open_ledger_trades = led.list_open_trades()
 
         for t in open_ledger_trades:
@@ -1209,6 +1229,7 @@ def run_live_paper_step(
                         "quote_currency": meta.quote_currency.value,
                         "strategy_id": short_sid,
                         "exit_policy": exit_pol,
+                        "partial_taken": bool(ev["partial_taken"]),
                         "usdtry_rate": usdtry_rate if mkt == "bist" else None,
                     }
                 )
@@ -1544,18 +1565,22 @@ def run_live_paper_step(
                             )
                             if did is not None:
                                 tid = next_tid
-                                next_tid += 1
-                                led.record_trade_entry(
-                                    L.TradeEntry(
-                                        trade_id=tid,
-                                        decision_id=did,
-                                        entry_ts=entry_ts,
-                                        entry_price=eff_entry,
-                                        qty=qty,
-                                        leverage=leverage,
-                                        fee_entry=fee_entry,
+                                try:
+                                    led.record_trade_entry(
+                                        L.TradeEntry(
+                                            trade_id=tid,
+                                            decision_id=did,
+                                            entry_ts=entry_ts,
+                                            entry_price=eff_entry,
+                                            qty=qty,
+                                            leverage=leverage,
+                                            fee_entry=fee_entry,
+                                        )
                                     )
-                                )
+                                except L.LedgerConflictError:
+                                    next_tid = _next_trade_id(led, ledger_path)
+                                    continue
+                                next_tid += 1
                                 open_main_instruments.add(meta.instrument_id)
                                 open_main_keys.add((meta.instrument_id, winner["short_strategy_id"]))
                                 counts["main_opened"] += 1
@@ -1582,6 +1607,7 @@ def run_live_paper_step(
                                         "quote_currency": meta.quote_currency.value,
                                         "strategy_id": winner["short_strategy_id"],
                                         "exit_policy": winner["exit_policy"],
+                                        "partial_taken": False,
                                         "usdtry_rate": usdtry_rate if mkt == "bist" else None,
                                     }
                                 )

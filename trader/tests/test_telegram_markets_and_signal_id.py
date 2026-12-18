@@ -487,22 +487,22 @@ def test_markets_screen_shows_unverified_when_calendar_or_time_insufficient(tmp_
     data_dir = tmp_path / "panel_learner"
     cfg = _make_cfg(tmp_path, data_dir)
 
-    # 2027 yılı takvimde (years_covered=[2025, 2026]) kapsanmıyor -> güncellik doğrulanamaz!
-    future_now = datetime(2027, 1, 5, 16, 0, tzinfo=UTC)
+    # 2030 yılı takvimde (years_covered=[2025, 2026, 2027]) kapsanmıyor -> güncellik doğrulanamaz!
+    future_now = datetime(2030, 1, 7, 16, 0, tzinfo=UTC)
     _write_json(
         data_dir / "multi_market_status.json",
         {
             "schema": "multi_market_paper_updater/4",
-            "updated_at_utc": "2027-01-05T15:20:00Z",
-            "last_attempt_utc": "2027-01-05T15:20:00Z",
-            "last_successful_data_utc": "2027-01-05T15:20:00Z",
+            "updated_at_utc": "2030-01-07T15:20:00Z",
+            "last_attempt_utc": "2030-01-07T15:20:00Z",
+            "last_successful_data_utc": "2030-01-07T15:20:00Z",
             "markets": {
                 "bist": {
                     "target": 30,
                     "updated": 30,
                     "fresh_ready_count": 30,
-                    "latest_closed_bar_utc": "2027-01-05T15:10:00Z",
-                    "last_attempt_utc": "2027-01-05T15:20:00Z",
+                    "latest_closed_bar_utc": "2030-01-07T15:10:00Z",
+                    "last_attempt_utc": "2030-01-07T15:20:00Z",
                     "status": "ok",
                 },
             },

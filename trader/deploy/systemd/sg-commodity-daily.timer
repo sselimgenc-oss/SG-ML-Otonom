@@ -1,8 +1,9 @@
 [Unit]
-Description=SG-ML-Otonom Emtia 9 Zamanlayıcı (Sal-Cmt 01:15 TSİ)
+Description=SG-ML-Otonom Emtia 9 Zamanlayıcı (Sal-Cmt 01:18 TSİ)
 
 [Timer]
-OnCalendar=Mon..Fri 22:15:00 UTC
+OnCalendar=Mon..Fri 22:18:00 UTC
+RandomizedDelaySec=15
 Persistent=true
 Unit=sg-commodity-daily.service
 

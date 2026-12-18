@@ -276,7 +276,7 @@ def test_reader_period_perf_and_bot_chart_callback_remove_hardcoded_10_strategie
     state = BotStateStore(cfg.state_dir)
     renderer = MenuRenderer(cfg, state, snapshot_fn=lambda: snap)
     view = renderer.render_screen("m:perf:all")
-    assert view.media_bytes is not None and view.media_bytes.startswith(b"\x89PNG")
+    assert view.media_bytes is None  # Faz 3: standart ekranlar düz HTML
     assert "10 Ana Strateji" not in view.text
     assert "Net R:" in view.text
 

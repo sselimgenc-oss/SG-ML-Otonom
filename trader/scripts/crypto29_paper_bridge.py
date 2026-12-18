@@ -8,18 +8,21 @@ Güvenlik ve Mimari İlkeler:
   (5 Ana + 12 Gölge + 15 Gizli Arşiv) sanal işlem açar/kapatır.
 - Yalnızca 5 Ana Strateji (C10, C14, C16, C20, C08) notifications_main.jsonl dosyasına giriş ve kapanış
   bildirimi yazar (group_id dedup); Gölge ve Gizli Arşiv ASLA bildirim üretmez.
+- Ağ çekimi kilit dışında yapılır; .paper-state.lock yalnızca DB/JSON yazım aşamasında alınır.
 - İşlem sonunda sync_panel_readonly ile salt-okunur kopyayı yeniler.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import importlib.util
 import json
 import math
 import os
 import sqlite3
 import sys
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -59,6 +62,18 @@ from trader_engine.swing.indicators import EPS, is_finite_num  # noqa: E402
 UTC = timezone.utc
 CANDIDATE_SHORT_TO_FULL = {cid.split("_", 1)[0]: cid for cid in CANDIDATE_IDS}
 CANDIDATE_FULL_TO_SHORT = {cid: cid.split("_", 1)[0] for cid in CANDIDATE_IDS}
+
+
+@contextlib.contextmanager
+def _paper_state_lock(path: Path) -> Iterator[None]:
+    """DB/JSON yazım aşamasını korumak için süreçler arası dosya kilidi."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
 
 
 def _parse_iso(raw: str) -> datetime:
@@ -317,11 +332,12 @@ def run_bridge_cycle(
     bars_db_path: Path = SCANNER.DEFAULT_PAPER_BARS_DB,
     learner_dir: Path = _REPO_TRADER / "var" / "learner",
     sync_dest_dir: Path | None = None,
+    state_lock_path: Path | None = None,
     now_override: datetime | None = None,
     mode: str = "paper",
     http_get: Callable[..., tuple[int, Any]] = SCANNER._default_http_get,
 ) -> dict[str, Any]:
-    """Tam 4H otomasyon döngüsü: Kripto 29 çek -> 32 strateji sanal takip (aç/kapat) -> sync yenile."""
+    """Tam 4H otomasyon döngüsü: Kripto 29 çek (kilitsiz) -> kilitli DB/tracker/state -> sync yenile."""
     assert_no_live_env_override(os.environ, context="crypto29_paper_bridge")
     if str(mode).strip().lower() in ("live", "testnet"):
         block_live_entrypoint(f"crypto29_paper_bridge mode={mode!r}")
@@ -332,46 +348,66 @@ def run_bridge_cycle(
         raise LiveExecutionDisabledError("paper_strategies.json live_execution_disabled=True zorunludur")
 
     now_utc = (now_override or datetime.now(UTC)).astimezone(UTC)
-    scan_res = SCANNER.run_crypto29_cycle(
+    state_path = learner_dir / "crypto29_scan_state.json"
+    lock_path = state_lock_path or (learner_dir / ".paper-state.lock")
+
+    # 1. Ağ çekimi kilit dışında yapılır
+    prefetched = SCANNER.fetch_crypto29_market_bars(
         universe_path=universe_path,
-        paper_strategies_path=paper_strategies_path,
-        bars_db_path=bars_db_path,
-        state_path=learner_dir / "crypto29_scan_state.json",
-        now_override=now_utc,
-        mode=mode,
+        now_utc=now_utc,
         http_get=http_get,
     )
 
     tracker_res: dict[str, Any] | None = None
     emitted_new = 0
-    if scan_res["freshness_ok"]:
-        tracker_res = TRACKER.run_live_paper_step(
-            bars_db_path=bars_db_path,
+    sync_res = None
+
+    # 2. Yalnızca DB / JSON yazım aşamasında kilit alınır
+    with _paper_state_lock(lock_path):
+        scan_res = SCANNER.run_crypto29_cycle(
             universe_path=universe_path,
             paper_strategies_path=paper_strategies_path,
-            learner_dir=learner_dir,
-            markets=("crypto",),
-            now_utc=now_utc,
+            bars_db_path=bars_db_path,
+            state_path=state_path,
+            now_override=now_utc,
             mode=mode,
-            scan_new_signals=bool(scan_res["should_emit_signals"]),
+            http_get=http_get,
+            prefetched=prefetched,
+            write_state=False,
         )
-        emitted_new = int(tracker_res.get("emitted_entry_notifications", 0))
 
-    _update_status_heartbeat(
-        learner_dir / "status.json",
-        now_utc=now_utc,
-        bridge_info={
-            "fresh_4h_count": scan_res["fresh_4h_count"],
-            "total_crypto": scan_res["total_crypto"],
-            "freshness_ok": scan_res["freshness_ok"],
-            "latest_4h_close_utc": scan_res["latest_4h_close_utc"],
-            "emitted_new_signals": emitted_new,
-        },
-    )
+        if scan_res["freshness_ok"]:
+            tracker_res = TRACKER.run_live_paper_step(
+                bars_db_path=bars_db_path,
+                universe_path=universe_path,
+                paper_strategies_path=paper_strategies_path,
+                learner_dir=learner_dir,
+                markets=("crypto",),
+                now_utc=now_utc,
+                mode=mode,
+                scan_new_signals=bool(scan_res["should_emit_signals"]),
+                eligible_signal_instruments=scan_res["eligible_signal_instruments"],
+            )
+            emitted_new = int(tracker_res.get("emitted_entry_notifications", 0))
 
-    sync_res = None
-    if sync_dest_dir is not None:
-        sync_res = SYNC.sync_readonly_copies(learner_dir, sync_dest_dir)
+        # crypto29_scan_state.json yalnızca run_live_paper_step başarıyla bittikten sonra yazılır
+        SCANNER.save_scan_state(state_path, scan_res["state_payload"])
+
+        _update_status_heartbeat(
+            learner_dir / "status.json",
+            now_utc=now_utc,
+            bridge_info={
+                "fresh_4h_count": scan_res["fresh_4h_count"],
+                "total_crypto": scan_res["total_crypto"],
+                "freshness_ok": scan_res["freshness_ok"],
+                "latest_4h_close_utc": scan_res["latest_4h_close_utc"],
+                "emitted_new_signals": emitted_new,
+                "errors": scan_res["errors"],
+            },
+        )
+
+        if sync_dest_dir is not None:
+            sync_res = SYNC.sync_readonly_copies(learner_dir, sync_dest_dir)
 
     return {
         "schema": "crypto29_paper_bridge/1",
@@ -392,6 +428,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--bars-db", type=Path, default=SCANNER.DEFAULT_PAPER_BARS_DB)
     ap.add_argument("--learner-dir", type=Path, default=_REPO_TRADER / "var" / "learner")
     ap.add_argument("--sync-dest", type=Path, default=None)
+    ap.add_argument("--state-lock", type=Path, default=None)
     ap.add_argument("--mode", type=str, default="paper")
     args = ap.parse_args(list(argv) if argv is not None else None)
 
@@ -401,6 +438,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         bars_db_path=args.bars_db,
         learner_dir=args.learner_dir,
         sync_dest_dir=args.sync_dest,
+        state_lock_path=args.state_lock,
         mode=args.mode,
     )
     print(json.dumps(res, ensure_ascii=False))
