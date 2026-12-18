@@ -18,6 +18,7 @@ import json
 import re
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
+from .snapshot import pin_data_dir
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +61,13 @@ def _event_id(rec: Mapping[str, Any]) -> str:
         return f"sig:{sid}"
     raw = json.dumps(rec, sort_keys=True, ensure_ascii=False, default=str)
     return "sha:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:20]
+
+
+def _read_notification_bytes(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes() if path.is_file() else None
+    except OSError:
+        return None
 
 
 def _extract_main_strategies(rec: Mapping[str, Any], main_set: set[str]) -> list[str]:
@@ -279,13 +287,12 @@ class ControlCenterNotifier:
 
     def poll_signal_notifications(self, *, jsonl_path: Path | None = None) -> int:
         """Yeni Ana 5 giriş ve kapanış bildirimlerini kontrol eder. İlk açılışta mevcut geçmişi atlar (0 gönderim)."""
-        path = jsonl_path or (self.cfg.data_dir / "notifications_main.jsonl")
-        if not path.is_file():
-            return 0
-
-        try:
-            raw_bytes = path.read_bytes()
-        except OSError:
+        if jsonl_path is None:
+            with pin_data_dir(self.cfg.data_dir) as data_dir:
+                raw_bytes = _read_notification_bytes(data_dir / "notifications_main.jsonl")
+        else:
+            raw_bytes = _read_notification_bytes(jsonl_path)
+        if raw_bytes is None:
             return 0
         file_size = len(raw_bytes)
         if not _is_main_notify_enabled(self.cfg):

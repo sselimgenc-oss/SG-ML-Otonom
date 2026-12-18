@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import math
 import sqlite3
+from dataclasses import replace
 from collections import Counter
 from collections.abc import Callable, Mapping
 from datetime import date, datetime, time, timedelta, timezone
@@ -25,6 +26,7 @@ from trader_core import ml1_gorunum as MG
 from trader_core import panel_data as P
 
 from .config import ControlCenterConfig
+from .snapshot import pin_data_dir
 from .menus import (
     ReadOnlySnapshot,
     fmt_tsi_short,
@@ -749,6 +751,13 @@ def load_readonly_snapshot(
     now_fn: Callable[[], datetime] | None = None,
 ) -> ReadOnlySnapshot:
     """Tüm salt-okunur kaynakları tek seferde okuyup ReadOnlySnapshot üretir."""
+    with pin_data_dir(cfg.data_dir) as data_dir:
+        return _load_readonly_snapshot(replace(cfg, data_dir=data_dir), now_fn=now_fn)
+
+
+def _load_readonly_snapshot(
+    cfg: ControlCenterConfig, *, now_fn: Callable[[], datetime] | None = None
+) -> ReadOnlySnapshot:
     now = (now_fn or (lambda: datetime.now(UTC)))().astimezone(UTC)
 
     # 1. Onaylı strateji ve evren sözleşmeleri (eksik yapılandırmada varsayılan uydurulmaz)

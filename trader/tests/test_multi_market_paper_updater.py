@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sqlite3
 import sys
 from datetime import datetime, timezone
@@ -502,6 +503,82 @@ def test_rerun_same_session_is_idempotent(tmp_path: Path, monkeypatch):
         assert total == 30
     finally:
         con.close()
+
+
+def test_state_lock_is_outside_fetch_and_covers_tracker(tmp_path: Path, monkeypatch):
+    import fcntl
+
+    mod = _load_mod()
+    lock_path = tmp_path / "paper-state.lock"
+    lock_path.touch()
+
+    def probe_exclusive(nonblocking: bool) -> None:
+        with lock_path.open("r+") as fd:
+            flags = fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0)
+            fcntl.flock(fd, flags)
+            fcntl.flock(fd, fcntl.LOCK_UN)
+
+    def http_probe(*args, **kwargs):
+        probe_exclusive(nonblocking=True)
+        return _yahoo_payload([ts_17], [305.0], meta=meta_17)
+
+    ts_17 = int(datetime(2026, 12, 17, 6, 30, tzinfo=UTC).timestamp())
+    meta_17 = {"exchangeTimezoneName": "Europe/Istanbul", "currentTradingPeriod": {"regular": {
+        "start": ts_17, "end": int(datetime(2026, 12, 17, 15, 0, tzinfo=UTC).timestamp())}}}
+    tracker_seen = []
+
+    def tracker_probe(**kwargs):
+        with lock_path.open("r+") as fd:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                tracker_seen.append(True)
+            else:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+        return {"emitted_entry_notifications": 0, "closed_this_step": 0}
+
+    monkeypatch.setattr(mod.TRACKER, "run_live_paper_step", tracker_probe)
+    result = mod.run_multi_market_update(
+        bars_db_path=tmp_path / "bars.sqlite", learner_dir=tmp_path / "learner",
+        status_out_path=tmp_path / "status.json", now_override=datetime(2026, 12, 17, 15, 20, tzinfo=UTC),
+        markets=("bist",), http_get=http_probe, state_lock_path=lock_path,
+    )
+    assert result["markets"]["bist"]["eligible_for_signals_count"] == 30
+    assert tracker_seen
+
+
+def test_older_disjoint_market_run_preserves_newer_report(tmp_path: Path, monkeypatch):
+    mod = _load_mod()
+    learner = tmp_path / "learner"
+    learner.mkdir()
+    status = learner / "multi_market_status.json"
+    newer = "2026-12-16T00:00:00Z"
+    us_market = {"target": 30, "status": "ok", "last_attempt_utc": newer,
+                 "last_successful_data_utc": newer, "signals_found": 7}
+    status.write_text(json.dumps({"schema": "multi_market_paper_updater/4", "last_attempt_utc": newer,
+                                  "last_successful_data_utc": newer, "markets": {"us": us_market}}))
+    state_path = learner / "daily_scan_state.json"
+    state_path.write_text(json.dumps({"schema": "daily_scan_state/1", "last_attempt_utc": newer,
+                                      "processed_open_ts": {}}))
+    monkeypatch.setattr(mod.TRACKER, "run_live_paper_step",
+                        lambda **kw: {"emitted_entry_notifications": 0, "closed_this_step": 0})
+    ts = int(datetime(2026, 12, 15, 7, 0, tzinfo=UTC).timestamp())
+    meta = {"exchangeTimezoneName": "Europe/Istanbul", "currentTradingPeriod": {"regular": {
+        "start": ts, "end": int(datetime(2026, 12, 15, 15, 0, tzinfo=UTC).timestamp())}}}
+
+    def run(at):
+        return mod.run_multi_market_update(
+            bars_db_path=tmp_path / "bars.sqlite", learner_dir=learner, status_out_path=status,
+            now_override=at, markets=("bist",), http_get=lambda *a, **k: _yahoo_payload([ts], [305.0], meta=meta),
+        )
+
+    first = run(datetime(2026, 12, 15, 16, 0, tzinfo=UTC))
+    assert first["markets"]["bist"]["eligible_for_signals_count"] > 0
+    second = run(datetime(2026, 12, 15, 16, 15, tzinfo=UTC))
+    assert second["markets"]["bist"]["eligible_for_signals_count"] == 0
+    persisted = json.loads(status.read_text())
+    assert persisted["markets"]["us"] == us_market
+    assert persisted["last_attempt_utc"] == newer
 def test_interrupted_scan_after_db_write_retries_without_duplicate(tmp_path: Path, monkeypatch):
     """Mum DB'ye yazıldıktan sonra tarama yarıda kalırsa sonraki koşu aynı seansı tekrar taramalıdır."""
     mod = _load_mod()

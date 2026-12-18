@@ -1,0 +1,11 @@
+[Unit]
+Description=SG-ML-Otonom Telegram Snapshot Yayınlama Zamanlayıcısı
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=60s
+AccuracySec=1s
+Unit=sg-telegram-snapshot.service
+
+[Install]
+WantedBy=timers.target
