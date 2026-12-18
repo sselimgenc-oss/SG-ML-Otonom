@@ -279,6 +279,20 @@ class ControlCenterBot:
 
     def _handle_chart_callback(self, uid: int, cb_id: str, data: str) -> None:
         snap = self._snapshot_fn()
+        if data.startswith("a:chart:str:"):
+            parts = data.split(":")
+            if len(parts) >= 5 and parts[3] in ("shadow", "hidden"):
+                tier = parts[3]
+                tier_ids = snap.shadow_strategies if tier == "shadow" else snap.hidden_strategies
+                if not tier_ids:
+                    view = self.renderer.render_screen("m:str")
+                    self._send_view(view)
+                    tier_name = "Gölge" if tier == "shadow" else "Arşiv"
+                    self.client.answer_callback_query(
+                        cb_id, f"{tier_name} katmanı yapılandırılmıyor; paper strateji listesi açıldı."
+                    )
+                    self.state.append_audit("chart_callback", update_id=uid, route=data, ok=False)
+                    return
         png: bytes | None = None
         filename = "kart.png"
         caption = ""

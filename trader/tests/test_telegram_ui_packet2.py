@@ -338,9 +338,10 @@ def test_ml1_notifications_and_system_screens_and_missing_data_veri_yok(tmp_path
 
     notif_v = renderer.render_screen("m:notif")
     assert "Yeni sinyal: <b>Kapalı (gönderim kapalı)</b>" in notif_v.text
-    assert "Günlük özet: <b>Açık</b>" in notif_v.text
+    assert "Günlük özet" not in notif_v.text
+    assert "Haftalık özet" not in notif_v.text
     toggled = renderer.render_screen("a:nt:daily_summary")
-    assert "Günlük özet: <b>Kapalı</b>" in toggled.text
+    assert "artık desteklenmiyor" in toggled.toast.lower()
 
     sys_v = renderer.render_screen("m:sys")
     assert "Son başarılı veri:" in sys_v.text

@@ -150,7 +150,7 @@ def test_periodic_summary_and_png_chart_generation(tmp_path: Path):
     )
     daily_txt = build_periodic_summary(snap, period="day")
     assert "Günlük Paper Özeti" in daily_txt
-    assert "gölge ve gizli arşiv dışarıda" in daily_txt.lower()
+    assert "yapılandırılmış ana paper stratejiler" in daily_txt.lower()
     assert "+2.50 R" in daily_txt
 
     # Saf Python stdlib PNG üretimi

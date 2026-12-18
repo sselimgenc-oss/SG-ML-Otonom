@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -316,6 +317,62 @@ def test_main_menu_layout_and_navigation(tmp_path: Path):
     bot.process_updates([_cb_update(106, "a:nt:signals", msg_ts=ts)])
     assert bot.state.get_prefs()["signals"] is False
     assert list(cfg.data_dir.iterdir()) == []
+
+
+def test_production_single_tier_strategy_ui_and_legacy_routes(tmp_path: Path):
+    now = datetime(2026, 12, 15, 12, 0, tzinfo=UTC)
+    cfg = _make_cfg(tmp_path)
+    contract = json.loads((REPO_TRADER / "config" / "paper_strategies.json").read_text())
+    tiers = contract["tiers"]
+    main_ids = tuple(tiers["main"]["strategies"])
+    assert len(main_ids) == 32
+    assert not tiers["shadow"]["strategies"] and not tiers["hidden_archive"]["strategies"]
+    snap = ReadOnlySnapshot(generated_at=now, main_strategies=main_ids,
+                            shadow_strategies=(), hidden_strategies=(),
+                            strategy_notifications_enabled=False)
+    transport = FakeTelegramTransport()
+    bot = ControlCenterBot(cfg, http_post=transport, now_fn=lambda: now, snapshot_fn=lambda: snap)
+
+    more = bot.renderer.render_screen("m:more")
+    more_labels = [b["text"] for row in more.reply_markup["inline_keyboard"] for b in row]
+    assert "🧪 Paper stratejiler" in more_labels
+    assert not any("Gölge" in label for label in more_labels)
+    strategy = bot.renderer.render_screen("m:str")
+    assert "32 Paper Stratejisi" in strategy.text
+    assert "Paper stratejiler" in strategy.media_cache_key
+
+    found = []
+    for page in range(1, 12):
+        view = bot.renderer.render_screen(f"m:str:main:{page}")
+        found.extend(b["callback_data"].split(":")[3] for row in view.reply_markup["inline_keyboard"]
+                     for b in row if b["callback_data"].startswith("m:strd:main:"))
+    assert tuple(found) == main_ids
+
+    home = bot.renderer.render_screen("m:home")
+    home_labels = [b["text"] for row in home.reply_markup["inline_keyboard"] for b in row]
+    assert len(home_labels) == 6
+
+    for route in ("m:shw:1", "m:str:shadow:1", "m:str:hidden:1",
+                  "m:strd:shadow:S03A:1:1", "m:strd:hidden:S01A:1:1"):
+        view = bot.renderer.render_screen(route)
+        assert "paper strateji listesi açıldı" in view.toast.lower()
+        assert any(b["callback_data"].startswith("m:strd:main:")
+                   for row in view.reply_markup["inline_keyboard"] for b in row)
+
+    ts = int(now.timestamp())
+    for uid, route in ((201, "a:chart:str:shadow:S03A:all"), (202, "a:chart:str:hidden:S01A:all")):
+        bot.process_updates([_cb_update(uid, route, msg_ts=ts)])
+        cb_answers = [c[1] for c in transport.calls if c[0] == "answerCallbackQuery"]
+        assert cb_answers
+        assert "paper strateji listesi açıldı" in cb_answers[-1]["text"].lower()
+
+    prefs_before = bot.state.get_prefs()
+    legacy_pref = bot.renderer.render_screen("a:nt:daily_summary")
+    assert "artık desteklenmiyor" in legacy_pref.toast.lower()
+    assert bot.state.get_prefs() == prefs_before
+    notif = bot.renderer.render_screen("m:notif")
+    assert "32 paper stratejiyi" in notif.text.lower()
+    assert "Günlük özet" not in notif.text and "Haftalık özet" not in notif.text
 
 
 def test_token_never_leaks_to_audit_and_no_engine_import(tmp_path: Path):

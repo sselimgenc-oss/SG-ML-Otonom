@@ -248,15 +248,15 @@ def test_notifications_strict_boolean_disabled_controls_and_32_strategies(tmp_pa
     assert "a:nt:signals" not in btn_cbs
     assert "a:nt:stop_target" not in btn_cbs
     assert "a:nt:closes" not in btn_cbs
-    assert "a:nt:daily_summary" in btn_cbs
-    assert "a:nt:weekly_summary" in btn_cbs
-    assert any("Günlük özet" in lbl for lbl in btn_labels)
-    assert "Strateji bildirimleri şu anda gönderilmiyor. 32 paper stratejiyi panodan takip edebilirsin." in notif_text
+    assert "a:nt:daily_summary" not in btn_cbs
+    assert "a:nt:weekly_summary" not in btn_cbs
+    assert all("Günlük özet" not in lbl and "Haftalık özet" not in lbl for lbl in btn_labels)
+    assert "Strateji bildirimleri gönderilmiyor. 32 paper stratejiyi panodan takip edebilirsin." in notif_text
 
     # 32 strateji panodan takip edilebilir ve bildirim gönderimi kapalı kalır
     bot.process_updates([_cb_update(2, "m:str", ts, cfg=cfg)])
     str_text, _ = _last_screen_from_transport(tr)
-    assert "32 Ana Strateji" in str_text
+    assert "32 Paper Stratejisi" in str_text
     assert "Sayfa 1/11" in str_text
     notif_path.write_text(json.dumps(_sig_rec("OFF-1", "BTCUSDT", ["C16"], now)) + "\n", encoding="utf-8")
     assert bot.notifier.poll_signal_notifications() == 0

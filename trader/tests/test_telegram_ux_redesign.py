@@ -229,7 +229,7 @@ def test_v3_no_pre_boxes_live_portfolio_pnl_position_detail_and_limits(tmp_path:
     bot.process_updates([_cb(4, "m:notif", ts)])
     nt_payload = [c for c in tr.calls if c[0] == "editMessageMedia"][-1][1]
     btn_texts = [btn["text"] for row in nt_payload["reply_markup"]["inline_keyboard"] for btn in row]
-    assert any("✓ Günlük özet" in t for t in btn_texts)
+    assert all("Günlük özet" not in t and "Haftalık özet" not in t for t in btn_texts)
     assert all("Sistem uyarısı" not in t for t in btn_texts)
 
     # 5) Sistem Durumu: canlı planlı tarama metni görünmeli

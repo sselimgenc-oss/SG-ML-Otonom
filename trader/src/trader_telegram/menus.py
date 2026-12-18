@@ -64,8 +64,6 @@ PREF_SPECS: tuple[tuple[str, str, str], ...] = (
     ("signals", "Yeni sinyal", "Yeni sinyal"),
     ("stop_target", "Paper stop / hedef", "Stop / hedef"),
     ("closes", "Paper kapanış", "Sanal kapanış"),
-    ("daily_summary", "Günlük özet", "Günlük özet"),
-    ("weekly_summary", "Haftalık özet", "Haftalık özet"),
 )
 
 PREF_LABELS: tuple[tuple[str, str], ...] = tuple((k, lbl) for k, lbl, _ in PREF_SPECS)
@@ -748,6 +746,12 @@ class MenuRenderer:
 
         if route.startswith("a:nt:"):
             pref_key = route[len("a:nt:") :]
+            allowed_keys = {key for key, _, _ in PREF_SPECS}
+            if pref_key not in allowed_keys:
+                v = self.render_screen("m:notif")
+                return ScreenView(v.text, v.reply_markup, toast="Bu bildirim tercihi artık desteklenmiyor.",
+                                  media_bytes=v.media_bytes, media_filename=v.media_filename,
+                                  media_cache_key=v.media_cache_key)
             try:
                 prefs = self.state.toggle_pref(pref_key)
                 status_txt = "Açık" if prefs[pref_key] else "Kapalı"
@@ -842,15 +846,21 @@ class MenuRenderer:
         if route.startswith("m:str:shadow"):
             parts = route.split(":")
             page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 1
+            if not snap.shadow_strategies:
+                return self._missing_tier_view(snap)
             return self._render_shadow(snap, max(1, page))
         if route.startswith("m:str:hidden"):
             parts = route.split(":")
             page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 1
+            if not snap.hidden_strategies:
+                return self._missing_tier_view(snap)
             return self._render_strategies(snap, "hidden", max(1, page))
         if route.startswith("m:strd:"):
             parts = route.split(":")
             if len(parts) >= 4 and parts[2] in TIER_TITLES:
                 tier = parts[2]
+                if tier != "main" and not self._tier_configured(snap, tier):
+                    return self._missing_tier_view(snap)
                 sid = parts[3].strip().upper()
                 page = int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 1
                 list_page = int(parts[5]) if len(parts) > 5 and parts[5].isdigit() else 1
@@ -859,6 +869,8 @@ class MenuRenderer:
         if route == "m:shw" or route.startswith("m:shw:"):
             parts = route.split(":")
             page = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 1
+            if not snap.shadow_strategies:
+                return self._missing_tier_view(snap)
             return self._render_shadow(snap, max(1, page))
         if route.startswith("m:hist:"):
             parts = route.split(":")
@@ -900,6 +912,17 @@ class MenuRenderer:
             media_filename="banner.png",
             media_cache_key="banner:SG-ML-Otonom:SANAL İŞLEM",
         )
+
+    @staticmethod
+    def _tier_configured(snap: ReadOnlySnapshot, tier: str) -> bool:
+        return bool(snap.shadow_strategies if tier == "shadow" else snap.hidden_strategies)
+
+    def _missing_tier_view(self, snap: ReadOnlySnapshot) -> ScreenView:
+        view = self._render_strategies(snap, "main", 1)
+        return ScreenView(view.text, view.reply_markup,
+                          toast="Bu strateji grubu yapılandırılmamış. Paper strateji listesi açıldı.",
+                          media_bytes=view.media_bytes, media_filename=view.media_filename,
+                          media_cache_key=view.media_cache_key)
 
     def _home_kb(self) -> dict[str, Any]:
         return _kb([[left, right] for left, right in MAIN_MENU_ROUTES])
@@ -952,9 +975,13 @@ class MenuRenderer:
     # 11) ••• DİĞER (İkinci Düzey Menü)
     # ------------------------------------------------------------------
     def _render_more(self, snap: ReadOnlySnapshot) -> ScreenView:
+        single_tier = bool(snap.main_strategies) and not snap.shadow_strategies and not snap.hidden_strategies
+        strategy_row = [("🧪 Paper stratejiler" if single_tier else "🧪 Stratejiler", "m:str")]
+        if snap.shadow_strategies:
+            strategy_row.append(("👁 Gölge", "m:shw:1"))
         rows = [
             [("📊 Performans", "m:perf:all"), ("📜 Geçmiş", "m:hist:closed:1")],
-            [("🧪 Stratejiler", "m:str"), ("👁 Gölge", "m:shw:1")],
+            strategy_row,
             [("🧠 ML1", "m:ai"), ("🔔 Bildirimler", "m:notif")],
             [("⚙️ Sistem", "m:sys")],
             _nav_footer("m:more"),
@@ -1625,7 +1652,7 @@ class MenuRenderer:
             chunk = sids[start : start + STRATEGY_LIST_PAGE_SIZE]
             route = f"m:str:main:{page}"
             lines = [
-                f"<b>{len(sids)} Ana Strateji</b> · Sayfa {page}/{total_pages}",
+                f"<b>{len(sids)} {'Paper Stratejisi' if not snap.shadow_strategies and not snap.hidden_strategies else 'Ana Strateji'}</b> · Sayfa {page}/{total_pages}",
                 "Detay için stratejiye dokunun." if chunk else "Kayıt bulunamadı (Veri yok).",
             ]
             rows = [[(self._strat_button_label(snap, sid), f"m:strd:main:{sid}:1:{page}")] for sid in chunk]
@@ -1639,7 +1666,8 @@ class MenuRenderer:
                 rows.append(pag)
             back_r = "m:more" if (not snap.shadow_strategies and not snap.hidden_strategies) else "m:str"
             rows.append(_nav_footer(route, back_r))
-            return self._banner_view(snap, "Ana stratejiler", "\n".join(lines), rows)
+            title = "Paper stratejiler" if not snap.shadow_strategies and not snap.hidden_strategies else "Ana stratejiler"
+            return self._banner_view(snap, title, "\n".join(lines), rows)
 
         # sub == "hidden" (Gizli Arşiv — 3'erli sayfalı)
         sids = snap.hidden_strategies
@@ -1852,7 +1880,9 @@ class MenuRenderer:
         if snap.strategy_notifications_enabled:
             scope_note = "Otomatik strateji bildirimleri açık; geçmiş kayıtlar tekrar gönderilmez."
         else:
-            scope_note = "Strateji bildirimleri şu anda gönderilmiyor. 32 paper stratejiyi panodan takip edebilirsin."
+            count = len(snap.main_strategies)
+            scope_note = (f"Strateji bildirimleri gönderilmiyor. {count} paper stratejiyi panodan takip edebilirsin."
+                          if count else "Strateji bildirimleri gönderilmiyor; yapılandırılmış paper strateji listesi yok.")
         lines.append("")
         lines.append(f"<i>{_esc(scope_note)}</i>")
         rows.append(_nav_footer("m:notif", "m:more"))
