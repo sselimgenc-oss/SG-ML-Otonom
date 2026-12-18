@@ -170,6 +170,49 @@ def _position_key(pos: Mapping[str, Any]) -> str:
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:10]
 
 
+def _signal_record_id(sig: Mapping[str, Any]) -> str:
+    for k in ("selected_signal_id", "signal_id", "group_id"):
+        v = str(sig.get(k) or "").strip()
+        if v:
+            return v
+    return ""
+
+
+def _signal_key(sig: Mapping[str, Any]) -> str:
+    """Sinyal detay butonu için liste sırasından bağımsız kalıcı kısa kayıt kimliği."""
+    rec_id = _signal_record_id(sig)
+    if rec_id:
+        return hashlib.sha1(f"sigid:{rec_id}".encode("utf-8")).hexdigest()[:12]
+    raw = "|".join(
+        str(sig.get(k) or "")
+        for k in (
+            "instrument_id",
+            "symbol",
+            "market",
+            "direction",
+            "timeframe",
+            "strategy_id",
+            "entry_price",
+            "stop",
+            "decision_ts",
+            "expiry_tsi",
+        )
+    )
+    return hashlib.sha1(f"sigraw:{raw}".encode("utf-8")).hexdigest()[:12]
+
+
+def _signal_matches_key(sig: Mapping[str, Any], sig_key: str) -> bool:
+    if not sig_key:
+        return False
+    if _signal_key(sig) == sig_key:
+        return True
+    for k in ("selected_signal_id", "signal_id", "group_id"):
+        v = str(sig.get(k) or "").strip()
+        if v and v == sig_key:
+            return True
+    return False
+
+
 def _position_live_metrics(pos: Mapping[str, Any]) -> tuple[float | None, float | None]:
     """Sunum amaçlı anlık % değişim ve anlık R hesabı (kaynak kaydı değiştirmez)."""
     entry = pos.get("entry_price")
@@ -276,6 +319,7 @@ class ReadOnlySnapshot:
             "commodity": "Bağlı değil (sonraki aşama)",
         }
     )
+    market_details: dict[str, dict[str, Any]] = field(default_factory=dict)
     main_strategies: tuple[str, ...] = ("C09", "C10", "C14", "C12", "C04", "C05", "C08", "C17", "C24", "C15")
     shadow_strategies: tuple[str, ...] = (
         "S03A", "S05A", "C09", "C06", "C15", "C19",
@@ -419,9 +463,27 @@ def _nav_footer(current_route: str, back_route: str | None = "m:home") -> list[t
 def _extract_missing_markets(snap: ReadOnlySnapshot) -> list[str]:
     out: list[str] = []
     for mkt in ("crypto", "us", "bist", "commodity"):
+        det = snap.market_details.get(mkt) if isinstance(snap.market_details, Mapping) else None
         target = int(snap.market_targets.get(mkt, 0) or 0)
         note = str(snap.market_notes.get(mkt) or "")
         conn = bool(snap.market_connected.get(mkt))
+        if isinstance(det, Mapping):
+            st = str(det.get("status") or "")
+            if st == "stale_or_delayed":
+                lbl = "yeni tarama bekleniyor" if det.get("is_outdated_copy") else "gecikmiş"
+                out.append(f"{MARKET_LABELS[mkt]} {lbl}")
+                continue
+            if st in ("legacy_unverified", "unverified") or (conn and not det.get("freshness_verified", False)):
+                out.append(f"{MARKET_LABELS[mkt]} güncellik doğrulanamadı")
+                continue
+            if not conn:
+                out.append(f"{MARKET_LABELS[mkt]} bağlı değil")
+                continue
+            fc = det.get("fresh_count")
+            tc = int(det.get("target_count", target) or 0)
+            if isinstance(fc, int) and tc > 0 and fc < tc:
+                out.append(f"{MARKET_LABELS[mkt]} {tc - fc} eksik")
+            continue
         if not conn:
             out.append(f"{MARKET_LABELS[mkt]} bağlı değil")
             continue
@@ -430,8 +492,6 @@ def _extract_missing_markets(snap: ReadOnlySnapshot) -> list[str]:
             fresh, tot = int(m.group(1)), int(m.group(2))
             if fresh < tot:
                 out.append(f"{MARKET_LABELS[mkt]} {tot - fresh} eksik")
-        elif target > 0 and snap.active_instruments < snap.target_instruments:
-            pass
     return out
 
 
@@ -547,8 +607,9 @@ class MenuRenderer:
             return self._render_signals(snap, mkt, max(1, page))
         if route.startswith("m:sigd:"):
             parts = route.split(":")
-            if len(parts) >= 5 and parts[2].isdigit() and parts[4].isdigit():
-                return self._render_signal_detail(snap, int(parts[2]), parts[3], int(parts[4]))
+            if len(parts) >= 5 and parts[2] and parts[4].isdigit():
+                mkt = parts[3] if parts[3] in MARKET_LABELS else "all"
+                return self._render_signal_detail(snap, parts[2], mkt, max(1, int(parts[4])))
             return self._unknown_route()
         if route.startswith("m:pf:"):
             parts = route.split(":")
@@ -743,7 +804,8 @@ class MenuRenderer:
                 direction = str(sig.get("direction") or "").upper()
                 strats = "+".join(self._sname(snap, x) for x in (sig.get("strategies") or [str(sig.get("strategy_id") or "-")]))
                 exp = str(sig.get("expiry_tsi") or "")
-                rows.append([(f"{star}{_short_sym(sym, 9)} · {direction} · {strats[:14]}", f"m:sigd:{idx - 1}:{market}:{page}")])
+                skey = _signal_key(sig)
+                rows.append([(f"{star}{_short_sym(sym, 9)} · {direction} · {strats[:14]}", f"m:sigd:{skey}:{market}:{page}")])
                 if exp:
                     lines.append(f"{idx}) <b>{_esc(sym)}</b> {direction} ({_esc(strats)}) · Son: {_esc(exp)}")
             if total_pages > 1:
@@ -763,21 +825,24 @@ class MenuRenderer:
         return self._banner_view(snap, "Sinyaller", "\n".join(lines), rows)
 
     def _render_signal_detail(
-        self, snap: ReadOnlySnapshot, index: int, market: str, page: int
+        self, snap: ReadOnlySnapshot, sig_key: str, market: str, page: int
     ) -> ScreenView:
         items = [s for s in snap.signals if market == "all" or s.get("market") == market]
         back = f"m:sig:{market}:{page}"
-        if index < 0 or index >= len(items):
+        sig = next((s for s in items if _signal_matches_key(s, sig_key)), None)
+        if sig is None and market != "all":
+            sig = next((s for s in snap.signals if _signal_matches_key(s, sig_key)), None)
+        if sig is None:
             v = self._render_signals(snap, market, page)
+            notice = "<blockquote>⚠️ Bu sinyal kaydı artık aktif değil (süresi dolmuş veya kapanmış). Liste yenilendi.</blockquote>"
             return ScreenView(
-                text=v.text,
+                text=_safe_caption(f"{notice}\n\n{v.text}"),
                 reply_markup=v.reply_markup,
-                toast="Sinyal kaydı artık aktif değil; liste yenilendi.",
+                toast="Bu sinyal kaydı artık aktif değil; liste yenilendi.",
                 media_bytes=v.media_bytes,
                 media_filename=v.media_filename,
                 media_cache_key=v.media_cache_key,
             )
-        sig = items[index]
         sym = str(sig.get("symbol") or sig.get("instrument_id") or "?")
         is_fav = sym.upper() in set(self.state.get_favorites())
         strats = " + ".join(self._sname(snap, x) for x in (sig.get("strategies") or [str(sig.get("strategy_id") or "-")]))
@@ -796,7 +861,8 @@ class MenuRenderer:
             f"Risk　 %{_fmt_tr_num(risk_pct, 1)} · ML1 {_esc(ml1_txt)}",
             f"<blockquote>Geçerlilik: {_esc(sig.get('expiry_tsi', 'Veri yok'))}</blockquote>",
         ]
-        route = f"m:sigd:{index}:{market}:{page}"
+        stable_key = _signal_key(sig)
+        route = f"m:sigd:{stable_key}:{market}:{page}"
         fav_lbl = "⭐ Favoriden çıkar" if is_fav else "⭐ Favoriye ekle"
         rows = [
             [(fav_lbl, f"a:fav:{sym[:16]}:{route}")],
@@ -1051,13 +1117,56 @@ class MenuRenderer:
                 lines.append(f"<blockquote>⚠️ {_esc(' · '.join(missing))}</blockquote>")
             lines.append("")
             for mkt in ("crypto", "us", "bist", "commodity"):
+                det = snap.market_details.get(mkt) if isinstance(snap.market_details, Mapping) else None
                 conn = bool(snap.market_connected.get(mkt))
                 target = int(snap.market_targets.get(mkt, 0) or 0)
-                note = str(snap.market_notes.get(mkt) or "")
-                m_rat = re.search(r"(\d+/\d+)", note)
-                cnt = m_rat.group(1) if m_rat else (f"{target}/{target}" if conn else f"0/{target}")
-                icon = "🟡" if (conn and m_rat and m_rat.group(1).split("/")[0] != m_rat.group(1).split("/")[1]) else ("🟢" if conn else "🔴")
-                lines.append(f"{icon} {_esc(MARKET_LABELS[mkt])}　<b>{cnt}</b>")
+                if isinstance(det, Mapping):
+                    tgt = int(det.get("target_count", target) or 0)
+                    fc = det.get("fresh_count")
+                    lsc = det.get("last_scan_fresh_count")
+                    verified = bool(det.get("freshness_verified", False))
+                    st = str(det.get("status") or "")
+                    is_outdated = bool(det.get("is_outdated_copy", False))
+                    bar_dt = det.get("latest_closed_bar_utc")
+                    att_dt = det.get("last_attempt_utc")
+                    bar_txt = fmt_tsi_short(bar_dt) if isinstance(bar_dt, datetime) else "Doğrulanamadı"
+                    att_txt = fmt_tsi_short(att_dt) if isinstance(att_dt, datetime) else "Veri yok"
+                    if is_outdated:
+                        icon = "🔴"
+                        cnt = f"0/{tgt}"
+                        scan_note = f" · Son tarama: {lsc}/{tgt}" if isinstance(lsc, int) else ""
+                        extra = f" · ⚠️ Yeni tarama bekleniyor{scan_note}"
+                    elif verified and isinstance(fc, int):
+                        cnt = f"{fc}/{tgt}"
+                        if st == "stale_or_delayed" or fc == 0:
+                            icon = "🔴"
+                        elif fc < tgt:
+                            icon = "🟡"
+                        else:
+                            icon = "🟢"
+                        extra = " · ⚠️ Gecikmiş" if st == "stale_or_delayed" else ""
+                    elif st in ("legacy_unverified", "unverified"):
+                        icon = "🟡"
+                        cnt = f"?/{tgt}"
+                        scan_note = f" (son tarama {lsc}/{tgt})" if isinstance(lsc, int) else ""
+                        extra = f" · Güncellik doğrulanamadı{scan_note}"
+                    else:
+                        cnt = f"0/{tgt}"
+                        icon = "🔴"
+                        extra = " · Güncellik doğrulanamadı"
+                    lines.append(
+                        f"{icon} <b>{_esc(MARKET_LABELS[mkt])}</b>　Taze: <b>{cnt}</b>{_esc(extra)}\n"
+                        f"　 Mum: {_esc(bar_txt)} · Deneme: {_esc(att_txt)}"
+                    )
+                else:
+                    note = str(snap.market_notes.get(mkt) or "")
+                    m_rat = re.search(r"(\d+/\d+)", note)
+                    cnt = m_rat.group(1) if m_rat else (f"{target}/{target}" if conn else f"0/{target}")
+                    icon = "🟡" if (conn and m_rat and m_rat.group(1).split("/")[0] != m_rat.group(1).split("/")[1]) else ("🟢" if conn else "🔴")
+                    lines.append(
+                        f"{icon} <b>{_esc(MARKET_LABELS[mkt])}</b>　Taze: <b>{cnt}</b>\n"
+                        f"　 Mum: Doğrulanamadı · Deneme: {_esc(fmt_tsi_short(snap.last_scan_at))}"
+                    )
 
             rows = [
                 [("Kripto", "m:mkt:crypto"), ("ABD", "m:mkt:us")],
@@ -1067,16 +1176,72 @@ class MenuRenderer:
             ]
             return self._banner_view(snap, "Piyasalar", "\n".join(lines), rows)
 
+        det = snap.market_details.get(selected) if isinstance(snap.market_details, Mapping) else None
         conn = bool(snap.market_connected.get(selected))
         target = int(snap.market_targets.get(selected, 0) or 0)
         risk_pct = float(snap.risk_pct_by_market.get(selected, 0.01) or 0.01) * 100.0
         note = str(snap.market_notes.get(selected) or "Veri yok")
-        status_txt = "Bağlı" if conn else "Bağlı değil"
-        lines = [
-            f"<b>{_esc(status_txt)}</b> · Hedef {target} enstrüman · Risk %{_fmt_tr_num(risk_pct, 1)}",
-            "",
-            f"{_esc(note)}",
-        ]
+        if isinstance(det, Mapping):
+            tgt = int(det.get("target_count", target) or 0)
+            fc = det.get("fresh_count")
+            lsc = det.get("last_scan_fresh_count")
+            verified = bool(det.get("freshness_verified", False))
+            st = str(det.get("status") or "")
+            is_outdated = bool(det.get("is_outdated_copy", False))
+            bar_dt = det.get("latest_closed_bar_utc")
+            exp_dt = det.get("expected_closed_bar_utc")
+            att_dt = det.get("last_attempt_utc")
+            suc_dt = det.get("last_successful_data_utc")
+            if is_outdated:
+                status_txt = "Güncel değil (yeni tarama bekleniyor)"
+            elif st == "stale_or_delayed":
+                status_txt = "Gecikmiş / eksik veri"
+            elif st == "legacy_unverified":
+                status_txt = "Güncellik doğrulanamadı (eski durum dosyası)"
+            elif st == "unverified":
+                status_txt = "Güncellik doğrulanamadı (takvim veya zaman bilgisi yetersiz)"
+            elif conn and verified:
+                status_txt = "Güncel"
+            else:
+                status_txt = "Bağlı değil"
+            fresh_txt = (
+                f"{fc}/{tgt}"
+                if (verified and isinstance(fc, int))
+                else "Doğrulanamadı"
+            )
+            last_scan_txt = f"{lsc}/{tgt}" if isinstance(lsc, int) else "Veri yok"
+            bar_txt = fmt_tsi(bar_dt) if isinstance(bar_dt, datetime) else "Doğrulanamadı"
+            att_txt = fmt_tsi(att_dt) if isinstance(att_dt, datetime) else "Veri yok"
+            lines = [
+                f"<b>{_esc(status_txt)}</b> · Risk %{_fmt_tr_num(risk_pct, 1)}",
+                "",
+                f"Taze / Hedef　<b>{_esc(fresh_txt)}</b>",
+                f"Son tarama sonucu　<b>{_esc(last_scan_txt)}</b>",
+                f"Son kapanmış mum　<b>{_esc(bar_txt)}</b>",
+            ]
+            if is_outdated and isinstance(exp_dt, datetime):
+                lines.append(f"Beklenen son mum　<b>{_esc(fmt_tsi(exp_dt))}</b>")
+            lines.append(f"Son tarama denemesi　<b>{_esc(att_txt)}</b>")
+            if isinstance(suc_dt, datetime):
+                lines.append(f"Son başarılı veri　<b>{_esc(fmt_tsi(suc_dt))}</b>")
+            if is_outdated:
+                lines.append(
+                    "<blockquote>⚠️ Durum dosyası eski bir seansa ait; takvime göre daha yeni tarama bekleniyor.</blockquote>"
+                )
+            elif st == "stale_or_delayed":
+                lines.append("<blockquote>⚠️ Veri gecikmiş veya eksik; eski mumdan yeni sinyal üretilmez.</blockquote>")
+            elif not verified:
+                lines.append("<blockquote>⚠️ Güncellik doğrulanamadı (eski durum dosyası veya yetersiz takvim/zaman bilgisi).</blockquote>")
+        else:
+            status_txt = "Bağlı" if conn else "Bağlı değil"
+            lines = [
+                f"<b>{_esc(status_txt)}</b> · Hedef {target} enstrüman · Risk %{_fmt_tr_num(risk_pct, 1)}",
+                "",
+                f"Taze / Hedef　<b>Doğrulanamadı (Hedef {target})</b>",
+                "Son kapanmış mum　<b>Doğrulanamadı</b>",
+                f"Son tarama denemesi　<b>{_esc(fmt_tsi(snap.last_scan_at))}</b>",
+                f"<blockquote>{_esc(note)}</blockquote>",
+            ]
         rows = [_nav_footer(f"m:mkt:{selected}", "m:mkt")]
         return self._banner_view(snap, MARKET_LABELS[selected], "\n".join(lines), rows)
 
