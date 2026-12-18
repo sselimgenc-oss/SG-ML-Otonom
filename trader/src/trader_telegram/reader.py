@@ -15,7 +15,8 @@ import math
 import sqlite3
 from collections import Counter
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -286,6 +287,9 @@ def _read_notifications_jsonl(
         active.append(
             {
                 "group_id": rec.get("group_id"),
+                "selected_signal_id": rec.get("selected_signal_id"),
+                "signal_id": rec.get("selected_signal_id") or rec.get("signal_id") or rec.get("group_id"),
+                "decision_ts": rec.get("decision_ts") or ts_block.get("bar_close_ts"),
                 "instrument_id": inst_id,
                 "symbol": sym,
                 "market": mkt,
@@ -594,6 +598,104 @@ def _read_bars_freshness(bars_db_path: Path, now: datetime) -> dict[str, tuple[b
     return out
 
 
+_MARKET_CALENDAR_FILES: dict[str, str] = {
+    "bist": "bist_equity.json",
+    "us": "us_equity.json",
+    "commodity": "cme_commodity.json",
+}
+
+
+def _parse_hhmm(raw: Any) -> time | None:
+    if not isinstance(raw, str) or ":" not in raw:
+        return None
+    parts = raw.strip().split(":")
+    if len(parts) != 2 or not (parts[0].isdigit() and parts[1].isdigit()):
+        return None
+    hh, mm = int(parts[0]), int(parts[1])
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    return time(hh, mm)
+
+
+def _calendar_tz(market: str, calendars_dir: Path) -> ZoneInfo | None:
+    fname = _MARKET_CALENDAR_FILES.get(market)
+    if not fname:
+        return None
+    cal_doc = _read_json_safe(calendars_dir / fname)
+    if not isinstance(cal_doc, Mapping) or bool(cal_doc.get("is_fixture", False)):
+        return None
+    tz_name = str(cal_doc.get("timezone_name") or "").strip()
+    if not tz_name:
+        return None
+    try:
+        return ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        return None
+
+
+def _expected_latest_closed_bar_utc(
+    market: str,
+    now_utc: datetime,
+    calendars_dir: Path,
+) -> datetime | None:
+    """Üretim takvim JSON'larından (trader_engine bağımlılığı olmadan) beklenen son kapanmış mum zamanını hesaplar."""
+    now_u = now_utc.astimezone(UTC)
+    if market == "crypto":
+        # 24/7 4H mum takvimi: 00/04/08/12/16/20 UTC kapanışları
+        if not (calendars_dir / "crypto_24_7.json").is_file():
+            return None
+        return now_u.replace(hour=(now_u.hour // 4) * 4, minute=0, second=0, microsecond=0)
+
+    fname = _MARKET_CALENDAR_FILES.get(market)
+    if not fname:
+        return None
+    cal_doc = _read_json_safe(calendars_dir / fname)
+    if not isinstance(cal_doc, Mapping) or bool(cal_doc.get("is_fixture", False)):
+        return None
+    tz_name = str(cal_doc.get("timezone_name") or "").strip()
+    if not tz_name:
+        return None
+    try:
+        tz = ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        return None
+
+    now_local = now_u.astimezone(tz)
+    years_cov = cal_doc.get("years_covered")
+    if isinstance(years_cov, list) and years_cov:
+        try:
+            cov_set = {int(y) for y in years_cov}
+        except (TypeError, ValueError):
+            return None
+        if now_local.year not in cov_set:
+            return None
+
+    holidays = {str(h).strip() for h in (cal_doc.get("holidays") or []) if str(h).strip()}
+    early_closes = cal_doc.get("early_closes") if isinstance(cal_doc.get("early_closes"), Mapping) else {}
+    reg_close = _parse_hhmm(cal_doc.get("regular_close"))
+    if reg_close is None:
+        return None
+    auction_end = _parse_hhmm(cal_doc.get("closing_auction_end"))
+
+    for delta in range(0, 14):
+        d = now_local.date() - timedelta(days=delta)
+        if d.weekday() >= 5:
+            continue
+        d_iso = d.isoformat()
+        if d_iso in holidays:
+            continue
+        if d_iso in early_closes:
+            close_t = _parse_hhmm(early_closes.get(d_iso)) or reg_close
+        elif market == "bist" and auction_end is not None:
+            close_t = auction_end
+        else:
+            close_t = reg_close
+        close_utc = datetime.combine(d, close_t, tzinfo=tz).astimezone(UTC)
+        if close_utc <= now_u:
+            return close_utc
+    return None
+
+
 def load_readonly_snapshot(
     cfg: ControlCenterConfig,
     *,
@@ -801,7 +903,8 @@ def load_readonly_snapshot(
         risk_map=risk_map,
     )
 
-    # 8. 98 Enstrüman Piyasa Tazeliği
+    # 8. Piyasa Tazeliği (son tarama sonucu ile mevcut veri tazeliği takvime göre ayrı değerlendirilir)
+    calendars_dir = cfg.universe_path.parent / "calendars"
     mkt_connected = {"crypto": False, "us": False, "bist": False, "commodity": False}
     mkt_notes = {
         "crypto": "İlk 4H tarama bekleniyor",
@@ -809,34 +912,251 @@ def load_readonly_snapshot(
         "bist": "İlk günlük tarama bekleniyor",
         "commodity": "İlk günlük tarama bekleniyor",
     }
+    mkt_details: dict[str, dict[str, Any]] = {
+        m: {
+            "fresh_count": 0,
+            "last_scan_fresh_count": None,
+            "target_count": int(mkt_targets.get(m, 0) or 0),
+            "updated_count": 0,
+            "stale_or_missing_count": None,
+            "latest_closed_bar_utc": None,
+            "expected_closed_bar_utc": _expected_latest_closed_bar_utc(m, now, calendars_dir),
+            "last_attempt_utc": None,
+            "last_successful_data_utc": None,
+            "status": "disconnected",
+            "freshness_verified": False,
+            "is_outdated_copy": False,
+            "schema_legacy": False,
+        }
+        for m in ("crypto", "us", "bist", "commodity")
+    }
     active_inst_count = 0
 
     c29_state = _read_json_safe(cfg.data_dir / "crypto29_scan_state.json")
     if isinstance(c29_state, Mapping):
-        c_ok = bool(c29_state.get("freshness_ok"))
-        c_cnt = int(c29_state.get("fresh_4h_count", 0) or 0)
-        c_tot = int(c29_state.get("total_crypto", 35) or 35)
-        c_bar = parse_iso_utc(c29_state.get("last_processed_4h_close_utc") or c29_state.get("updated_at_utc"))
-        mkt_connected["crypto"] = c_ok
-        mkt_notes["crypto"] = f"{c_cnt}/{c_tot} güncel · Son 4H: {fmt_tsi_short(c_bar)}"
-        if c_ok:
-            active_inst_count += c_cnt
+        c_scan_ok = bool(c29_state.get("freshness_ok"))
+        c_scan_cnt = int(c29_state.get("fresh_4h_count", 0) or 0)
+        c_tot = int(c29_state.get("total_crypto", mkt_targets.get("crypto", 35)) or 35)
+        c_bar = parse_iso_utc(c29_state.get("last_processed_4h_close_utc"))
+        c_attempt = parse_iso_utc(c29_state.get("last_attempt_utc") or c29_state.get("updated_at_utc"))
+        c_success = parse_iso_utc(
+            c29_state.get("last_successful_data_utc")
+            or (c29_state.get("updated_at_utc") if c_scan_ok else None)
+        )
+        c_exp = mkt_details["crypto"]["expected_closed_bar_utc"]
+        c_outdated = (c_bar is not None and c_exp is not None and c_bar < c_exp)
+        c_can_verify = ("freshness_ok" in c29_state) and (c_bar is not None) and (c_exp is not None)
+        if c_outdated:
+            c_cur_ok = False
+            c_cur_fresh = 0
+            c_status = "stale_or_delayed"
+            c_verified = True
+        elif c_can_verify:
+            c_cur_ok = c_scan_ok and c_scan_cnt > 0
+            c_cur_fresh = c_scan_cnt if c_cur_ok else 0
+            c_status = "ok" if c_cur_ok else "stale_or_delayed"
+            c_verified = True
+        elif "freshness_ok" in c29_state and not c_scan_ok:
+            c_cur_ok = False
+            c_cur_fresh = 0
+            c_status = "stale_or_delayed"
+            c_verified = True
+        else:
+            c_cur_ok = False
+            c_cur_fresh = None
+            c_status = "unverified"
+            c_verified = False
+
+        mkt_connected["crypto"] = c_cur_ok
+        mkt_details["crypto"] = {
+            "fresh_count": c_cur_fresh,
+            "last_scan_fresh_count": c_scan_cnt,
+            "target_count": c_tot,
+            "updated_count": c_scan_cnt,
+            "stale_or_missing_count": max(0, c_tot - (c_cur_fresh or 0)),
+            "latest_closed_bar_utc": c_bar,
+            "expected_closed_bar_utc": c_exp,
+            "last_attempt_utc": c_attempt,
+            "last_successful_data_utc": c_success,
+            "status": c_status,
+            "freshness_verified": c_verified,
+            "is_outdated_copy": c_outdated,
+            "schema_legacy": not ("freshness_ok" in c29_state and c_bar is not None),
+        }
+        bar_lbl = fmt_tsi_short(c_bar) if c_bar is not None else "Doğrulanamadı"
+        if c_outdated:
+            mkt_notes["crypto"] = f"0/{c_tot} güncel (son tarama {c_scan_cnt}/{c_tot}) · Mum: {bar_lbl}"
+        elif not c_verified:
+            mkt_notes["crypto"] = f"Güncellik doğrulanamadı (son tarama {c_scan_cnt}/{c_tot}) · Mum: {bar_lbl}"
+        else:
+            mkt_notes["crypto"] = f"{c_cur_fresh}/{c_tot} taze · Mum: {bar_lbl} · Deneme: {fmt_tsi_short(c_attempt)}"
+        if c_cur_ok and isinstance(c_cur_fresh, int):
+            active_inst_count += c_cur_fresh
 
     mm_state = _read_json_safe(cfg.data_dir / "multi_market_status.json")
     usdtry_live = _f((mm_state or {}).get("usdtry_rate"))
     if isinstance(mm_state, Mapping) and isinstance(mm_state.get("markets"), Mapping):
         mm_upd_dt = parse_iso_utc(mm_state.get("updated_at_utc"))
+        mm_attempt_dt = parse_iso_utc(mm_state.get("last_attempt_utc") or mm_state.get("updated_at_utc"))
+        mm_success_dt = parse_iso_utc(mm_state.get("last_successful_data_utc"))
         for mkt in ("us", "bist", "commodity"):
             blk = mm_state["markets"].get(mkt)
             if not isinstance(blk, Mapping):
                 continue
             upd_n = int(blk.get("updated", 0) or 0)
             tgt_n = int(blk.get("target", mkt_targets.get(mkt, 0)) or 0)
-            is_ok = blk.get("status") == "ok" and upd_n > 0
-            mkt_connected[mkt] = is_ok
-            mkt_notes[mkt] = f"{upd_n}/{tgt_n} güncel · Son 1D: {fmt_tsi_short(mm_upd_dt)}"
-            if is_ok:
-                active_inst_count += upd_n
+            raw_status = str(blk.get("status") or "").strip().lower()
+            exp_bar = mkt_details[mkt]["expected_closed_bar_utc"]
+            has_fresh_schema = "fresh_ready_count" in blk
+            if has_fresh_schema:
+                scan_fresh_n = int(blk.get("fresh_ready_count", 0) or 0)
+                bar_dt = parse_iso_utc(blk.get("latest_closed_bar_utc"))
+                attempt_dt = parse_iso_utc(blk.get("last_attempt_utc")) or mm_attempt_dt
+                success_dt = parse_iso_utc(blk.get("last_successful_data_utc")) or mm_success_dt
+                if raw_status in ("stale_or_delayed", "no_bars") or scan_fresh_n <= 0:
+                    cur_ok = False
+                    cur_fresh: int | None = 0
+                    status_val = "no_bars" if raw_status == "no_bars" else "stale_or_delayed"
+                    verified = True
+                    is_outdated = False
+                elif bar_dt is None or exp_bar is None:
+                    # Takvim veya son mum zamanı yetersiz: güncellik doğrulanamaz
+                    cur_ok = False
+                    cur_fresh = None
+                    status_val = "unverified"
+                    verified = False
+                    is_outdated = False
+                elif bar_dt < exp_bar:
+                    if mkt == "commodity":
+                        # Emtialarda sağlayıcı seans kapanışları farklıdır (örn. buğday 19:20 UTC, CME 22:00 UTC).
+                        # Tek CME saatiyle aynı gün tamamlanmış bir taramanın taze sayısını sıfırlama!
+                        cal_tz = _calendar_tz("commodity", calendars_dir)
+                        same_session_day = (
+                            cal_tz is not None
+                            and bar_dt.astimezone(cal_tz).date() >= exp_bar.astimezone(cal_tz).date()
+                        )
+                        if same_session_day and attempt_dt is not None and attempt_dt >= exp_bar:
+                            cur_ok = raw_status == "ok" and scan_fresh_n > 0
+                            cur_fresh = scan_fresh_n if cur_ok else 0
+                            status_val = "ok" if cur_ok else "stale_or_delayed"
+                            verified = True
+                            is_outdated = False
+                        elif same_session_day:
+                            # Aynı işlem gününe ait erken/eksik zamanlı tarama: kesin güncellik doğrulanamaz
+                            cur_ok = False
+                            cur_fresh = None
+                            status_val = "unverified"
+                            verified = False
+                            is_outdated = False
+                        else:
+                            # Eski günün senkron kopyası -> taze görünmemeli!
+                            cur_ok = False
+                            cur_fresh = 0
+                            status_val = "stale_or_delayed"
+                            verified = True
+                            is_outdated = True
+                    else:
+                        # Takvime göre daha yeni kapanmış mum bekleniyor -> önceki 30/30 güncel sayılmaz!
+                        cur_ok = False
+                        cur_fresh = 0
+                        status_val = "stale_or_delayed"
+                        verified = True
+                        is_outdated = True
+                else:
+                    cur_ok = raw_status == "ok" and scan_fresh_n > 0
+                    cur_fresh = scan_fresh_n if cur_ok else 0
+                    status_val = "ok" if cur_ok else "stale_or_delayed"
+                    verified = True
+                    is_outdated = False
+
+                stale_n = (
+                    tgt_n
+                    if is_outdated
+                    else (
+                        int(blk.get("stale_or_missing_count", 0) or 0)
+                        if "stale_or_missing_count" in blk
+                        else max(0, tgt_n - (cur_fresh or 0))
+                    )
+                )
+                mkt_connected[mkt] = cur_ok
+                mkt_details[mkt] = {
+                    "fresh_count": cur_fresh,
+                    "last_scan_fresh_count": scan_fresh_n,
+                    "target_count": tgt_n,
+                    "updated_count": upd_n,
+                    "stale_or_missing_count": stale_n,
+                    "latest_closed_bar_utc": bar_dt,
+                    "expected_closed_bar_utc": exp_bar,
+                    "last_attempt_utc": attempt_dt,
+                    "last_successful_data_utc": success_dt,
+                    "status": status_val,
+                    "freshness_verified": verified,
+                    "is_outdated_copy": is_outdated,
+                    "schema_legacy": False,
+                }
+                bar_lbl = fmt_tsi_short(bar_dt) if bar_dt is not None else "Doğrulanamadı"
+                if is_outdated:
+                    mkt_notes[mkt] = (
+                        f"0/{tgt_n} güncel (yeni tarama bekleniyor · son tarama {scan_fresh_n}/{tgt_n}) · "
+                        f"Mum: {bar_lbl}"
+                    )
+                elif not verified:
+                    mkt_notes[mkt] = (
+                        f"Güncellik doğrulanamadı (son tarama {scan_fresh_n}/{tgt_n}) · "
+                        f"Mum: {bar_lbl} · Deneme: {fmt_tsi_short(attempt_dt)}"
+                    )
+                else:
+                    mkt_notes[mkt] = (
+                        f"{cur_fresh}/{tgt_n} taze · Mum: {bar_lbl} · Deneme: {fmt_tsi_short(attempt_dt)}"
+                    )
+                if cur_ok and isinstance(cur_fresh, int):
+                    active_inst_count += cur_fresh
+            else:
+                # Eski durum dosyası: son tarama sonucu bilinse bile mevcut tazelik doğrulanamaz;
+                # üstelik updated_at_utc beklenen son kapanmış mumdan eskiyse açıkça güncel değildir.
+                is_old_legacy = (mm_upd_dt is not None and exp_bar is not None and mm_upd_dt < exp_bar)
+                if raw_status == "no_bars" or upd_n <= 0:
+                    cur_ok = False
+                    cur_fresh = 0
+                    status_val = "no_bars"
+                    verified = True
+                elif is_old_legacy:
+                    cur_ok = False
+                    cur_fresh = 0
+                    status_val = "stale_or_delayed"
+                    verified = True
+                else:
+                    cur_ok = False
+                    cur_fresh = None
+                    status_val = "legacy_unverified"
+                    verified = False
+
+                mkt_connected[mkt] = cur_ok
+                mkt_details[mkt] = {
+                    "fresh_count": cur_fresh,
+                    "last_scan_fresh_count": upd_n if upd_n > 0 else 0,
+                    "target_count": tgt_n,
+                    "updated_count": upd_n,
+                    "stale_or_missing_count": tgt_n if is_old_legacy else None,
+                    "latest_closed_bar_utc": None,
+                    "expected_closed_bar_utc": exp_bar,
+                    "last_attempt_utc": mm_upd_dt,
+                    "last_successful_data_utc": None,
+                    "status": status_val,
+                    "freshness_verified": verified,
+                    "is_outdated_copy": is_old_legacy,
+                    "schema_legacy": True,
+                }
+                if is_old_legacy:
+                    mkt_notes[mkt] = (
+                        f"0/{tgt_n} güncel (eski kopya · son tarama {upd_n}/{tgt_n}) · "
+                        f"Deneme: {fmt_tsi_short(mm_upd_dt)}"
+                    )
+                else:
+                    mkt_notes[mkt] = (
+                        f"Güncellik doğrulanamadı (eski durum dosyası · son tarama {upd_n}/{tgt_n}) · "
+                        f"Deneme: {fmt_tsi_short(mm_upd_dt)}"
+                    )
 
     if usdtry_live is not None and usdtry_live > 0.0:
         for pos in open_positions:
@@ -875,6 +1195,7 @@ def load_readonly_snapshot(
         market_targets=mkt_targets,
         market_connected=mkt_connected,
         market_notes=mkt_notes,
+        market_details=mkt_details,
         main_strategies=main_s,
         strategy_display_names=display_names,
         shadow_strategies=shadow_s,
