@@ -1,0 +1,13 @@
+[Unit]
+Description=SG-ML-Otonom Tutarlı Telegram Snapshot Yayıncısı
+After=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=30s
+User=trader
+Group=trader
+WorkingDirectory=/opt/trader
+Environment=PYTHONPATH=/opt/trader/src:/opt/trader/scripts
+ExecStart=/usr/bin/flock -s -n -E 75 /opt/trader/var/learner/.paper-state.lock /opt/trader/.venv/bin/python /opt/trader/scripts/sync_panel_readonly.py --publish-snapshot --src /opt/trader/var/learner --dst /var/lib/trader-panel/learner
+SuccessExitStatus=75

@@ -8,6 +8,6 @@ Type=oneshot
 User=trader
 Group=trader
 WorkingDirectory=/opt/trader
-ExecStart=/bin/bash -lc '/opt/trader/.venv/bin/python /opt/trader/scripts/multi_market_paper_updater.py --bars-db /opt/trader/var/paper_live_bars.sqlite --status-out /opt/trader/var/learner/multi_market_status.json && /opt/trader/.venv/bin/python /opt/trader/scripts/ml1_paper_calibration.py --learner-dir /opt/trader/var/learner && /opt/trader/.venv/bin/python /opt/trader/scripts/sync_panel_readonly.py --src /opt/trader/var/learner --dst /var/lib/trader-panel/learner'
+ExecStart=/bin/bash -lc '/opt/trader/.venv/bin/python /opt/trader/scripts/multi_market_paper_updater.py --bars-db /opt/trader/var/paper_live_bars.sqlite --status-out /opt/trader/var/learner/multi_market_status.json --state-lock /opt/trader/var/learner/.paper-state.lock && /usr/bin/flock -x /opt/trader/var/learner/.paper-state.lock /opt/trader/.venv/bin/python /opt/trader/scripts/ml1_paper_calibration.py --learner-dir /opt/trader/var/learner'
 NoNewPrivileges=yes
 PrivateTmp=yes

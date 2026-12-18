@@ -13,6 +13,8 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+import fcntl
 import json
 import math
 import os
@@ -586,6 +588,17 @@ def _save_daily_scan_state(path: Path, state: Mapping[str, Any]) -> None:
     os.replace(tmp, path)
 
 
+@contextmanager
+def _daily_state_lock(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
 def _init_legacy_processed_table(con: sqlite3.Connection) -> None:
     with con:
         con.execute(
@@ -641,6 +654,7 @@ def run_multi_market_update(
     calendar_dir: Path = DEFAULT_CALENDAR_DIR,
     status_out_path: Path | None = None,
     sync_dest_dir: Path | None = None,
+    state_lock_path: Path | None = None,
     now_override: datetime | None = None,
     markets: Sequence[str] = ("us", "bist", "commodity"),
     mode: str = "paper",
@@ -685,145 +699,20 @@ def run_multi_market_update(
     }
     groups: dict[str, list[InstrumentMetadata]] = {m: all_groups[m] for m in active_markets}
 
-    # Önceki durum ve işlenmiş seans kayıtları
-    out_path = status_out_path or (learner_dir / "multi_market_status.json")
-    prev_doc: dict[str, Any] = {}
-    if out_path.is_file():
-        try:
-            loaded = json.loads(out_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                prev_doc = loaded
-        except (OSError, ValueError):
-            prev_doc = {}
-    prev_markets = prev_doc.get("markets") if isinstance(prev_doc.get("markets"), Mapping) else {}
-
-    state_path = learner_dir / "daily_scan_state.json"
-    scan_state = _load_daily_scan_state(state_path)
-    processed_open_ts: dict[str, str] = dict(scan_state.get("processed_open_ts") or {})
-
-    con = SCANNER._init_paper_bars_db(bars_db_path)
-    markets_report: dict[str, Any] = {}
-    eligible_signal_instruments: set[str] = set()
-    any_fresh_success = False
-    try:
-        _init_legacy_processed_table(con)
-        pre_existing_close_ts = _existing_1d_close_ts_map(con)
-        legacy_processed_sessions = _load_legacy_processed_sessions(con)
-        for mkt, insts in groups.items():
-            upd, total_bars = 0, 0
-            fresh_ready, stale_or_missing, already_processed, eligible_cnt = 0, 0, 0, 0
-            latest_fresh_close_dt: datetime | None = None
-
-            for inst in insts:
-                cal = _load_calendar_for_instrument(inst, cal_registry)
-                bars_1d, meta = fetch_yahoo_closed_1d_with_meta(
-                    inst,
-                    now_utc=now_utc,
-                    calendar_spec=cal,
-                    http_get=http_get,
-                )
-                # Eski T+1 00:00Z kayıtları damga güncellenmeden ÖNCE kalıcı tabloya işlenir;
-                # böylece süreç damga güncellemesinden sonra yarıda kalsa bile eski seans tekrar işlenmez.
-                legacy_to_record: list[tuple[str, str, str]] = []
-                for b in bars_1d:
-                    b_open_u = b.open_ts.astimezone(UTC)
-                    b_open_iso = b_open_u.strftime("%Y-%m-%dT%H:%M:%SZ")
-                    b_close_iso = b.close_ts.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-                    b_legacy_close = (b_open_u + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
-                    ex_cts = pre_existing_close_ts.get((inst.instrument_id, b_open_iso))
-                    if ex_cts is not None and ex_cts == b_legacy_close and ex_cts != b_close_iso:
-                        legacy_to_record.append((inst.instrument_id, b_open_iso, ex_cts))
-                        legacy_processed_sessions.add((inst.instrument_id, b_open_iso))
-                if legacy_to_record:
-                    _record_legacy_processed_sessions(con, legacy_to_record, now_iso)
-                w, _ = SCANNER._upsert_closed_bars(con, bars_1d, now_utc)
-                if w > 0:
-                    upd += 1
-                    total_bars += w
-                bars_1w = aggregate_1d_to_1w(bars_1d, now_utc=now_utc)
-                if bars_1w:
-                    SCANNER._upsert_closed_bars(con, bars_1w, now_utc)
-
-                exp_date, _ = expected_latest_closed_session(
-                    inst, now_utc=now_utc, meta=meta, calendar_spec=cal
-                )
-                latest_bar = bars_1d[-1] if bars_1d else None
-                is_fresh = (
-                    latest_bar is not None
-                    and exp_date is not None
-                    and latest_bar.open_ts.astimezone(UTC).date() >= exp_date
-                )
-                if not is_fresh:
-                    stale_or_missing += 1
-                    continue
-
-                fresh_ready += 1
-                any_fresh_success = True
-                bar_close_u = latest_bar.close_ts.astimezone(UTC)
-                if latest_fresh_close_dt is None or bar_close_u > latest_fresh_close_dt:
-                    latest_fresh_close_dt = bar_close_u
-
-                latest_open_u = latest_bar.open_ts.astimezone(UTC)
-                latest_open_iso = latest_open_u.strftime("%Y-%m-%dT%H:%M:%SZ")
-                latest_close_iso = bar_close_u.strftime("%Y-%m-%dT%H:%M:%SZ")
-                legacy_midnight_close_iso = (latest_open_u + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
-                prev_seen_in_state = processed_open_ts.get(inst.instrument_id) == latest_open_iso
-                existing_close_iso = pre_existing_close_ts.get((inst.instrument_id, latest_open_iso))
-                # Yalnızca eski ertesi gün 00:00Z şemasıyla kayıtlı satırlar "zaten işlenmiş" sayılır;
-                # yeni damgayla DB'ye yazılıp taraması yarıda kalmış bir seans (state kaydedilmemişse) tekrar denenir.
-                prev_seen_legacy_db = (
-                    (inst.instrument_id, latest_open_iso) in legacy_processed_sessions
-                    or (
-                        existing_close_iso is not None
-                        and existing_close_iso == legacy_midnight_close_iso
-                        and existing_close_iso != latest_close_iso
-                    )
-                )
-                if prev_seen_in_state or prev_seen_legacy_db:
-                    already_processed += 1
-                    processed_open_ts[inst.instrument_id] = latest_open_iso
-                else:
-                    eligible_signal_instruments.add(inst.instrument_id)
-                    eligible_cnt += 1
-                    processed_open_ts[inst.instrument_id] = latest_open_iso
-
-            prev_mkt = prev_markets.get(mkt) if isinstance(prev_markets.get(mkt), Mapping) else {}
-            prev_mkt_success = prev_mkt.get("last_successful_data_utc")
-            mkt_last_success = now_iso if fresh_ready > 0 else prev_mkt_success
-            mkt_status = "ok" if fresh_ready > 0 else ("stale_or_delayed" if upd > 0 else "no_bars")
-            markets_report[mkt] = {
-                "target": len(insts),
-                "updated": upd,
-                "bars_written": total_bars,
-                "fresh_ready_count": fresh_ready,
-                "stale_or_missing_count": stale_or_missing,
-                "already_processed_count": already_processed,
-                "eligible_for_signals_count": eligible_cnt,
-                "latest_closed_bar_utc": (
-                    latest_fresh_close_dt.strftime("%Y-%m-%dT%H:%M:%SZ") if latest_fresh_close_dt else None
-                ),
-                "last_attempt_utc": now_iso,
-                "last_successful_data_utc": mkt_last_success,
-                "signals_found": 0,
-                "provider": "yahoo_finance_keyless",
-                "status": mkt_status,
-                "note": (
-                    f"Anahtarsız 1D: {fresh_ready}/{len(insts)} taze kapanmış, "
-                    f"{eligible_cnt} yeni tarama, {stale_or_missing} gecikmiş/eksik, "
-                    f"{already_processed} tekrar."
-                ),
-            }
-    finally:
-        con.close()
-
-    # BIST çift para birimi takibi için canlı USD/TRY kuru
+    # Network verisini kilit dışında al; kilit altında eski prefetch sonucunun güncel durumu ezmesini önle.
+    prefetched: dict[str, tuple[MarketCalendarSpec | None, list[MarketBar], Mapping[str, Any] | None]] = {}
+    for insts in groups.values():
+        for inst in insts:
+            cal = _load_calendar_for_instrument(inst, cal_registry)
+            bars_1d, meta = fetch_yahoo_closed_1d_with_meta(
+                inst, now_utc=now_utc, calendar_spec=cal, http_get=http_get,
+            )
+            prefetched[inst.instrument_id] = (cal, bars_1d, meta)
     usdtry_rate: float | None = None
     if "bist" in active_markets:
         try:
-            st_fx, body_fx = http_get(
-                YAHOO_CHART_URL.format(symbol=quote("USDTRY=X", safe="")),
-                params={"interval": "1d", "range": "5d"},
-            )
+            st_fx, body_fx = http_get(YAHOO_CHART_URL.format(symbol=quote("USDTRY=X", safe="")),
+                                      params={"interval": "1d", "range": "5d"})
             if st_fx == 200 and isinstance(body_fx, Mapping):
                 res_fx = ((body_fx.get("chart") or {}).get("result") or [])
                 if res_fx and isinstance(res_fx[0], Mapping):
@@ -832,59 +721,201 @@ def run_multi_market_update(
                     if valid_fx:
                         usdtry_rate = round(valid_fx[-1], 4)
         except Exception:  # noqa: BLE001
-            usdtry_rate = None
+            pass
 
-    # Mevcut açık pozisyonların stop takibi her koşuda çalışır; yeni sinyal taraması yalnız taze enstrümanlarda!
-    tracker_res = TRACKER.run_live_paper_step(
-        bars_db_path=bars_db_path,
-        universe_path=universe_path,
-        paper_strategies_path=paper_strategies_path,
-        learner_dir=learner_dir,
-        markets=active_markets,
-        now_utc=now_utc,
-        usdtry_rate=usdtry_rate,
-        mode=mode,
-        scan_new_signals=bool(eligible_signal_instruments),
-        eligible_signal_instruments=eligible_signal_instruments,
-    )
-    emitted_new = int(tracker_res.get("emitted_entry_notifications", 0))
+    with _daily_state_lock(state_lock_path or learner_dir / ".paper-state.lock"):
+        # Önceki durum ve işlenmiş seans kayıtları
+        out_path = status_out_path or (learner_dir / "multi_market_status.json")
+        prev_doc: dict[str, Any] = {}
+        if out_path.is_file():
+            try:
+                loaded = json.loads(out_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    prev_doc = loaded
+            except (OSError, ValueError):
+                prev_doc = {}
+        prev_markets = prev_doc.get("markets") if isinstance(prev_doc.get("markets"), Mapping) else {}
+        superseded = {
+            market for market in groups
+            if isinstance(prev_markets.get(market), Mapping)
+            and str(prev_markets[market].get("last_attempt_utc") or "") > now_iso
+        }
+        for market in superseded:
+            groups.pop(market, None)
+        if not groups:
+            return prev_doc
+        active_markets = tuple(groups)
 
-    _save_daily_scan_state(
-        state_path,
-        {
-            "schema": "daily_scan_state/1",
-            "last_attempt_utc": now_iso,
-            "processed_open_ts": processed_open_ts,
-        },
-    )
+        state_path = learner_dir / "daily_scan_state.json"
+        scan_state = _load_daily_scan_state(state_path)
+        processed_open_ts: dict[str, str] = dict(scan_state.get("processed_open_ts") or {})
 
-    merged_markets: dict[str, Any] = dict(prev_markets) if isinstance(prev_markets, Mapping) else {}
-    prev_usdtry = usdtry_rate
-    if prev_usdtry is None and isinstance(prev_doc.get("usdtry_rate"), (int, float)):
-        prev_usdtry = float(prev_doc["usdtry_rate"])
-    merged_markets.update(markets_report)
+        con = SCANNER._init_paper_bars_db(bars_db_path)
+        markets_report: dict[str, Any] = {}
+        eligible_signal_instruments: set[str] = set()
+        any_fresh_success = False
+        try:
+            _init_legacy_processed_table(con)
+            pre_existing_close_ts = _existing_1d_close_ts_map(con)
+            legacy_processed_sessions = _load_legacy_processed_sessions(con)
+            for mkt, insts in groups.items():
+                upd, total_bars = 0, 0
+                fresh_ready, stale_or_missing, already_processed, eligible_cnt = 0, 0, 0, 0
+                latest_fresh_close_dt: datetime | None = None
 
-    prev_top_success = prev_doc.get("last_successful_data_utc")
-    top_last_success = now_iso if any_fresh_success else prev_top_success
+                for inst in insts:
+                    cal, bars_1d, meta = prefetched[inst.instrument_id]
+                    # Eski T+1 00:00Z kayıtları damga güncellenmeden ÖNCE kalıcı tabloya işlenir;
+                    # böylece süreç damga güncellemesinden sonra yarıda kalsa bile eski seans tekrar işlenmez.
+                    legacy_to_record: list[tuple[str, str, str]] = []
+                    for b in bars_1d:
+                        b_open_u = b.open_ts.astimezone(UTC)
+                        b_open_iso = b_open_u.strftime("%Y-%m-%dT%H:%M:%SZ")
+                        b_close_iso = b.close_ts.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+                        b_legacy_close = (b_open_u + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
+                        ex_cts = pre_existing_close_ts.get((inst.instrument_id, b_open_iso))
+                        if ex_cts is not None and ex_cts == b_legacy_close and ex_cts != b_close_iso:
+                            legacy_to_record.append((inst.instrument_id, b_open_iso, ex_cts))
+                            legacy_processed_sessions.add((inst.instrument_id, b_open_iso))
+                    if legacy_to_record:
+                        _record_legacy_processed_sessions(con, legacy_to_record, now_iso)
+                    w, _ = SCANNER._upsert_closed_bars(con, bars_1d, now_utc)
+                    if w > 0:
+                        upd += 1
+                        total_bars += w
+                    bars_1w = aggregate_1d_to_1w(bars_1d, now_utc=now_utc)
+                    if bars_1w:
+                        SCANNER._upsert_closed_bars(con, bars_1w, now_utc)
 
-    report = {
-        "schema": "multi_market_paper_updater/4",
-        "updated_at_utc": now_iso,
-        "last_attempt_utc": now_iso,
-        "last_successful_data_utc": top_last_success,
-        "target_markets": list(active_markets),
-        "eligible_signal_instruments": sorted(eligible_signal_instruments),
-        "live_execution_disabled": True,
-        "api_key_required": False,
-        "usdtry_rate": prev_usdtry,
-        "emitted_new_signals": emitted_new,
-        "paper_tracker": tracker_res,
-        "markets": merged_markets,
-    }
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
-    tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, out_path)
+                    exp_date, _ = expected_latest_closed_session(
+                        inst, now_utc=now_utc, meta=meta, calendar_spec=cal
+                    )
+                    latest_bar = bars_1d[-1] if bars_1d else None
+                    is_fresh = (
+                        latest_bar is not None
+                        and exp_date is not None
+                        and latest_bar.open_ts.astimezone(UTC).date() >= exp_date
+                    )
+                    if not is_fresh:
+                        stale_or_missing += 1
+                        continue
+
+                    fresh_ready += 1
+                    any_fresh_success = True
+                    bar_close_u = latest_bar.close_ts.astimezone(UTC)
+                    if latest_fresh_close_dt is None or bar_close_u > latest_fresh_close_dt:
+                        latest_fresh_close_dt = bar_close_u
+
+                    latest_open_u = latest_bar.open_ts.astimezone(UTC)
+                    latest_open_iso = latest_open_u.strftime("%Y-%m-%dT%H:%M:%SZ")
+                    latest_close_iso = bar_close_u.strftime("%Y-%m-%dT%H:%M:%SZ")
+                    legacy_midnight_close_iso = (latest_open_u + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
+                    prev_seen_in_state = processed_open_ts.get(inst.instrument_id) == latest_open_iso
+                    existing_close_iso = pre_existing_close_ts.get((inst.instrument_id, latest_open_iso))
+                    # Yalnızca eski ertesi gün 00:00Z şemasıyla kayıtlı satırlar "zaten işlenmiş" sayılır;
+                    # yeni damgayla DB'ye yazılıp taraması yarıda kalmış bir seans (state kaydedilmemişse) tekrar denenir.
+                    prev_seen_legacy_db = (
+                        (inst.instrument_id, latest_open_iso) in legacy_processed_sessions
+                        or (
+                            existing_close_iso is not None
+                            and existing_close_iso == legacy_midnight_close_iso
+                            and existing_close_iso != latest_close_iso
+                        )
+                    )
+                    if prev_seen_in_state or prev_seen_legacy_db:
+                        already_processed += 1
+                        processed_open_ts[inst.instrument_id] = latest_open_iso
+                    else:
+                        eligible_signal_instruments.add(inst.instrument_id)
+                        eligible_cnt += 1
+                        processed_open_ts[inst.instrument_id] = latest_open_iso
+
+                prev_mkt = prev_markets.get(mkt) if isinstance(prev_markets.get(mkt), Mapping) else {}
+                prev_mkt_success = prev_mkt.get("last_successful_data_utc")
+                mkt_last_success = now_iso if fresh_ready > 0 else prev_mkt_success
+                mkt_status = "ok" if fresh_ready > 0 else ("stale_or_delayed" if upd > 0 else "no_bars")
+                markets_report[mkt] = {
+                    "target": len(insts),
+                    "updated": upd,
+                    "bars_written": total_bars,
+                    "fresh_ready_count": fresh_ready,
+                    "stale_or_missing_count": stale_or_missing,
+                    "already_processed_count": already_processed,
+                    "eligible_for_signals_count": eligible_cnt,
+                    "latest_closed_bar_utc": (
+                        latest_fresh_close_dt.strftime("%Y-%m-%dT%H:%M:%SZ") if latest_fresh_close_dt else None
+                    ),
+                    "last_attempt_utc": now_iso,
+                    "last_successful_data_utc": mkt_last_success,
+                    "signals_found": 0,
+                    "provider": "yahoo_finance_keyless",
+                    "status": mkt_status,
+                    "note": (
+                        f"Anahtarsız 1D: {fresh_ready}/{len(insts)} taze kapanmış, "
+                        f"{eligible_cnt} yeni tarama, {stale_or_missing} gecikmiş/eksik, "
+                        f"{already_processed} tekrar."
+                    ),
+                }
+        finally:
+            con.close()
+
+        # Mevcut açık pozisyonların stop takibi her koşuda çalışır; yeni sinyal taraması yalnız taze enstrümanlarda!
+        tracker_res = TRACKER.run_live_paper_step(
+            bars_db_path=bars_db_path,
+            universe_path=universe_path,
+            paper_strategies_path=paper_strategies_path,
+            learner_dir=learner_dir,
+            markets=active_markets,
+            now_utc=now_utc,
+            usdtry_rate=usdtry_rate,
+            mode=mode,
+            scan_new_signals=bool(eligible_signal_instruments),
+            eligible_signal_instruments=eligible_signal_instruments,
+        )
+        emitted_new = int(tracker_res.get("emitted_entry_notifications", 0))
+
+        prior_state_attempt = str(scan_state.get("last_attempt_utc") or "")
+        _save_daily_scan_state(
+            state_path,
+            {
+                "schema": "daily_scan_state/1",
+                "last_attempt_utc": max(prior_state_attempt, now_iso),
+                "processed_open_ts": processed_open_ts,
+            },
+        )
+
+        merged_markets: dict[str, Any] = dict(prev_markets) if isinstance(prev_markets, Mapping) else {}
+        prev_usdtry = usdtry_rate
+        if prev_usdtry is None and isinstance(prev_doc.get("usdtry_rate"), (int, float)):
+            prev_usdtry = float(prev_doc["usdtry_rate"])
+        for market, update in markets_report.items():
+            prior = merged_markets.get(market)
+            prior_attempt = prior.get("last_attempt_utc") if isinstance(prior, Mapping) else None
+            if not isinstance(prior_attempt, str) or prior_attempt <= now_iso:
+                merged_markets[market] = update
+
+        prev_top_success = prev_doc.get("last_successful_data_utc")
+        top_last_success = max(str(prev_top_success or ""), now_iso) if any_fresh_success else prev_top_success
+        top_attempt = max(str(prev_doc.get("last_attempt_utc") or ""), now_iso)
+
+        report = {
+            "schema": "multi_market_paper_updater/4",
+            "updated_at_utc": top_attempt,
+            "last_attempt_utc": top_attempt,
+            "last_successful_data_utc": top_last_success,
+            "target_markets": list(active_markets),
+            "eligible_signal_instruments": sorted(eligible_signal_instruments),
+            "live_execution_disabled": True,
+            "api_key_required": False,
+            "usdtry_rate": prev_usdtry,
+            "emitted_new_signals": emitted_new,
+            "paper_tracker": tracker_res,
+            "markets": merged_markets,
+        }
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
+        tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.replace(tmp, out_path)
 
     if sync_dest_dir is not None:
         SYNC.sync_readonly_copies(learner_dir, sync_dest_dir)
@@ -898,6 +929,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--learner-dir", type=Path, default=DEFAULT_LEARNER_DIR)
     ap.add_argument("--status-out", type=Path, default=None)
     ap.add_argument("--sync-dest", type=Path, default=None)
+    ap.add_argument("--state-lock", type=Path, default=None)
     ap.add_argument(
         "--markets",
         type=str,
@@ -913,6 +945,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         learner_dir=args.learner_dir,
         status_out_path=args.status_out,
         sync_dest_dir=args.sync_dest,
+        state_lock_path=args.state_lock,
         markets=req_markets,
         mode=args.mode,
     )
