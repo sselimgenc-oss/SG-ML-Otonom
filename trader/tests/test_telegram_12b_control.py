@@ -271,7 +271,7 @@ def test_main_menu_layout_and_navigation(tmp_path: Path):
     pf_text = _extract_view_text(edit_call[1])
     pf_btns = [b for row in edit_call[1]["reply_markup"]["inline_keyboard"] for b in row]
     pf_btn_texts = [b["text"] for b in pf_btns]
-    assert "Sayfa 1/2" in pf_text
+    assert "Sayfa 1/3" in pf_text
     assert any("THYAO" in t and "%" in t for t in pf_btn_texts)
     assert not any("COIN6" in t for t in pf_btn_texts)
 
@@ -288,7 +288,7 @@ def test_main_menu_layout_and_navigation(tmp_path: Path):
     pf2_call = [c for c in transport.calls if c[0] in ("editMessageMedia", "editMessageText")][-1]
     pf_text_2 = _extract_view_text(pf2_call[1])
     pf2_btn_texts = [b["text"] for row in pf2_call[1]["reply_markup"]["inline_keyboard"] for b in row]
-    assert "Sayfa 2/2" in pf_text_2
+    assert "Sayfa 2/3" in pf_text_2
     assert any("COIN6" in t for t in pf2_btn_texts)
 
     # 4) ML1 ekranı: skorun kazanma olasılığı olmadığı açıkça belirtilir

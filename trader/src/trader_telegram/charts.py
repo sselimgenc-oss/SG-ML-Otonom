@@ -559,14 +559,19 @@ def render_home_card_png(
     *,
     signals_count: int,
     open_count: int,
-    closed_count: int,
-    net_r: float | None,
+    closed_count: int = 0,
+    net_r: float | None = None,
     mode_badge: str = "SANAL İŞLEM",
     period_label: str = "Tüm dönem",
+    unique_instruments_count: int | None = None,
+    fresh_instruments: int | None = None,
+    target_instruments: int | None = None,
+    delayed_markets_note: str | None = None,
     width: int = 960,
     height: int = 410,
 ) -> bytes | None:
-    """SG-ML-Telegram Özet ekranı kartı: 2 eşit sayaç kutusu + dev Net R."""
+    """SG-ML-Telegram Ana Menü kartı: Sinyal, Açık işlem/Benzersiz enstrüman ve Piyasa tazeliği (Net R yok)."""
+    _ = (closed_count, net_r, period_label)  # Geriye dönük imza uyumu; ana menüde toplam Net R gösterilmez.
     if not _HAS_PIL:
         return None
 
@@ -574,31 +579,52 @@ def render_home_card_png(
     draw = ImageDraw.Draw(img)
     _draw_brand_bar(draw, width, "SG-ML-Otonom", mode_badge)
 
-    # İki eşit cam kutu (Yeni sinyal | Açık pozisyon)
+    uniq_count = unique_instruments_count if isinstance(unique_instruments_count, int) else open_count
+
+    # İki eşit cam kutu (Yeni sinyal | Açık işlem + benzersiz enstrüman)
     gap = 20
     box_w = (width - 80 - gap) // 2
-    by0, by1 = 96, 224
+    by0, by1 = 92, 248
     f_lbl = _load_font("regular", 26)
-    f_num = _load_font("bold", 56)
+    f_num = _load_font("bold", 62)
+    f_sub = _load_font("regular", 22)
 
-    for idx, (lbl, val) in enumerate((("Yeni sinyal", str(signals_count)), ("Açık pozisyon", str(open_count)))):
+    cards = (
+        ("Yeni sinyal", str(signals_count), "Geçerli aktif kayıt"),
+        ("Açık işlem", str(open_count), f"{uniq_count} benzersiz enstrüman"),
+    )
+    for idx, (lbl, val, sub) in enumerate(cards):
         bx0 = 40 + idx * (box_w + gap)
         draw.rounded_rectangle((bx0, by0, bx0 + box_w, by1), radius=18, fill=BG_TILE, outline=BORDER, width=1)
-        draw.text((bx0 + 24, by0 + 18), lbl, fill=TEXT_MUTED, font=f_lbl)
-        draw.text((bx0 + 24, by0 + 54), val, fill=TEXT_MAIN, font=f_num)
+        draw.text((bx0 + 24, by0 + 16), lbl, fill=TEXT_MUTED, font=f_lbl)
+        draw.text((bx0 + 24, by0 + 48), val, fill=TEXT_MAIN, font=f_num)
+        draw.text((bx0 + 24, by0 + 118), sub, fill=ACCENT_TEAL if idx == 1 else TEXT_MUTED, font=f_sub)
 
-    # Kapanış özeti + dev Net R
-    f_sub = _load_font("regular", 24)
-    f_hero = _load_font("bold", 82)
-    draw.text((40, 252), f"{closed_count} kapanış · {period_label}", fill=TEXT_MUTED, font=f_sub)
+    # Alt şerit: Piyasa tazeliği ve geciken piyasa özeti (Net R gösterilmez)
+    sy0, sy1 = 268, 380
+    draw.rounded_rectangle((40, sy0, width - 40, sy1), radius=18, fill=BG_TILE, outline=BORDER, width=1)
+    f_st_title = _load_font("bold", 28)
+    f_st_sub = _load_font("regular", 23)
 
-    if isinstance(net_r, (int, float)) and closed_count > 0:
-        hero_txt = f"{_fmt_tr_num(float(net_r), 2, signed=True)} R"
-        hero_col = PROFIT_GREEN if net_r > 0 else (LOSS_CORAL if net_r < 0 else TEXT_MAIN)
+    if isinstance(fresh_instruments, int) and isinstance(target_instruments, int) and target_instruments > 0:
+        ratio_txt = f"Piyasa tazeliği: {fresh_instruments}/{target_instruments} enstrüman güncel"
+        has_delay = bool(delayed_markets_note) or fresh_instruments < target_instruments
+        title_col = WARN_AMBER if has_delay else PROFIT_GREEN
     else:
-        hero_txt = "Veri yok"
-        hero_col = TEXT_MUTED
-    draw.text((40, 290), hero_txt, fill=hero_col, font=f_hero)
+        ratio_txt = "Piyasa tazeliği: Durum verisi bekleniyor"
+        has_delay = bool(delayed_markets_note)
+        title_col = WARN_AMBER if has_delay else TEXT_MAIN
+
+    if delayed_markets_note:
+        note_clean = delayed_markets_note if len(delayed_markets_note) <= 58 else delayed_markets_note[:55] + "..."
+        sub_txt = f"Geciken / eksik: {note_clean}"
+        sub_col = LOSS_CORAL
+    else:
+        sub_txt = "Gecikmiş piyasa uyarısı yok · Emir kilidi aktif"
+        sub_col = TEXT_MUTED
+
+    draw.text((64, sy0 + 20), ratio_txt, fill=title_col, font=f_st_title)
+    draw.text((64, sy0 + 62), sub_txt, fill=sub_col, font=f_st_sub)
     draw.line((0, height - 2, width, height - 2), fill=BORDER, width=2)
     return _png_bytes(img)
 

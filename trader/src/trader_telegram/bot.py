@@ -16,10 +16,23 @@ from .charts import (
     render_cumulative_r_png,
     render_markets_card_png,
     render_ml1_card_png,
+    render_performance_card_png,
     render_strategy_card_png,
 )
 from .config import ControlCenterConfig
-from .menus import TIER_TITLES, TR, MenuRenderer, ReadOnlySnapshot, ScreenView, fmt_tsi, parse_iso_utc
+from .menus import (
+    PERIOD_LABELS,
+    TIER_TITLES,
+    TR,
+    MenuRenderer,
+    ReadOnlySnapshot,
+    ScreenView,
+    _format_date_range_tr,
+    _mode_badge,
+    _period_trade_scope,
+    fmt_tsi,
+    parse_iso_utc,
+)
 from .notifier import ControlCenterNotifier
 from .reader import load_readonly_snapshot
 from .state import BotStateStore
@@ -270,75 +283,74 @@ class ControlCenterBot:
         filename = "kart.png"
         caption = ""
         empty_msg = "Görsel kart için yeterli veri yok."
+        reply_markup: dict[str, Any] | None = None
 
-        if data == "a:chart:perf":
-            trades_with_r = [
-                t for t in reversed(snap.closed_trades)
-                if isinstance(t.get("r_multiple"), (int, float))
-            ]
-            r_vals = [float(t["r_multiple"]) for t in trades_with_r]
-            perf_all = snap.performance_by_period.get("all")
-            dts = [dt for dt in (parse_iso_utc(t.get("exit_ts")) for t in trades_with_r) if dt is not None]
-            date_range: str | None = None
-            if dts:
-                d0 = min(dts).astimezone(TR).strftime("%d.%m.%Y")
-                d1 = max(dts).astimezone(TR).strftime("%d.%m.%Y")
-                date_range = d0 if d0 == d1 else f"{d0} – {d1}"
-            elif isinstance(perf_all, Mapping):
-                ds0 = parse_iso_utc(perf_all.get("date_start"))
-                ds1 = parse_iso_utc(perf_all.get("date_end"))
-                if ds0 or ds1:
-                    a = (ds0 or ds1).astimezone(TR).strftime("%d.%m.%Y")
-                    b = (ds1 or ds0).astimezone(TR).strftime("%d.%m.%Y")
-                    date_range = a if a == b else f"{a} – {b}"
+        if data == "a:chart:perf" or data.startswith("a:chart:perf:"):
+            parts = data.split(":")
+            raw_period = parts[3] if len(parts) >= 4 else "all"
+            period = raw_period if raw_period in PERIOD_LABELS else "all"
+            period_label = PERIOD_LABELS[period]
 
-            strat_ids = {
-                str(t.get("strategy_id") or t.get("setup") or "").strip().upper()
-                for t in trades_with_r
-                if str(t.get("strategy_id") or t.get("setup") or "").strip()
-            }
-            strat_count: int | None = len(strat_ids) if strat_ids else None
-            if strat_count is None and isinstance(perf_all, Mapping):
-                raw_sc = perf_all.get("strategy_count")
+            scope = _period_trade_scope(snap, period)
+            r_vals = list(scope["r_values"])
+            perf_data = snap.performance_by_period.get(period)
+
+            date_range = scope["date_range"]
+            if not date_range and isinstance(perf_data, Mapping):
+                date_range = perf_data.get("date_range") or _format_date_range_tr(
+                    perf_data.get("date_start"), perf_data.get("date_end")
+                )
+
+            strat_count = scope["strategy_count"]
+            if strat_count is None and isinstance(perf_data, Mapping):
+                raw_sc = perf_data.get("strategy_count")
                 if isinstance(raw_sc, int) and raw_sc > 0:
                     strat_count = raw_sc
 
             hist_trunc = bool(
                 snap.closed_trades_truncated
-                or (isinstance(perf_all, Mapping) and perf_all.get("history_truncated"))
+                or (isinstance(perf_data, Mapping) and perf_data.get("history_truncated"))
             )
             hist_limit = (
-                (perf_all.get("history_limit") if isinstance(perf_all, Mapping) else None)
+                (perf_data.get("history_limit") if isinstance(perf_data, Mapping) else None)
                 or snap.closed_trades_limit
             )
             total_avail = (
-                (perf_all.get("total_available") if isinstance(perf_all, Mapping) else None)
+                (perf_data.get("total_available") if isinstance(perf_data, Mapping) else None)
                 or snap.closed_trades_total
             )
 
-            png = render_cumulative_r_png(
-                r_vals,
-                title="Kümülatif R",
-                subtitle="Tüm dönem",
-                stats=perf_all,
-                date_range=date_range,
-                strategy_count=strat_count,
-                history_truncated=hist_trunc,
-                history_limit=hist_limit,
-                total_available=total_avail,
-            )
-            filename = "performans_r_egrisi.png"
+            if r_vals:
+                png = render_performance_card_png(
+                    period_label=period_label,
+                    perf_data=perf_data,
+                    r_values=r_vals,
+                    mode_badge=_mode_badge(snap),
+                    date_range=date_range,
+                    strategy_count=strat_count,
+                    history_truncated=hist_trunc,
+                    history_limit=hist_limit,
+                    total_available=total_avail,
+                )
+            filename = "performans_r_egrisi.png" if period == "all" else f"performans_{period}_r_egrisi.png"
             scope_part = f", {strat_count} strateji" if strat_count else ""
+            range_part = f" · {html.escape(str(date_range))}" if date_range else ""
             caption = (
-                f"📈 <b>Kümülatif R Grafiği</b> "
-                f"(<code>n={len(r_vals)}</code> kapanan işlem{scope_part} · Risk birimi)"
+                f"📈 <b>Kümülatif R Grafiği · {html.escape(period_label)}</b> "
+                f"(<code>n={len(r_vals)}</code> kapanan işlem{scope_part}{range_part} · Risk birimi)"
             )
-            empty_msg = "Grafik için en az 2 kapanan işlem gerekir."
+            empty_msg = f"{period_label} için grafik üretilecek kapanan işlem yok."
+            reply_markup = {
+                "inline_keyboard": [
+                    [{"text": f"← Performans ({period_label})", "callback_data": f"m:perf:{period}"}]
+                ]
+            }
         elif data == "a:chart:ai":
             png = render_ml1_card_png(snap.ml1_summary)
             filename = "ml1_kalibrasyon_karti.png"
             caption = "🧠 <b>Yapay Zekâ (ML1) Görsel Kartı</b> · <i>Sıralama puanıdır, kazanma olasılığı değildir.</i>"
             empty_msg = "Görsel kart için sunucuda Pillow (PIL) paketi gerekir."
+            reply_markup = {"inline_keyboard": [[{"text": "← ML1", "callback_data": "m:ai"}]]}
         elif data == "a:chart:mkt":
             png = render_markets_card_png(
                 snap.market_targets,
@@ -350,17 +362,25 @@ class ControlCenterBot:
             filename = "piyasalar_saglik_karti.png"
             caption = f"🌐 <b>Piyasalar ve Veri Sağlığı</b> · <code>{html.escape(str(fmt_tsi(snap.last_scan_at)))}</code>"
             empty_msg = "Görsel kart için sunucuda Pillow (PIL) paketi gerekir."
+            reply_markup = {"inline_keyboard": [[{"text": "← Piyasalar", "callback_data": "m:mkt"}]]}
         elif data.startswith("a:chart:str:"):
             parts = data.split(":")
             if len(parts) >= 5 and parts[3] in TIER_TITLES:
                 tier = parts[3]
                 sid = parts[4].strip().upper()
+                detail_page = max(1, int(parts[5])) if len(parts) >= 6 and parts[5].isdigit() else 1
+                list_page = max(1, int(parts[6])) if len(parts) >= 7 and parts[6].isdigit() else 1
                 tier_label = TIER_TITLES[tier][0]
                 det = snap.strategy_details.get(sid) or {}
                 png = render_strategy_card_png(tier_label, sid, det)
                 filename = f"strateji_{sid.lower()}_karti.png"
                 caption = f"🧪 <b>Strateji Kartı · {html.escape(sid)}</b> ({html.escape(tier_label)})"
                 empty_msg = "Grafik için yeterli işlem veya Pillow paketi bulunamadı."
+                reply_markup = {
+                    "inline_keyboard": [
+                        [{"text": f"← {sid} Detayı", "callback_data": f"m:strd:{tier}:{sid}:{detail_page}:{list_page}"}]
+                    ]
+                }
 
         if png is None:
             if cb_id:
@@ -373,6 +393,7 @@ class ControlCenterBot:
                 caption=caption,
                 disable_notification=True,
                 parse_mode="HTML",
+                reply_markup=reply_markup,
             )
             if cb_id:
                 self.client.answer_callback_query(cb_id, "Görsel kart gönderildi.")
