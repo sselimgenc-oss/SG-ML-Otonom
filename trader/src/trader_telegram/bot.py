@@ -1,10 +1,10 @@
-"""Telegram Kontrol Merkezi long-polling bot çekirdeği (salt-okunur, tek sabit fotoğraf mesajı)."""
+"""Telegram Kontrol Merkezi long-polling bot çekirdeği (salt-okunur, düz HTML + 3 mobil grafik)."""
 from __future__ import annotations
 
 import html
-
 import logging
 import time
+from collections import deque
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from typing import Any
@@ -13,17 +13,15 @@ from trader_core.telegram import TelegramClient, TelegramError, mask
 
 from .auth import authorize_callback, authorize_message
 from .charts import (
-    render_cumulative_r_png,
-    render_markets_card_png,
-    render_ml1_card_png,
+    render_market_contribution_png,
     render_performance_card_png,
     render_strategy_card_png,
+    render_strategy_ranking_png,
 )
 from .config import ControlCenterConfig
 from .menus import (
     PERIOD_LABELS,
     TIER_TITLES,
-    TR,
     MenuRenderer,
     ReadOnlySnapshot,
     ScreenView,
@@ -31,13 +29,15 @@ from .menus import (
     _mode_badge,
     _period_trade_scope,
     fmt_tsi,
-    parse_iso_utc,
 )
 from .notifier import ControlCenterNotifier
 from .reader import load_readonly_snapshot
 from .state import BotStateStore
 
 log = logging.getLogger("trader.telegram.control")
+
+MAX_SEEN_UPDATES = 2000
+MAX_BANNER_FILE_IDS = 128
 
 ALLOWED_TEXT_COMMANDS: dict[str, str] = {
     "/start": "m:home",
@@ -79,8 +79,17 @@ class ControlCenterBot:
         self.renderer = MenuRenderer(cfg, self.state, snapshot_fn=self._snapshot_fn)
         self.notifier = ControlCenterNotifier(cfg, self.client, self.state, now_fn=self.now_fn)
         self._seen_updates: set[int] = set()
-        # Sabit 960x92 başlık şeritleri için Telegram file_id önbelleği (anında geçiş)
+        self._seen_updates_order: deque[int] = deque()
         self._banner_file_ids: dict[str, str] = {}
+
+    def _remember_update(self, uid: int) -> None:
+        if uid in self._seen_updates:
+            return
+        self._seen_updates.add(uid)
+        self._seen_updates_order.append(uid)
+        while len(self._seen_updates_order) > MAX_SEEN_UPDATES:
+            oldest = self._seen_updates_order.popleft()
+            self._seen_updates.discard(oldest)
 
     def _cache_photo_file_id(self, cache_key: str | None, res: Any) -> None:
         if not cache_key or not isinstance(res, Mapping):
@@ -91,7 +100,23 @@ class ControlCenterBot:
             if isinstance(last, Mapping):
                 fid = last.get("file_id")
                 if isinstance(fid, str) and fid:
+                    if cache_key in self._banner_file_ids:
+                        self._banner_file_ids.pop(cache_key, None)
+                    elif len(self._banner_file_ids) >= MAX_BANNER_FILE_IDS:
+                        oldest_key = next(iter(self._banner_file_ids))
+                        self._banner_file_ids.pop(oldest_key, None)
                     self._banner_file_ids[cache_key] = fid
+
+    def _delete_message(self, message_id: int) -> bool:
+        try:
+            del_fn = getattr(self.client, "delete_message", None)
+            if callable(del_fn):
+                del_fn(self.cfg.chat_id, message_id)
+            else:
+                self.client.call("deleteMessage", {"chat_id": self.cfg.chat_id, "message_id": message_id})
+            return True
+        except TelegramError:
+            return False
 
     def _send_view(self, view: ScreenView) -> None:
         if view.media_bytes:
@@ -157,7 +182,6 @@ class ControlCenterBot:
                         if "message is not modified" in str(exc2).lower():
                             return
                         low = str(exc2).lower()
-                # Eski metin-tabanlı mesajdan basılan butonlarda güvenli geçiş
                 if any(
                     k in low
                     for k in (
@@ -193,8 +217,23 @@ class ControlCenterBot:
                 parse_mode="HTML",
             )
         except TelegramError as exc:
-            if "message is not modified" not in str(exc).lower():
-                raise
+            low = str(exc).lower()
+            if "message is not modified" in low:
+                return
+            # Eski fotoğraf mesajından basılan butonlarda güvenli düz HTML geçişi
+            if any(
+                k in low
+                for k in (
+                    "no text in the message",
+                    "there is no text",
+                    "can't be edited",
+                    "message to edit not found",
+                    "bad request",
+                )
+            ):
+                self._send_view(view)
+                return
+            raise
 
     def process_updates(self, updates: list[Mapping[str, Any]]) -> int:
         """Gelen güncellemeleri işler ve offset'i ilerletir. Dönen değer işlenen güncelleme sayısıdır."""
@@ -209,7 +248,7 @@ class ControlCenterBot:
                 except Exception as exc:  # noqa: BLE001
                     log.error("guncelleme hatasi: %s", mask(type(exc).__name__, self.cfg.token))
                     self.state.append_audit("error", update_id=uid, kind=type(exc).__name__)
-                self._seen_updates.add(uid)
+                self._remember_update(uid)
                 processed += 1
             self.state.set_offset(uid)
         return processed
@@ -277,12 +316,53 @@ class ControlCenterBot:
         self._send_view(view)
         self.state.append_audit("command_ok", update_id=uid, cmd=cmd, route=route)
 
+    @staticmethod
+    def _chart_markup(back_label: str, back_route: str) -> dict[str, Any]:
+        return {
+            "inline_keyboard": [
+                [
+                    {"text": back_label, "callback_data": back_route},
+                    {"text": "✕ Kapat", "callback_data": "a:delmsg"},
+                ]
+            ]
+        }
+
     def _handle_chart_callback(self, uid: int, cb_id: str, data: str) -> None:
         snap = self._snapshot_fn()
+        if data.startswith("a:chart:str:"):
+            parts = data.split(":")
+            if len(parts) >= 5 and parts[3] in ("shadow", "hidden"):
+                tier = parts[3]
+                tier_ids = snap.shadow_strategies if tier == "shadow" else snap.hidden_strategies
+                if not tier_ids:
+                    view = self.renderer.render_screen("m:str")
+                    self._send_view(view)
+                    tier_name = "Gölge" if tier == "shadow" else "Arşiv"
+                    self.client.answer_callback_query(
+                        cb_id, f"{tier_name} katmanı yapılandırılmıyor; paper strateji listesi açıldı."
+                    )
+                    self.state.append_audit("chart_callback", update_id=uid, route=data, ok=False)
+                    return
+
+        # Eski ML1 grafik rotaları (a:chart:ml1 / a:chart:ai) temiz HTML metne güvenli döner
+        if data in ("a:chart:ml1", "a:chart:ai"):
+            ai_view = self.renderer.render_screen("m:ai")
+            self.client.send_message(
+                self.cfg.chat_id,
+                ai_view.text,
+                disable_notification=True,
+                parse_mode="HTML",
+                reply_markup=self._chart_markup("← ML1", "m:ai"),
+            )
+            if cb_id:
+                self.client.answer_callback_query(cb_id, "ML1 özeti metin olarak açıldı.")
+            self.state.append_audit("chart_callback", update_id=uid, route=data, ok=True)
+            return
+
         png: bytes | None = None
         filename = "kart.png"
         caption = ""
-        empty_msg = "Görsel kart için yeterli veri yok."
+        empty_msg = "Görsel grafik için yeterli veri yok."
         reply_markup: dict[str, Any] | None = None
 
         if data == "a:chart:perf" or data.startswith("a:chart:perf:"):
@@ -344,33 +424,50 @@ class ControlCenterBot:
                 else:
                     trunc_part = " · Sınırlı geçmiş"
             caption = (
-                f"📈 <b>Kümülatif R Grafiği · {html.escape(period_label)}</b> "
+                f"📈 <b>Kümülatif R + Drawdown · {html.escape(period_label)}</b> "
                 f"(<code>n={len(r_vals)}</code> kapanan işlem{scope_part}{range_part}{trunc_part} · Risk birimi)"
             )
             empty_msg = f"{period_label} için grafik üretilecek kapanan işlem yok."
-            reply_markup = {
-                "inline_keyboard": [
-                    [{"text": f"← Performans ({period_label})", "callback_data": f"m:perf:{period}"}]
-                ]
-            }
-        elif data == "a:chart:ai":
-            png = render_ml1_card_png(snap.ml1_summary)
-            filename = "ml1_kalibrasyon_karti.png"
-            caption = "🧠 <b>Yapay Zekâ (ML1) Görsel Kartı</b> · <i>Sıralama puanıdır, kazanma olasılığı değildir.</i>"
-            empty_msg = "Görsel kart için sunucuda Pillow (PIL) paketi gerekir."
-            reply_markup = {"inline_keyboard": [[{"text": "← ML1", "callback_data": "m:ai"}]]}
-        elif data == "a:chart:mkt":
-            png = render_markets_card_png(
-                snap.market_targets,
-                snap.market_connected,
-                snap.market_notes,
-                snap.risk_pct_by_market,
-                last_scan_str=fmt_tsi(snap.last_scan_at),
+            reply_markup = self._chart_markup(f"← Performans ({period_label})", f"m:perf:{period}")
+
+        elif data == "a:chart:rank":
+            sids = list(snap.main_strategies) + list(snap.shadow_strategies) + list(snap.hidden_strategies)
+            png = render_strategy_ranking_png(
+                snap.strategy_details,
+                strategy_ids=sids or None,
+                display_names=snap.strategy_display_names,
+                mode_badge=_mode_badge(snap),
             )
-            filename = "piyasalar_saglik_karti.png"
-            caption = f"🌐 <b>Piyasalar ve Veri Sağlığı</b> · <code>{html.escape(str(fmt_tsi(snap.last_scan_at)))}</code>"
-            empty_msg = "Görsel kart için sunucuda Pillow (PIL) paketi gerekir."
-            reply_markup = {"inline_keyboard": [[{"text": "← Piyasalar", "callback_data": "m:mkt"}]]}
+            filename = "strateji_eleme_panosu.png"
+            caption = "📊 <b>Eleme Panosu · Strateji Karşılaştırması</b> · <i>Soluk çubuklar: n &lt; 30 (erken örneklem)</i>"
+            empty_msg = "Eleme panosu için kapanan işlemli strateji verisi yok."
+            reply_markup = self._chart_markup("← Stratejiler", "m:str")
+
+        elif data == "a:chart:mktcontrib" or data.startswith("a:chart:mktcontrib:") or data == "a:chart:mkt":
+            parts = data.split(":")
+            raw_period = parts[3] if (data.startswith("a:chart:mktcontrib:") and len(parts) >= 4) else "all"
+            period = raw_period if raw_period in PERIOD_LABELS else "all"
+            period_label = PERIOD_LABELS[period]
+            perf_data = snap.performance_by_period.get(period) if isinstance(snap.performance_by_period, Mapping) else None
+            by_market = perf_data.get("by_market") if isinstance(perf_data, Mapping) else None
+            png = render_market_contribution_png(
+                by_market=by_market,
+                market_details=snap.market_details,
+                market_targets=snap.market_targets,
+                market_connected=snap.market_connected,
+                period_label=period_label,
+                mode_badge=_mode_badge(snap),
+            )
+            filename = "piyasa_katki_grafigi.png"
+            caption = (
+                f"🌐 <b>4 Piyasa Katkı Grafiği · {html.escape(period_label)}</b> · "
+                f"<code>{html.escape(str(fmt_tsi(snap.last_scan_at)))}</code>"
+            )
+            empty_msg = "Görsel grafik üretilemedi (sunucuda Pillow veya TTF font eksik)."
+            back_route = f"m:perf:{period}" if data.startswith("a:chart:mktcontrib:") else "m:mkt"
+            back_lbl = f"← Performans ({period_label})" if data.startswith("a:chart:mktcontrib:") else "← Piyasalar"
+            reply_markup = self._chart_markup(back_lbl, back_route)
+
         elif data.startswith("a:chart:str:"):
             parts = data.split(":")
             if len(parts) >= 5 and parts[3] in TIER_TITLES:
@@ -380,15 +477,13 @@ class ControlCenterBot:
                 list_page = max(1, int(parts[6])) if len(parts) >= 7 and parts[6].isdigit() else 1
                 tier_label = TIER_TITLES[tier][0]
                 det = snap.strategy_details.get(sid) or {}
-                png = render_strategy_card_png(tier_label, sid, det)
+                png = render_strategy_card_png(tier_label, sid, det, mode_badge=_mode_badge(snap))
                 filename = f"strateji_{sid.lower()}_karti.png"
-                caption = f"🧪 <b>Strateji Kartı · {html.escape(sid)}</b> ({html.escape(tier_label)})"
-                empty_msg = "Grafik için yeterli işlem veya Pillow paketi bulunamadı."
-                reply_markup = {
-                    "inline_keyboard": [
-                        [{"text": f"← {sid} Detayı", "callback_data": f"m:strd:{tier}:{sid}:{detail_page}:{list_page}"}]
-                    ]
-                }
+                caption = f"🧪 <b>Strateji Grafiği · {html.escape(sid)}</b> ({html.escape(tier_label)})"
+                empty_msg = "Grafik üretilemedi (yeterli veri veya font/Pillow yok)."
+                reply_markup = self._chart_markup(
+                    f"← {sid} Detayı", f"m:strd:{tier}:{sid}:{detail_page}:{list_page}"
+                )
 
         if png is None:
             if cb_id:
@@ -404,7 +499,7 @@ class ControlCenterBot:
                 reply_markup=reply_markup,
             )
             if cb_id:
-                self.client.answer_callback_query(cb_id, "Görsel kart gönderildi.")
+                self.client.answer_callback_query(cb_id, "Grafik gönderildi.")
         self.state.append_audit("chart_callback", update_id=uid, route=data, ok=png is not None)
 
     def _handle_callback(self, uid: int, cb: Any) -> None:
@@ -431,6 +526,15 @@ class ControlCenterBot:
         data = str(cb.get("data") or "").strip()
         msg = cb.get("message") or {}
         message_id = msg.get("message_id")
+
+        if data == "a:delmsg":
+            deleted = False
+            if isinstance(message_id, int) and not isinstance(message_id, bool):
+                deleted = self._delete_message(message_id)
+            if cb_id:
+                self.client.answer_callback_query(cb_id, "Kapatıldı." if deleted else "Mesaj kapatılamadı.")
+            self.state.append_audit("delete_msg", update_id=uid, ok=deleted)
+            return
 
         if data.startswith("a:chart:"):
             self._handle_chart_callback(uid, cb_id, data)

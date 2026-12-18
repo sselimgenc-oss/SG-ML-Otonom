@@ -71,6 +71,24 @@ def _f(val: Any) -> float | None:
     return num if math.isfinite(num) else None
 
 
+def _compute_max_dd_r(r_series: list[float]) -> float | None:
+    """Kronolojik (eskiden yeniye) R serisinden maksimum düşüşü (<= 0.0) hesaplar."""
+    vals = [float(v) for v in r_series if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))]
+    if not vals:
+        return None
+    cum = 0.0
+    peak = 0.0
+    worst_dd = 0.0
+    for rv in vals:
+        cum += rv
+        if cum > peak:
+            peak = cum
+        dd = cum - peak
+        if dd < worst_dd:
+            worst_dd = dd
+    return round(worst_dd, 3)
+
+
 def _day_start_tr_utc(now: datetime, days_back: int = 0) -> datetime:
     d0 = now.astimezone(TR).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_back)
     return d0.astimezone(UTC)
@@ -412,7 +430,15 @@ def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] |
         status = str(rec.get("status") or "").strip().lower()
         st = by_strat.setdefault(
             sid_s,
-            {"closed": 0, "open": 0, "wins": 0, "net_r": 0.0, "open_trades": [], "closed_trades": []},
+            {
+                "closed": 0,
+                "open": 0,
+                "wins": 0,
+                "net_r": 0.0,
+                "open_trades": [],
+                "closed_trades": [],
+                "all_closed_r": [],
+            },
         )
         iid = str(rec.get("instrument_id") or "")
         trade_item = {
@@ -439,12 +465,15 @@ def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] |
         if status == "closed":
             total_closed += 1
             st["closed"] += 1
-            rv = _f(rec.get("net_r")) or 0.0
+            rv_raw = _f(rec.get("net_r"))
+            rv = rv_raw if rv_raw is not None else 0.0
             total_net_r += rv
             st["net_r"] += rv
             if rv > 0.0:
                 total_wins += 1
                 st["wins"] += 1
+            if rv_raw is not None:
+                st["all_closed_r"].append((str(rec.get("exit_ts") or ""), rv_raw))
             if iid:
                 st["closed_trades"].append(trade_item)
         elif status == "open":
@@ -457,6 +486,8 @@ def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] |
     for k, v in by_strat.items():
         v["open_trades"].sort(key=lambda x: str(x.get("entry_ts") or ""), reverse=True)
         v["closed_trades"].sort(key=lambda x: str(x.get("exit_ts") or ""), reverse=True)
+        chron_r = [rv for _, rv in sorted(v["all_closed_r"], key=lambda x: x[0])]
+        max_dd_r = _compute_max_dd_r(chron_r)
         by_strategy_detail[k] = {
             "strategy_id": k,
             "closed": v["closed"],
@@ -464,6 +495,8 @@ def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] |
             "win_rate": (v["wins"] / v["closed"] * 100.0) if v["closed"] else None,
             "net_r": round(v["net_r"], 2),
             "avg_r": round(v["net_r"] / v["closed"], 3) if v["closed"] else None,
+            "max_dd_r": max_dd_r,
+            "r_series": chron_r,
             "open_trades": v["open_trades"][:MAX_TRADES_PER_STRATEGY],
             "closed_trades": v["closed_trades"][:MAX_TRADES_PER_STRATEGY],
         }
@@ -477,6 +510,7 @@ def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] |
                 "win_rate": d["win_rate"],
                 "net_r": d["net_r"],
                 "avg_r": d["avg_r"],
+                "max_dd_r": d["max_dd_r"],
             }
             for k, d in by_strategy_detail.items()
         ),
@@ -592,6 +626,15 @@ def _build_main_strategy_details(
                     }
                 )
         cl_n = len(cl_items)
+        # closed_trades zaten exit_ts azalan sıralı gelir; kronolojik (eskiden yeniye) tam seri:
+        r_series = [
+            float(t["net_r"])
+            for t in reversed(cl_items)
+            if isinstance(t.get("net_r"), (int, float))
+            and not isinstance(t.get("net_r"), bool)
+            and math.isfinite(float(t["net_r"]))
+        ]
+        max_dd_r = _compute_max_dd_r(r_series)
         details[sid] = {
             "strategy_id": sid,
             "open": len(op_items),
@@ -599,6 +642,8 @@ def _build_main_strategy_details(
             "win_rate": (wins / cl_n * 100.0) if cl_n else None,
             "net_r": round(net_r, 2),
             "avg_r": round(net_r / cl_n, 3) if cl_n else None,
+            "max_dd_r": max_dd_r,
+            "r_series": r_series,
             "open_trades": op_items[:MAX_TRADES_PER_STRATEGY],
             "closed_trades": cl_items[:MAX_TRADES_PER_STRATEGY],
         }
@@ -954,6 +999,9 @@ def _load_readonly_snapshot(
                         pos.setdefault("timeframe", d_rec.trigger_tf)
                     if t_rec.entry_ts is not None:
                         pos.setdefault("entry_ts", t_rec.entry_ts.isoformat())
+                    init_stop = _f(getattr(t_rec, "planned_stop", None)) or _f(getattr(t_rec, "initial_stop", None))
+                    if init_stop is not None:
+                        pos.setdefault("initial_stop", init_stop)
                     risk_amt = _f(getattr(t_rec, "planned_risk", None))
                     unreal = _f(pos.get("unrealized_pnl_usd"))
                     if risk_amt and risk_amt > 0 and unreal is not None and pos.get("unrealized_r") is None:
@@ -1021,12 +1069,34 @@ def _load_readonly_snapshot(
     for sid in shadow_s:
         strategy_details[sid] = shadow_by_strat.get(
             sid,
-            {"strategy_id": sid, "open": 0, "closed": 0, "win_rate": None, "net_r": 0.0, "avg_r": None, "open_trades": [], "closed_trades": []},
+            {
+                "strategy_id": sid,
+                "open": 0,
+                "closed": 0,
+                "win_rate": None,
+                "net_r": 0.0,
+                "avg_r": None,
+                "max_dd_r": None,
+                "r_series": [],
+                "open_trades": [],
+                "closed_trades": [],
+            },
         )
     for sid in hidden_s:
         strategy_details[sid] = hidden_by_strat.get(
             sid,
-            {"strategy_id": sid, "open": 0, "closed": 0, "win_rate": None, "net_r": 0.0, "avg_r": None, "open_trades": [], "closed_trades": []},
+            {
+                "strategy_id": sid,
+                "open": 0,
+                "closed": 0,
+                "win_rate": None,
+                "net_r": 0.0,
+                "avg_r": None,
+                "max_dd_r": None,
+                "r_series": [],
+                "open_trades": [],
+                "closed_trades": [],
+            },
         )
 
     # 7. Aktif sinyaller (notifications_main.jsonl — tanımlı stratejiler + süresi dolmamış)

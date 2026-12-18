@@ -1,0 +1,11 @@
+[Unit]
+Description=SG-ML-Otonom ML1 Paper Kalibrasyon Zamanlayıcı (Günlük 22:40 UTC)
+
+[Timer]
+OnCalendar=*-*-* 22:40:00 UTC
+RandomizedDelaySec=15
+Persistent=true
+Unit=sg-ml1-calibration.service
+
+[Install]
+WantedBy=timers.target

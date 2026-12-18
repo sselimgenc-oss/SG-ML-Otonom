@@ -1,0 +1,15 @@
+[Unit]
+Description=SG-ML-Otonom ML1 Paper Kalibrasyon ve Sıralama Gücü Ölçücüsü (Günlük 22:40 UTC)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=trader
+Group=trader
+WorkingDirectory=/opt/trader
+Environment=PYTHONPATH=/opt/trader/src:/opt/trader/scripts
+TimeoutStartSec=180s
+ExecStart=/opt/trader/.venv/bin/python /opt/trader/scripts/ml1_paper_calibration.py --learner-dir /opt/trader/var/learner
+NoNewPrivileges=yes
+PrivateTmp=yes

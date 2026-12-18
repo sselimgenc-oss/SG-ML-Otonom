@@ -9,4 +9,7 @@ User=trader
 Group=trader
 WorkingDirectory=/opt/trader
 Environment=PYTHONPATH=/opt/trader/src:/opt/trader/scripts
-ExecStart=/usr/bin/flock -x /opt/trader/var/learner/.paper-state.lock /opt/trader/.venv/bin/python /opt/trader/scripts/live_stop_watcher.py --learner-dir /opt/trader/var/learner --mode paper
+TimeoutStartSec=180s
+ExecStart=/opt/trader/.venv/bin/python /opt/trader/scripts/live_stop_watcher.py --learner-dir /opt/trader/var/learner --mode paper --state-lock /opt/trader/var/learner/.paper-state.lock
+NoNewPrivileges=yes
+PrivateTmp=yes

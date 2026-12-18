@@ -33,5 +33,5 @@ def test_snapshot_service_wiring_and_flock_contract(tmp_path: Path) -> None:
         assert f"--state-lock {lock_path}" in (DEPLOY / name).read_text()
     for name in ("sg-live-stop-watcher.service", "sg-crypto29-bridge.service"):
         unit = (DEPLOY / name).read_text()
-        assert f"flock -x {lock_path}" in unit
+        assert f"flock -x {lock_path}" in unit or f"--state-lock {lock_path}" in unit
         assert "--sync-dest" not in unit

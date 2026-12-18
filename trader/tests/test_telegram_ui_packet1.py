@@ -86,7 +86,7 @@ def test_home_menu_2x2_plus_other_refresh_no_net_r_and_separate_counts(tmp_path:
     assert "9,42" not in view.text
     assert "9.42" not in view.text
     assert "Net R" not in view.text
-    assert view.media_bytes is not None and view.media_bytes.startswith(b"\x89PNG")
+    assert view.media_bytes is None  # Faz 3: Özet ekranı düz HTML
 
 
 def test_empty_signal_and_portfolio_lists(tmp_path: Path):
@@ -397,5 +397,5 @@ def test_markets_delayed_prioritized_first_separate_fields_and_ondemand_chart(tm
     assert "Deneme:" in view.text
 
     # Grafik isteğe bağlı açılır (otomatik piyasa kartı değil, a:chart:mkt butonu var)
-    assert any(b["callback_data"] == "a:chart:mkt" for b in btns)
+    assert any(b["callback_data"] in ("a:chart:mktcontrib", "a:chart:mkt") for b in btns)
     assert view.media_filename != "piyasalar.png"

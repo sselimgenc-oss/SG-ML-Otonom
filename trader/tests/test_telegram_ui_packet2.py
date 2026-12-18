@@ -89,16 +89,18 @@ def test_more_menu_exposes_all_7_screens_with_preserved_routes(tmp_path: Path):
 
     view = renderer.render_screen("m:more")
     cbs = {b["callback_data"] for b in _flatten_buttons(view.reply_markup)}
+    # Faz 3: m:more'dan mükerrer Performans ve işlevsiz Bildirimler sadeleştirildi;
+    # eski m:notif rotası geriye dönük çalışmaya devam eder.
     for expected in (
-        "m:perf:all",
-        "m:hist:closed:1",
         "m:str",
+        "m:hist:closed:1",
         "m:shw:1",
         "m:ai",
-        "m:notif",
         "m:sys",
     ):
         assert expected in cbs
+    assert "m:perf:all" not in cbs
+    assert "m:notif" not in cbs
 
 
 def test_performance_period_switch_empty_data_legacy_button_and_text_chart_transition(tmp_path: Path):
@@ -130,7 +132,7 @@ def test_performance_period_switch_empty_data_legacy_button_and_text_chart_trans
 
     # 1) Tüm dönem: metin öncelikli, dönem/veri aralığı/kapanan işlem/Net R önde, grafik butonla
     v_all = bot.renderer.render_screen("m:perf:all")
-    assert v_all.media_filename == "banner.png"
+    assert v_all.media_bytes is None  # Faz 3: düz HTML
     assert "Dönem: Tüm dönem" in v_all.text
     assert "Veri aralığı:" in v_all.text
     assert "Kapanan işlem: <b>3</b>" in v_all.text
@@ -180,7 +182,7 @@ def test_performance_period_switch_empty_data_legacy_button_and_text_chart_trans
 def test_history_and_strategies_3_per_page_old_buttons_and_preserved_return(tmp_path: Path):
     now = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
     assert HISTORY_PAGE_SIZE == 3
-    assert STRATEGY_LIST_PAGE_SIZE == 3
+    assert STRATEGY_LIST_PAGE_SIZE == 8
     assert STRATEGY_DETAIL_PAGE_SIZE == 3
 
     closed = tuple(
@@ -207,8 +209,8 @@ def test_history_and_strategies_3_per_page_old_buttons_and_preserved_return(tmp_
         last_scan_at=now,
         closed_trades=closed,
         skipped_decisions=skipped,
-        main_strategies=("C10", "S04", "S07", "C14", "C15"),
-        shadow_strategies=("SH1", "SH2", "SH3", "SH4"),
+        main_strategies=("C01", "C02", "C03", "C09", "C05", "C06", "C07", "C08", "C14", "C15"),
+        shadow_strategies=("SH1", "SH2", "SH3", "SH4", "SH5", "SH6", "SH7", "SH8", "SH9"),
         hidden_strategies=("H1", "H2", "H3", "H4"),
         strategy_details={
             "C14": {
@@ -235,10 +237,10 @@ def test_history_and_strategies_3_per_page_old_buttons_and_preserved_return(tmp_
     assert "SKIP4" in h_skip2.text and "SKIP1" not in h_skip2.text
     assert any(b["callback_data"] == "m:hist:skipped:1" for b in _flatten_buttons(h_skip2.reply_markup))
 
-    # Ana Stratejiler: 3 kayıt/sayfa, sayfa 2'den detaya gidip dönünce sayfa 2 korunur
+    # Ana Stratejiler: 8 kayıt/sayfa, sayfa 2'den detaya gidip dönünce sayfa 2 korunur
     st_p1 = renderer.render_screen("m:str:main:1")
     st_p1_btns = [b for b in _flatten_buttons(st_p1.reply_markup) if b["callback_data"].startswith("m:strd:")]
-    assert len(st_p1_btns) == 3
+    assert len(st_p1_btns) == 8
     assert "Sayfa 1/2" in st_p1.text
 
     st_p2 = renderer.render_screen("m:str:main:2")
@@ -257,7 +259,7 @@ def test_history_and_strategies_3_per_page_old_buttons_and_preserved_return(tmp_
     # Gölge sayfa 2 -> detay -> geri dönüş m:shw:2
     shw2 = renderer.render_screen("m:shw:2")
     shw2_btns = [b for b in _flatten_buttons(shw2.reply_markup) if b["callback_data"].startswith("m:strd:")]
-    assert len(shw2_btns) == 1 and shw2_btns[0]["callback_data"] == "m:strd:shadow:SH4:1:2"
+    assert len(shw2_btns) == 1 and shw2_btns[0]["callback_data"] == "m:strd:shadow:SH9:1:2"
     shw_det = renderer.render_screen(shw2_btns[0]["callback_data"])
     assert any(b["callback_data"] == "m:shw:2" for b in _flatten_buttons(shw_det.reply_markup))
 
@@ -338,9 +340,10 @@ def test_ml1_notifications_and_system_screens_and_missing_data_veri_yok(tmp_path
 
     notif_v = renderer.render_screen("m:notif")
     assert "Yeni sinyal: <b>Kapalı (gönderim kapalı)</b>" in notif_v.text
-    assert "Günlük özet: <b>Açık</b>" in notif_v.text
+    assert "Günlük özet" not in notif_v.text
+    assert "Haftalık özet" not in notif_v.text
     toggled = renderer.render_screen("a:nt:daily_summary")
-    assert "Günlük özet: <b>Kapalı</b>" in toggled.text
+    assert "artık desteklenmiyor" in toggled.toast.lower()
 
     sys_v = renderer.render_screen("m:sys")
     assert "Son başarılı veri:" in sys_v.text
@@ -382,9 +385,9 @@ def _all_callbacks(rm):
 
 def test_strategy_card_chart_preserves_detail_and_list_page_and_legacy_button(tmp_path: Path):
     now = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
-    main_strats = tuple(f"C0{i}" for i in range(1, 6))
-    # C04 ikinci liste sayfasında (sayfa 2: C04, C05) ve 4 kapalı işlemle 2 detay sayfasına sahip (3 + 1)
-    c04_trades = [
+    main_strats = tuple(f"C{i:02d}" for i in range(1, 11))
+    # C09 ikinci liste sayfasında (sayfa 2: C09, C10) ve 4 kapalı işlemle 2 detay sayfasına sahip (3 + 1)
+    c09_trades = [
         {"pair": f"SYM{i}", "r_multiple": 0.5 * i, "exit_ts": now - timedelta(days=i)}
         for i in range(1, 5)
     ]
@@ -393,17 +396,17 @@ def test_strategy_card_chart_preserves_detail_and_list_page_and_legacy_button(tm
         last_scan_at=now - timedelta(minutes=5),
         main_strategies=main_strats,
         closed_trades=tuple(
-            {"pair": f"SYM{i}", "market": "crypto", "strategy_id": "C04", "r_multiple": 0.5 * i, "exit_ts": now - timedelta(days=i)}
+            {"pair": f"SYM{i}", "market": "crypto", "strategy_id": "C09", "r_multiple": 0.5 * i, "exit_ts": now - timedelta(days=i)}
             for i in range(1, 5)
         ),
         strategy_details={
-            "C04": {
+            "C09": {
                 "name": "Strateji 4",
                 "closed_n": 4,
                 "total_r": 5.0,
                 "avg_r": 1.25,
                 "win_rate": 0.75,
-                "closed_trades": c04_trades,
+                "closed_trades": c09_trades,
                 "open_positions": [],
             }
         },
@@ -413,40 +416,40 @@ def test_strategy_card_chart_preserves_detail_and_list_page_and_legacy_button(tm
     bot = ControlCenterBot(cfg, http_post=tr, now_fn=lambda: now, snapshot_fn=lambda: snap)
     ts = int(now.timestamp())
 
-    # 1) Liste sayfa 2 -> C04 detay sayfa 2 -> Strateji Kartı butonu her iki sayfayı da taşır
+    # 1) Liste sayfa 2 -> C09 detay sayfa 2 -> Strateji Kartı butonu her iki sayfayı da taşır
     list_p2 = bot.renderer.render_screen("m:str:main:2")
-    assert "m:strd:main:C04:1:2" in _all_callbacks(list_p2.reply_markup)
+    assert "m:strd:main:C09:1:2" in _all_callbacks(list_p2.reply_markup)
 
-    det_p2 = bot.renderer.render_screen("m:strd:main:C04:2:2")
+    det_p2 = bot.renderer.render_screen("m:strd:main:C09:2:2")
     det_cbs = _all_callbacks(det_p2.reply_markup)
-    assert "a:chart:str:main:C04:2:2" in det_cbs
+    assert "a:chart:str:main:C09:2:2" in det_cbs
     assert "m:str:main:2" in det_cbs
 
     # 2) Strateji Kartı grafik butonuna bas -> fotoğraf altındaki geri butonu detay 2 ve liste 2'yi korur
-    bot._handle_update(_cb_update(901, "cb901", "a:chart:str:main:C04:2:2", cfg, ts))
+    bot._handle_update(_cb_update(901, "cb901", "a:chart:str:main:C09:2:2", cfg, ts))
     photo_calls = [c for c in tr.calls if c[0] == "sendPhoto"]
     assert len(photo_calls) == 1
     fname, png_bytes, _ = photo_calls[0][2]["photo"]
-    assert fname == "strateji_c04_karti.png"
+    assert fname == "strateji_c09_karti.png"
     assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
     rm_raw = photo_calls[0][1].get("reply_markup", "{}")
     rm = json.loads(rm_raw) if isinstance(rm_raw, str) else rm_raw
-    assert "m:strd:main:C04:2:2" in _all_callbacks(rm)
+    assert "m:strd:main:C09:2:2" in _all_callbacks(rm)
 
     # 3) Grafik altındaki geri butonuna bas -> aynı detay sayfası (2/2) ve aynı liste geri dönüşü (m:str:main:2)
-    back_det = bot.renderer.render_screen("m:strd:main:C04:2:2")
+    back_det = bot.renderer.render_screen("m:strd:main:C09:2:2")
     assert "2 / 2" in " ".join(btn["text"] for row in back_det.reply_markup["inline_keyboard"] for btn in row)
     assert "m:str:main:2" in _all_callbacks(back_det.reply_markup)
 
     back_list = bot.renderer.render_screen("m:str:main:2")
     assert "2 / 2" in " ".join(btn["text"] for row in back_list.reply_markup["inline_keyboard"] for btn in row)
 
-    # 4) Eski 5 parçalı grafik butonu (a:chart:str:main:C04) çalışmaya devam eder
-    bot._handle_update(_cb_update(902, "cb902", "a:chart:str:main:C04", cfg, ts))
+    # 4) Eski 5 parçalı grafik butonu (a:chart:str:main:C09) çalışmaya devam eder
+    bot._handle_update(_cb_update(902, "cb902", "a:chart:str:main:C09", cfg, ts))
     photo_calls = [c for c in tr.calls if c[0] == "sendPhoto"]
     assert len(photo_calls) == 2
     rm_legacy_raw = photo_calls[1][1].get("reply_markup", "{}")
     rm_legacy = json.loads(rm_legacy_raw) if isinstance(rm_legacy_raw, str) else rm_legacy_raw
-    assert "m:strd:main:C04:1:1" in _all_callbacks(rm_legacy)
-    legacy_back = bot.renderer.render_screen("m:strd:main:C04:1:1")
+    assert "m:strd:main:C09:1:1" in _all_callbacks(rm_legacy)
+    legacy_back = bot.renderer.render_screen("m:strd:main:C09:1:1")
     assert "m:str:main:1" in _all_callbacks(legacy_back.reply_markup)

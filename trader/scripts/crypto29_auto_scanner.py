@@ -20,7 +20,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +69,14 @@ class CryptoFetchResult:
     bars_written: int
     latest_close_ts: datetime | None
     fresh: bool
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class PrefetchedCryptoBars:
+    instrument: InstrumentMetadata
+    timeframe: str
+    bars: tuple[MarketBar, ...]
     error: str | None = None
 
 
@@ -246,6 +254,33 @@ def fetch_closed_crypto_bars(
     return []
 
 
+def fetch_crypto29_market_bars(
+    *,
+    universe_path: Path = DEFAULT_UNIVERSE_PATH,
+    now_utc: datetime,
+    http_get: Callable[..., tuple[int, Any]] = _default_http_get,
+) -> list[PrefetchedCryptoBars]:
+    """Kripto evreninin kapanmış 4H + 1D mumlarını kilit dışında yalnızca ağdan çeker."""
+    universe = load_universe_config(universe_path, allow_fixture=False)
+    crypto_insts = [i for i in universe.instruments if i.active and i.asset_class == AssetClass.CRYPTO]
+    fetched: list[PrefetchedCryptoBars] = []
+    for inst in crypto_insts:
+        for tf in CRYPTO_SCAN_TFS:
+            try:
+                bars = fetch_closed_crypto_bars(inst, tf, now_utc=now_utc, http_get=http_get)
+                fetched.append(PrefetchedCryptoBars(instrument=inst, timeframe=tf, bars=tuple(bars)))
+            except Exception as exc:  # noqa: BLE001
+                fetched.append(
+                    PrefetchedCryptoBars(
+                        instrument=inst,
+                        timeframe=tf,
+                        bars=(),
+                        error=type(exc).__name__,
+                    )
+                )
+    return fetched
+
+
 def _load_scan_state(path: Path) -> dict[str, Any]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -261,6 +296,11 @@ def _save_scan_state(path: Path, state: dict[str, Any]) -> None:
     os.replace(tmp, path)
 
 
+def save_scan_state(path: Path, state: dict[str, Any]) -> None:
+    """Tarama durumunu atomik olarak diske yazar."""
+    _save_scan_state(path, state)
+
+
 def run_crypto29_cycle(
     *,
     universe_path: Path = DEFAULT_UNIVERSE_PATH,
@@ -272,6 +312,8 @@ def run_crypto29_cycle(
     http_get: Callable[..., tuple[int, Any]] = _default_http_get,
     sync_cmd: Sequence[str] | None = None,
     min_fresh_ratio: float = MIN_FRESH_RATIO,
+    prefetched: Sequence[PrefetchedCryptoBars] | None = None,
+    write_state: bool = True,
 ) -> dict[str, Any]:
     """Kripto 29 için tek seferlik kapanmış 4H + 1D veri güncelleme, tazelik ve çift-kayıt kontrol döngüsü."""
     # 1. Güvenlik kilitleri: canlı/testnet yürütme kesinlikle yasak
@@ -292,52 +334,73 @@ def run_crypto29_cycle(
     universe = load_universe_config(universe_path, allow_fixture=False)
     crypto_insts = [i for i in universe.instruments if i.active and i.asset_class == AssetClass.CRYPTO]
 
+    fetched_items = (
+        list(prefetched)
+        if prefetched is not None
+        else fetch_crypto29_market_bars(universe_path=universe_path, now_utc=now_utc, http_get=http_get)
+    )
+
     con = _init_paper_bars_db(bars_db_path)
     results: list[CryptoFetchResult] = []
     latest_4h_all: list[datetime] = []
+    fresh_4h_instruments: list[str] = []
     fresh_4h_count = 0
     fresh_1d_count = 0
 
     try:
-        for inst in crypto_insts:
-            for tf in CRYPTO_SCAN_TFS:
-                try:
-                    bars = fetch_closed_crypto_bars(inst, tf, now_utc=now_utc, http_get=http_get)
-                    written, latest_ts = _upsert_closed_bars(con, bars, now_utc)
-                    max_age = MAX_4H_STALENESS_S if tf == "4h" else MAX_1D_STALENESS_S
-                    is_fresh = latest_ts is not None and (now_utc - latest_ts).total_seconds() <= max_age
-                    if tf == "4h" and latest_ts is not None:
-                        latest_4h_all.append(latest_ts)
-                        if is_fresh:
-                            fresh_4h_count += 1
-                    elif tf == "1d" and is_fresh:
-                        fresh_1d_count += 1
-                    results.append(
-                        CryptoFetchResult(
-                            instrument_id=inst.instrument_id,
-                            timeframe=tf,
-                            bars_written=written,
-                            latest_close_ts=latest_ts,
-                            fresh=is_fresh,
-                        )
+        for item in fetched_items:
+            inst = item.instrument
+            tf = item.timeframe
+            if item.error is not None:
+                results.append(
+                    CryptoFetchResult(
+                        instrument_id=inst.instrument_id,
+                        timeframe=tf,
+                        bars_written=0,
+                        latest_close_ts=None,
+                        fresh=False,
+                        error=item.error,
                     )
-                except Exception as exc:  # noqa: BLE001
-                    results.append(
-                        CryptoFetchResult(
-                            instrument_id=inst.instrument_id,
-                            timeframe=tf,
-                            bars_written=0,
-                            latest_close_ts=None,
-                            fresh=False,
-                            error=type(exc).__name__,
-                        )
+                )
+                continue
+            try:
+                written, latest_ts = _upsert_closed_bars(con, item.bars, now_utc)
+                max_age = MAX_4H_STALENESS_S if tf == "4h" else MAX_1D_STALENESS_S
+                is_fresh = latest_ts is not None and (now_utc - latest_ts).total_seconds() <= max_age
+                if tf == "4h" and latest_ts is not None:
+                    latest_4h_all.append(latest_ts)
+                    if is_fresh:
+                        fresh_4h_count += 1
+                        fresh_4h_instruments.append(inst.instrument_id)
+                elif tf == "1d" and is_fresh:
+                    fresh_1d_count += 1
+                results.append(
+                    CryptoFetchResult(
+                        instrument_id=inst.instrument_id,
+                        timeframe=tf,
+                        bars_written=written,
+                        latest_close_ts=latest_ts,
+                        fresh=is_fresh,
                     )
+                )
+            except Exception as exc:  # noqa: BLE001
+                results.append(
+                    CryptoFetchResult(
+                        instrument_id=inst.instrument_id,
+                        timeframe=tf,
+                        bars_written=0,
+                        latest_close_ts=None,
+                        fresh=False,
+                        error=type(exc).__name__,
+                    )
+                )
     finally:
         con.close()
 
     total_crypto = len(crypto_insts)
     fresh_ratio_4h = (fresh_4h_count / total_crypto) if total_crypto > 0 else 0.0
     freshness_ok = total_crypto > 0 and fresh_ratio_4h >= min_fresh_ratio
+    error_count = sum(1 for r in results if r.error is not None)
 
     latest_4h_iso = max(latest_4h_all).strftime("%Y-%m-%dT%H:%M:%SZ") if latest_4h_all else None
     prev_state = _load_scan_state(state_path)
@@ -362,8 +425,10 @@ def run_crypto29_cycle(
         "total_crypto": total_crypto,
         "freshness_ok": freshness_ok,
         "already_processed_bar": already_processed_bar,
+        "errors": error_count,
     }
-    _save_scan_state(state_path, new_state)
+    if write_state:
+        _save_scan_state(state_path, new_state)
 
     return {
         "schema": "crypto29_auto_scanner/1",
@@ -377,8 +442,11 @@ def run_crypto29_cycle(
         "latest_4h_close_utc": latest_4h_iso,
         "already_processed_bar": already_processed_bar,
         "should_emit_signals": should_emit_signals,
+        "fresh_4h_instruments": list(fresh_4h_instruments),
+        "eligible_signal_instruments": list(fresh_4h_instruments),
+        "state_payload": new_state,
         "sync_executed": sync_executed,
-        "errors": sum(1 for r in results if r.error is not None),
+        "errors": error_count,
     }
 
 

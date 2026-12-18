@@ -5,9 +5,9 @@
   "timezone_name": "UTC",
   "regular_open": "00:00",
   "regular_close": "23:59",
-  "years_covered": [2025, 2026],
+  "years_covered": [2025, 2026, 2027],
   "source_url": "https://data.binance.vision/",
-  "verified_date": "2026-12-14",
+  "verified_date": "2026-12-18",
   "is_fixture": false,
   "holidays": [],
   "early_closes": {}
