@@ -337,12 +337,13 @@ def test_ml1_notifications_and_system_screens_and_missing_data_veri_yok(tmp_path
     assert "kazanma olasılığı değildir" in ai_v.text.lower()
 
     notif_v = renderer.render_screen("m:notif")
-    assert "Yeni sinyal: <b>Açık</b>" in notif_v.text
-    toggled = renderer.render_screen("a:nt:signals")
-    assert "Yeni sinyal: <b>Kapalı</b>" in toggled.text
+    assert "Yeni sinyal: <b>Kapalı (gönderim kapalı)</b>" in notif_v.text
+    assert "Günlük özet: <b>Açık</b>" in notif_v.text
+    toggled = renderer.render_screen("a:nt:daily_summary")
+    assert "Günlük özet: <b>Kapalı</b>" in toggled.text
 
     sys_v = renderer.render_screen("m:sys")
-    assert "Son başarılı tarama:" in sys_v.text
+    assert "Son başarılı veri:" in sys_v.text
     assert "Son tarama denemesi:" in sys_v.text
     assert "Geciken veri: <b>BIST" in sys_v.text
 
@@ -367,12 +368,12 @@ def test_ml1_notifications_and_system_screens_and_missing_data_veri_yok(tmp_path
     assert "Kalibrasyon: <b>Veri yok</b>" in ai_empty.text
 
     sys_empty = renderer_empty.render_screen("m:sys")
-    assert "Son başarılı tarama: <b>Veri yok</b>" in sys_empty.text
+    assert "Son başarılı veri: <b>Veri yok</b>" in sys_empty.text
     assert "Son tarama denemesi: <b>Veri yok</b>" in sys_empty.text
     assert "Geciken veri: <b>Veri yok</b>" in sys_empty.text
-    assert "Kapsam: <b>Veri yok</b>" in sys_empty.text
+    assert "Kapsam: <b>Kapsam doğrulanamadı</b>" in sys_empty.text
     assert "Sürüm: <b>Veri yok</b>" in sys_empty.text
-    assert "Planlı tarama: Veri yok" in sys_empty.text
+    assert "Planlı tarama: Planlı tarama doğrulanamadı" in sys_empty.text
 
 
 def _all_callbacks(rm):
