@@ -19,7 +19,7 @@ from .charts import (
     render_strategy_card_png,
 )
 from .config import ControlCenterConfig
-from .menus import TIER_TITLES, MenuRenderer, ReadOnlySnapshot, ScreenView, fmt_tsi
+from .menus import TIER_TITLES, TR, MenuRenderer, ReadOnlySnapshot, ScreenView, fmt_tsi, parse_iso_utc
 from .notifier import ControlCenterNotifier
 from .reader import load_readonly_snapshot
 from .state import BotStateStore
@@ -272,20 +272,67 @@ class ControlCenterBot:
         empty_msg = "Görsel kart için yeterli veri yok."
 
         if data == "a:chart:perf":
-            r_vals = [
-                float(t["r_multiple"])
-                for t in reversed(snap.closed_trades)
+            trades_with_r = [
+                t for t in reversed(snap.closed_trades)
                 if isinstance(t.get("r_multiple"), (int, float))
             ]
+            r_vals = [float(t["r_multiple"]) for t in trades_with_r]
             perf_all = snap.performance_by_period.get("all")
+            dts = [dt for dt in (parse_iso_utc(t.get("exit_ts")) for t in trades_with_r) if dt is not None]
+            date_range: str | None = None
+            if dts:
+                d0 = min(dts).astimezone(TR).strftime("%d.%m.%Y")
+                d1 = max(dts).astimezone(TR).strftime("%d.%m.%Y")
+                date_range = d0 if d0 == d1 else f"{d0} – {d1}"
+            elif isinstance(perf_all, Mapping):
+                ds0 = parse_iso_utc(perf_all.get("date_start"))
+                ds1 = parse_iso_utc(perf_all.get("date_end"))
+                if ds0 or ds1:
+                    a = (ds0 or ds1).astimezone(TR).strftime("%d.%m.%Y")
+                    b = (ds1 or ds0).astimezone(TR).strftime("%d.%m.%Y")
+                    date_range = a if a == b else f"{a} – {b}"
+
+            strat_ids = {
+                str(t.get("strategy_id") or t.get("setup") or "").strip().upper()
+                for t in trades_with_r
+                if str(t.get("strategy_id") or t.get("setup") or "").strip()
+            }
+            strat_count: int | None = len(strat_ids) if strat_ids else None
+            if strat_count is None and isinstance(perf_all, Mapping):
+                raw_sc = perf_all.get("strategy_count")
+                if isinstance(raw_sc, int) and raw_sc > 0:
+                    strat_count = raw_sc
+
+            hist_trunc = bool(
+                snap.closed_trades_truncated
+                or (isinstance(perf_all, Mapping) and perf_all.get("history_truncated"))
+            )
+            hist_limit = (
+                (perf_all.get("history_limit") if isinstance(perf_all, Mapping) else None)
+                or snap.closed_trades_limit
+            )
+            total_avail = (
+                (perf_all.get("total_available") if isinstance(perf_all, Mapping) else None)
+                or snap.closed_trades_total
+            )
+
             png = render_cumulative_r_png(
                 r_vals,
-                title="Kümülatif R Performans Kartı",
-                subtitle=f"10 Ana Strateji · {len(r_vals)} kapanan işlem · {fmt_tsi(snap.last_scan_at)}",
+                title="Kümülatif R",
+                subtitle="Tüm dönem",
                 stats=perf_all,
+                date_range=date_range,
+                strategy_count=strat_count,
+                history_truncated=hist_trunc,
+                history_limit=hist_limit,
+                total_available=total_avail,
             )
             filename = "performans_r_egrisi.png"
-            caption = f"📈 <b>Kümülatif R Performans Kartı</b> (<code>n={len(r_vals)}</code> kapanan ana işlem)"
+            scope_part = f", {strat_count} strateji" if strat_count else ""
+            caption = (
+                f"📈 <b>Kümülatif R Grafiği</b> "
+                f"(<code>n={len(r_vals)}</code> kapanan işlem{scope_part} · Risk birimi)"
+            )
             empty_msg = "Grafik için en az 2 kapanan işlem gerekir."
         elif data == "a:chart:ai":
             png = render_ml1_card_png(snap.ml1_summary)

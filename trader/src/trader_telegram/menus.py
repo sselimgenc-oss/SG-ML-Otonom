@@ -336,6 +336,9 @@ class ReadOnlySnapshot:
     expired_signals_count: int = 0
     open_positions: tuple[dict[str, Any], ...] = ()
     closed_trades: tuple[dict[str, Any], ...] = ()
+    closed_trades_truncated: bool = False
+    closed_trades_limit: int | None = None
+    closed_trades_total: int | None = None
     skipped_decisions: tuple[dict[str, Any], ...] = ()
     performance_by_period: dict[str, dict[str, Any]] = field(default_factory=dict)
     ml1_summary: dict[str, Any] = field(default_factory=dict)
@@ -495,25 +498,60 @@ def _extract_missing_markets(snap: ReadOnlySnapshot) -> list[str]:
     return out
 
 
-def _period_r_values(snap: ReadOnlySnapshot, period: str) -> list[float]:
-    now = snap.generated_at.astimezone(UTC)
-    cutoffs = {
-        "day": now - timedelta(hours=24),
-        "week": now - timedelta(days=7),
-        "month": now - timedelta(days=30),
-    }
-    cutoff = cutoffs.get(period)
+def _period_cutoff_tr_utc(now: datetime, period: str) -> datetime | None:
+    days_back_map = {"day": 0, "week": 6, "month": 29}
+    days_back = days_back_map.get(period)
+    if days_back is None:
+        return None
+    local = now.astimezone(TR) - timedelta(days=days_back)
+    return local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
+
+
+def _format_date_range_tr(start_ts: Any, end_ts: Any) -> str | None:
+    d0 = parse_iso_utc(start_ts)
+    d1 = parse_iso_utc(end_ts)
+    if d0 is None and d1 is None:
+        return None
+    if d0 is None:
+        d0 = d1
+    if d1 is None:
+        d1 = d0
+    assert d0 is not None and d1 is not None
+    if d0 > d1:
+        d0, d1 = d1, d0
+    s0 = d0.astimezone(TR).strftime("%d.%m.%Y")
+    s1 = d1.astimezone(TR).strftime("%d.%m.%Y")
+    return s0 if s0 == s1 else f"{s0} – {s1}"
+
+
+def _period_trade_scope(snap: ReadOnlySnapshot, period: str) -> dict[str, Any]:
+    cutoff = _period_cutoff_tr_utc(snap.generated_at, period)
     vals: list[float] = []
+    dts: list[datetime] = []
+    strats: set[str] = set()
     for t in reversed(snap.closed_trades):
+        dt = parse_iso_utc(t.get("exit_ts"))
+        if cutoff is not None and (dt is None or dt < cutoff):
+            continue
         rv = t.get("r_multiple")
         if not isinstance(rv, (int, float)):
             continue
-        if cutoff is not None:
-            dt = parse_iso_utc(t.get("exit_ts"))
-            if dt is not None and dt < cutoff:
-                continue
         vals.append(float(rv))
-    return vals
+        if dt is not None:
+            dts.append(dt)
+        sid = str(t.get("strategy_id") or t.get("setup") or "").strip().upper()
+        if sid:
+            strats.add(sid)
+    date_range = _format_date_range_tr(min(dts), max(dts)) if dts else None
+    return {
+        "r_values": vals,
+        "date_range": date_range,
+        "strategy_count": len(strats) if strats else None,
+    }
+
+
+def _period_r_values(snap: ReadOnlySnapshot, period: str) -> list[float]:
+    return list(_period_trade_scope(snap, period)["r_values"])
 
 
 class MenuRenderer:
@@ -1027,13 +1065,42 @@ class MenuRenderer:
     def _render_performance(self, snap: ReadOnlySnapshot, period: str) -> ScreenView:
         route = f"m:perf:{period}"
         data = snap.performance_by_period.get(period)
-        r_vals = _period_r_values(snap, period)
+        scope = _period_trade_scope(snap, period)
+        r_vals = scope["r_values"]
+
+        date_range = scope["date_range"]
+        if not date_range and isinstance(data, Mapping):
+            date_range = data.get("date_range") or _format_date_range_tr(
+                data.get("date_start"), data.get("date_end")
+            )
+
+        strategy_count = scope["strategy_count"]
+        if strategy_count is None and isinstance(data, Mapping):
+            raw_sc = data.get("strategy_count")
+            if isinstance(raw_sc, int) and raw_sc > 0:
+                strategy_count = raw_sc
+
+        perf_trunc = bool(data.get("history_truncated")) if isinstance(data, Mapping) else False
+        history_truncated = bool(snap.closed_trades_truncated or perf_trunc)
+        history_limit = (
+            (data.get("history_limit") if isinstance(data, Mapping) else None)
+            or snap.closed_trades_limit
+        )
+        total_available = (
+            (data.get("total_available") if isinstance(data, Mapping) else None)
+            or snap.closed_trades_total
+        )
 
         png = render_performance_card_png(
             period_label=PERIOD_LABELS[period],
             perf_data=data,
             r_values=r_vals,
             mode_badge=_mode_badge(snap),
+            date_range=date_range,
+            strategy_count=strategy_count,
+            history_truncated=history_truncated,
+            history_limit=history_limit,
+            total_available=total_available,
         )
 
         if not data or int(data.get("n", 0) or 0) == 0:
