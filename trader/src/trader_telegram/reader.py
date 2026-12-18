@@ -247,32 +247,47 @@ def _read_notifications_jsonl(
     main_strategies: set[str],
     now: datetime,
     risk_map: Mapping[str, float],
-) -> tuple[list[dict[str, Any]], int]:
-    """notifications_main.jsonl okur: yalnız 10 Ana Strateji ve süresi dolmamış aktif giriş sinyalleri."""
+) -> tuple[list[dict[str, Any]], int, str, str | None]:
+    """notifications_main.jsonl okur: tanımlı stratejiler için süresi dolmamış aktif giriş sinyalleri."""
+    if not path.exists():
+        return [], 0, "missing", None
     if not path.is_file():
-        return [], 0
+        return [], 0, "unreadable", "notifications_main.jsonl okunamadı (geçersiz dosya)."
     active: list[dict[str, Any]] = []
     expired_count = 0
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return [], 0
+        raw_text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        return [], 0, "unreadable", f"notifications_main.jsonl okunamadı ({type(exc).__name__})."
 
-    for raw in lines:
-        raw = raw.strip()
-        if not raw:
-            continue
+    non_empty_lines = [ln.strip() for ln in raw_text.splitlines() if ln.strip()]
+    if not non_empty_lines:
+        return [], 0, "empty", None
+
+    parsed_records = 0
+    corrupt_lines = 0
+    for raw in non_empty_lines:
         try:
             rec = json.loads(raw)
         except ValueError:
+            corrupt_lines += 1
             continue
         if not isinstance(rec, Mapping):
+            corrupt_lines += 1
             continue
         # Kapanış bildirimleri aktif giriş sinyali listesine eklenmez
         if str(rec.get("schema") or "") == "main_close_notification/1":
+            parsed_records += 1
             continue
 
-        s_ids = [str(s).strip().upper() for s in (rec.get("short_strategy_ids") or []) if str(s).strip()]
+        raw_s_ids = rec.get("short_strategy_ids", [])
+        if raw_s_ids is None:
+            raw_s_ids = []
+        if not isinstance(raw_s_ids, list) or any(not isinstance(s, str) for s in raw_s_ids):
+            corrupt_lines += 1
+            continue
+        parsed_records += 1
+        s_ids = [s.strip().upper() for s in raw_s_ids if s.strip()]
         if not s_ids:
             sel_s = str(rec.get("selected_strategy_id") or "").strip().upper()
             if sel_s:
@@ -326,7 +341,21 @@ def _read_notifications_jsonl(
             }
         )
 
-    return active, expired_count
+    if corrupt_lines > 0 and parsed_records == 0:
+        return (
+            [],
+            0,
+            "unreadable",
+            f"notifications_main.jsonl geçersiz JSON ({corrupt_lines} satır okunamadı).",
+        )
+    if corrupt_lines > 0:
+        return (
+            active,
+            expired_count,
+            "partial_error",
+            f"notifications_main.jsonl içinde {corrupt_lines} bozuk satır atlandı.",
+        )
+    return active, expired_count, "ok", None
 
 
 def _read_virtual_table_summary(path: Path, table_name: str) -> dict[str, Any] | None:
@@ -659,7 +688,8 @@ def _expected_latest_closed_bar_utc(
     now_u = now_utc.astimezone(UTC)
     if market == "crypto":
         # 24/7 4H mum takvimi: 00/04/08/12/16/20 UTC kapanışları
-        if not (calendars_dir / "crypto_24_7.json").is_file():
+        c_doc = _read_json_safe(calendars_dir / "crypto_24_7.json")
+        if not isinstance(c_doc, Mapping) or bool(c_doc.get("is_fixture", False)):
             return None
         return now_u.replace(hour=(now_u.hour // 4) * 4, minute=0, second=0, microsecond=0)
 
@@ -721,45 +751,64 @@ def load_readonly_snapshot(
     """Tüm salt-okunur kaynakları tek seferde okuyup ReadOnlySnapshot üretir."""
     now = (now_fn or (lambda: datetime.now(UTC)))().astimezone(UTC)
 
-    # 1. Onaylı strateji ve evren sözleşmeleri
-    main_s = ("C09", "C10", "C14", "C12", "C04", "C05", "C08", "C17", "C24", "C15")
-    shadow_s = (
-        "S03A", "S05A", "C09", "C06", "C15", "C19",
-        "C03", "C17", "C05", "C18", "C23", "C24",
-    )
-    hidden_s = (
-        "S01A", "S01B", "S02A", "S02B", "S03B", "S04A",
-        "C01", "C02", "C04", "C07", "C11", "C12", "C13", "C21", "C22",
-    )
+    # 1. Onaylı strateji ve evren sözleşmeleri (eksik yapılandırmada varsayılan uydurulmaz)
+    warnings: list[str] = []
+    main_s: tuple[str, ...] = ()
+    shadow_s: tuple[str, ...] = ()
+    hidden_s: tuple[str, ...] = ()
     risk_map = {"crypto": 0.005, "us": 0.01, "bist": 0.01, "commodity": 0.01}
     live_disabled = True
+    strat_notify_enabled = False
 
     strat_doc = _read_json_safe(cfg.strategies_path)
-    if strat_doc:
-        tiers = strat_doc.get("tiers") or {}
-        if isinstance(tiers, Mapping):
-            m_list = (tiers.get("main") or {}).get("strategies")
-            s_list = (tiers.get("shadow") or {}).get("strategies")
-            h_list = (tiers.get("hidden_archive") or {}).get("strategies")
-            if isinstance(m_list, list) and m_list:
-                main_s = tuple(str(x) for x in m_list)
-            if isinstance(s_list, list):
-                shadow_s = tuple(str(x) for x in s_list)
-            if isinstance(h_list, list):
-                hidden_s = tuple(str(x) for x in h_list)
+    if strat_doc is not None:
+        raw_tiers = strat_doc.get("tiers")
+        if not isinstance(raw_tiers, Mapping):
+            warnings.append("paper_strategies.json: tiers alanı beklenen sözlük türünde değil.")
+        else:
+            parsed_tiers: dict[str, tuple[str, ...]] = {}
+            for t_name in ("main", "shadow", "hidden_archive"):
+                if t_name not in raw_tiers:
+                    parsed_tiers[t_name] = ()
+                    continue
+                t_val = raw_tiers.get(t_name)
+                if not isinstance(t_val, Mapping):
+                    warnings.append(f"paper_strategies.json: tiers.{t_name} beklenen sözlük türünde değil.")
+                    parsed_tiers[t_name] = ()
+                    continue
+                raw_list = t_val.get("strategies")
+                if raw_list is None:
+                    parsed_tiers[t_name] = ()
+                elif not isinstance(raw_list, list):
+                    warnings.append(f"paper_strategies.json: tiers.{t_name}.strategies liste türünde değil.")
+                    parsed_tiers[t_name] = ()
+                else:
+                    clean_ids = [s.strip() for s in raw_list if isinstance(s, str) and s.strip()]
+                    if len(clean_ids) != len(raw_list):
+                        warnings.append(f"paper_strategies.json: tiers.{t_name}.strategies geçersiz öğeler içeriyor.")
+                    parsed_tiers[t_name] = tuple(clean_ids)
+                if t_name == "main":
+                    raw_notify = t_val.get("notify")
+                    if raw_notify is not None and not isinstance(raw_notify, bool):
+                        warnings.append("paper_strategies.json: tiers.main.notify boolean olmalıdır (kapalı varsayıldı).")
+                    strat_notify_enabled = raw_notify is True
+            main_s = parsed_tiers.get("main", ())
+            shadow_s = parsed_tiers.get("shadow", ())
+            hidden_s = parsed_tiers.get("hidden_archive", ())
         rules = strat_doc.get("rules") or {}
         if isinstance(rules, Mapping) and isinstance(rules.get("risk_pct_by_market"), Mapping):
             risk_map = {str(k): float(v) for k, v in rules["risk_pct_by_market"].items()}
         live_disabled = bool(strat_doc.get("live_execution_disabled", True))
+    else:
+        warnings.append("paper_strategies.json okunamadı (strateji yapılandırması eksik).")
     raw_dn = strat_doc.get("display_names") if isinstance(strat_doc, Mapping) else None
     display_names = {str(k).strip().upper(): str(v).strip() for k, v in raw_dn.items()} if isinstance(raw_dn, Mapping) else {}
 
-    target_total = 98
-    mkt_targets = {"crypto": 35, "us": 30, "bist": 30, "commodity": 9}
+    target_total = 0
+    mkt_targets = {"crypto": 0, "us": 0, "bist": 0, "commodity": 0}
     uni_doc = _read_json_safe(cfg.universe_path)
-    if uni_doc and isinstance(uni_doc.get("instruments"), list):
+    if uni_doc is not None and isinstance(uni_doc.get("instruments"), list):
         insts = [x for x in uni_doc["instruments"] if isinstance(x, Mapping) and x.get("active", True)]
-        target_total = len(insts)
         counts = {"crypto": 0, "us": 0, "bist": 0, "commodity": 0}
         for inst in insts:
             ac = str(inst.get("asset_class") or "").lower()
@@ -773,9 +822,13 @@ def load_readonly_snapshot(
             else:
                 counts["us"] += 1
         mkt_targets = counts
+        target_total = sum(mkt_targets.values())
+        if target_total <= 0:
+            warnings.append("universe.production.json içinde aktif enstrüman bulunamadı.")
+    else:
+        warnings.append("universe.production.json okunamadı (evren yapılandırması eksik).")
 
     # 2. status.json
-    warnings: list[str] = []
     status_doc = _read_json_safe(cfg.data_dir / "status.json")
     last_scan_at = parse_iso_utc((status_doc or {}).get("loop_at"))
     mode = str((status_doc or {}).get("mode") or "paper")
@@ -967,13 +1020,15 @@ def load_readonly_snapshot(
             {"strategy_id": sid, "open": 0, "closed": 0, "win_rate": None, "net_r": 0.0, "avg_r": None, "open_trades": [], "closed_trades": []},
         )
 
-    # 7. Aktif sinyaller (notifications_main.jsonl — yalnız 5 Ana + süresi dolmamış)
-    active_signals, expired_signals = _read_notifications_jsonl(
+    # 7. Aktif sinyaller (notifications_main.jsonl — tanımlı stratejiler + süresi dolmamış)
+    active_signals, expired_signals, signal_source_status, signal_source_error = _read_notifications_jsonl(
         cfg.data_dir / "notifications_main.jsonl",
         main_strategies=set(main_s),
         now=now,
         risk_map=risk_map,
     )
+    if signal_source_error:
+        warnings.append(signal_source_error)
 
     # 8. Piyasa Tazeliği (son tarama sonucu ile mevcut veri tazeliği takvime göre ayrı değerlendirilir)
     calendars_dir = cfg.universe_path.parent / "calendars"
@@ -1008,7 +1063,7 @@ def load_readonly_snapshot(
     if isinstance(c29_state, Mapping):
         c_scan_ok = bool(c29_state.get("freshness_ok"))
         c_scan_cnt = int(c29_state.get("fresh_4h_count", 0) or 0)
-        c_tot = int(c29_state.get("total_crypto", mkt_targets.get("crypto", 35)) or 35)
+        c_tot = int(mkt_targets["crypto"]) if target_total > 0 else int(c29_state.get("total_crypto", 0) or 0)
         c_bar = parse_iso_utc(c29_state.get("last_processed_4h_close_utc"))
         c_attempt = parse_iso_utc(c29_state.get("last_attempt_utc") or c29_state.get("updated_at_utc"))
         c_success = parse_iso_utc(
@@ -1076,7 +1131,7 @@ def load_readonly_snapshot(
             if not isinstance(blk, Mapping):
                 continue
             upd_n = int(blk.get("updated", 0) or 0)
-            tgt_n = int(blk.get("target", mkt_targets.get(mkt, 0)) or 0)
+            tgt_n = int(mkt_targets[mkt]) if target_total > 0 else int(blk.get("target", 0) or 0)
             raw_status = str(blk.get("status") or "").strip().lower()
             exp_bar = mkt_details[mkt]["expected_closed_bar_utc"]
             has_fresh_schema = "fresh_ready_count" in blk
@@ -1237,7 +1292,16 @@ def load_readonly_snapshot(
                 if pnl_try is not None:
                     pos["unrealized_pnl_usd"] = round(pnl_try / usdtry_live, 4)
 
-    if active_inst_count == 0:
+    unverified_cals = [
+        m.upper()
+        for m in ("crypto", "us", "bist", "commodity")
+        if mkt_details[m].get("expected_closed_bar_utc") is None
+        and mkt_details[m].get("status") != "disconnected"
+    ]
+    if unverified_cals:
+        warnings.append(f"Piyasa takvimi doğrulanamadı: {', '.join(unverified_cals)}.")
+
+    if active_inst_count == 0 and c29_state is None and mm_state is None:
         bars_info = _read_bars_freshness(cfg.data_dir / "faz_d_bars.sqlite", now)
         for mkt, (is_conn, note, cnt) in bars_info.items():
             mkt_connected[mkt] = is_conn
@@ -1245,16 +1309,8 @@ def load_readonly_snapshot(
             if is_conn:
                 active_inst_count += cnt
 
-    has_crypto = bool(mkt_connected.get("crypto"))
-    has_daily = any(bool(mkt_connected.get(k)) for k in ("us", "bist", "commodity"))
-    if has_crypto and has_daily:
-        next_scan_note = "Aktif — Kripto 4H (03/07/11/15/19/23 TSİ) · ABD/BIST/Emtia 1D (00:30 TSİ)"
-    elif has_crypto:
-        next_scan_note = "Aktif — Kripto 4H (03/07/11/15/19/23 TSİ)"
-    elif has_daily:
-        next_scan_note = "Aktif — ABD/BIST/Emtia 1D (00:30 TSİ)"
-    else:
-        next_scan_note = "Planlı tarama henüz etkinleştirilmedi"
+    # Gerçek systemd/zamanlayıcı durumu salt-okunur kopyada yoksa tazelikten tahmin edilmez
+    next_scan_note = "Planlı tarama doğrulanamadı"
 
     return ReadOnlySnapshot(
         generated_at=now,
@@ -1273,8 +1329,11 @@ def load_readonly_snapshot(
         shadow_strategies=shadow_s,
         hidden_strategies=hidden_s,
         risk_pct_by_market=risk_map,
+        strategy_notifications_enabled=strat_notify_enabled,
         signals=tuple(active_signals),
         expired_signals_count=expired_signals,
+        signal_source_status=signal_source_status,
+        signal_source_error=signal_source_error,
         open_positions=tuple(open_positions),
         closed_trades=tuple(closed_trades),
         closed_trades_truncated=closed_trades_truncated,
@@ -1287,5 +1346,5 @@ def load_readonly_snapshot(
         hidden_summary=hidden_summary,
         strategy_details=strategy_details,
         system_warnings=tuple(warnings),
-        version_label="main (10S-UX)",
+        version_label="main",
     )

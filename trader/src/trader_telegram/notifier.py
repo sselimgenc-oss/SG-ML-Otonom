@@ -63,7 +63,12 @@ def _event_id(rec: Mapping[str, Any]) -> str:
 
 
 def _extract_main_strategies(rec: Mapping[str, Any], main_set: set[str]) -> list[str]:
-    s_ids = [str(s).strip().upper() for s in (rec.get("short_strategy_ids") or []) if str(s).strip()]
+    raw_s_ids = rec.get("short_strategy_ids", [])
+    if raw_s_ids is None:
+        raw_s_ids = []
+    if not isinstance(raw_s_ids, list) or any(not isinstance(s, str) for s in raw_s_ids):
+        return []
+    s_ids = [s.strip().upper() for s in raw_s_ids if s.strip()]
     if not s_ids:
         sel = str(rec.get("selected_strategy_id") or "").strip().upper()
         if sel:
@@ -209,24 +214,44 @@ def build_periodic_summary(snap: ReadOnlySnapshot, *, period: str) -> str:
         f"Kapanan: <b>{n}</b>  ·  Başarı: <b>{_esc(wr_txt)}</b>  ·  Kâr faktörü: <b>{_esc(pf_txt)}</b>",
         f"Açık pozisyon: <b>{len(snap.open_positions)}</b>  ·  Atlanan: <b>{skipped}</b>",
         "",
-        "<blockquote>ℹ️ Yalnızca 10 Ana Strateji dahildir; gölge ve gizli arşiv dışarıda tutulur.</blockquote>",
+        "<blockquote>ℹ️ Yalnızca ana paper stratejiler dahildir; gölge ve gizli arşiv dışarıda tutulur.</blockquote>",
     ]
     return _safe_msg_html("\n".join(lines))
 
 
 
 def _is_main_notify_enabled(cfg: ControlCenterConfig) -> bool:
+    """Fail-closed: yalnızca tiers.main.notify gerçek JSON boolean true ise True döner."""
     try:
         p = Path(cfg.strategies_path)
         if p.is_file():
             doc = json.loads(p.read_text(encoding="utf-8"))
             tiers = doc.get("tiers") if isinstance(doc, Mapping) else None
             main_t = tiers.get("main") if isinstance(tiers, Mapping) else None
-            if isinstance(main_t, Mapping) and "notify" in main_t:
-                return bool(main_t["notify"])
+            if isinstance(main_t, Mapping):
+                return main_t.get("notify") is True
     except Exception:
-        pass
-    return True
+        return False
+    return False
+
+
+def _load_main_strategies(cfg: ControlCenterConfig) -> tuple[str, ...]:
+    try:
+        p = Path(cfg.strategies_path)
+        if p.is_file():
+            doc = json.loads(p.read_text(encoding="utf-8"))
+            tiers = doc.get("tiers") if isinstance(doc, Mapping) else None
+            main_t = tiers.get("main") if isinstance(tiers, Mapping) else None
+            strats = main_t.get("strategies") if isinstance(main_t, Mapping) else None
+            if isinstance(strats, list):
+                return tuple(
+                    s.strip().upper()
+                    for s in strats
+                    if isinstance(s, str) and s.strip()
+                )
+    except Exception:
+        return ()
+    return ()
 
 
 class ControlCenterNotifier:
@@ -239,14 +264,15 @@ class ControlCenterNotifier:
         state: BotStateStore,
         *,
         now_fn: Callable[[], datetime] | None = None,
-        main_strategies: tuple[str, ...] = ("C09", "C10", "C14", "C12", "C04", "C05", "C08", "C17", "C24", "C15"),
+        main_strategies: tuple[str, ...] | None = None,
         risk_pct_by_market: Mapping[str, float] | None = None,
     ) -> None:
         self.cfg = cfg
         self.client = client
         self.state = state
         self.now_fn = now_fn or (lambda: datetime.now(UTC))
-        self.main_set = {s.strip().upper() for s in main_strategies}
+        resolved_strats = _load_main_strategies(cfg) if main_strategies is None else main_strategies
+        self.main_set = {s.strip().upper() for s in resolved_strats if str(s).strip()}
         self.risk_map = dict(
             risk_pct_by_market or {"crypto": 0.005, "us": 0.01, "bist": 0.01, "commodity": 0.01}
         )
@@ -257,7 +283,10 @@ class ControlCenterNotifier:
         if not path.is_file():
             return 0
 
-        raw_bytes = path.read_bytes()
+        try:
+            raw_bytes = path.read_bytes()
+        except OSError:
+            return 0
         file_size = len(raw_bytes)
         if not _is_main_notify_enabled(self.cfg):
             wm_s = self.state.get_watermark()

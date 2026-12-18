@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import math
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -57,13 +58,14 @@ TIER_TITLES: dict[str, tuple[str, str]] = {
     "hidden": ("Arşiv", "m:str:hidden:1"),
 }
 
+STRATEGY_PREF_KEYS: frozenset[str] = frozenset({"signals", "stop_target", "closes"})
+
 PREF_SPECS: tuple[tuple[str, str, str], ...] = (
-    ("signals", "Yeni sinyal (10 Ana)", "Yeni sinyal"),
+    ("signals", "Yeni sinyal", "Yeni sinyal"),
     ("stop_target", "Paper stop / hedef", "Stop / hedef"),
     ("closes", "Paper kapanış", "Sanal kapanış"),
     ("daily_summary", "Günlük özet", "Günlük özet"),
     ("weekly_summary", "Haftalık özet", "Haftalık özet"),
-    ("system_alerts", "Veri kesintisi / sistem", "Sistem uyarısı"),
 )
 
 PREF_LABELS: tuple[tuple[str, str], ...] = tuple((k, lbl) for k, lbl, _ in PREF_SPECS)
@@ -130,6 +132,19 @@ def _fmt_price(val: Any) -> str:
             return _fmt_tr_num(v, 4)
         return f"{v:.6f}".rstrip("0").rstrip(".").replace(".", ",")
     return "Veri yok"
+
+
+def _format_closed_r_display(rv: Any, *, win_icon: str = "🟢") -> tuple[str, str]:
+    """Kapanan işlem R değerini kazanç / kayıp / başabaş / bilinmiyor olarak ayırır."""
+    if isinstance(rv, (int, float)) and not isinstance(rv, bool):
+        fval = float(rv)
+        if math.isfinite(fval):
+            if fval > 0.0:
+                return win_icon, _fmt_r(fval)
+            if fval < 0.0:
+                return "🔴", f"{_fmt_r(fval)} (Kayıp)"
+            return "⚪", "0,00 R (Başabaş)"
+    return "⚪", "R bilinmiyor"
 
 
 def _fmt_r(val: Any) -> str:
@@ -419,7 +434,7 @@ class ReadOnlySnapshot:
     mode: str = "paper"
     live_execution_disabled: bool = True
     last_scan_at: datetime | None = None
-    next_scan_note: str = "Planlı tarama henüz etkinleştirilmedi"
+    next_scan_note: str = "Planlı tarama doğrulanamadı"
     active_instruments: int = 0
     target_instruments: int = 98
     market_targets: dict[str, int] = field(
@@ -449,8 +464,11 @@ class ReadOnlySnapshot:
     risk_pct_by_market: dict[str, float] = field(
         default_factory=lambda: {"crypto": 0.005, "us": 0.01, "bist": 0.01, "commodity": 0.01}
     )
+    strategy_notifications_enabled: bool = False
     signals: tuple[dict[str, Any], ...] = ()
     expired_signals_count: int = 0
+    signal_source_status: str = "ok"
+    signal_source_error: str | None = None
     open_positions: tuple[dict[str, Any], ...] = ()
     closed_trades: tuple[dict[str, Any], ...] = ()
     closed_trades_truncated: bool = False
@@ -481,42 +499,59 @@ def build_default_snapshot(
 ) -> ReadOnlySnapshot:
     now = (now_fn or (lambda: datetime.now(UTC)))().astimezone(UTC)
 
-    main_s = ("C09", "C10", "C14", "C12", "C04", "C05", "C08", "C17", "C24", "C15")
-    shadow_s = (
-        "S03A", "S05A", "C09", "C06", "C15", "C19",
-        "C03", "C17", "C05", "C18", "C23", "C24",
-    )
-    hidden_s = (
-        "S01A", "S01B", "S02A", "S02B", "S03B", "S04A",
-        "C01", "C02", "C04", "C07", "C11", "C12", "C13", "C21", "C22",
-    )
+    main_s: tuple[str, ...] = ()
+    shadow_s: tuple[str, ...] = ()
+    hidden_s: tuple[str, ...] = ()
     risk_map = {"crypto": 0.005, "us": 0.01, "bist": 0.01, "commodity": 0.01}
     live_disabled = True
+    strat_notify_enabled = False
+    warnings: list[str] = []
 
     strat_doc = _read_json_safe(cfg.strategies_path)
-    if strat_doc:
-        tiers = strat_doc.get("tiers") or {}
-        if isinstance(tiers, Mapping):
-            m_list = (tiers.get("main") or {}).get("strategies")
-            s_list = (tiers.get("shadow") or {}).get("strategies")
-            h_list = (tiers.get("hidden_archive") or {}).get("strategies")
-            if isinstance(m_list, list) and m_list:
-                main_s = tuple(str(x) for x in m_list)
-            if isinstance(s_list, list):
-                shadow_s = tuple(str(x) for x in s_list)
-            if isinstance(h_list, list):
-                hidden_s = tuple(str(x) for x in h_list)
+    if strat_doc is not None:
+        raw_tiers = strat_doc.get("tiers")
+        if not isinstance(raw_tiers, Mapping):
+            warnings.append("paper_strategies.json: tiers alanı beklenen sözlük türünde değil.")
+        else:
+            parsed_tiers: dict[str, tuple[str, ...]] = {}
+            for t_name in ("main", "shadow", "hidden_archive"):
+                if t_name not in raw_tiers:
+                    parsed_tiers[t_name] = ()
+                    continue
+                t_val = raw_tiers.get(t_name)
+                if not isinstance(t_val, Mapping):
+                    warnings.append(f"paper_strategies.json: tiers.{t_name} beklenen sözlük türünde değil.")
+                    parsed_tiers[t_name] = ()
+                    continue
+                raw_list = t_val.get("strategies")
+                if raw_list is None:
+                    parsed_tiers[t_name] = ()
+                elif not isinstance(raw_list, list):
+                    warnings.append(f"paper_strategies.json: tiers.{t_name}.strategies liste türünde değil.")
+                    parsed_tiers[t_name] = ()
+                else:
+                    clean_ids = [s.strip() for s in raw_list if isinstance(s, str) and s.strip()]
+                    parsed_tiers[t_name] = tuple(clean_ids)
+                if t_name == "main":
+                    raw_notify = t_val.get("notify")
+                    if raw_notify is not None and not isinstance(raw_notify, bool):
+                        warnings.append("paper_strategies.json: tiers.main.notify boolean olmalıdır (kapalı varsayıldı).")
+                    strat_notify_enabled = raw_notify is True
+            main_s = parsed_tiers.get("main", ())
+            shadow_s = parsed_tiers.get("shadow", ())
+            hidden_s = parsed_tiers.get("hidden_archive", ())
         rules = strat_doc.get("rules") or {}
         if isinstance(rules, Mapping) and isinstance(rules.get("risk_pct_by_market"), Mapping):
             risk_map = {str(k): float(v) for k, v in rules["risk_pct_by_market"].items()}
         live_disabled = bool(strat_doc.get("live_execution_disabled", True))
+    else:
+        warnings.append("paper_strategies.json okunamadı (strateji yapılandırması eksik).")
 
-    target_total = 98
-    mkt_targets = {"crypto": 29, "us": 30, "bist": 30, "commodity": 9}
+    target_total = 0
+    mkt_targets = {"crypto": 0, "us": 0, "bist": 0, "commodity": 0}
     uni_doc = _read_json_safe(cfg.universe_path)
-    if uni_doc and isinstance(uni_doc.get("instruments"), list):
+    if uni_doc is not None and isinstance(uni_doc.get("instruments"), list):
         insts = [x for x in uni_doc["instruments"] if isinstance(x, Mapping) and x.get("active", True)]
-        target_total = len(insts)
         counts = {"crypto": 0, "us": 0, "bist": 0, "commodity": 0}
         for inst in insts:
             ac = str(inst.get("asset_class") or "").lower()
@@ -530,6 +565,11 @@ def build_default_snapshot(
             else:
                 counts["us"] += 1
         mkt_targets = counts
+        target_total = sum(mkt_targets.values())
+        if target_total <= 0:
+            warnings.append("universe.production.json içinde aktif enstrüman bulunamadı.")
+    else:
+        warnings.append("universe.production.json okunamadı (evren yapılandırması eksik).")
 
     status_doc = _read_json_safe(cfg.data_dir / "status.json")
     last_scan_at = parse_iso_utc((status_doc or {}).get("loop_at"))
@@ -540,7 +580,6 @@ def build_default_snapshot(
             if isinstance(p, Mapping):
                 open_pos.append(dict(p))
 
-    warnings: list[str] = []
     if status_doc is None:
         warnings.append("Durum dosyası (status.json) bulunamadı.")
 
@@ -556,6 +595,7 @@ def build_default_snapshot(
         shadow_strategies=shadow_s,
         hidden_strategies=hidden_s,
         risk_pct_by_market=risk_map,
+        strategy_notifications_enabled=strat_notify_enabled,
         open_positions=tuple(open_pos),
         system_warnings=tuple(warnings),
     )
@@ -886,7 +926,11 @@ class MenuRenderer:
 
         scan_ts = fmt_tsi(snap.last_scan_at)
         age = fmt_age_tr(snap.generated_at, snap.last_scan_at)
-        scope_line = f"<b>{snap.active_instruments}/{snap.target_instruments} enstrüman güncel</b>"
+        scope_line = (
+            f"<b>{snap.active_instruments}/{snap.target_instruments} enstrüman güncel</b>"
+            if snap.target_instruments > 0
+            else "<b>Kapsam doğrulanamadı</b>"
+        )
         if missing:
             scope_line += f" · ⚠️ {_esc(', '.join(missing[:2]))}"
 
@@ -959,11 +1003,31 @@ class MenuRenderer:
         route = f"m:sig:{market}:{page}"
         rows: list[list[tuple[str, str]]] = []
 
-        if not items:
+        if snap.signal_source_status == "missing":
+            lines = [
+                f"<b>Sinyal kaynağı bulunamadı</b> · {_esc(MARKET_LABELS[market])}",
+                f"Son tarama {_esc(fmt_tsi_short(snap.last_scan_at))}",
+                "<blockquote>⚠️ Sinyal dosyası (notifications_main.jsonl) bulunamadı.</blockquote>",
+            ]
+        elif snap.signal_source_status == "unreadable":
+            err_msg = snap.signal_source_error or "notifications_main.jsonl okunamadı."
+            lines = [
+                f"<b>Sinyal kaynağı okunamadı</b> · {_esc(MARKET_LABELS[market])}",
+                f"Son tarama {_esc(fmt_tsi_short(snap.last_scan_at))}",
+                f"<blockquote>⚠️ {_esc(err_msg)}</blockquote>",
+            ]
+        elif not items:
+            strat_lbl = (
+                f"{len(snap.main_strategies)} strateji"
+                if snap.main_strategies
+                else "Strateji yapılandırması yok"
+            )
             lines = [
                 f"<b>Yeni sinyal yok</b> · {_esc(MARKET_LABELS[market])}",
-                f"{len(snap.main_strategies)} ana strateji · Son tarama {_esc(fmt_tsi_short(snap.last_scan_at))}",
+                f"{strat_lbl} · Son tarama {_esc(fmt_tsi_short(snap.last_scan_at))}",
             ]
+            if snap.signal_source_error:
+                lines.append(f"<blockquote>⚠️ {_esc(snap.signal_source_error)}</blockquote>")
             if snap.expired_signals_count > 0:
                 lines.append(f"<blockquote>{snap.expired_signals_count} eski kayıt aktif listeye dahil değil.</blockquote>")
         else:
@@ -985,6 +1049,8 @@ class MenuRenderer:
                     lines.append(f"{idx}) <b>{_esc(sym)}</b> {direction} ({_esc(strats)}) · Son: {_esc(exp)}")
                 else:
                     lines.append(f"{idx}) <b>{_esc(sym)}</b> {direction} ({_esc(strats)})")
+            if snap.signal_source_error:
+                lines.append(f"<i>⚠️ {_esc(snap.signal_source_error)}</i>")
             if total_pages > 1:
                 pag: list[tuple[str, str]] = []
                 if page > 1:
@@ -1257,6 +1323,15 @@ class MenuRenderer:
         ]
         if n_closed <= 0:
             lines.append("Kapanan işlem: <b>0</b> · Net R: <b>Veri yok</b>")
+            if history_truncated:
+                if history_limit and total_available:
+                    lines.append(
+                        f"<i>Geçmiş sınırı: son {history_limit} / {total_available} kapanan işlem okunur.</i>"
+                    )
+                elif history_limit:
+                    lines.append(f"<i>Geçmiş sınırı: son {history_limit} kapanan işlem okunur.</i>")
+                else:
+                    lines.append("<i>Geçmiş sınırı nedeniyle tüm kayıtlar gösterilemiyor.</i>")
             lines.append("<blockquote>Bu dönemde kapanan işlem yok. R, farklı para birimlerini tek risk biriminde toplar.</blockquote>")
         else:
             net_r_txt = _fmt_r(total_r) if isinstance(total_r, (int, float)) else "Veri yok"
@@ -1343,7 +1418,12 @@ class MenuRenderer:
     def _render_markets(self, snap: ReadOnlySnapshot, selected: str | None) -> ScreenView:
         if selected is None:
             missing = _extract_missing_markets(snap)
-            lines = [f"<b>{snap.active_instruments}/{snap.target_instruments} enstrüman güncel</b>"]
+            scope_hdr = (
+                f"<b>{snap.active_instruments}/{snap.target_instruments} enstrüman güncel</b>"
+                if snap.target_instruments > 0
+                else "<b>Kapsam doğrulanamadı</b>"
+            )
+            lines = [scope_hdr]
             if missing:
                 lines.append(f"<blockquote>⚠️ {_esc(' · '.join(missing))}</blockquote>")
             lines.append("")
@@ -1385,6 +1465,10 @@ class MenuRenderer:
                         cnt = f"?/{tgt}"
                         scan_note = f" (son tarama {lsc}/{tgt})" if isinstance(lsc, int) else ""
                         extra = f" · Güncellik doğrulanamadı{scan_note}"
+                    elif tgt <= 0:
+                        cnt = "Kapsam doğrulanamadı"
+                        icon = "🟡"
+                        extra = ""
                     else:
                         cnt = f"0/{tgt}"
                         icon = "🔴"
@@ -1509,9 +1593,14 @@ class MenuRenderer:
             if not snap.shadow_strategies and not snap.hidden_strategies:
                 return self._render_strategies(snap, "main", page)
             total_s = len(snap.main_strategies) + len(snap.shadow_strategies) + len(snap.hidden_strategies)
+            notif_summary = (
+                "Otomatik strateji bildirimleri açık."
+                if snap.strategy_notifications_enabled
+                else "Strateji bildirimleri şu anda gönderilmiyor; paper stratejiler panodan takip edilir."
+            )
             lines = [
                 f"<b>{total_s} strateji</b> · Salt okunur",
-                "Yalnızca ana grup otomatik sinyal bildirimi üretir.",
+                notif_summary,
             ]
             if snap.main_strategies:
                 lines.append(
@@ -1652,10 +1741,10 @@ class MenuRenderer:
                     )
                 else:
                     rv = tr.get("net_r") if tr.get("net_r") is not None else tr.get("r_multiple")
-                    icon = "✅" if isinstance(rv, (int, float)) and rv > 0 else "🔴"
+                    icon, r_disp = _format_closed_r_display(rv, win_icon="✅")
                     rsn = _short_reason_tr(tr.get("exit_reason"))
                     lines.append(
-                        f"{idx}) {icon} KAP. <b>{_esc(sym)}</b> ({_esc(tf)}) · {_fmt_r(rv)} · {_esc(rsn)}"
+                        f"{idx}) {icon} KAP. <b>{_esc(sym)}</b> ({_esc(tf)}) · {_esc(r_disp)} · {_esc(rsn)}"
                     )
 
         if tier != "main":
@@ -1694,9 +1783,9 @@ class MenuRenderer:
                 strat = str(row.get("strategy_id") or row.get("setup") or "-")
                 if tab == "closed":
                     rv = row.get("r_multiple")
-                    icon = "🟢" if isinstance(rv, (int, float)) and rv > 0 else "🔴"
+                    icon, r_disp = _format_closed_r_display(rv, win_icon="🟢")
                     rsn = _short_reason_tr(row.get("exit_reason"))
-                    lines.append(f"{icon} <b>{_esc(sym)}</b> ({_esc(strat)})　{_fmt_r(rv)} · {_esc(rsn)}")
+                    lines.append(f"{icon} <b>{_esc(sym)}</b> ({_esc(strat)})　{_esc(r_disp)} · {_esc(rsn)}")
                     e_dt = parse_iso_utc(row.get("entry_ts"))
                     x_dt = parse_iso_utc(row.get("exit_ts"))
                     if e_dt is not None and x_dt is not None:
@@ -1709,6 +1798,17 @@ class MenuRenderer:
                     ts_dt = parse_iso_utc(row.get("ts"))
                     ts_sfx = f" · {ts_dt.astimezone(TR):%d.%m %H:%M}" if ts_dt is not None else ""
                     lines.append(f"• <b>{_esc(sym)}</b> ({_esc(strat)})　{_esc(rsn)}{_esc(ts_sfx)}")
+
+        if tab == "closed" and snap.closed_trades_truncated:
+            lines.append("")
+            if snap.closed_trades_limit and snap.closed_trades_total:
+                lines.append(
+                    f"<i>Geçmiş sınırı: son {snap.closed_trades_limit} / {snap.closed_trades_total} kapanan işlem gösterilir.</i>"
+                )
+            elif snap.closed_trades_limit:
+                lines.append(f"<i>Geçmiş sınırı: son {snap.closed_trades_limit} kapanan işlem gösterilir.</i>")
+            else:
+                lines.append("<i>Geçmiş sınırı nedeniyle tüm kayıtlar gösterilemiyor.</i>")
 
         cl_lbl = f"{'✓ ' if tab == 'closed' else ''}Kapanan · {len(snap.closed_trades)}"
         sk_lbl = f"{'✓ ' if tab == 'skipped' else ''}Atlanan · {len(snap.skipped_decisions)}"
@@ -1736,6 +1836,9 @@ class MenuRenderer:
         rows: list[list[tuple[str, str]]] = []
         pair: list[tuple[str, str]] = []
         for key, _, btn_label in PREF_SPECS:
+            if key in STRATEGY_PREF_KEYS and not snap.strategy_notifications_enabled:
+                lines.append(f"○ {_esc(btn_label)}: <b>Kapalı (gönderim kapalı)</b>")
+                continue
             is_on = bool(prefs.get(key, True))
             state_txt = "Açık" if is_on else "Kapalı"
             mark = "✓ " if is_on else "○ "
@@ -1746,12 +1849,10 @@ class MenuRenderer:
                 pair = []
         if pair:
             rows.append(pair)
-        n_main = len(snap.main_strategies)
-        scope_note = (
-            f"Yalnızca {n_main} ana strateji bildirim üretir; geçmiş kayıtlar tekrar gönderilmez."
-            if n_main > 0
-            else "Yalnızca ana stratejiler bildirim üretir; geçmiş kayıtlar tekrar gönderilmez."
-        )
+        if snap.strategy_notifications_enabled:
+            scope_note = "Otomatik strateji bildirimleri açık; geçmiş kayıtlar tekrar gönderilmez."
+        else:
+            scope_note = "Strateji bildirimleri şu anda gönderilmiyor. 32 paper stratejiyi panodan takip edebilirsin."
         lines.append("")
         lines.append(f"<i>{_esc(scope_note)}</i>")
         rows.append(_nav_footer("m:notif", "m:more"))
@@ -1803,14 +1904,14 @@ class MenuRenderer:
         scope_txt = (
             f"{snap.active_instruments}/{snap.target_instruments}"
             if snap.target_instruments > 0
-            else "Veri yok"
+            else "Kapsam doğrulanamadı"
         )
         ver_txt = str(snap.version_label or "").strip() or "Veri yok"
-        sched_txt = str(snap.next_scan_note or "").strip() or "Veri yok"
+        sched_txt = str(snap.next_scan_note or "").strip() or "Planlı tarama doğrulanamadı"
 
         lines = [
             f"<b>{_esc(mode_lbl)} · {_esc(lock_txt)}</b>",
-            f"Son başarılı tarama: <b>{_esc(suc_txt)}</b>",
+            f"Son başarılı veri: <b>{_esc(suc_txt)}</b>",
             f"Son tarama denemesi: <b>{_esc(att_txt)}</b>",
             f"Geciken veri: <b>{_esc(delayed_txt)}</b>",
             f"Kapsam: <b>{_esc(scope_txt)}</b> · Sürüm: <b>{_esc(ver_txt)}</b>",

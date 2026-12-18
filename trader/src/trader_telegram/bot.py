@@ -335,9 +335,17 @@ class ControlCenterBot:
             filename = "performans_r_egrisi.png" if period == "all" else f"performans_{period}_r_egrisi.png"
             scope_part = f", {strat_count} strateji" if strat_count else ""
             range_part = f" · {html.escape(str(date_range))}" if date_range else ""
+            trunc_part = ""
+            if hist_trunc:
+                if hist_limit and total_avail:
+                    trunc_part = f" · Sınırlı geçmiş: son {hist_limit}/{total_avail}"
+                elif hist_limit:
+                    trunc_part = f" · Sınırlı geçmiş: son {hist_limit}"
+                else:
+                    trunc_part = " · Sınırlı geçmiş"
             caption = (
                 f"📈 <b>Kümülatif R Grafiği · {html.escape(period_label)}</b> "
-                f"(<code>n={len(r_vals)}</code> kapanan işlem{scope_part}{range_part} · Risk birimi)"
+                f"(<code>n={len(r_vals)}</code> kapanan işlem{scope_part}{range_part}{trunc_part} · Risk birimi)"
             )
             empty_msg = f"{period_label} için grafik üretilecek kapanan işlem yok."
             reply_markup = {

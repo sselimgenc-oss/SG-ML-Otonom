@@ -611,9 +611,9 @@ def render_home_card_png(
         has_delay = bool(delayed_markets_note) or fresh_instruments < target_instruments
         title_col = WARN_AMBER if has_delay else PROFIT_GREEN
     else:
-        ratio_txt = "Piyasa tazeliği: Durum verisi bekleniyor"
-        has_delay = bool(delayed_markets_note)
-        title_col = WARN_AMBER if has_delay else TEXT_MAIN
+        ratio_txt = "Kapsam doğrulanamadı"
+        has_delay = True
+        title_col = WARN_AMBER
 
     if delayed_markets_note:
         note_clean = delayed_markets_note if len(delayed_markets_note) <= 58 else delayed_markets_note[:55] + "..."
@@ -994,16 +994,21 @@ def render_markets_card_png(
         risk_pct = float(risk_pct_by_market.get(key, 0.01) or 0.01) * 100.0
 
         m_ratio = re.search(r"(\d+)\s*/\s*(\d+)", note)
+        scope_missing = target <= 0 and not (m_ratio and int(m_ratio.group(2)) > 0)
         fresh_n = int(m_ratio.group(1)) if m_ratio else (target if connected else 0)
-        total_n = int(m_ratio.group(2)) if m_ratio else max(target, 1)
-        ratio = min(1.0, fresh_n / max(total_n, 1))
+        total_n = int(m_ratio.group(2)) if m_ratio else target
+        ratio = 0.0 if (scope_missing or total_n <= 0) else min(1.0, fresh_n / max(total_n, 1))
 
         draw.rounded_rectangle((x0, y0, x1, y1), radius=16, fill=BG_CARD, outline=BORDER, width=1)
         draw.text((x0 + 20, y0 + 16), label, fill=TEXT_MAIN, font=f_name)
         draw.text((x0 + 20, y0 + 46), f"{desc} · Risk %{_fmt_tr_num(risk_pct, 1)}", fill=TEXT_MUTED, font=f_sub)
 
-        pill_txt = "EKSİK" if (connected and fresh_n < total_n) else ("GÜNCEL" if connected else "KAPALI")
-        pill_col = WARN_AMBER if (connected and fresh_n < total_n) else (PROFIT_GREEN if connected else LOSS_CORAL)
+        if scope_missing:
+            pill_txt = "BELİRSİZ"
+            pill_col = WARN_AMBER
+        else:
+            pill_txt = "EKSİK" if (connected and fresh_n < total_n) else ("GÜNCEL" if connected else "KAPALI")
+            pill_col = WARN_AMBER if (connected and fresh_n < total_n) else (PROFIT_GREEN if connected else LOSS_CORAL)
         bb = draw.textbbox((0, 0), pill_txt, font=f_stat)
         pw = (bb[2] - bb[0]) + 20
         draw.rounded_rectangle((x1 - 20 - pw, y0 + 16, x1 - 20, y0 + 44), radius=12, fill=BG_TILE, outline=pill_col, width=1)
@@ -1016,7 +1021,8 @@ def render_markets_card_png(
             bar_col = ACCENT_TEAL if ratio >= 0.99 else (WARN_AMBER if ratio >= 0.7 else LOSS_CORAL)
             draw.rounded_rectangle((bx0, by0, bx0 + fw, by1), radius=8, fill=bar_col)
 
-        draw.text((x0 + 20, y0 + 110), f"{fresh_n}/{total_n} güncel", fill=TEXT_MAIN, font=f_mono)
+        cnt_label = "Kapsam doğrulanamadı" if scope_missing else f"{fresh_n}/{total_n} güncel"
+        draw.text((x0 + 20, y0 + 110), cnt_label, fill=WARN_AMBER if scope_missing else TEXT_MAIN, font=f_mono)
         short_note = note.split("·")[-1].strip() if "·" in note else note
         draw.text((x0 + 20, y0 + 134), short_note[:38], fill=TEXT_MUTED, font=f_sub)
 
