@@ -23,7 +23,7 @@
    - 15 strateji-TF çiftinin tamamı gerçek OHLCV ile ayrı ayrı pozitif `ENTRY_READY` + pozitif gelecek veri değişmezliği açısından doğrulandı (`test_faz_c_audit_and_integration.py`: **20/20 PASS**).
 
 ## 2. Doğrulanmış Windows Test ve Performans Özeti (Python 3.12.10, İzole Kök `.venv`)
-- **Depo Toplam Toplanabilir Test Envanteri:** `7.820` benzersiz node ID, `310` test dosyası (0 toplama hatası).
+- **Depo Toplam Toplanabilir Test Envanteri:** `5.717` benzersiz node ID, `246` test dosyası (0 toplama hatası).
 - **Çalıştırılan Çevrimdışı Paketler:**
   - Paket 1+2 + FAZ A+B+C + Mimari + ML1 Gate + FAZ D/E Hazırlık (`12` dosya): **117 PASSED, 0 FAILED** (`locks`: 3, `faz_ab`: 41, `faz_c_r2`: 9, `faz_c_audit`: 20, `faz_d_e_readiness`: 5, Mimari 5 dosya: 29, `ml1_paper_gate`: 10).
   - Korunan Neon Regresyonları: **489 PASSED, 0 FAILED**.

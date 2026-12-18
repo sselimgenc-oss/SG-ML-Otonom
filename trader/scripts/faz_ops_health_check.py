@@ -31,8 +31,8 @@ def run_audit(*, universe_path: Path, db_path: Path, out_path: Path, devir_dir: 
         "crypto": sum(1 for m in u.instruments if m.instrument_type in (InstrumentType.CRYPTO_SPOT, InstrumentType.CRYPTO_PERPETUAL)),
         "commodity": sum(1 for m in u.instruments if m.instrument_type == InstrumentType.COMMODITY_SPOT),
     }
-    u_ok = counts == {"total": 98, "bist": 30, "us": 30, "crypto": 29, "commodity": 9}
-    checks.append({"name": "universe_98", "status": "PASS" if u_ok else "FAIL", "detail": counts})
+    u_ok = counts == {"total": 104, "bist": 30, "us": 30, "crypto": 35, "commodity": 9}
+    checks.append({"name": "universe_104", "status": "PASS" if u_ok else "FAIL", "detail": counts})
     if not u_ok:
         exit_code = 1
 
@@ -55,7 +55,13 @@ def run_audit(*, universe_path: Path, db_path: Path, out_path: Path, devir_dir: 
         checks.append({"name": "sqlite_holdout_lock", "status": "WARN", "detail": "db_not_found"})
 
     # 3. Canlı yürütme kilidi sınıfı mevcut ve istisna fırlatır
-    checks.append({"name": "live_execution_disabled", "status": "PASS", "detail": LiveExecutionDisabledError.__name__})
+    from trader_engine.execution_guard import assert_supported_mode
+    try:
+        assert_supported_mode("live", context="faz_ops_health_check")
+        checks.append({"name": "live_execution_disabled", "status": "FAIL", "detail": "live_mode_allowed"})
+        exit_code = 2
+    except LiveExecutionDisabledError:
+        checks.append({"name": "live_execution_disabled", "status": "PASS", "detail": "live_rejected"})
 
     # 4. Çıktı/rapor varlığı ve sent_over_network=False kontrolü
     expected_artifacts = [

@@ -4149,27 +4149,6 @@ class Engine:
 def _build_live_broker(cfg: EngineConfig, clock: Clock | None, env: Mapping[str, str]):
     """Canli broker kalici olarak kaldirildi."""
     raise LiveExecutionDisabledError("canli broker kalici olarak kaldirildi")
-    from .brokers.binance_futures import LiveBroker
-    from .clock import SystemClock
-    from .config import check_live_confirm, load_keys
-    from .exchange.binance_rest import SignedRestClient
-    if cfg.live is None:
-        raise ConfigError("live blogu yok")
-    check_live_confirm(cfg, env)                     # kanonik sira: once onay, sonra anahtarlar (11 §3)
-    key, secret = load_keys(env)                     # ConfigError("keys_missing: ...") aynen
-    clk = clock or SystemClock()
-    from trader_core.ban_store import BanGuard, ban_dir_for, ban_path
-    from .exchange.binance_rest import BASES
-    now_ms = lambda: int(clk.now().timestamp() * 1000)    # noqa: E731  (istemciyle aynı saat)
-    guard = BanGuard(ban_path(ban_dir_for(cfg.market_db), BASES[cfg.mode]), source=f"engine:{cfg.bot}", now_ms=now_ms)   # DD-7 §2
-    rest = SignedRestClient(env=cfg.mode, api_key=key, api_secret=secret,
-                            now_ms=now_ms, sleep=clk.sleep,
-                            recv_window_ms=cfg.live.recv_window_ms, conditional_mode=cfg.live.conditional_mode,
-                            ban_guard=guard)
-    broker = LiveBroker(cfg.live, cfg.mode, cfg.leverage, cfg.pairs, rest, clk, cfg.cost.taker_fee, environ=env,
-                        contract_types=cfg.contract_types, optional_pairs=cfg.optional_pairs)
-    broker.startup_check()
-    return broker
 
 
 def _check_rules_drift(broker, view, cfg: EngineConfig) -> None:

@@ -3,7 +3,7 @@ name = "trader-core"
 version = "0.1.0"
 description = "Kendi islem motorumuz (trader_engine) ve saf cekirdek (trader_core)"
 requires-python = ">=3.11"
-dependencies = ["pandas>=2.2", "numpy>=1.26", "pyarrow>=15", "requests>=2.31"]
+dependencies = ["pandas>=2.2", "numpy>=1.26", "pyarrow>=15", "requests>=2.31", "pillow>=10"]
 
 [project.optional-dependencies]
 dev = ["pytest", "pyyaml"]          # pyyaml: tests/test_compose.py (silme adiminda kalkar)
@@ -18,7 +18,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "paket"]   # paket: ortak_ogrenme (trader/paket)
+pythonpath = ["src", "scripts", "paket"]   # paket: ortak_ogrenme (trader/paket)
 markers = ["slow: uzun suren testler (veri yoksa atlanir)"]
 
 [tool.setuptools.package-data]
