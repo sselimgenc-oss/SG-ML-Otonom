@@ -778,7 +778,6 @@ def load_readonly_snapshot(
     warnings: list[str] = []
     status_doc = _read_json_safe(cfg.data_dir / "status.json")
     last_scan_at = parse_iso_utc((status_doc or {}).get("loop_at"))
-    mark_ts = parse_iso_utc((status_doc or {}).get("mark_ts")) or last_scan_at
     mode = str((status_doc or {}).get("mode") or "paper")
     if status_doc is None:
         warnings.append("status.json okunamadı (veri kopyası bekleniyor).")
@@ -790,7 +789,12 @@ def load_readonly_snapshot(
                 continue
             item = dict(p)
             item.setdefault("market", _infer_market_from_pair(str(item.get("pair") or ""), item))
-            item.setdefault("mark_tsi", fmt_tsi_short(mark_ts))
+            item_mark_dt = parse_iso_utc(item.get("mark_ts")) or parse_iso_utc(item.get("price_ts"))
+            if item_mark_dt is not None:
+                item.setdefault("mark_ts", item_mark_dt.isoformat())
+                item.setdefault("mark_tsi", fmt_tsi_short(item_mark_dt))
+            else:
+                item.setdefault("mark_tsi", None)
             open_positions.append(item)
 
     # 3. ledger.sqlite (salt-okunur)

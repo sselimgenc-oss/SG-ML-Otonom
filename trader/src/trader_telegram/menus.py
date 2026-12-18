@@ -30,10 +30,11 @@ from .state import BotStateStore
 UTC = timezone.utc
 TR = timezone(timedelta(hours=3))
 
-PORTFOLIO_PAGE_SIZE = 5
-HISTORY_PAGE_SIZE = 5
-STRATEGY_LIST_PAGE_SIZE = 5
-STRATEGY_DETAIL_PAGE_SIZE = 5
+SIGNALS_PAGE_SIZE = 3
+PORTFOLIO_PAGE_SIZE = 3
+HISTORY_PAGE_SIZE = 3
+STRATEGY_LIST_PAGE_SIZE = 3
+STRATEGY_DETAIL_PAGE_SIZE = 3
 
 MARKET_LABELS: dict[str, str] = {
     "all": "Tümü",
@@ -71,7 +72,7 @@ PREF_LABELS: tuple[tuple[str, str], ...] = tuple((k, lbl) for k, lbl, _ in PREF_
 MAIN_MENU_ROUTES: tuple[tuple[tuple[str, str], tuple[str, str]], ...] = (
     (("🎯 Sinyaller", "m:sig:all:1"), ("💼 Portföy", "m:pf:all:1")),
     (("📊 Performans", "m:perf:all"), ("🌐 Piyasalar", "m:mkt")),
-    (("↻ Yenile", "a:ref:m:home"), ("••• Diğer", "m:more")),
+    (("••• Diğer", "m:more"), ("↻ Yenile", "a:ref:m:home")),
 )
 
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -229,6 +230,122 @@ def _position_live_metrics(pos: Mapping[str, Any]) -> tuple[float | None, float 
         if risk > 1e-12:
             live_r = diff / risk
     return pct, live_r
+
+
+def _unique_instrument_count(positions: Sequence[Mapping[str, Any]]) -> int:
+    """Açık pozisyonlardaki benzersiz enstrüman sayısını hesaplar."""
+    uniq: set[str] = set()
+    for p in positions:
+        key = str(p.get("instrument_id") or p.get("pair") or p.get("symbol") or "").strip().upper()
+        if key:
+            uniq.add(key)
+    return len(uniq)
+
+
+def _position_mark_time_dt(pos: Mapping[str, Any]) -> datetime | None:
+    return parse_iso_utc(pos.get("mark_ts") or pos.get("price_ts"))
+
+
+def _position_mark_time_text(pos: Mapping[str, Any]) -> str:
+    """Pozisyon son fiyat zamanını döndürür; doğrulanmış zaman yoksa 'Bilinmiyor' yazar."""
+    dt = _position_mark_time_dt(pos)
+    if dt is not None:
+        return fmt_tsi_short(dt)
+    raw = str(pos.get("mark_tsi") or "").strip()
+    if raw and raw.lower() not in ("veri yok", "bilinmiyor", "-", "none"):
+        return raw
+    return "Bilinmiyor"
+
+
+def _portfolio_mark_time_summary(positions: Sequence[Mapping[str, Any]]) -> str:
+    """Portföy listesi için son fiyat zamanı özeti; bilinmiyorsa açıkça belirtir."""
+    if not positions:
+        return "Bilinmiyor"
+    dts: list[datetime] = []
+    text_vals: list[str] = []
+    unknown_count = 0
+    for p in positions:
+        dt = _position_mark_time_dt(p)
+        if dt is not None:
+            dts.append(dt)
+            continue
+        txt = _position_mark_time_text(p)
+        if txt == "Bilinmiyor":
+            unknown_count += 1
+        else:
+            text_vals.append(txt)
+    if dts:
+        latest = fmt_tsi_short(max(dts))
+        return f"{latest} (bazıları bilinmiyor)" if unknown_count > 0 else latest
+    if text_vals:
+        uniq = list(dict.fromkeys(text_vals))
+        base = uniq[0]
+        return f"{base} (bazıları bilinmiyor)" if unknown_count > 0 else base
+    return "Bilinmiyor"
+
+
+_MARKET_CANONICAL_ORDER: dict[str, int] = {
+    "crypto": 0,
+    "us": 1,
+    "bist": 2,
+    "commodity": 3,
+}
+
+
+def _market_priority_key(snap: "ReadOnlySnapshot", mkt: str) -> tuple[int, int]:
+    """Piyasalar ekranında geciken/eksik/doğrulanamayan piyasaları öne alan sıralama anahtarı."""
+    tie = _MARKET_CANONICAL_ORDER.get(mkt, 99)
+    det = snap.market_details.get(mkt) if isinstance(snap.market_details, Mapping) else None
+    conn = bool(snap.market_connected.get(mkt))
+    if isinstance(det, Mapping):
+        tgt = int(det.get("target_count", snap.market_targets.get(mkt, 0)) or 0)
+        fc = det.get("fresh_count")
+        verified = bool(det.get("freshness_verified", False))
+        st = str(det.get("status") or "")
+        is_outdated = bool(det.get("is_outdated_copy", False))
+        if is_outdated or st == "stale_or_delayed" or (verified and isinstance(fc, int) and fc == 0):
+            return (0, tie)
+        if verified and isinstance(fc, int) and tgt > 0 and fc < tgt:
+            return (1, tie)
+        if st in ("legacy_unverified", "unverified") or not verified:
+            return (2, tie)
+        if not conn:
+            return (3, tie)
+        return (4, tie)
+    note = str(snap.market_notes.get(mkt) or "")
+    m_rat = re.search(r"(\d+)/(\d+)", note)
+    if not conn:
+        return (0, tie)
+    if m_rat and m_rat.group(1) != m_rat.group(2):
+        return (1, tie)
+    return (4, tie)
+
+
+def _market_status_icon(snap: "ReadOnlySnapshot", mkt: str) -> str:
+    det = snap.market_details.get(mkt) if isinstance(snap.market_details, Mapping) else None
+    conn = bool(snap.market_connected.get(mkt))
+    if isinstance(det, Mapping):
+        tgt = int(det.get("target_count", snap.market_targets.get(mkt, 0)) or 0)
+        fc = det.get("fresh_count")
+        verified = bool(det.get("freshness_verified", False))
+        st = str(det.get("status") or "")
+        is_outdated = bool(det.get("is_outdated_copy", False))
+        if is_outdated:
+            return "🔴"
+        if verified and isinstance(fc, int):
+            if st == "stale_or_delayed" or fc == 0:
+                return "🔴"
+            if fc < tgt:
+                return "🟡"
+            return "🟢"
+        if st in ("legacy_unverified", "unverified"):
+            return "🟡"
+        return "🔴"
+    note = str(snap.market_notes.get(mkt) or "")
+    m_rat = re.search(r"(\d+)/(\d+)", note)
+    if conn and m_rat and m_rat.group(1) != m_rat.group(2):
+        return "🟡"
+    return "🟢" if conn else "🔴"
 
 
 def fmt_tsi(dt: datetime | None) -> str:
@@ -678,8 +795,10 @@ class MenuRenderer:
             return self._render_markets(snap, mkt)
         if route == "m:str":
             return self._render_strategies(snap, "overview", 1)
-        if route == "m:str:main":
-            return self._render_strategies(snap, "main", 1)
+        if route == "m:str:main" or route.startswith("m:str:main:"):
+            parts = route.split(":")
+            page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 1
+            return self._render_strategies(snap, "main", max(1, page))
         if route.startswith("m:str:shadow"):
             parts = route.split(":")
             page = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 1
@@ -694,7 +813,8 @@ class MenuRenderer:
                 tier = parts[2]
                 sid = parts[3].strip().upper()
                 page = int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 1
-                return self._render_strategy_detail(snap, tier, sid, max(1, page))
+                list_page = int(parts[5]) if len(parts) > 5 and parts[5].isdigit() else 1
+                return self._render_strategy_detail(snap, tier, sid, max(1, page), max(1, list_page))
             return self._unknown_route()
         if route == "m:shw" or route.startswith("m:shw:"):
             parts = route.split(":")
@@ -745,31 +865,34 @@ class MenuRenderer:
         return _kb([[left, right] for left, right in MAIN_MENU_ROUTES])
 
     # ------------------------------------------------------------------
-    # 0) ÖZET (ANA MENÜ) — 960x410 Dinamik Kart + 6 Buton
+    # 0) ÖZET (ANA MENÜ) — 960x410 Dinamik Kart + 2x2 + Diğer/Yenile
     # ------------------------------------------------------------------
     def _render_home(self, snap: ReadOnlySnapshot) -> ScreenView:
         lock_txt = "Otomatik Emir Kapalı" if snap.live_execution_disabled else "Kilit Kontrol Edilmeli"
-        perf_all = snap.performance_by_period.get("all") or {}
-        n_closed = len(snap.closed_trades)
-        net_r = perf_all.get("total_r") if n_closed > 0 else None
+        open_count = len(snap.open_positions)
+        uniq_count = _unique_instrument_count(snap.open_positions)
+        missing = _extract_missing_markets(snap)
+        delayed_note = ", ".join(missing[:2]) if missing else None
 
         png = render_home_card_png(
             signals_count=len(snap.signals),
-            open_count=len(snap.open_positions),
-            closed_count=n_closed,
-            net_r=float(net_r) if isinstance(net_r, (int, float)) else None,
+            open_count=open_count,
             mode_badge=_mode_badge(snap),
+            unique_instruments_count=uniq_count,
+            fresh_instruments=snap.active_instruments,
+            target_instruments=snap.target_instruments,
+            delayed_markets_note=delayed_note,
         )
 
         scan_ts = fmt_tsi(snap.last_scan_at)
         age = fmt_age_tr(snap.generated_at, snap.last_scan_at)
-        missing = _extract_missing_markets(snap)
-        scope_line = f"<b>{snap.active_instruments}/{snap.target_instruments} güncel</b>"
+        scope_line = f"<b>{snap.active_instruments}/{snap.target_instruments} enstrüman güncel</b>"
         if missing:
-            scope_line += f" · {_esc(', '.join(missing[:2]))}"
+            scope_line += f" · ⚠️ {_esc(', '.join(missing[:2]))}"
 
         lines = [
-            f"<b>{_esc(lock_txt)}</b>",
+            f"<b>{_esc(lock_txt)}</b> · <b>{len(snap.signals)}</b> yeni sinyal",
+            f"Açık işlem: <b>{open_count}</b> · Benzersiz enstrüman: <b>{uniq_count}</b>",
             f"Son tarama {_esc(scan_ts)} · {_esc(age)} önce",
             f"<blockquote>{scope_line}</blockquote>",
         ]
@@ -786,12 +909,13 @@ class MenuRenderer:
     # ------------------------------------------------------------------
     def _render_more(self, snap: ReadOnlySnapshot) -> ScreenView:
         rows = [
-            [("🧪 Stratejiler", "m:str"), ("🧠 ML1", "m:ai")],
-            [("📜 Geçmiş", "m:hist:closed:1"), ("🔔 Bildirimler", "m:notif")],
+            [("📊 Performans", "m:perf:all"), ("📜 Geçmiş", "m:hist:closed:1")],
+            [("🧪 Stratejiler", "m:str"), ("👁 Gölge", "m:shw:1")],
+            [("🧠 ML1", "m:ai"), ("🔔 Bildirimler", "m:notif")],
             [("⚙️ Sistem", "m:sys")],
             _nav_footer("m:more"),
         ]
-        return self._banner_view(snap, "Diğer", "Analiz ve ayarlar", rows)
+        return self._banner_view(snap, "Diğer", "Analiz, strateji ve sistem ekranları.", rows)
 
     # ------------------------------------------------------------------
     # 12) PİYASA FİLTRESİ SEÇİMİ
@@ -799,39 +923,52 @@ class MenuRenderer:
     def _render_market_picker(
         self, snap: ReadOnlySnapshot, src: str, cur_mkt: str, cur_page: int
     ) -> ScreenView:
-        def _lbl(key: str) -> str:
-            return f"✓ {MARKET_LABELS[key]}" if key == cur_mkt else MARKET_LABELS[key]
+        source_items = snap.signals if src == "sig" else snap.open_positions
+        counts: dict[str, int] = {"all": len(source_items), "crypto": 0, "us": 0, "bist": 0, "commodity": 0}
+        for it in source_items:
+            mk = str(it.get("market") or "").lower()
+            if mk in counts:
+                counts[mk] += 1
 
+        def _lbl(key: str) -> str:
+            base = f"{MARKET_LABELS[key]} ({counts.get(key, 0)})"
+            return f"✓ {base}" if key == cur_mkt else base
+
+        src_title = "Sinyaller" if src == "sig" else "Portföy"
         rows = [
             [(_lbl("all"), f"m:{src}:all:1")],
             [(_lbl("crypto"), f"m:{src}:crypto:1"), (_lbl("us"), f"m:{src}:us:1")],
             [(_lbl("bist"), f"m:{src}:bist:1"), (_lbl("commodity"), f"m:{src}:commodity:1")],
             _nav_footer(f"m:mktpick:{src}:{cur_mkt}:{cur_page}", f"m:{src}:{cur_mkt}:{cur_page}"),
         ]
-        return self._banner_view(snap, "Piyasa filtresi", "Görüntülemek istediğiniz piyasayı seçin.", rows)
+        return self._banner_view(
+            snap,
+            f"Piyasa filtresi · {src_title}",
+            f"Görüntülemek istediğiniz piyasayı seçin. Mevcut filtre: <b>{_esc(MARKET_LABELS[cur_mkt])}</b>",
+            rows,
+        )
 
     # ------------------------------------------------------------------
-    # 1) SİNYALLER & SİNYAL DETAYI
+    # 1) SİNYALLER (Sayfa Başına 3 Kayıt) & SİNYAL DETAYI
     # ------------------------------------------------------------------
     def _render_signals(self, snap: ReadOnlySnapshot, market: str, page: int) -> ScreenView:
         items = [s for s in snap.signals if market == "all" or s.get("market") == market]
         favs = set(self.state.get_favorites())
+        total_pages = max(1, (len(items) + SIGNALS_PAGE_SIZE - 1) // SIGNALS_PAGE_SIZE)
+        page = max(1, min(page, total_pages))
         route = f"m:sig:{market}:{page}"
         rows: list[list[tuple[str, str]]] = []
 
         if not items:
             lines = [
-                "<b>Yeni sinyal yok</b>",
+                f"<b>Yeni sinyal yok</b> · {_esc(MARKET_LABELS[market])}",
                 f"{len(snap.main_strategies)} ana strateji · Son tarama {_esc(fmt_tsi_short(snap.last_scan_at))}",
             ]
             if snap.expired_signals_count > 0:
                 lines.append(f"<blockquote>{snap.expired_signals_count} eski kayıt aktif listeye dahil değil.</blockquote>")
         else:
-            per_page = 5
-            total_pages = max(1, (len(items) + per_page - 1) // per_page)
-            page = min(page, total_pages)
-            start = (page - 1) * per_page
-            chunk = items[start : start + per_page]
+            start = (page - 1) * SIGNALS_PAGE_SIZE
+            chunk = items[start : start + SIGNALS_PAGE_SIZE]
             lines = [
                 f"<b>{len(items)} geçerli sinyal</b> · {_esc(MARKET_LABELS[market])}",
                 f"Sayfa {page}/{total_pages} · Detay için sinyale dokunun",
@@ -846,6 +983,8 @@ class MenuRenderer:
                 rows.append([(f"{star}{_short_sym(sym, 9)} · {direction} · {strats[:14]}", f"m:sigd:{skey}:{market}:{page}")])
                 if exp:
                     lines.append(f"{idx}) <b>{_esc(sym)}</b> {direction} ({_esc(strats)}) · Son: {_esc(exp)}")
+                else:
+                    lines.append(f"{idx}) <b>{_esc(sym)}</b> {direction} ({_esc(strats)})")
             if total_pages > 1:
                 pag: list[tuple[str, str]] = []
                 if page > 1:
@@ -909,27 +1048,36 @@ class MenuRenderer:
         return self._banner_view(snap, sym, "\n".join(lines), rows)
 
     # ------------------------------------------------------------------
-    # 2) PORTFÖY (CANLI K/Z BUTONLARI) & POZİSYON DETAYI
+    # 2) PORTFÖY (Sayfa Başına 3 Kayıt, Açık İşlem & Benzersiz Enstrüman Ayrı) & POZİSYON DETAYI
     # ------------------------------------------------------------------
     def _render_portfolio(self, snap: ReadOnlySnapshot, market: str, page: int) -> ScreenView:
         items = [p for p in snap.open_positions if market == "all" or p.get("market") == market]
         total_pages = max(1, (len(items) + PORTFOLIO_PAGE_SIZE - 1) // PORTFOLIO_PAGE_SIZE)
-        page = min(page, total_pages)
+        page = max(1, min(page, total_pages))
         route = f"m:pf:{market}:{page}"
         rows: list[list[tuple[str, str]]] = []
 
         if not items:
             lines = [
-                f"<b>Açık pozisyon yok</b> · {_esc(MARKET_LABELS[market])}",
+                f"<b>Açık işlem yok</b> · {_esc(MARKET_LABELS[market])}",
+                "0 açık işlem · 0 benzersiz enstrüman",
                 "Seçili piyasada açık sanal işlem bulunmuyor.",
             ]
         else:
-            # Anlık kâr/zarar özeti (sadece mevcut fiyatlardan hesaplanır)
+            open_count = len(items)
+            uniq_count = _unique_instrument_count(items)
+            mark_time_txt = _portfolio_mark_time_summary(items)
+
+            # Anlık kâr/zarar özeti (doğrulanmamış toplam risk gösterilmez)
             in_profit = 0
             in_loss = 0
             total_live_r = 0.0
             has_live_r = False
+            sym_counts: dict[str, int] = {}
             for p in items:
+                skey_norm = str(p.get("instrument_id") or p.get("pair") or p.get("symbol") or "").strip().upper()
+                if skey_norm:
+                    sym_counts[skey_norm] = sym_counts.get(skey_norm, 0) + 1
                 pct, lr = _position_live_metrics(p)
                 if pct is not None:
                     if pct > 0:
@@ -947,7 +1095,8 @@ class MenuRenderer:
                 summary_parts.append(f"Anlık {_fmt_r(total_live_r)}")
 
             lines = [
-                f"<b>{len(items)} açık pozisyon</b> · {_esc(MARKET_LABELS[market])} · Sayfa {page}/{total_pages}",
+                f"<b>{open_count} açık işlem</b> · <b>{uniq_count} benzersiz enstrüman</b> · {_esc(MARKET_LABELS[market])}",
+                f"Sayfa {page}/{total_pages} · Son fiyat zamanı: <b>{_esc(mark_time_txt)}</b>",
             ]
             if summary_parts:
                 lines.append(" · ".join(summary_parts))
@@ -959,7 +1108,9 @@ class MenuRenderer:
 
             for p in chunk:
                 sym = str(p.get("pair") or p.get("instrument_id") or "?")
+                sym_norm = str(p.get("instrument_id") or p.get("pair") or p.get("symbol") or "").strip().upper()
                 short = _short_sym(sym, 8)
+                strat_lbl = self._sname(snap, str(p.get("strategy_id") or "-"))[:10]
                 ent = _fmt_price(p.get("entry_price"))
                 mrk = _fmt_price(p.get("mark"))
                 pct, _ = _position_live_metrics(p)
@@ -969,7 +1120,8 @@ class MenuRenderer:
                 else:
                     dot = "⚪"
                     pct_txt = ""
-                btn_lbl = f"{dot} {short} · {ent}→{mrk} {pct_txt}".strip()
+                sym_part = f"{short} ({strat_lbl})" if sym_counts.get(sym_norm, 0) > 1 else short
+                btn_lbl = f"{dot} {sym_part} · {ent}→{mrk} {pct_txt}".strip()
                 pk = _position_key(p)
                 rows.append([(btn_lbl, f"m:pfd:{pk}:{market}:{page}")])
 
@@ -1009,10 +1161,13 @@ class MenuRenderer:
     ) -> ScreenView:
         items = [p for p in snap.open_positions if market == "all" or p.get("market") == market]
         found = next((p for p in items if _position_key(p) == pos_key), None)
+        if found is None and market != "all":
+            found = next((p for p in snap.open_positions if _position_key(p) == pos_key), None)
         if found is None:
             v = self._render_portfolio(snap, market, page)
+            notice = "<blockquote>⚠️ Bu pozisyon artık aktif değil (kapanmış veya değişmiş). Liste yenilendi.</blockquote>"
             return ScreenView(
-                text=v.text,
+                text=_safe_caption(f"{notice}\n\n{v.text}"),
                 reply_markup=v.reply_markup,
                 toast="Bu pozisyon kapanmış veya değişmiş; liste yenilendi.",
                 media_bytes=v.media_bytes,
@@ -1026,14 +1181,16 @@ class MenuRenderer:
         quote = str(found.get("quote_currency") or "").upper()
         q_sfx = f" {quote}" if quote else ""
         pct, live_r = _position_live_metrics(found)
+        mark_time_txt = _position_mark_time_text(found)
 
         pct_str = f"  ({'🟢 ' if pct >= 0 else '🔴 '}{_fmt_tr_num(pct, 2, signed=True)}%)" if pct is not None else ""
         lines = [
-            f"<b>{_esc(self._sname(snap, strat))} · {_esc(side)} · Açık pozisyon</b>",
+            f"<b>{_esc(self._sname(snap, strat))} · {_esc(side)} · Açık işlem</b>",
             "",
             f"Giriş　<b>{_esc(_fmt_price(found.get('entry_price')))}{_esc(q_sfx)}</b>",
             f"Son　　<b>{_esc(_fmt_price(found.get('mark')))}{_esc(q_sfx)}</b>{pct_str}",
             f"Stop　 <b>{_esc(_fmt_price(found.get('stop')))}{_esc(q_sfx)}</b>",
+            f"Son fiyat zamanı　<b>{_esc(mark_time_txt)}</b>",
         ]
         if live_r is not None:
             lines.append(f"Anlık R　<b>{_fmt_r(live_r)}</b>")
@@ -1060,19 +1217,19 @@ class MenuRenderer:
         return self._banner_view(snap, sym, "\n".join(lines), rows)
 
     # ------------------------------------------------------------------
-    # 3) PERFORMANS — Dinamik Kart (Hero Net R + Başarı Çubuğu + R Eğrisi)
+    # 3) PERFORMANS — Metin Öncelikli Özet + Seçili Dönem Grafiği Butonla
     # ------------------------------------------------------------------
     def _render_performance(self, snap: ReadOnlySnapshot, period: str) -> ScreenView:
         route = f"m:perf:{period}"
         data = snap.performance_by_period.get(period)
         scope = _period_trade_scope(snap, period)
-        r_vals = scope["r_values"]
 
         date_range = scope["date_range"]
         if not date_range and isinstance(data, Mapping):
             date_range = data.get("date_range") or _format_date_range_tr(
                 data.get("date_start"), data.get("date_end")
             )
+        date_range_txt = str(date_range) if date_range else "Veri yok"
 
         strategy_count = scope["strategy_count"]
         if strategy_count is None and isinstance(data, Mapping):
@@ -1091,35 +1248,38 @@ class MenuRenderer:
             or snap.closed_trades_total
         )
 
-        png = render_performance_card_png(
-            period_label=PERIOD_LABELS[period],
-            perf_data=data,
-            r_values=r_vals,
-            mode_badge=_mode_badge(snap),
-            date_range=date_range,
-            strategy_count=strategy_count,
-            history_truncated=history_truncated,
-            history_limit=history_limit,
-            total_available=total_available,
-        )
+        n_closed = int(data.get("n", 0) or 0) if isinstance(data, Mapping) else len(scope["r_values"])
+        total_r = data.get("total_r") if isinstance(data, Mapping) else (sum(scope["r_values"]) if scope["r_values"] else None)
 
-        if not data or int(data.get("n", 0) or 0) == 0:
-            lines = [
-                f"<b>{_esc(PERIOD_LABELS[period])}</b> · Kapanan işlem yok",
-                "<blockquote>R, farklı para birimlerini tek risk biriminde toplar.</blockquote>",
-            ]
+        lines = [
+            f"<b>Dönem: {_esc(PERIOD_LABELS[period])}</b>",
+            f"Veri aralığı: <b>{_esc(date_range_txt)}</b>",
+        ]
+        if n_closed <= 0:
+            lines.append("Kapanan işlem: <b>0</b> · Net R: <b>Veri yok</b>")
+            lines.append("<blockquote>Bu dönemde kapanan işlem yok. R, farklı para birimlerini tek risk biriminde toplar.</blockquote>")
         else:
-            avg_r = data.get("avg_r")
-            pf = data.get("profit_factor")
-            mdd = data.get("max_dd_r")
+            net_r_txt = _fmt_r(total_r) if isinstance(total_r, (int, float)) else "Veri yok"
+            lines.append(f"Kapanan işlem: <b>{n_closed}</b> · Net R: <b>{_esc(net_r_txt)}</b>")
+            avg_r = data.get("avg_r") if isinstance(data, Mapping) else (float(total_r) / n_closed if isinstance(total_r, (int, float)) else None)
+            pf = data.get("profit_factor") if isinstance(data, Mapping) else None
+            mdd = data.get("max_dd_r") if isinstance(data, Mapping) else None
+            avg_txt = _fmt_r(avg_r) if isinstance(avg_r, (int, float)) else "Veri yok"
             pf_txt = _fmt_tr_num(float(pf), 2) if isinstance(pf, (int, float)) else "Veri yok"
             mdd_txt = f"{_fmt_tr_num(float(mdd), 2)} R" if isinstance(mdd, (int, float)) else "Veri yok"
-            lines = [
-                f"İşlem başına　<b>{_fmt_r(avg_r)}</b>",
-                f"Kâr faktörü　 <b>{pf_txt}</b>",
-                f"En büyük düşüş　<b>{mdd_txt}</b>",
-                "<blockquote>R, sonuçları ortak risk birimiyle gösterir; TRY/USD/USDT doğrudan toplanmaz.</blockquote>",
-            ]
+            lines.append(f"İşlem başına: <b>{_esc(avg_txt)}</b> · Kâr faktörü: <b>{_esc(pf_txt)}</b>")
+            extra_strat = f" · {strategy_count} strateji" if strategy_count else ""
+            lines.append(f"En büyük düşüş: <b>{_esc(mdd_txt)}</b>{_esc(extra_strat)}")
+            if history_truncated:
+                if history_limit and total_available:
+                    lines.append(
+                        f"<i>Geçmiş sınırı: son {history_limit} / {total_available} kapanan işlem gösterilir.</i>"
+                    )
+                elif history_limit:
+                    lines.append(f"<i>Geçmiş sınırı: son {history_limit} kapanan işlem gösterilir.</i>")
+                else:
+                    lines.append("<i>Geçmiş sınırı nedeniyle tüm kayıtlar gösterilemiyor.</i>")
+            lines.append("<blockquote>R, sonuçları ortak risk birimiyle gösterir; parasal getiri değildir.</blockquote>")
 
         p_btns = [
             (f"✓ {lbl}" if k == period else lbl, f"m:perf:{k}")
@@ -1127,35 +1287,39 @@ class MenuRenderer:
         ]
         rows = [
             p_btns,
+            [(f"📈 Kümülatif R Grafiği ({PERIOD_LABELS[period]})", f"a:chart:perf:{period}")],
             [("Geçmiş", "m:hist:closed:1"), ("ML1", "m:ai")],
             _nav_footer(route),
         ]
-        return ScreenView(
-            text=_safe_caption("\n".join(lines)),
-            reply_markup=_kb(rows),
-            media_bytes=png,
-            media_filename=f"performans_{period}.png",
-            media_cache_key=None,
-        )
+        return self._banner_view(snap, "Performans", "\n".join(lines), rows)
 
     # ------------------------------------------------------------------
-    # 4) YAPAY ZEKÂ (ML1) — Kesilmeden, Durum ve Kalibrasyon Ayrı
+    # 4) YAPAY ZEKÂ (ML1) — Sıralama Puanı, Örneklem Sayısı ve Kalibrasyon
     # ------------------------------------------------------------------
     def _render_ai(self, snap: ReadOnlySnapshot) -> ScreenView:
         ml1 = snap.ml1_summary
         if not ml1:
             lines = [
                 "<b>Durum: Veri yok</b>",
-                "Eğitim örneği ve kalibrasyon verisi bulunamadı.",
-                "<blockquote>⚠️ ML1 puanı kazanma olasılığı değildir.</blockquote>",
+                "Sıralama puanı: <b>Veri yok</b>",
+                "Örneklem sayısı: <b>Veri yok</b>",
+                "Kalibrasyon: <b>Veri yok</b>",
+                "<blockquote>⚠️ ML1 puanı sıralama puanıdır; kazanma olasılığı değildir.</blockquote>",
             ]
         else:
-            status = str(ml1.get("status", "Veri yok"))
-            samples = str(ml1.get("train_samples", "Veri yok"))
-            calib = str(ml1.get("calibration", "Veri yok"))
+            status = str(ml1.get("status") or "Veri yok").strip() or "Veri yok"
+            score_dist = str(ml1.get("score_dist") or "Veri yok").strip() or "Veri yok"
+            raw_samples = ml1.get("train_samples")
+            train_samples = str(raw_samples).strip() if raw_samples not in (None, "") else "Veri yok"
+            raw_scored_n = ml1.get("scored_closed_n")
+            scored_closed_txt = str(raw_scored_n) if isinstance(raw_scored_n, int) else "Veri yok"
+            calib = str(ml1.get("calibration") or "Veri yok").strip() or "Veri yok"
             lines = [
-                f"<b>{_esc(status)}</b> · {_esc(samples)} eğitim örneği",
-                f"<blockquote>⚠️ Kalibrasyon: {_esc(calib)}\nML1 puanı sıralama puanıdır; kazanma olasılığı değildir.</blockquote>",
+                f"<b>Durum: {_esc(status)}</b>",
+                f"Sıralama puanı: <b>{_esc(score_dist)}</b>",
+                f"Örneklem sayısı: <b>Eğitim {_esc(train_samples)} · Puanlı kapanış {_esc(scored_closed_txt)}</b>",
+                f"Kalibrasyon: <b>{_esc(calib)}</b>",
+                "<blockquote>⚠️ ML1 puanı sıralama puanıdır; kazanma olasılığı değildir.</blockquote>",
             ]
             buckets = list(ml1.get("buckets") or [])
             if buckets:
@@ -1183,7 +1347,11 @@ class MenuRenderer:
             if missing:
                 lines.append(f"<blockquote>⚠️ {_esc(' · '.join(missing))}</blockquote>")
             lines.append("")
-            for mkt in ("crypto", "us", "bist", "commodity"):
+            ordered_markets = sorted(
+                ("crypto", "us", "bist", "commodity"),
+                key=lambda m: _market_priority_key(snap, m),
+            )
+            for mkt in ordered_markets:
                 det = snap.market_details.get(mkt) if isinstance(snap.market_details, Mapping) else None
                 conn = bool(snap.market_connected.get(mkt))
                 target = int(snap.market_targets.get(mkt, 0) or 0)
@@ -1235,9 +1403,13 @@ class MenuRenderer:
                         f"　 Mum: Doğrulanamadı · Deneme: {_esc(fmt_tsi_short(snap.last_scan_at))}"
                     )
 
+            mkt_btns = [
+                (f"{_market_status_icon(snap, m)} {MARKET_LABELS[m]}", f"m:mkt:{m}")
+                for m in ordered_markets
+            ]
             rows = [
-                [("Kripto", "m:mkt:crypto"), ("ABD", "m:mkt:us")],
-                [("BIST", "m:mkt:bist"), ("Emtia", "m:mkt:commodity")],
+                mkt_btns[:2],
+                mkt_btns[2:4],
                 [("🖼 Piyasa Sağlık Kartı", "a:chart:mkt")],
                 _nav_footer("m:mkt"),
             ]
@@ -1335,24 +1507,19 @@ class MenuRenderer:
     def _render_strategies(self, snap: ReadOnlySnapshot, sub: str, page: int) -> ScreenView:
         if sub == "overview":
             if not snap.shadow_strategies and not snap.hidden_strategies:
-                lines = [
-                    f"<b>{len(snap.main_strategies)} Ana Strateji</b> · Salt okunur",
-                    "Tüm stratejiler aktiftir; detay için dokunun.",
-                ]
-                sids = snap.main_strategies
-                rows = [
-                    [(self._strat_button_label(snap, s), f"m:strd:main:{s}:1") for s in sids[i : i + 2]]
-                    for i in range(0, len(sids), 2)
-                ]
-                rows.append(_nav_footer("m:str", "m:more"))
-                return self._banner_view(snap, "Stratejiler", "\n".join(lines), rows)
+                return self._render_strategies(snap, "main", page)
             total_s = len(snap.main_strategies) + len(snap.shadow_strategies) + len(snap.hidden_strategies)
             lines = [
                 f"<b>{total_s} strateji</b> · Salt okunur",
                 "Yalnızca ana grup otomatik sinyal bildirimi üretir.",
-                f"<blockquote>Ana liste: {_esc(', '.join(self._sname(snap, s) for s in snap.main_strategies))}</blockquote>",
             ]
-            tier_row = [(f"Ana · {len(snap.main_strategies)}", "m:str:main")]
+            if snap.main_strategies:
+                lines.append(
+                    f"<blockquote>Ana liste: {_esc(', '.join(self._sname(snap, s) for s in snap.main_strategies))}</blockquote>"
+                )
+            else:
+                lines.append("<blockquote>Ana strateji listesi: Veri yok</blockquote>")
+            tier_row = [(f"Ana · {len(snap.main_strategies)}", "m:str:main:1")]
             if snap.shadow_strategies:
                 tier_row.append((f"Gölge · {len(snap.shadow_strategies)}", "m:shw:1"))
             rows = [tier_row]
@@ -1362,69 +1529,95 @@ class MenuRenderer:
             return self._banner_view(snap, "Stratejiler", "\n".join(lines), rows)
 
         if sub == "main":
-            lines = [
-                f"<b>{len(snap.main_strategies)} Ana Strateji</b>",
-                "Detay için stratejiye dokunun.",
-            ]
             sids = snap.main_strategies
-            rows = [
-                [(self._strat_button_label(snap, s), f"m:strd:main:{s}:1") for s in sids[i : i + 2]]
-                for i in range(0, len(sids), 2)
+            total_pages = max(1, (len(sids) + STRATEGY_LIST_PAGE_SIZE - 1) // STRATEGY_LIST_PAGE_SIZE)
+            page = max(1, min(page, total_pages))
+            start = (page - 1) * STRATEGY_LIST_PAGE_SIZE
+            chunk = sids[start : start + STRATEGY_LIST_PAGE_SIZE]
+            route = f"m:str:main:{page}"
+            lines = [
+                f"<b>{len(sids)} Ana Strateji</b> · Sayfa {page}/{total_pages}",
+                "Detay için stratejiye dokunun." if chunk else "Kayıt bulunamadı (Veri yok).",
             ]
+            rows = [[(self._strat_button_label(snap, sid), f"m:strd:main:{sid}:1:{page}")] for sid in chunk]
+            if total_pages > 1:
+                pag: list[tuple[str, str]] = []
+                if page > 1:
+                    pag.append(("← Önceki", f"m:str:main:{page - 1}"))
+                pag.append((f"{page} / {total_pages}", route))
+                if page < total_pages:
+                    pag.append(("Sonraki →", f"m:str:main:{page + 1}"))
+                rows.append(pag)
             back_r = "m:more" if (not snap.shadow_strategies and not snap.hidden_strategies) else "m:str"
-            rows.append(_nav_footer("m:str:main", back_r))
+            rows.append(_nav_footer(route, back_r))
             return self._banner_view(snap, "Ana stratejiler", "\n".join(lines), rows)
 
-        # sub == "hidden" (Gizli Arşiv — 5'erli sayfalı)
+        # sub == "hidden" (Gizli Arşiv — 3'erli sayfalı)
         sids = snap.hidden_strategies
         total_pages = max(1, (len(sids) + STRATEGY_LIST_PAGE_SIZE - 1) // STRATEGY_LIST_PAGE_SIZE)
-        page = min(page, total_pages)
+        page = max(1, min(page, total_pages))
         start = (page - 1) * STRATEGY_LIST_PAGE_SIZE
         chunk = sids[start : start + STRATEGY_LIST_PAGE_SIZE]
+        route = f"m:str:hidden:{page}"
         lines = [
             f"<b>Gizli Arşiv ({len(sids)} strateji)</b> · Sayfa {page}/{total_pages}",
             "<blockquote>Bildirim üretmez, ana ekranda görünmez; otomatik terfi yoktur.</blockquote>",
         ]
-        rows = [[(self._strat_button_label(snap, sid), f"m:strd:hidden:{sid}:1")] for sid in chunk]
+        if not chunk:
+            lines.append("Kayıt bulunamadı (Veri yok).")
+        rows = [[(self._strat_button_label(snap, sid), f"m:strd:hidden:{sid}:1:{page}")] for sid in chunk]
         if total_pages > 1:
-            rows.append([
-                (f"✓ {p}" if p == page else str(p), f"m:str:hidden:{p}")
-                for p in range(1, total_pages + 1)
-            ])
-        rows.append(_nav_footer(f"m:str:hidden:{page}", "m:str"))
+            pag_h: list[tuple[str, str]] = []
+            if page > 1:
+                pag_h.append(("← Önceki", f"m:str:hidden:{page - 1}"))
+            pag_h.append((f"{page} / {total_pages}", route))
+            if page < total_pages:
+                pag_h.append(("Sonraki →", f"m:str:hidden:{page + 1}"))
+            rows.append(pag_h)
+        rows.append(_nav_footer(route, "m:str"))
         return self._banner_view(snap, "Arşiv", "\n".join(lines), rows)
 
     def _render_shadow(self, snap: ReadOnlySnapshot, page: int = 1) -> ScreenView:
         sids = snap.shadow_strategies
         total_pages = max(1, (len(sids) + STRATEGY_LIST_PAGE_SIZE - 1) // STRATEGY_LIST_PAGE_SIZE)
-        page = min(page, total_pages)
+        page = max(1, min(page, total_pages))
         start = (page - 1) * STRATEGY_LIST_PAGE_SIZE
         chunk = sids[start : start + STRATEGY_LIST_PAGE_SIZE]
+        route = f"m:shw:{page}"
 
         summary_line = str((snap.shadow_summary or {}).get("summary_line") or "Veri yok")
         lines = [
-            f"<b>{_esc(summary_line)}</b>",
+            f"<b>{_esc(summary_line)}</b> · Sayfa {page}/{total_pages}",
             "<blockquote>Ana özete ve otomatik bildirimlere katılmaz. Otomatik terfi yoktur.</blockquote>",
         ]
-        rows = [[(self._strat_button_label(snap, sid), f"m:strd:shadow:{sid}:1")] for sid in chunk]
+        if not chunk:
+            lines.append("Gölge strateji kaydı bulunamadı (Veri yok).")
+        rows = [[(self._strat_button_label(snap, sid), f"m:strd:shadow:{sid}:1:{page}")] for sid in chunk]
         if total_pages > 1:
-            rows.append([
-                (f"✓ {p}" if p == page else str(p), f"m:shw:{p}")
-                for p in range(1, total_pages + 1)
-            ])
-        rows.append(_nav_footer(f"m:shw:{page}", "m:str"))
+            pag: list[tuple[str, str]] = []
+            if page > 1:
+                pag.append(("← Önceki", f"m:shw:{page - 1}"))
+            pag.append((f"{page} / {total_pages}", route))
+            if page < total_pages:
+                pag.append(("Sonraki →", f"m:shw:{page + 1}"))
+            rows.append(pag)
+        rows.append(_nav_footer(route, "m:more"))
         return self._banner_view(snap, "Gölge takip", "\n".join(lines), rows)
 
     def _render_strategy_detail(
-        self, snap: ReadOnlySnapshot, tier: str, sid: str, page: int
+        self, snap: ReadOnlySnapshot, tier: str, sid: str, page: int, list_page: int = 1
     ) -> ScreenView:
-        tier_label, back_route = TIER_TITLES[tier]
-        det = snap.strategy_details.get(sid) or {}
-        op_cnt = int(det.get("open", 0) or 0)
-        cl_cnt = int(det.get("closed", 0) or 0)
-        avg_r = det.get("avg_r")
+        tier_label, _ = TIER_TITLES[tier]
+        if tier == "main":
+            back_route = f"m:str:main:{list_page}"
+        elif tier == "shadow":
+            back_route = f"m:shw:{list_page}"
+        else:
+            back_route = f"m:str:hidden:{list_page}"
 
-        png = render_strategy_card_png(tier_label, sid, det, mode_badge=_mode_badge(snap))
+        det = snap.strategy_details.get(sid) or {}
+        avg_r = det.get("avg_r")
+        net_r = det.get("net_r")
 
         open_list = list(det.get("open_trades") or [])
         closed_list = list(det.get("closed_trades") or [])
@@ -1433,12 +1626,17 @@ class MenuRenderer:
         )
 
         total_pages = max(1, (len(combined) + STRATEGY_DETAIL_PAGE_SIZE - 1) // STRATEGY_DETAIL_PAGE_SIZE)
-        page = min(page, total_pages)
-        route = f"m:strd:{tier}:{sid}:{page}"
+        page = max(1, min(page, total_pages))
+        route = f"m:strd:{tier}:{sid}:{page}:{list_page}"
 
         dname = self._sname(snap, sid)
         title_s = f"{dname} ({sid})" if dname != sid else sid
-        lines = [f"<b>{_esc(title_s)}</b> · {_esc(tier_label)} · Ort. {_fmt_r(avg_r)}"]
+        net_r_txt = _fmt_r(net_r) if isinstance(net_r, (int, float)) else "Veri yok"
+        avg_r_txt = _fmt_r(avg_r) if isinstance(avg_r, (int, float)) else "Veri yok"
+        lines = [
+            f"<b>{_esc(title_s)}</b> · {_esc(tier_label)}",
+            f"Net R: <b>{_esc(net_r_txt)}</b> · Ort.: <b>{_esc(avg_r_txt)}</b>",
+        ]
         if not combined:
             lines.append("Bu strateji için henüz açık veya kapanmış sanal işlem kaydı yok.")
         else:
@@ -1467,33 +1665,28 @@ class MenuRenderer:
         if total_pages > 1:
             pag: list[tuple[str, str]] = []
             if page > 1:
-                pag.append(("← Önceki", f"m:strd:{tier}:{sid}:{page - 1}"))
+                pag.append(("← Önceki", f"m:strd:{tier}:{sid}:{page - 1}:{list_page}"))
             pag.append((f"{page} / {total_pages}", route))
             if page < total_pages:
-                pag.append(("Sonraki →", f"m:strd:{tier}:{sid}:{page + 1}"))
+                pag.append(("Sonraki →", f"m:strd:{tier}:{sid}:{page + 1}:{list_page}"))
             rows.append(pag)
+        rows.append([("📊 Strateji Kartı", f"a:chart:str:{tier}:{sid}:{page}:{list_page}")])
         rows.append(_nav_footer(route, back_route))
-        return ScreenView(
-            text=_safe_caption("\n".join(lines)),
-            reply_markup=_kb(rows),
-            media_bytes=png,
-            media_filename=f"strateji_{sid.lower()}.png",
-            media_cache_key=None,
-        )
+        return self._banner_view(snap, title_s, "\n".join(lines), rows)
 
     # ------------------------------------------------------------------
-    # 8) GEÇMİŞ (KAPANAN / ATLANAN)
+    # 8) GEÇMİŞ (KAPANAN / ATLANAN — Sayfa Başına 3 Kayıt)
     # ------------------------------------------------------------------
     def _render_history(self, snap: ReadOnlySnapshot, tab: str, page: int) -> ScreenView:
         items = snap.closed_trades if tab == "closed" else snap.skipped_decisions
         tab_lbl = "Kapanan işlemler" if tab == "closed" else "Atlanan sinyaller"
         total_pages = max(1, (len(items) + HISTORY_PAGE_SIZE - 1) // HISTORY_PAGE_SIZE)
-        page = min(page, total_pages)
+        page = max(1, min(page, total_pages))
         route = f"m:hist:{tab}:{page}"
 
-        lines = [f"<b>{_esc(tab_lbl)} · {page}/{total_pages}</b>", ""]
+        lines = [f"<b>{_esc(tab_lbl)} · Sayfa {page}/{total_pages}</b>", ""]
         if not items:
-            lines.append("Kayıt bulunamadı.")
+            lines.append("Kayıt bulunamadı (Veri yok).")
         else:
             start = (page - 1) * HISTORY_PAGE_SIZE
             for row in items[start : start + HISTORY_PAGE_SIZE]:
@@ -1532,41 +1725,96 @@ class MenuRenderer:
         return self._banner_view(snap, "Geçmiş", "\n".join(lines), rows)
 
     # ------------------------------------------------------------------
-    # 9) BİLDİRİMLER — Tekrar Yok, ✓ / ○ Doğrudan Tuşta
+    # 9) BİLDİRİMLER — Mevcut Tercihler Açık / Kapalı + Tek Dokunuşla Değiştir
     # ------------------------------------------------------------------
     def _render_notifications(self, snap: ReadOnlySnapshot) -> ScreenView:
         prefs = self.state.get_prefs()
         lines = [
-            "<b>✓ Açık　○ Kapalı</b>",
-            "Tercihi değiştirmek için tuşa dokunun.",
-            "<i>Yalnızca 10 Ana Strateji bildirim üretir; geçmiş kayıtlar tekrar gönderilmez.</i>",
+            "<b>Mevcut bildirim tercihleri</b>",
+            "",
         ]
         rows: list[list[tuple[str, str]]] = []
         pair: list[tuple[str, str]] = []
         for key, _, btn_label in PREF_SPECS:
             is_on = bool(prefs.get(key, True))
+            state_txt = "Açık" if is_on else "Kapalı"
             mark = "✓ " if is_on else "○ "
+            lines.append(f"{mark}{_esc(btn_label)}: <b>{state_txt}</b>")
             pair.append((f"{mark}{btn_label}", f"a:nt:{key}"))
             if len(pair) == 2:
                 rows.append(pair)
                 pair = []
         if pair:
             rows.append(pair)
+        n_main = len(snap.main_strategies)
+        scope_note = (
+            f"Yalnızca {n_main} ana strateji bildirim üretir; geçmiş kayıtlar tekrar gönderilmez."
+            if n_main > 0
+            else "Yalnızca ana stratejiler bildirim üretir; geçmiş kayıtlar tekrar gönderilmez."
+        )
+        lines.append("")
+        lines.append(f"<i>{_esc(scope_note)}</i>")
         rows.append(_nav_footer("m:notif", "m:more"))
         return self._banner_view(snap, "Bildirimler", "\n".join(lines), rows)
 
     # ------------------------------------------------------------------
-    # 10) SİSTEM — Temiz Telemetri + Canlı Planlı Tarama
+    # 10) SİSTEM — Son Başarılı Tarama ve Geciken Veri Ayrı
     # ------------------------------------------------------------------
     def _render_system(self, snap: ReadOnlySnapshot) -> ScreenView:
         lock_txt = "Otomatik emir kapalı" if snap.live_execution_disabled else "Kilit kontrol edilmeli"
-        mode_lbl = "Sanal işlem" if snap.mode == "paper" else snap.mode.upper()
-        age = fmt_age_tr(snap.generated_at, snap.last_scan_at)
+        mode_lbl = "Sanal işlem" if snap.mode == "paper" else (snap.mode.upper() if snap.mode else "Veri yok")
+
+        # Son başarılı veri/tarama zamanı ile son deneme zamanını ayır
+        success_dts: list[datetime] = []
+        attempt_dts: list[datetime] = []
+        if isinstance(snap.market_details, Mapping):
+            for det in snap.market_details.values():
+                if not isinstance(det, Mapping):
+                    continue
+                sd = det.get("last_successful_data_utc")
+                ad = det.get("last_attempt_utc")
+                if isinstance(sd, datetime):
+                    success_dts.append(sd)
+                if isinstance(ad, datetime):
+                    attempt_dts.append(ad)
+
+        last_success_dt = max(success_dts) if success_dts else (snap.last_scan_at if not snap.market_details else None)
+        last_attempt_dt = max(attempt_dts) if attempt_dts else snap.last_scan_at
+
+        if last_success_dt is not None:
+            suc_age = fmt_age_tr(snap.generated_at, last_success_dt)
+            suc_txt = f"{fmt_tsi(last_success_dt)} ({suc_age} önce)"
+        else:
+            suc_txt = "Veri yok"
+
+        att_txt = fmt_tsi(last_attempt_dt) if last_attempt_dt is not None else "Veri yok"
+
+        has_market_source = bool(snap.market_details or any(snap.market_connected.values()))
+        missing = _extract_missing_markets(snap) if has_market_source else []
+        if not has_market_source:
+            delayed_txt = "Veri yok"
+        elif missing:
+            delayed_txt = " · ".join(missing)
+        elif snap.target_instruments > 0 and snap.active_instruments >= snap.target_instruments:
+            delayed_txt = "Yok (tüm piyasalar güncel)"
+        else:
+            delayed_txt = "Yok"
+
+        scope_txt = (
+            f"{snap.active_instruments}/{snap.target_instruments}"
+            if snap.target_instruments > 0
+            else "Veri yok"
+        )
+        ver_txt = str(snap.version_label or "").strip() or "Veri yok"
+        sched_txt = str(snap.next_scan_note or "").strip() or "Veri yok"
+
         lines = [
             f"<b>{_esc(mode_lbl)} · {_esc(lock_txt)}</b>",
-            f"Son tarama: {_esc(fmt_tsi(snap.last_scan_at))} ({_esc(age)} önce)",
-            f"Kapsam: {snap.active_instruments}/{snap.target_instruments} · Sürüm: {_esc(snap.version_label)}",
-            f"Planlı tarama: {_esc(snap.next_scan_note)}",
+            f"Son başarılı tarama: <b>{_esc(suc_txt)}</b>",
+            f"Son tarama denemesi: <b>{_esc(att_txt)}</b>",
+            f"Geciken veri: <b>{_esc(delayed_txt)}</b>",
+            f"Kapsam: <b>{_esc(scope_txt)}</b> · Sürüm: <b>{_esc(ver_txt)}</b>",
+            f"Planlı tarama: {_esc(sched_txt)}",
         ]
         if snap.system_warnings:
             w_txt = "\n".join(f"• {_esc(w)}" for w in snap.system_warnings[:3])

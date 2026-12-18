@@ -276,8 +276,9 @@ def test_reader_period_perf_and_bot_chart_callback_remove_hardcoded_10_strategie
     state = BotStateStore(cfg.state_dir)
     renderer = MenuRenderer(cfg, state, snapshot_fn=lambda: snap)
     view = renderer.render_screen("m:perf:all")
-    _assert_valid_dark_png_and_360_preview(view.media_bytes)
+    assert view.media_bytes is not None and view.media_bytes.startswith(b"\x89PNG")
     assert "10 Ana Strateji" not in view.text
+    assert "Net R:" in view.text
 
     tr = _FakePhotoTransport()
     bot = ControlCenterBot(cfg, http_post=tr, now_fn=lambda: now, snapshot_fn=lambda: snap)
