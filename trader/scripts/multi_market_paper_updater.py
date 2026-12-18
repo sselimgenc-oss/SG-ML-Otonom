@@ -2,10 +2,12 @@
 """SG-ML-Otonom — ABD 30, BIST 30 ve Emtia 9 Günlük (1D) Anahtarsız Güncelleyici ve 32 Strateji Sanal Takipçisi.
 
 - Sıfır piyasa API anahtarı (Yahoo Finance public chart, yalnız kapanmış 1D mumlar).
-- Kapanmış 1D barlarından haftalık (1W) HTF barlarını üretir ve 32 stratejiyi
-  (32 Bağımsız Ana Strateji — paper_strategies.json) canlı sanal işlem takipçisi üzerinden çalıştırır.
-- Yalnızca 5 Ana Strateji (C10, C14, C16, C20, C08) notifications_main.jsonl dosyasına giriş/kapanış
-  bildirimi yazar; Gölge ve Gizli Arşiv ASLA bildirim üretmez.
+- Kapanış zamanı sabit piyasa bazlı UTC saatleriyle değil; sağlayıcı seans üstverisi
+  (`meta.currentTradingPeriod.regular`) ve üretim seans takvimi (`config/calendars/*.json`,
+  IANA ZoneInfo, DST ve erken kapanış destekli) üzerinden belirlenir.
+- Enstrüman bazlı tazelik ve işlenmiş seans kontrolü: beklenen son kapanmış mum hazır ve
+  henüz işlenmemişse yeni sinyal taramasına alınır; gecikmiş, eksik, açık veya daha önce
+  işlenmiş seanslardan yeni sinyal üretilmez (mevcut açık pozisyonların stop takibi korunur).
 - Canlı/testnet emir kilidi (LiveExecutionDisabledError) ve araştırma holdout deposu (faz_d_bars.sqlite) koruması aktiftir.
 """
 from __future__ import annotations
@@ -14,12 +16,14 @@ import argparse
 import json
 import math
 import os
+import sqlite3
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import requests
 
@@ -47,6 +51,12 @@ from trader_engine.instruments import (  # noqa: E402
     InstrumentType,
     load_universe_config,
 )
+from trader_engine.market_calendar import (  # noqa: E402
+    CalendarMissingError,
+    CalendarRegistry,
+    MarketCalendarSpec,
+    load_production_calendars,
+)
 from trader_engine.marketdata.adapter import MarketBar  # noqa: E402
 from trader_engine.swing import (  # noqa: E402
     CANDIDATE_IDS,
@@ -64,6 +74,7 @@ from trader_engine.swing.indicators import EPS, is_finite_num  # noqa: E402
 UTC = timezone.utc
 DEFAULT_LEARNER_DIR = _REPO_TRADER / "var" / "learner"
 DEFAULT_STATUS_OUT = DEFAULT_LEARNER_DIR / "multi_market_status.json"
+DEFAULT_CALENDAR_DIR = _REPO_TRADER / "config" / "calendars"
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 
 CANDIDATE_SHORT_TO_FULL = {cid.split("_", 1)[0]: cid for cid in CANDIDATE_IDS}
@@ -126,14 +137,193 @@ def _finite(val: Any) -> float | None:
     return f if math.isfinite(f) else None
 
 
-def fetch_yahoo_closed_1d(
+def _safe_zoneinfo(tz_name: str | None) -> ZoneInfo | None:
+    if not tz_name or not isinstance(tz_name, str):
+        return None
+    try:
+        return ZoneInfo(tz_name.strip())
+    except ZoneInfoNotFoundError:
+        return None
+
+
+def _load_calendar_for_instrument(
+    inst: InstrumentMetadata,
+    registry: CalendarRegistry | None,
+) -> MarketCalendarSpec | None:
+    if registry is None:
+        return None
+    try:
+        return registry.get(inst.calendar_id, allow_fixture=False)
+    except CalendarMissingError:
+        return None
+
+
+def _extract_provider_regular_period(meta: Mapping[str, Any] | None) -> tuple[datetime, datetime] | None:
+    if not isinstance(meta, Mapping):
+        return None
+    ctp = meta.get("currentTradingPeriod")
+    if not isinstance(ctp, Mapping):
+        return None
+    reg = ctp.get("regular")
+    if not isinstance(reg, Mapping):
+        return None
+    s_raw = reg.get("start")
+    e_raw = reg.get("end")
+    if isinstance(s_raw, bool) or isinstance(e_raw, bool) or s_raw is None or e_raw is None:
+        return None
+    try:
+        s_i = int(s_raw)
+        e_i = int(e_raw)
+    except (TypeError, ValueError):
+        return None
+    if e_i <= s_i:
+        return None
+    return datetime.fromtimestamp(s_i, tz=UTC), datetime.fromtimestamp(e_i, tz=UTC)
+
+
+def _calendar_close_utc(cal: MarketCalendarSpec, trade_date: date) -> datetime | None:
+    sw = cal.session_for_date(trade_date)
+    if sw is None:
+        return None
+    if sw.closing_auction is not None:
+        return sw.closing_auction[1]
+    return sw.close_utc
+
+
+def _resolve_tz(
+    inst: InstrumentMetadata,
+    meta: Mapping[str, Any] | None,
+    cal: MarketCalendarSpec | None,
+) -> ZoneInfo:
+    if isinstance(meta, Mapping):
+        tz = _safe_zoneinfo(meta.get("exchangeTimezoneName"))
+        if tz is not None:
+            return tz
+    if cal is not None:
+        return cal.tz()
+    tz_inst = _safe_zoneinfo(inst.exchange_timezone)
+    if tz_inst is not None:
+        return tz_inst
+    return ZoneInfo("UTC")
+
+
+def _effective_provider_close_utc(
+    reg_end: datetime,
+    trade_date: date,
+    cal: MarketCalendarSpec | None,
+) -> datetime:
+    """Sağlayıcı kapanışını döndürür; BIST normal seansında kapanış müzayedesini dikkate alır."""
+    if cal is not None and cal.market_kind == "bist" and cal.closing_auction_end is not None:
+        sw = cal.session_for_date(trade_date)
+        if sw is not None and sw.closing_auction is not None and reg_end >= sw.close_utc:
+            return max(reg_end, sw.closing_auction[1])
+    return reg_end
+
+
+def resolve_daily_bar_session(
+    inst: InstrumentMetadata,
+    ts_raw: int,
+    *,
+    meta: Mapping[str, Any] | None = None,
+    calendar_spec: MarketCalendarSpec | None = None,
+) -> tuple[datetime, datetime, date]:
+    """Tek bir 1D mum için (kanonik open_ts UTC, kesin close_ts UTC, yerel trade_date) üretir.
+
+    - Kanonik `open_ts` her zaman `YYYY-MM-DDT00:00:00Z` (yerel işlem günü) olarak tutulur;
+      böylece mevcut DB'de `close_ts = T+1 00:00Z` ile kayıtlı aynı seans ikinci satır açmaz.
+    - `close_ts` asla sabit piyasa UTC saatlerinden alınmaz: önce sağlayıcının
+      `meta.currentTradingPeriod.regular` penceresi, yoksa IANA takvim (`MarketCalendarSpec`) kullanılır.
+    """
+    tz = _resolve_tz(inst, meta, calendar_spec)
+    raw_dt = datetime.fromtimestamp(int(ts_raw), tz=UTC)
+    reg_period = _extract_provider_regular_period(meta)
+    in_reg = reg_period is not None and (reg_period[0] <= raw_dt < reg_period[1])
+    if raw_dt.hour == 0 and raw_dt.minute == 0 and raw_dt.second == 0 and not in_reg:
+        local_date = raw_dt.date()
+    else:
+        local_date = raw_dt.astimezone(tz).date()
+    open_ts = datetime(local_date.year, local_date.month, local_date.day, 0, 0, tzinfo=UTC)
+    if reg_period is not None:
+        reg_start, reg_end = reg_period
+        reg_date = reg_start.astimezone(tz).date()
+        if (reg_start <= raw_dt < reg_end) or (reg_date == local_date):
+            close_ts = _effective_provider_close_utc(reg_end, local_date, calendar_spec)
+            return open_ts, close_ts, local_date
+
+    if calendar_spec is not None:
+        cal_close = _calendar_close_utc(calendar_spec, local_date)
+        if cal_close is not None:
+            return open_ts, cal_close, local_date
+
+    # Takvimde olmayan/tatil günü için muhafazakâr yerel gün sonu (erken kapanmış kabul edilmez)
+    fallback_close = datetime.combine(local_date + timedelta(days=1), time(0, 0), tzinfo=tz).astimezone(UTC)
+    return open_ts, fallback_close, local_date
+
+
+def expected_latest_closed_session(
+    inst: InstrumentMetadata,
+    *,
+    now_utc: datetime,
+    meta: Mapping[str, Any] | None = None,
+    calendar_spec: MarketCalendarSpec | None = None,
+) -> tuple[date | None, datetime | None]:
+    """`now_utc` anı itibarıyla enstrümandan beklenen son kapanmış işlem gününü ve UTC kapanışını döndürür."""
+    now_u = now_utc.astimezone(UTC)
+    tz = _resolve_tz(inst, meta, calendar_spec)
+    now_local_date = now_u.astimezone(tz).date()
+
+    reg_period = _extract_provider_regular_period(meta)
+    provider_exp: tuple[date, datetime] | None = None
+    start_walk_date = now_local_date
+    if reg_period is not None:
+        reg_start, reg_end = reg_period
+        reg_date = reg_start.astimezone(tz).date()
+        reg_close = _effective_provider_close_utc(reg_end, reg_date, calendar_spec)
+        if reg_date >= now_local_date:
+            if reg_close <= now_u:
+                return reg_date, reg_close
+            # Bugünün seansı sağlayıcıya göre hâlâ açık -> bir önceki kapanmış seansı bekle
+            start_walk_date = reg_date - timedelta(days=1)
+        elif reg_close <= now_u:
+            # Sağlayıcı üstverisi eski bir güne ait olabilir; takvimle kıyaslanmak üzere sakla
+            provider_exp = (reg_date, reg_close)
+
+    cal_exp: tuple[date, datetime] | None = None
+    if calendar_spec is not None:
+        for delta in range(0, 12):
+            d = start_walk_date - timedelta(days=delta)
+            c_utc = _calendar_close_utc(calendar_spec, d)
+            if c_utc is not None and c_utc <= now_u:
+                cal_exp = (d, c_utc)
+                break
+
+    if cal_exp is not None and provider_exp is not None:
+        return cal_exp if cal_exp[0] >= provider_exp[0] else provider_exp
+    if cal_exp is not None:
+        return cal_exp
+    if provider_exp is not None:
+        return provider_exp
+
+    # Takvim yoksa hafta içi en son yerel kapanmış gün
+    for delta in range(0, 10):
+        d = start_walk_date - timedelta(days=delta)
+        if d.weekday() >= 5:
+            continue
+        c_utc = datetime.combine(d + timedelta(days=1), time(0, 0), tzinfo=tz).astimezone(UTC)
+        if c_utc <= now_u:
+            return d, c_utc
+    return None, None
+
+
+def fetch_yahoo_closed_1d_with_meta(
     inst: InstrumentMetadata,
     *,
     now_utc: datetime,
     lookback_days: int = 450,
+    calendar_spec: MarketCalendarSpec | None = None,
     http_get: Callable[..., tuple[int, Any]] = _default_http_get,
-) -> list[MarketBar]:
-    """API anahtarsız Yahoo Finance public chart ucundan yalnızca kapanmış 1D barları çeker."""
+) -> tuple[list[MarketBar], dict[str, Any] | None]:
+    """API anahtarsız Yahoo Finance public chart ucundan yalnızca kapanmış 1D barları ve sağlayıcı üstverisini çeker."""
     ysym, scale = resolve_yahoo_symbol(inst)
     period2 = int(now_utc.timestamp())
     period1 = int((now_utc - timedelta(days=lookback_days)).timestamp())
@@ -143,18 +333,19 @@ def fetch_yahoo_closed_1d(
         params={"interval": "1d", "period1": period1, "period2": period2, "includePrePost": "false"},
     )
     if status != 200 or not isinstance(body, Mapping):
-        return []
+        return [], None
     chart = body.get("chart")
     results = (chart.get("result") or []) if isinstance(chart, Mapping) else []
     if not results or not isinstance(results[0], Mapping):
-        return []
+        return [], None
 
     r0 = results[0]
+    meta = dict(r0.get("meta")) if isinstance(r0.get("meta"), Mapping) else None
     timestamps = r0.get("timestamp") or []
     ind = r0.get("indicators") or {}
     quotes = (ind.get("quote") or []) if isinstance(ind, Mapping) else []
     if not quotes or not isinstance(quotes[0], Mapping):
-        return []
+        return [], meta
     q0 = quotes[0]
     opens = q0.get("open") or []
     highs = q0.get("high") or []
@@ -162,7 +353,8 @@ def fetch_yahoo_closed_1d(
     closes = q0.get("close") or []
     vols = q0.get("volume") or []
 
-    bars: list[MarketBar] = []
+    now_u = now_utc.astimezone(UTC)
+    by_open: dict[datetime, MarketBar] = {}
     for i, ts_raw in enumerate(timestamps):
         if i >= len(opens) or i >= len(highs) or i >= len(lows) or i >= len(closes):
             continue
@@ -170,29 +362,52 @@ def fetch_yahoo_closed_1d(
         if o is None or h is None or l is None or c is None or o <= 0 or h <= 0 or l <= 0 or c <= 0:
             continue
         v = _finite(vols[i]) if i < len(vols) else 0.0
-        ots = datetime.fromtimestamp(int(ts_raw), tz=UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-        cts = ots + timedelta(days=1)
-        if cts > now_utc:
+        ots, cts, _ = resolve_daily_bar_session(inst, int(ts_raw), meta=meta, calendar_spec=calendar_spec)
+        if cts > now_u:
             continue
-        bars.append(
-            MarketBar(
-                instrument_id=inst.instrument_id,
-                provider="yahoo_finance",
-                timeframe="1d",
-                open_ts=ots,
-                close_ts=cts,
-                available_ts=cts,
-                open=o * scale,
-                high=h * scale,
-                low=l * scale,
-                close=c * scale,
-                volume=max(0.0, v or 0.0),
-                currency=inst.quote_currency.value,
-                adjustment_type="raw",
-                is_complete=True,
-                quality_flags=("keyless_yahoo_1d",),
-            )
+        by_open[ots] = MarketBar(
+            instrument_id=inst.instrument_id,
+            provider="yahoo_finance",
+            timeframe="1d",
+            open_ts=ots,
+            close_ts=cts,
+            available_ts=cts,
+            open=o * scale,
+            high=h * scale,
+            low=l * scale,
+            close=c * scale,
+            volume=max(0.0, v or 0.0),
+            currency=inst.quote_currency.value,
+            adjustment_type="raw",
+            is_complete=True,
+            quality_flags=("keyless_yahoo_1d",),
         )
+    bars = [by_open[k] for k in sorted(by_open)]
+    return bars, meta
+
+
+def fetch_yahoo_closed_1d(
+    inst: InstrumentMetadata,
+    *,
+    now_utc: datetime,
+    lookback_days: int = 450,
+    calendar_spec: MarketCalendarSpec | None = None,
+    http_get: Callable[..., tuple[int, Any]] = _default_http_get,
+) -> list[MarketBar]:
+    """Geriye dönük uyumlu sarmalayıcı: yalnızca kapanmış 1D bar listesini döndürür."""
+    cal = calendar_spec
+    if cal is None and DEFAULT_CALENDAR_DIR.is_dir():
+        try:
+            cal = _load_calendar_for_instrument(inst, load_production_calendars(DEFAULT_CALENDAR_DIR))
+        except Exception:  # noqa: BLE001
+            cal = None
+    bars, _ = fetch_yahoo_closed_1d_with_meta(
+        inst,
+        now_utc=now_utc,
+        lookback_days=lookback_days,
+        calendar_spec=cal,
+        http_get=http_get,
+    )
     return bars
 
 
@@ -354,12 +569,76 @@ def _scan_latest_daily_main5(
     }
 
 
+def _load_daily_scan_state(path: Path) -> dict[str, Any]:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(doc, dict):
+            return doc
+    except (OSError, ValueError):
+        pass
+    return {"schema": "daily_scan_state/1", "processed_open_ts": {}}
+
+
+def _save_daily_scan_state(path: Path, state: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(dict(state), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _init_legacy_processed_table(con: sqlite3.Connection) -> None:
+    with con:
+        con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS daily_legacy_processed_sessions (
+                instrument_id TEXT NOT NULL,
+                open_ts TEXT NOT NULL,
+                legacy_close_ts TEXT NOT NULL,
+                migrated_at_utc TEXT NOT NULL,
+                PRIMARY KEY (instrument_id, open_ts)
+            )
+            """
+        )
+
+
+def _existing_1d_close_ts_map(con: sqlite3.Connection) -> dict[tuple[str, str], str]:
+    out: dict[tuple[str, str], str] = {}
+    rows = con.execute("SELECT instrument_id, open_ts, close_ts FROM market_bars WHERE timeframe = '1d'").fetchall()
+    for iid, ots, cts in rows:
+        out[(str(iid), str(ots))] = str(cts)
+    return out
+
+
+def _load_legacy_processed_sessions(con: sqlite3.Connection) -> set[tuple[str, str]]:
+    rows = con.execute("SELECT instrument_id, open_ts FROM daily_legacy_processed_sessions").fetchall()
+    return {(str(iid), str(ots)) for iid, ots in rows}
+
+
+def _record_legacy_processed_sessions(
+    con: sqlite3.Connection,
+    entries: Sequence[tuple[str, str, str]],
+    migrated_at_iso: str,
+) -> None:
+    if not entries:
+        return
+    with con:
+        con.executemany(
+            """
+            INSERT OR IGNORE INTO daily_legacy_processed_sessions (
+                instrument_id, open_ts, legacy_close_ts, migrated_at_utc
+            ) VALUES (?, ?, ?, ?)
+            """,
+            [(iid, ots, lcts, migrated_at_iso) for iid, ots, lcts in entries],
+        )
+
+
 def run_multi_market_update(
     *,
     universe_path: Path = SCANNER.DEFAULT_UNIVERSE_PATH,
     paper_strategies_path: Path = SCANNER.DEFAULT_PAPER_STRATEGIES_PATH,
     bars_db_path: Path = SCANNER.DEFAULT_PAPER_BARS_DB,
     learner_dir: Path = DEFAULT_LEARNER_DIR,
+    calendar_dir: Path = DEFAULT_CALENDAR_DIR,
     status_out_path: Path | None = None,
     sync_dest_dir: Path | None = None,
     now_override: datetime | None = None,
@@ -367,7 +646,7 @@ def run_multi_market_update(
     mode: str = "paper",
     http_get: Callable[..., tuple[int, Any]] = _default_http_get,
 ) -> dict[str, Any]:
-    """ABD 30, BIST 30 ve Emtia 9'u günceller, 32 stratejiyi sanal işlem takipçisiyle çalıştırır."""
+    """ABD 30, BIST 30 ve Emtia 9'u günceller, taze kapanmış enstrümanlarda 32 stratejiyi çalıştırır."""
     assert_no_live_env_override(os.environ, context="multi_market_paper_updater")
     if str(mode).strip().lower() in ("live", "testnet"):
         block_live_entrypoint(f"multi_market_paper_updater mode={mode!r}")
@@ -381,7 +660,9 @@ def run_multi_market_update(
         raise ValueError("GÜVENLİK: Canlı paper güncelleyici faz_d_bars.sqlite araştırma deposuna yazamaz.")
 
     now_utc = (now_override or datetime.now(UTC)).astimezone(UTC)
+    now_iso = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
     universe = load_universe_config(universe_path, allow_fixture=False)
+    cal_registry = load_production_calendars(calendar_dir) if calendar_dir.is_dir() else None
 
     valid_markets = ("us", "bist", "commodity")
     active_markets = tuple(m for m in (str(x).strip().lower() for x in markets) if m in valid_markets)
@@ -404,13 +685,57 @@ def run_multi_market_update(
     }
     groups: dict[str, list[InstrumentMetadata]] = {m: all_groups[m] for m in active_markets}
 
+    # Önceki durum ve işlenmiş seans kayıtları
+    out_path = status_out_path or (learner_dir / "multi_market_status.json")
+    prev_doc: dict[str, Any] = {}
+    if out_path.is_file():
+        try:
+            loaded = json.loads(out_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                prev_doc = loaded
+        except (OSError, ValueError):
+            prev_doc = {}
+    prev_markets = prev_doc.get("markets") if isinstance(prev_doc.get("markets"), Mapping) else {}
+
+    state_path = learner_dir / "daily_scan_state.json"
+    scan_state = _load_daily_scan_state(state_path)
+    processed_open_ts: dict[str, str] = dict(scan_state.get("processed_open_ts") or {})
+
     con = SCANNER._init_paper_bars_db(bars_db_path)
     markets_report: dict[str, Any] = {}
+    eligible_signal_instruments: set[str] = set()
+    any_fresh_success = False
     try:
+        _init_legacy_processed_table(con)
+        pre_existing_close_ts = _existing_1d_close_ts_map(con)
+        legacy_processed_sessions = _load_legacy_processed_sessions(con)
         for mkt, insts in groups.items():
             upd, total_bars = 0, 0
+            fresh_ready, stale_or_missing, already_processed, eligible_cnt = 0, 0, 0, 0
+            latest_fresh_close_dt: datetime | None = None
+
             for inst in insts:
-                bars_1d = fetch_yahoo_closed_1d(inst, now_utc=now_utc, http_get=http_get)
+                cal = _load_calendar_for_instrument(inst, cal_registry)
+                bars_1d, meta = fetch_yahoo_closed_1d_with_meta(
+                    inst,
+                    now_utc=now_utc,
+                    calendar_spec=cal,
+                    http_get=http_get,
+                )
+                # Eski T+1 00:00Z kayıtları damga güncellenmeden ÖNCE kalıcı tabloya işlenir;
+                # böylece süreç damga güncellemesinden sonra yarıda kalsa bile eski seans tekrar işlenmez.
+                legacy_to_record: list[tuple[str, str, str]] = []
+                for b in bars_1d:
+                    b_open_u = b.open_ts.astimezone(UTC)
+                    b_open_iso = b_open_u.strftime("%Y-%m-%dT%H:%M:%SZ")
+                    b_close_iso = b.close_ts.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    b_legacy_close = (b_open_u + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
+                    ex_cts = pre_existing_close_ts.get((inst.instrument_id, b_open_iso))
+                    if ex_cts is not None and ex_cts == b_legacy_close and ex_cts != b_close_iso:
+                        legacy_to_record.append((inst.instrument_id, b_open_iso, ex_cts))
+                        legacy_processed_sessions.add((inst.instrument_id, b_open_iso))
+                if legacy_to_record:
+                    _record_legacy_processed_sessions(con, legacy_to_record, now_iso)
                 w, _ = SCANNER._upsert_closed_bars(con, bars_1d, now_utc)
                 if w > 0:
                     upd += 1
@@ -418,14 +743,75 @@ def run_multi_market_update(
                 bars_1w = aggregate_1d_to_1w(bars_1d, now_utc=now_utc)
                 if bars_1w:
                     SCANNER._upsert_closed_bars(con, bars_1w, now_utc)
+
+                exp_date, _ = expected_latest_closed_session(
+                    inst, now_utc=now_utc, meta=meta, calendar_spec=cal
+                )
+                latest_bar = bars_1d[-1] if bars_1d else None
+                is_fresh = (
+                    latest_bar is not None
+                    and exp_date is not None
+                    and latest_bar.open_ts.astimezone(UTC).date() >= exp_date
+                )
+                if not is_fresh:
+                    stale_or_missing += 1
+                    continue
+
+                fresh_ready += 1
+                any_fresh_success = True
+                bar_close_u = latest_bar.close_ts.astimezone(UTC)
+                if latest_fresh_close_dt is None or bar_close_u > latest_fresh_close_dt:
+                    latest_fresh_close_dt = bar_close_u
+
+                latest_open_u = latest_bar.open_ts.astimezone(UTC)
+                latest_open_iso = latest_open_u.strftime("%Y-%m-%dT%H:%M:%SZ")
+                latest_close_iso = bar_close_u.strftime("%Y-%m-%dT%H:%M:%SZ")
+                legacy_midnight_close_iso = (latest_open_u + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
+                prev_seen_in_state = processed_open_ts.get(inst.instrument_id) == latest_open_iso
+                existing_close_iso = pre_existing_close_ts.get((inst.instrument_id, latest_open_iso))
+                # Yalnızca eski ertesi gün 00:00Z şemasıyla kayıtlı satırlar "zaten işlenmiş" sayılır;
+                # yeni damgayla DB'ye yazılıp taraması yarıda kalmış bir seans (state kaydedilmemişse) tekrar denenir.
+                prev_seen_legacy_db = (
+                    (inst.instrument_id, latest_open_iso) in legacy_processed_sessions
+                    or (
+                        existing_close_iso is not None
+                        and existing_close_iso == legacy_midnight_close_iso
+                        and existing_close_iso != latest_close_iso
+                    )
+                )
+                if prev_seen_in_state or prev_seen_legacy_db:
+                    already_processed += 1
+                    processed_open_ts[inst.instrument_id] = latest_open_iso
+                else:
+                    eligible_signal_instruments.add(inst.instrument_id)
+                    eligible_cnt += 1
+                    processed_open_ts[inst.instrument_id] = latest_open_iso
+
+            prev_mkt = prev_markets.get(mkt) if isinstance(prev_markets.get(mkt), Mapping) else {}
+            prev_mkt_success = prev_mkt.get("last_successful_data_utc")
+            mkt_last_success = now_iso if fresh_ready > 0 else prev_mkt_success
+            mkt_status = "ok" if fresh_ready > 0 else ("stale_or_delayed" if upd > 0 else "no_bars")
             markets_report[mkt] = {
                 "target": len(insts),
                 "updated": upd,
                 "bars_written": total_bars,
+                "fresh_ready_count": fresh_ready,
+                "stale_or_missing_count": stale_or_missing,
+                "already_processed_count": already_processed,
+                "eligible_for_signals_count": eligible_cnt,
+                "latest_closed_bar_utc": (
+                    latest_fresh_close_dt.strftime("%Y-%m-%dT%H:%M:%SZ") if latest_fresh_close_dt else None
+                ),
+                "last_attempt_utc": now_iso,
+                "last_successful_data_utc": mkt_last_success,
                 "signals_found": 0,
                 "provider": "yahoo_finance_keyless",
-                "status": "ok" if upd > 0 else "no_bars",
-                "note": f"Anahtarsız 1D: {upd}/{len(insts)} güncellendi.",
+                "status": mkt_status,
+                "note": (
+                    f"Anahtarsız 1D: {fresh_ready}/{len(insts)} taze kapanmış, "
+                    f"{eligible_cnt} yeni tarama, {stale_or_missing} gecikmiş/eksik, "
+                    f"{already_processed} tekrar."
+                ),
             }
     finally:
         con.close()
@@ -448,7 +834,7 @@ def run_multi_market_update(
         except Exception:  # noqa: BLE001
             usdtry_rate = None
 
-    # 32 Strateji (32 Bağımsız Ana Strateji — paper_strategies.json) canlı sanal işlem adımı
+    # Mevcut açık pozisyonların stop takibi her koşuda çalışır; yeni sinyal taraması yalnız taze enstrümanlarda!
     tracker_res = TRACKER.run_live_paper_step(
         bars_db_path=bars_db_path,
         universe_path=universe_path,
@@ -458,29 +844,36 @@ def run_multi_market_update(
         now_utc=now_utc,
         usdtry_rate=usdtry_rate,
         mode=mode,
-        scan_new_signals=True,
+        scan_new_signals=bool(eligible_signal_instruments),
+        eligible_signal_instruments=eligible_signal_instruments,
     )
     emitted_new = int(tracker_res.get("emitted_entry_notifications", 0))
 
-    out_path = status_out_path or (learner_dir / "multi_market_status.json")
-    merged_markets: dict[str, Any] = {}
+    _save_daily_scan_state(
+        state_path,
+        {
+            "schema": "daily_scan_state/1",
+            "last_attempt_utc": now_iso,
+            "processed_open_ts": processed_open_ts,
+        },
+    )
+
+    merged_markets: dict[str, Any] = dict(prev_markets) if isinstance(prev_markets, Mapping) else {}
     prev_usdtry = usdtry_rate
-    if out_path.is_file():
-        try:
-            prev_doc = json.loads(out_path.read_text(encoding="utf-8"))
-            if isinstance(prev_doc, Mapping):
-                if isinstance(prev_doc.get("markets"), Mapping):
-                    merged_markets.update(prev_doc["markets"])
-                if prev_usdtry is None and isinstance(prev_doc.get("usdtry_rate"), (int, float)):
-                    prev_usdtry = float(prev_doc["usdtry_rate"])
-        except (OSError, ValueError):
-            pass
+    if prev_usdtry is None and isinstance(prev_doc.get("usdtry_rate"), (int, float)):
+        prev_usdtry = float(prev_doc["usdtry_rate"])
     merged_markets.update(markets_report)
 
+    prev_top_success = prev_doc.get("last_successful_data_utc")
+    top_last_success = now_iso if any_fresh_success else prev_top_success
+
     report = {
-        "schema": "multi_market_paper_updater/3",
-        "updated_at_utc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "schema": "multi_market_paper_updater/4",
+        "updated_at_utc": now_iso,
+        "last_attempt_utc": now_iso,
+        "last_successful_data_utc": top_last_success,
         "target_markets": list(active_markets),
+        "eligible_signal_instruments": sorted(eligible_signal_instruments),
         "live_execution_disabled": True,
         "api_key_required": False,
         "usdtry_rate": prev_usdtry,

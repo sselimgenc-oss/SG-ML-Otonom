@@ -17,7 +17,7 @@ import math
 import os
 import sqlite3
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -976,6 +976,7 @@ def run_live_paper_step(
     mode: str = "paper",
     equity_start: float = 2000.0,
     scan_new_signals: bool = True,
+    eligible_signal_instruments: Collection[str] | None = None,
 ) -> dict[str, Any]:
     """Seçili piyasalarda tüm 32 stratejinin açık işlemlerini değerlendirir ve son barda yeni sanal işlemler açar."""
     assert_no_live_env_override(os.environ, context="live_paper_tracker")
@@ -1350,7 +1351,10 @@ def run_live_paper_step(
                     if _bs:
                         market_ltf_bars.setdefault(_mkt, {})[_m.instrument_id] = _bs
 
+                eligible_set = set(eligible_signal_instruments) if eligible_signal_instruments is not None else None
                 for meta in target_insts:
+                    if eligible_set is not None and meta.instrument_id not in eligible_set:
+                        continue
                     mkt = _market_of_instrument(meta)
                     ltf_tf, htf_tf = MARKET_PRIMARY_TF[mkt]
                     ltf_bars = get_bars(meta.instrument_id, ltf_tf)
