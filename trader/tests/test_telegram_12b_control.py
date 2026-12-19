@@ -264,7 +264,10 @@ def test_main_menu_layout_and_navigation(tmp_path: Path):
     assert actual_labels == expected_labels
     home_txt = _extract_view_text(payload)
     assert "TSİ" in home_txt
-    assert "otomatik emir kapalı" in home_txt.lower()
+    fallback = bot.renderer.render_screen("m:home").fallback_text
+    assert fallback and "otomatik emir kapalı" in fallback.lower()
+    if method == "sendPhoto":
+        assert "otomatik emir kapalı" not in home_txt.lower()
 
     # 2) Portföy sayfa 1 (5 tıklanabilir pozisyon butonu, anlık % K/Z görünür)
     bot.process_updates([_cb_update(101, "m:pf:all:1", msg_ts=ts)])
@@ -292,11 +295,11 @@ def test_main_menu_layout_and_navigation(tmp_path: Path):
     assert "Sayfa 2/3" in pf_text_2
     assert any("COIN6" in t for t in pf2_btn_texts)
 
-    # 4) ML1 ekranı: skorun kazanma olasılığı olmadığı açıkça belirtilir
+    # 4) ML1 ekranı: model kaynağı boşsa tek durum satırı gösterilir
     bot.process_updates([_cb_update(103, "m:ai", msg_ts=ts)])
     ai_call = [c for c in transport.calls if c[0] in ("editMessageMedia", "editMessageText")][-1]
     ai_text = _extract_view_text(ai_call[1])
-    assert "kazanma olasılığı" in ai_text.lower()
+    assert "Model verisi yok." in ai_text
 
     # 5) Stratejiler -> Gizli Arşiv varsayılan gizli, yalnızca açık seçimde listelenir
     bot.process_updates([_cb_update(104, "m:str", msg_ts=ts)])
@@ -335,11 +338,11 @@ def test_production_single_tier_strategy_ui_and_legacy_routes(tmp_path: Path):
 
     more = bot.renderer.render_screen("m:more")
     more_labels = [b["text"] for row in more.reply_markup["inline_keyboard"] for b in row]
-    assert "🧪 Paper stratejiler" in more_labels
+    assert "🧪 Stratejiler" in more_labels
     assert not any("Gölge" in label for label in more_labels)
     strategy = bot.renderer.render_screen("m:str")
-    assert "32 Paper Stratejisi" in strategy.text
-    assert "Paper stratejiler" in strategy.text and strategy.media_bytes is None
+    assert "32 strateji" in strategy.text
+    assert "Stratejiler" in strategy.text and strategy.media_bytes is None
 
     found = []
     for page in range(1, 5):
@@ -371,7 +374,7 @@ def test_production_single_tier_strategy_ui_and_legacy_routes(tmp_path: Path):
     assert "artık desteklenmiyor" in legacy_pref.toast.lower()
     assert bot.state.get_prefs() == prefs_before
     notif = bot.renderer.render_screen("m:notif")
-    assert "32 paper stratejiyi" in notif.text.lower()
+    assert "sistem genelinde kapalı" in notif.text
     assert "Günlük özet" not in notif.text and "Haftalık özet" not in notif.text
 
 

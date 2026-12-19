@@ -222,14 +222,14 @@ def test_v3_no_pre_boxes_live_portfolio_pnl_position_detail_and_limits(tmp_path:
 
     # 3) ML1: '< 0,50' HTML içinde '&lt; 0,50' olarak kaçırılmalı
     bot.process_updates([_cb(3, "m:ai", ts)])
-    ai_cap = _extract_caption_or_text([c for c in tr.calls if c[0] == "editMessageText"][-1][1])
-    assert "&lt; 0,50" in ai_cap
+    ai_cap = bot.renderer.render_screen("m:ai").fallback_text
+    assert ai_cap and "&lt; 0,50" in ai_cap
 
     # 4) Bildirim Tercihleri: geriye dönük çalışır, kesilmiş yazı yok
     bot.process_updates([_cb(4, "m:notif", ts)])
     nt_payload = [c for c in tr.calls if c[0] == "editMessageText"][-1][1]
     btn_texts = [btn["text"] for row in nt_payload["reply_markup"]["inline_keyboard"] for btn in row]
-    assert all("Günlük özet" not in t and "Haftalık özet" not in t for t in btn_texts)
+    assert all("Günlük özet" not in label for label in btn_texts)
     assert all("Sistem uyarısı" not in t for t in btn_texts)
 
     # 5) Sistem Durumu: canlı planlı tarama metni görünmeli (düz HTML editMessageText)
@@ -238,11 +238,12 @@ def test_v3_no_pre_boxes_live_portfolio_pnl_position_detail_and_limits(tmp_path:
     assert "henüz etkinleştirilmedi" not in sys_cap
     assert "Kripto 4H" in sys_cap
 
-    # 6) Standart ekran geçişlerinde multipart upload / editMessageMedia yapılmaz
+    # 6) Liste ve ayar ekranları fotoğraf yüklemeden düzenlenir.
     bot.process_updates([_cb(6, "m:sys", ts)])
     last_method, last_payload, last_files = [c for c in tr.calls if c[0] == "editMessageText"][-1]
     assert last_method == "editMessageText"
     assert last_files is None
+    assert "<b>Sistem</b>" in last_payload["text"]
 
 
 def test_clean_notifications_without_pre_boxes(tmp_path: Path):

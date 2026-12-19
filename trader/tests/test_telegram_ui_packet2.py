@@ -81,7 +81,7 @@ def _cb_update(uid: int, cb_id: str, data: str, cfg: ControlCenterConfig, ts: in
     }
 
 
-def test_more_menu_exposes_all_7_screens_with_preserved_routes(tmp_path: Path):
+def test_more_menu_lists_secondary_screens(tmp_path: Path):
     now = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
     cfg = _cfg(tmp_path)
     snap = ReadOnlySnapshot(generated_at=now, last_scan_at=now)
@@ -89,18 +89,8 @@ def test_more_menu_exposes_all_7_screens_with_preserved_routes(tmp_path: Path):
 
     view = renderer.render_screen("m:more")
     cbs = {b["callback_data"] for b in _flatten_buttons(view.reply_markup)}
-    # Faz 3: m:more'dan mükerrer Performans ve işlevsiz Bildirimler sadeleştirildi;
-    # eski m:notif rotası geriye dönük çalışmaya devam eder.
-    for expected in (
-        "m:str",
-        "m:hist:closed:1",
-        "m:shw:1",
-        "m:ai",
-        "m:sys",
-    ):
-        assert expected in cbs
-    assert "m:perf:all" not in cbs
-    assert "m:notif" not in cbs
+    assert cbs == {"m:hist:closed:1", "m:str", "m:ai", "m:notif", "m:sys", "m:home"}
+    assert view.media_bytes is None
 
 
 def test_performance_period_switch_empty_data_legacy_button_and_text_chart_transition(tmp_path: Path):
@@ -130,51 +120,36 @@ def test_performance_period_switch_empty_data_legacy_button_and_text_chart_trans
     bot = ControlCenterBot(cfg, http_post=tr, now_fn=lambda: now, snapshot_fn=lambda: snap)
     ts = int(now.timestamp())
 
-    # 1) Tüm dönem: metin öncelikli, dönem/veri aralığı/kapanan işlem/Net R önde, grafik butonla
     v_all = bot.renderer.render_screen("m:perf:all")
-    assert v_all.media_bytes is None  # Faz 3: düz HTML
-    assert "Dönem: Tüm dönem" in v_all.text
-    assert "Veri aralığı:" in v_all.text
-    assert "Kapanan işlem: <b>3</b>" in v_all.text
-    assert "Net R: <b>+2,90 R</b>" in v_all.text
-    all_btns = _flatten_buttons(v_all.reply_markup)
-    assert any(b["callback_data"] == "a:chart:perf:all" for b in all_btns)
+    assert v_all.media_filename == "performans_all.png"
+    assert "Net R:" not in v_all.text
+    assert v_all.fallback_text and "+2,90 R" in v_all.fallback_text
+    assert all(not b["callback_data"].startswith("a:chart:perf") for b in _flatten_buttons(v_all.reply_markup))
 
-    # 2) Dönem değişimi -> Haftalık (2 işlem, +1,30 R)
-    v_week = bot.renderer.render_screen("m:perf:week")
-    assert "Dönem: Haftalık" in v_week.text
-    assert "Kapanan işlem: <b>2</b>" in v_week.text
-    assert "Net R: <b>+1,30 R</b>" in v_week.text
-    week_btns = _flatten_buttons(v_week.reply_markup)
-    assert any(b["callback_data"] == "a:chart:perf:week" for b in week_btns)
-
-    # 3) Metin -> Grafik geçişi (seçili dönem: Haftalık) ve grafikten tekrar Haftalık metnine dönüş butonu
-    bot.process_updates([_cb_update(1, "cb-w", "a:chart:perf:week", cfg, ts)])
-    photo_calls = [c for c in tr.calls if c[0] == "sendPhoto"]
-    assert len(photo_calls) == 1
-    _, payload, files = photo_calls[0]
-    assert "Haftalık" in payload["caption"]
-    assert "n=2" in payload["caption"]
-    assert files["photo"][0] == "performans_week_r_egrisi.png"
+    # Aynı fotoğraf mesajında dönem değişir.
+    week = _cb_update(1, "cb-w", "m:perf:week", cfg, ts)
+    week["callback_query"]["message"]["photo"] = [{"file_id": "old"}]
+    bot.process_updates([week])
+    _, payload, files = next(c for c in tr.calls if c[0] == "editMessageMedia")
+    assert payload["message_id"] == 42
+    assert files["photo"][0] == "performans_week.png"
     assert files["photo"][1].startswith(b"\x89PNG")
-    # Grafik mesajında seçili döneme geri dönüş butonu bulunur
-    chart_kb = payload["reply_markup"]["inline_keyboard"]
-    assert chart_kb[0][0]["callback_data"] == "m:perf:week"
+    assert not any(c[0] == "sendPhoto" for c in tr.calls)
 
-    # 4) Boş dönem (Günlük): 0 işlem, Net R Veri yok; grafik butonu fotoğraf göndermez, toast ile bildirir
-    v_day = bot.renderer.render_screen("m:perf:day")
-    assert "Dönem: Günlük" in v_day.text
-    assert "Kapanan işlem: <b>0</b>" in v_day.text
-    assert "Net R: <b>Veri yok</b>" in v_day.text
-    bot.process_updates([_cb_update(2, "cb-d", "a:chart:perf:day", cfg, ts)])
-    assert len([c for c in tr.calls if c[0] == "sendPhoto"]) == 1  # Yeni fotoğraf gönderilmedi
-    ans = [c for c in tr.calls if c[0] == "answerCallbackQuery"][-1]
-    assert "kapanan işlem yok" in ans[1]["text"].lower()
+    # Boş döneme geçiş mevcut kartı bir metin ekranıyla değiştirir.
+    day = _cb_update(2, "cb-d", "m:perf:day", cfg, ts)
+    day["callback_query"]["message"]["photo"] = [{"file_id": "week"}]
+    bot.process_updates([day])
+    sent = next(c for c in tr.calls if c[0] == "sendMessage")
+    assert "Bu dönemde kapanan işlem yok." in sent[1]["text"]
+    deleted = next(c for c in tr.calls if c[0] == "deleteMessage")
+    assert deleted[1]["message_id"] == 42
+    assert tr.calls.index(sent) < tr.calls.index(deleted)
 
     # 5) Eski buton (a:chart:perf, dönem parametresiz) hâlâ çalışır ve Tüm dönem grafiğini gönderir
     bot.process_updates([_cb_update(3, "cb-old", "a:chart:perf", cfg, ts)])
     photo_calls = [c for c in tr.calls if c[0] == "sendPhoto"]
-    assert len(photo_calls) == 2
+    assert len(photo_calls) == 1
     assert photo_calls[-1][2]["photo"][0] == "performans_r_egrisi.png"
     assert "Tüm dönem" in photo_calls[-1][1]["caption"]
 
@@ -230,14 +205,20 @@ def test_history_and_strategies_3_per_page_old_buttons_and_preserved_return(tmp_
 
     # Geçmiş: 3 kayıt/sayfa, sekme ve sayfa korunur
     h1 = renderer.render_screen("m:hist:closed:1")
-    assert "Sayfa 1/2" in h1.text
+    assert any(b["text"] == "1 / 2" for b in _flatten_buttons(h1.reply_markup))
     assert "SYM1" in h1.text and "SYM3" in h1.text and "SYM4" not in h1.text
     h_skip2 = renderer.render_screen("m:hist:skipped:2")
-    assert "Atlanan sinyaller · Sayfa 2/2" in h_skip2.text
+    assert any(b["text"] == "2 / 2" for b in _flatten_buttons(h_skip2.reply_markup))
     assert "SKIP4" in h_skip2.text and "SKIP1" not in h_skip2.text
     assert any(b["callback_data"] == "m:hist:skipped:1" for b in _flatten_buttons(h_skip2.reply_markup))
 
-    # Ana Stratejiler: 8 kayıt/sayfa, sayfa 2'den detaya gidip dönünce sayfa 2 korunur
+    # Geçmiş içinde sekme ve sayfa değişse de gelinen Portföy filtresi korunur.
+    h_filtered = renderer.render_screen("m:hist:skipped:2:pf:bist:2")
+    filtered_callbacks = _all_callbacks(h_filtered.reply_markup)
+    assert "m:pf:bist:2" in filtered_callbacks
+    assert "m:hist:closed:1:pf:bist:2" in filtered_callbacks
+
+    # Ana Stratejiler: 3 kayıt/sayfa, sayfa 2'den detaya gidip dönünce sayfa 2 korunur
     st_p1 = renderer.render_screen("m:str:main:1")
     st_p1_btns = [b for b in _flatten_buttons(st_p1.reply_markup) if b["callback_data"].startswith("m:strd:")]
     assert len(st_p1_btns) == 8
@@ -251,7 +232,7 @@ def test_history_and_strategies_3_per_page_old_buttons_and_preserved_return(tmp_
 
     # Strateji detayı: 3 işlem/sayfa, geri dönüş m:str:main:2
     det1 = renderer.render_screen(c14_cb)
-    assert "Sayfa 1/2" in det1.text
+    assert any(b["text"] == "1 / 2" for b in _flatten_buttons(det1.reply_markup))
     assert "TR3" in det1.text and "TR4" not in det1.text
     assert any(b["callback_data"] == "m:str:main:2" for b in _flatten_buttons(det1.reply_markup))
     assert any(b["callback_data"] == "m:strd:main:C14:2:2" for b in _flatten_buttons(det1.reply_markup))
@@ -334,21 +315,21 @@ def test_ml1_notifications_and_system_screens_and_missing_data_veri_yok(tmp_path
     renderer = MenuRenderer(cfg, state, lambda: snap_full)
 
     ai_v = renderer.render_screen("m:ai")
-    assert "Sıralama puanı: <b>n=48" in ai_v.text
-    assert "Örneklem sayısı: <b>Eğitim 1.240 · Puanlı kapanış 19</b>" in ai_v.text
-    assert "kazanma olasılığı değildir" in ai_v.text.lower()
+    assert "Sıralama puanı dağılımı: n=48" in ai_v.text
+    assert "Eğitim: <b>1.240</b> · Puanlı kapanış: <b>19</b>" in ai_v.text
+    assert ai_v.media_bytes is not None
+    assert "0,60+" not in ai_v.text
 
     notif_v = renderer.render_screen("m:notif")
-    assert "Yeni sinyal: <b>Kapalı (gönderim kapalı)</b>" in notif_v.text
-    assert "Günlük özet" not in notif_v.text
-    assert "Haftalık özet" not in notif_v.text
+    assert "sistem genelinde kapalı" in notif_v.text
+    assert not any(b["callback_data"].startswith("a:nt:") for b in _flatten_buttons(notif_v.reply_markup))
     toggled = renderer.render_screen("a:nt:daily_summary")
     assert "artık desteklenmiyor" in toggled.toast.lower()
 
     sys_v = renderer.render_screen("m:sys")
     assert "Son başarılı veri:" in sys_v.text
     assert "Son tarama denemesi:" in sys_v.text
-    assert "Geciken veri: <b>BIST" in sys_v.text
+    assert "m:mkt" in _all_callbacks(sys_v.reply_markup)
 
     # 2) Boş / eksik kaynaklı veri: tüm bilinmeyen alanlarda "Veri yok"
     snap_empty = ReadOnlySnapshot(
@@ -365,16 +346,12 @@ def test_ml1_notifications_and_system_screens_and_missing_data_veri_yok(tmp_path
     renderer_empty = MenuRenderer(cfg, state, lambda: snap_empty)
 
     ai_empty = renderer_empty.render_screen("m:ai")
-    assert "Durum: Veri yok" in ai_empty.text
-    assert "Sıralama puanı: <b>Veri yok</b>" in ai_empty.text
-    assert "Örneklem sayısı: <b>Veri yok</b>" in ai_empty.text
-    assert "Kalibrasyon: <b>Veri yok</b>" in ai_empty.text
+    assert "Model verisi yok." in ai_empty.text
+    assert ai_empty.media_bytes is None
 
     sys_empty = renderer_empty.render_screen("m:sys")
     assert "Son başarılı veri: <b>Veri yok</b>" in sys_empty.text
     assert "Son tarama denemesi: <b>Veri yok</b>" in sys_empty.text
-    assert "Geciken veri: <b>Veri yok</b>" in sys_empty.text
-    assert "Kapsam: <b>Kapsam doğrulanamadı</b>" in sys_empty.text
     assert "Sürüm: <b>Veri yok</b>" in sys_empty.text
     assert "Planlı tarama: Planlı tarama doğrulanamadı" in sys_empty.text
 
@@ -422,7 +399,8 @@ def test_strategy_card_chart_preserves_detail_and_list_page_and_legacy_button(tm
 
     det_p2 = bot.renderer.render_screen("m:strd:main:C09:2:2")
     det_cbs = _all_callbacks(det_p2.reply_markup)
-    assert "a:chart:str:main:C09:2:2" in det_cbs
+    assert "a:chart:str:main:C04:2:2" not in det_cbs
+    assert det_p2.media_bytes and det_p2.media_bytes.startswith(b"\x89PNG")
     assert "m:str:main:2" in det_cbs
 
     # 2) Strateji Kartı grafik butonuna bas -> fotoğraf altındaki geri butonu detay 2 ve liste 2'yi korur

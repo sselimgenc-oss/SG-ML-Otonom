@@ -15,7 +15,6 @@ from PIL import Image
 from trader_telegram import charts
 from trader_telegram.bot import (
     ControlCenterBot,
-    MAX_BANNER_FILE_IDS,
     MAX_SEEN_UPDATES,
 )
 from trader_telegram.charts import (
@@ -372,7 +371,7 @@ def test_faz3_plain_html_inline_filter_delmsg_bounded_caches_and_no_engine_impor
     bot = ControlCenterBot(cfg, http_post=tr, now_fn=lambda: now, snapshot_fn=lambda: snap)
 
     # Standart ekranlar düz HTML (media_bytes is None)
-    for route in ("m:home", "m:more", "m:sig:all:1", "m:pf:all:1", "m:perf:all", "m:mkt", "m:str", "m:ai", "m:sys"):
+    for route in ("m:more", "m:sig:all:1", "m:pf:all:1", "m:perf:all", "m:mkt", "m:str", "m:ai", "m:sys"):
         v = bot.renderer.render_screen(route)
         assert v.media_bytes is None, f"Düz HTML olmalıydı: {route}"
 
@@ -380,7 +379,7 @@ def test_faz3_plain_html_inline_filter_delmsg_bounded_caches_and_no_engine_impor
     more_cbs = {b["callback_data"] for row in bot.renderer.render_screen("m:more").reply_markup["inline_keyboard"] for b in row}
     assert "m:str" in more_cbs
     assert "m:perf:all" not in more_cbs
-    assert "m:notif" not in more_cbs
+    assert "m:notif" in more_cbs
 
     # Sinyaller ve Portföy üst satırda tek satır inline piyasa filtresi
     for src in ("sig", "pf"):
@@ -396,7 +395,8 @@ def test_faz3_plain_html_inline_filter_delmsg_bounded_caches_and_no_engine_impor
 
     # Strateji listesi: n, Ort. R, Max DD ve Eleme Panosu (a:chart:rank) butonu
     str_v = bot.renderer.render_screen("m:str")
-    assert "n=35" in str_v.text and "Ort. R" in str_v.text and "Max DD" in str_v.text
+    assert "C01" not in str_v.text
+    assert any("C01 · +6,40 R · 1/35" in b["text"] for row in str_v.reply_markup["inline_keyboard"] for b in row)
     str_cbs = {b["callback_data"] for row in str_v.reply_markup["inline_keyboard"] for b in row}
     assert "a:chart:rank" in str_cbs
 
@@ -428,12 +428,6 @@ def test_faz3_plain_html_inline_filter_delmsg_bounded_caches_and_no_engine_impor
     assert 1000 not in bot._seen_updates
     assert (1000 + MAX_SEEN_UPDATES + 249) in bot._seen_updates
 
-    # _banner_file_ids üst sınırı (MAX_BANNER_FILE_IDS)
-    for i in range(MAX_BANNER_FILE_IDS + 40):
-        bot._cache_photo_file_id(f"k:{i}", {"photo": [{"file_id": f"fid_{i}"}]})
-    assert len(bot._banner_file_ids) == MAX_BANNER_FILE_IDS
-    assert "k:0" not in bot._banner_file_ids
-    assert f"k:{MAX_BANNER_FILE_IDS + 39}" in bot._banner_file_ids
 
     # Kırmızı çizgi: trader_telegram hiçbir dosyasında trader_engine import etmez
     tg_dir = REPO_TRADER / "src" / "trader_telegram"

@@ -80,13 +80,13 @@ def test_home_menu_2x2_plus_other_refresh_no_net_r_and_separate_counts(tmp_path:
     assert kb[2][1]["callback_data"] == "a:ref:m:home"
 
     # Açık işlem (4) ve benzersiz enstrüman (2) ayrı gösterilir
-    assert "Açık işlem: <b>4</b>" in view.text
-    assert "Benzersiz enstrüman: <b>2</b>" in view.text
+    assert "açık işlem" not in view.text.lower()
+    assert view.fallback_text and "<b>4</b> açık işlem · 2 enstrüman" in view.fallback_text
     # Ana menüye toplam Net R eklenmez
     assert "9,42" not in view.text
     assert "9.42" not in view.text
     assert "Net R" not in view.text
-    assert view.media_bytes is None  # Faz 3: Özet ekranı düz HTML
+    assert view.media_bytes and view.media_bytes.startswith(b"\x89PNG")
 
 
 def test_empty_signal_and_portfolio_lists(tmp_path: Path):
@@ -107,7 +107,6 @@ def test_empty_signal_and_portfolio_lists(tmp_path: Path):
 
     pf_view = router.render_screen("m:pf:us:1")
     assert "Açık işlem yok" in pf_view.text
-    assert "0 açık işlem · 0 benzersiz enstrüman" in pf_view.text
     assert "ABD" in pf_view.text
     assert "toplam risk" not in pf_view.text.lower()
 
@@ -391,11 +390,11 @@ def test_markets_delayed_prioritized_first_separate_fields_and_ondemand_chart(tm
     assert mkt_cbs == ["m:mkt:bist", "m:mkt:commodity", "m:mkt:crypto", "m:mkt:us"]
 
     # Taze/hedef, son kapanmış mum ve son tarama denemesi ayrı alanlarda görünür
-    assert "Taze: <b>0/30</b>" in view.text
-    assert "Taze: <b>1/9</b>" in view.text
-    assert "Mum:" in view.text
-    assert "Deneme:" in view.text
+    assert "<b>0/30</b>" in view.text
+    assert "<b>1/9</b>" in view.text
+    assert "Mum:" not in view.text
+    assert "Deneme:" not in view.text
 
-    # Grafik isteğe bağlı açılır (otomatik piyasa kartı değil, a:chart:mkt butonu var)
-    assert any(b["callback_data"] in ("a:chart:mktcontrib", "a:chart:mkt") for b in btns)
-    assert view.media_filename != "piyasalar.png"
+    # Piyasa özeti tek metin ekranında gösterilir.
+    assert all(b["callback_data"] != "a:chart:mkt" for b in btns)
+    assert view.media_bytes is None

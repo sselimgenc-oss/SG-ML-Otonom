@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import io
 import math
+import re
 import struct
 import zlib
 from collections.abc import Mapping, Sequence
@@ -23,25 +24,23 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-# Koyu lacivert / turkuaz görsel sistem renkleri
-BG_TOP = (16, 54, 72)            # #103648
-BG_BOTTOM = (15, 33, 54)         # #0F2136
-BG_CARD = (26, 44, 61)           # #1A2C3D
-BG_TILE = (24, 52, 72)           # #183448
-BORDER = (52, 83, 100)           # #345364
-GRID_LINE = (38, 62, 84)         # #263E54
-ZERO_LINE = (112, 148, 178)      # #7094B2
-PEAK_LINE = (138, 172, 198)      # #8AACC6 (high-water mark)
-BAR_TRACK = (46, 68, 92)         # #2E445C
-TEXT_MAIN = (243, 248, 255)      # #F3F8FF
-TEXT_MUTED = (182, 203, 221)     # #B6CBDD
-ACCENT_TEAL = (100, 224, 205)    # #64E0CD
-BRAND_TEAL = (135, 236, 219)     # #87ECDB
-PROFIT_GREEN = (52, 211, 153)    # #34D399
-PROFIT_MUTED = (62, 134, 118)    # #3E8676 (n < 30 soluk yeşil)
-LOSS_CORAL = (255, 138, 128)     # #FF8A80
-LOSS_MUTED = (164, 98, 104)      # #A46268 (n < 30 soluk kırmızı)
-WARN_AMBER = (239, 188, 105)     # #EFBC69
+# Telegram kart paleti
+BG_BOTTOM = (17, 22, 30)
+BG_CARD = (25, 34, 46)
+BG_TILE = (31, 43, 59)
+BORDER = (52, 66, 84)
+GRID_LINE = (48, 62, 78)
+ZERO_LINE = (126, 148, 170)
+BAR_TRACK = (52, 67, 86)
+TEXT_MAIN = (242, 246, 252)
+TEXT_MUTED = (177, 194, 212)
+ACCENT_TEAL = BRAND_TEAL = (157, 199, 255)
+PROFIT_GREEN = (114, 223, 177)
+LOSS_CORAL = (255, 171, 166)
+WARN_AMBER = (255, 202, 131)
+PEAK_LINE = (138, 172, 198)
+PROFIT_MUTED = (62, 134, 118)
+LOSS_MUTED = (164, 98, 104)
 DD_RED = (244, 114, 114)         # #F47272
 
 MIN_SAMPLE_WARN = 30
@@ -246,20 +245,8 @@ def _png_bytes(img: Any) -> bytes:
     return buf.getvalue()
 
 
-def _make_gradient_canvas(width: int, height: int) -> Any:
-    """#103648 -> #0F2136 yumuşak koyu lacivert geçişli tuval üretir."""
-    img = Image.new("RGB", (width, height), BG_BOTTOM)
-    draw = ImageDraw.Draw(img)
-    r0, g0, b0 = BG_TOP
-    r1, g1, b1 = BG_BOTTOM
-    denom = max(1, height - 1)
-    for y in range(height):
-        t = min(1.0, (y / denom) * 1.15)
-        r = int(r0 + (r1 - r0) * t)
-        g = int(g0 + (g1 - g0) * t)
-        b = int(b0 + (b1 - b0) * t)
-        draw.line((0, y, width, y), fill=(r, g, b))
-    return img
+def _make_canvas(width: int, height: int) -> Any:
+    return Image.new("RGB", (width, height), BG_BOTTOM)
 
 
 def _draw_brand_bar(draw: Any, width: int, title: str, mode_badge: str = "SANAL İŞLEM") -> None:
@@ -702,34 +689,10 @@ def _draw_curve_and_drawdown_panel(
 
     f_hdr = _load_ttf_font("bold", 26)
     f_axis = _load_ttf_font("bold", 24)
-    f_pill = _load_ttf_font("bold", 25)
 
     line_col = PROFIT_GREEN if cum[-1] > 0.0 else (LOSS_CORAL if cum[-1] < 0.0 else ACCENT_TEAL)
 
-    # Panel üst başlığı + Son değer rozeti
-    last_lbl = f"Son: {_fmt_tr_num(cum[-1], 2, signed=True)} R"
-    pw_txt = _text_width(draw, last_lbl, f_pill)
-    ph_txt = _text_height(draw, last_lbl, f_pill)
-    pill_x1 = x1 - 20
-    pill_x0 = pill_x1 - pw_txt - 26
-    pill_y0 = y0 + 12
-    pill_y1 = pill_y0 + ph_txt + 16
-    draw.rounded_rectangle(
-        (pill_x0, pill_y0, pill_x1, pill_y1),
-        radius=12,
-        fill=BG_TILE,
-        outline=line_col,
-        width=2,
-    )
-    draw.text((pill_x0 + 13, pill_y0 + 7), last_lbl, fill=line_col, font=f_pill)
-
-    hdr_max_w = max(100, pill_x0 - (x0 + 22) - 14)
-    draw.text(
-        (x0 + 22, y0 + 18),
-        _fit_text(draw, "Kümülatif R ve Zirveden Düşüş (DD)", f_hdr, hdr_max_w),
-        fill=TEXT_MAIN,
-        font=f_hdr,
-    )
+    draw.text((x0 + 22, y0 + 18), "Kümülatif R ve Zirveden Düşüş", fill=TEXT_MAIN, font=f_hdr)
 
     # Çizim alanı: üst %65 eğri, arada 20px boşluk, alt %35 drawdown
     pad_l, pad_r = 140, 28
@@ -893,75 +856,34 @@ def render_performance_card_png(
         total_available=total_available,
     )
 
-    has_curve = len(vals) >= 1
-    trunc_txt = meta["truncation_text"]
-    trunc_h = 58 if trunc_txt else 0
-    curve_h = 490 if has_curve else 156
-    height = 286 + trunc_h + curve_h + 24
-
-    img = _make_gradient_canvas(width, height)
+    truncation = meta["truncation_text"]
+    plot_top = 270
+    height = plot_top + (490 if vals else 156) + (55 if truncation else 0) + 24
+    img = _make_canvas(width, height)
     draw = ImageDraw.Draw(img)
+    _draw_brand_bar(draw, width, title, mode_badge)
 
-    _draw_brand_bar(draw, width, f"{title or 'Performans'} · {meta['period_label']}", mode_badge)
+    scope_font = _load_ttf_font("regular", 35)
+    draw.text((40, 86), _fit_text(draw, meta["scope_text"], scope_font, width - 80),
+              fill=TEXT_MUTED, font=scope_font)
+    if meta["n"]:
+        draw.text((40, 132), meta["date_range_text"], fill=TEXT_MUTED, font=scope_font)
+    total = meta["total_r"]
+    result_color = PROFIT_GREEN if total and total > 0 else LOSS_CORAL if total and total < 0 else TEXT_MAIN
+    draw.text((40, 198), "Net R", fill=TEXT_MUTED, font=_load_ttf_font("bold", 39))
+    hero_font = _load_ttf_font("bold", 70)
+    draw.text((199, 173), _fit_text(draw, meta["hero_text"], hero_font, width - 239),
+              fill=result_color, font=hero_font)
 
-    f_scope = _load_ttf_font("bold", 26)
-    f_sub = _load_ttf_font("regular", 24)
-    scope_line = _fit_text(draw, f"{meta['date_range_text']} · {meta['scope_text']}", f_scope, width - 72)
-    draw.text((36, 78), scope_line, fill=TEXT_MAIN, font=f_scope)
-    draw.text((36, 114), _fit_text(draw, meta["unit_note"], f_sub, width - 72), fill=TEXT_MUTED, font=f_sub)
-
-    _draw_kpi_strip(
-        draw,
-        36,
-        156,
-        width - 36,
-        262,
-        net_r=meta["total_r"],
-        avg_r=meta["avg_r"],
-        max_dd_r=meta["max_dd_r"],
-        n=int(meta["n"]),
-    )
-
-    y_cursor = 278
-    if trunc_txt:
-        draw.rounded_rectangle(
-            (36, y_cursor, width - 36, y_cursor + 46),
-            radius=12,
-            fill=BG_TILE,
-            outline=WARN_AMBER,
-            width=2,
-        )
-        f_warn = _load_ttf_font("bold", 24)
-        draw.text((52, y_cursor + 9), _fit_text(draw, trunc_txt, f_warn, width - 104), fill=WARN_AMBER, font=f_warn)
-        y_cursor += trunc_h
-
-    if has_curve:
-        _draw_curve_and_drawdown_panel(img, (36, y_cursor, width - 36, height - 24), vals)
+    if truncation:
+        warn_font = _load_ttf_font("bold", 28)
+        draw.text((40, plot_top), _fit_text(draw, truncation, warn_font, width - 80), fill=WARN_AMBER, font=warn_font)
+        plot_top += 55
+    if vals:
+        _draw_curve_and_drawdown_panel(img, (40, plot_top, width - 40, height - 24), vals)
     else:
-        draw.rounded_rectangle(
-            (36, y_cursor, width - 36, height - 24),
-            radius=18,
-            fill=BG_CARD,
-            outline=BORDER,
-            width=2,
-        )
-        f_empty = _load_ttf_font("bold", 28)
-        f_empty_sub = _load_ttf_font("regular", 24)
-        draw.text(
-            (60, y_cursor + 34),
-            _fit_text(draw, "Bu dönem için kapanan işlem verisi yok", f_empty, width - 120),
-            fill=TEXT_MAIN,
-            font=f_empty,
-        )
-        draw.text(
-            (60, y_cursor + 82),
-            _fit_text(draw, "Kümülatif R ve drawdown eğrisi ilk kapanan işlemle çizilir.", f_empty_sub, width - 120),
-            fill=TEXT_MUTED,
-            font=f_empty_sub,
-        )
-
-    draw = ImageDraw.Draw(img)
-    draw.line((0, height - 2, width, height - 2), fill=BORDER, width=2)
+        draw.text((40, plot_top + 32), "Grafik için kapanış kaydı yok",
+                  fill=TEXT_MUTED, font=_load_ttf_font("regular", 36))
     return _png_bytes(img)
 
 
@@ -985,6 +907,16 @@ def _extract_strategy_r_series(det: Mapping[str, Any]) -> list[float]:
         if fv is not None:
             out.append(fv)
     return out
+
+
+def render_strategy_curve_png(det: Mapping[str, Any], *, mode_badge: str) -> bytes | None:
+    values = _extract_strategy_r_series(det)
+    if len(values) < 2 or not _can_render_png():
+        return None
+    img = _make_canvas(960, 570)
+    _draw_brand_bar(ImageDraw.Draw(img), 960, "Strateji performansı", mode_badge)
+    _draw_curve_and_drawdown_panel(img, (40, 90, 920, 544), values)
+    return _png_bytes(img)
 
 
 def render_strategy_card_png(
@@ -1033,7 +965,7 @@ def render_strategy_card_png(
     curve_h = 490 if has_curve else 156
     height = 286 + curve_h + 24
 
-    img = _make_gradient_canvas(width, height)
+    img = _make_canvas(width, height)
     draw = ImageDraw.Draw(img)
     _draw_brand_bar(draw, width, f"{sid} · {tier_name}", mode_badge)
 
@@ -1170,7 +1102,7 @@ def render_strategy_ranking_png(
     rows_total_h = sum(sep_h if r is None else row_h for r in display_rows)
     height = header_h + rows_total_h + footer_h + 24
 
-    img = _make_gradient_canvas(width, height)
+    img = _make_canvas(width, height)
     draw = ImageDraw.Draw(img)
     _draw_brand_bar(draw, width, "Eleme Panosu · Strateji Sıralaması", mode_badge)
 
@@ -1353,7 +1285,7 @@ def render_market_contribution_png(
     top_y = 148
     height = top_y + len(rows_data) * card_h + (len(rows_data) - 1) * gap_y + 68
 
-    img = _make_gradient_canvas(width, height)
+    img = _make_canvas(width, height)
     draw = ImageDraw.Draw(img)
     _draw_brand_bar(draw, width, f"4 Piyasa Katkısı · {period_label}", mode_badge)
 
@@ -1500,7 +1432,7 @@ def render_header_banner_png(
     cache_key = (title, mode_badge)
     if cache_key in _BANNER_CACHE:
         return _BANNER_CACHE[cache_key]
-    img = _make_gradient_canvas(width, height)
+    img = _make_canvas(width, height)
     draw = ImageDraw.Draw(img)
     _draw_brand_bar(draw, width, title[:28], mode_badge[:18])
     draw.line((0, height - 2, width, height - 2), fill=BORDER, width=2)
@@ -1524,100 +1456,80 @@ def render_home_card_png(
     delayed_markets_note: str | None = None,
     width: int = 960,
     height: int = 410,
+    order_status: str | None = None,
 ) -> bytes | None:
-    """Geriye dönük uyumluluk için ana menü kartı (üretim ana menüsü düz HTML kullanır)."""
-    _ = (closed_count, net_r, period_label)
+    """Özet kartı. Piyasa tazeliği sohbet açıklamasında gösterilir."""
     if not _can_render_png():
         return None
-    img = _make_gradient_canvas(width, height)
+
+    img = _make_canvas(width, height)
     draw = ImageDraw.Draw(img)
-    _draw_brand_bar(draw, width, "SG-ML-Otonom", mode_badge)
+    _draw_brand_bar(draw, width, "Özet", mode_badge)
 
-    uniq_count = unique_instruments_count if isinstance(unique_instruments_count, int) else open_count
-    gap = 20
-    box_w = (width - 80 - gap) // 2
-    by0, by1 = 92, 248
-    f_lbl = _load_ttf_font("regular", 26)
-    f_num = _load_ttf_font("bold", 62)
-    f_sub = _load_ttf_font("regular", 24)
+    if order_status:
+        draw.text((40, 92), order_status, fill=TEXT_MUTED, font=_load_ttf_font("regular", 36))
 
-    cards = (
-        ("Yeni sinyal", str(signals_count), "Geçerli aktif kayıt"),
-        ("Açık işlem", str(open_count), f"{uniq_count} benzersiz enstrüman"),
-    )
-    for idx, (lbl, val, sub) in enumerate(cards):
-        bx0 = 40 + idx * (box_w + gap)
-        draw.rounded_rectangle((bx0, by0, bx0 + box_w, by1), radius=18, fill=BG_TILE, outline=BORDER, width=1)
-        draw.text((bx0 + 24, by0 + 16), _fit_text(draw, lbl, f_lbl, box_w - 48), fill=TEXT_MUTED, font=f_lbl)
-        draw.text((bx0 + 24, by0 + 48), _fit_text(draw, val, f_num, box_w - 48), fill=TEXT_MAIN, font=f_num)
-        draw.text((bx0 + 24, by0 + 118), _fit_text(draw, sub, f_sub, box_w - 48), fill=ACCENT_TEAL if idx == 1 else TEXT_MUTED, font=f_sub)
-
-    sy0, sy1 = 268, 380
-    draw.rounded_rectangle((40, sy0, width - 40, sy1), radius=18, fill=BG_TILE, outline=BORDER, width=1)
-    f_st_title = _load_ttf_font("bold", 28)
-    f_st_sub = _load_ttf_font("regular", 24)
-    if isinstance(fresh_instruments, int) and isinstance(target_instruments, int) and target_instruments > 0:
-        ratio_txt = f"Piyasa tazeliği: {fresh_instruments}/{target_instruments} enstrüman güncel"
-        has_delay = bool(delayed_markets_note) or fresh_instruments < target_instruments
-        title_col = WARN_AMBER if has_delay else PROFIT_GREEN
-    else:
-        ratio_txt = "Kapsam doğrulanamadı"
-        title_col = WARN_AMBER
-    sub_txt = f"Geciken / eksik: {delayed_markets_note}" if delayed_markets_note else "Gecikmiş piyasa uyarısı yok · Emir kilidi aktif"
-    sub_col = LOSS_CORAL if delayed_markets_note else TEXT_MUTED
-    draw.text((64, sy0 + 20), _fit_text(draw, ratio_txt, f_st_title, width - 128), fill=title_col, font=f_st_title)
-    draw.text((64, sy0 + 62), _fit_text(draw, sub_txt, f_st_sub, width - 128), fill=sub_col, font=f_st_sub)
-    draw.line((0, height - 2, width, height - 2), fill=BORDER, width=2)
+    draw.rounded_rectangle((40, 157, width - 40, height - 36), radius=20, fill=BG_CARD, outline=BORDER)
+    label_font = _load_ttf_font("regular", 40)
+    count_font = _load_ttf_font("bold", 79)
+    unique = unique_instruments_count if isinstance(unique_instruments_count, int) else open_count
+    for x, label, value in (
+        (70, "Aktif sinyal", signals_count),
+        (width // 2 + 18, "Açık işlem", open_count),
+    ):
+        draw.text((x, 177), _fmt_tr_int(value), fill=TEXT_MAIN, font=count_font)
+        draw.text((x, 273), label, fill=TEXT_MUTED, font=label_font)
+    draw.text((width // 2 + 18, 326), f"{unique} enstrüman", fill=TEXT_MUTED, font=_load_ttf_font("regular", 33))
     return _png_bytes(img)
 
 
+# ---------------------------------------------------------------------------
+# 3) Performans Kartı — Hero Net R + Başarı Çubuğu + Gerçek Kümülatif R Eğrisi
+# ---------------------------------------------------------------------------
 def render_ml1_card_png(
     ml1_summary: Mapping[str, Any],
     *,
     width: int = 960,
-    height: int = 440,
+    height: int = 480,
+    mode_badge: str = "SANAL İŞLEM",
 ) -> bytes | None:
-    """Geriye dönük uyumluluk için ML1 kartı (fail-closed, >= 24px font)."""
+    """ML1 puan aralıklarına göre gerçekleşen sonuçlar."""
     if not _can_render_png():
         return None
-    img = _make_gradient_canvas(width, height)
+    img = _make_canvas(width, height)
     draw = ImageDraw.Draw(img)
-    _draw_brand_bar(draw, width, "ML1 · Model puanı", "SANAL İŞLEM")
+    _draw_brand_bar(draw, width, "ML1 · Kalibrasyon", mode_badge)
 
-    status = str(ml1_summary.get("status") or "Veri yok")
-    samples = str(ml1_summary.get("train_samples") or "Veri yok")
-    calib = str(ml1_summary.get("calibration") or "Veri yok")
+    draw.rounded_rectangle((40, 105, width - 40, height - 75), radius=16, fill=BG_CARD, outline=BORDER)
+    f_sec = _load_ttf_font("bold", 34)
+    f_row = _load_ttf_font("bold", 30)
+    f_sub = _load_ttf_font("regular", 29)
+    draw.text((62, 125), "Puan aralığı · Kazanma oranı", fill=TEXT_MAIN, font=f_sec)
 
-    f_lbl = _load_ttf_font("regular", 24)
-    f_val = _load_ttf_font("bold", 26)
-    gap = 16
-    bw = (width - 72 - 2 * gap) // 3
-    cards = (
-        ("Durum", status, PROFIT_GREEN if "Aktif" in status else WARN_AMBER),
-        ("Eğitim örneği", samples, TEXT_MAIN),
-        ("Kalibrasyon", calib, PROFIT_GREEN if "Geçti" in calib else (LOSS_CORAL if "Geçmedi" in calib else TEXT_MUTED)),
-    )
-    for idx, (lbl, val, col) in enumerate(cards):
-        bx0 = 36 + idx * (bw + gap)
-        draw.rounded_rectangle((bx0, 96, bx0 + bw, 196), radius=16, fill=BG_TILE, outline=BORDER, width=2)
-        draw.text((bx0 + 16, 108), _fit_text(draw, lbl, f_lbl, bw - 32), fill=TEXT_MUTED, font=f_lbl)
-        draw.text((bx0 + 16, 144), _fit_text(draw, val, f_val, bw - 32), fill=col, font=f_val)
-
-    draw.rounded_rectangle((36, 214, width - 36, height - 56), radius=16, fill=BG_CARD, outline=BORDER, width=2)
     buckets = list(ml1_summary.get("buckets") or [])
     if not buckets:
         buckets = ["0,60+: Veri yok (n=0)", "0,50–0,60: Veri yok (n=0)", "< 0,50: Veri yok (n=0)"]
-    y_cur = 232
-    for b_line in buckets[:3]:
-        draw.text((56, y_cur), _fit_text(draw, str(b_line), f_lbl, width - 112), fill=TEXT_MAIN, font=f_lbl)
-        y_cur += 44
 
-    draw.text(
-        (36, height - 42),
-        _fit_text(draw, "Not: ML1 skoru sıralama puanıdır; kazanma olasılığı değildir.", f_lbl, width - 72),
-        fill=TEXT_MUTED,
-        font=f_lbl,
-    )
+    y_cur = 192
+    bar_x0 = 280
+    bar_w = 224
+    for b_line in buckets[:3]:
+        parts = str(b_line).split(":", 1)
+        lbl = parts[0].strip()
+        rest = parts[1].strip() if len(parts) > 1 else ""
+        m_pct = re.search(r"%(\d+(?:[.,]\d+)?)", rest)
+        pct = float(m_pct.group(1).replace(",", ".")) if m_pct else 0.0
+        draw.text((62, y_cur + 4), lbl, fill=TEXT_MAIN, font=f_row)
+        draw.rounded_rectangle((bar_x0, y_cur + 4, bar_x0 + bar_w, y_cur + 28), radius=8, fill=BAR_TRACK)
+        if m_pct and pct > 0:
+            fw = max(14, int(bar_w * min(pct, 100.0) / 100.0))
+            col = PROFIT_GREEN if pct >= 50 else (WARN_AMBER if pct >= 35 else LOSS_CORAL)
+            draw.rounded_rectangle((bar_x0, y_cur + 4, bar_x0 + fw, y_cur + 28), radius=8, fill=col)
+        draw.text((bar_x0 + bar_w + 18, y_cur + 4), rest[:30], fill=TEXT_MUTED, font=f_sub)
+        y_cur += 64
+
+    f_foot = _load_ttf_font("regular", 32)
+    draw.text((40, height - 59), "ML1, sıralama puanıdır.", fill=TEXT_MUTED, font=f_foot)
     draw.line((0, height - 2, width, height - 2), fill=BORDER, width=2)
     return _png_bytes(img)
 

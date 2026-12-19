@@ -107,11 +107,11 @@ def test_markets_screen_shows_closed_bar_fresh_count_and_attempt_separately(tmp_
     overview = router.render_screen("m:mkt")
     assert "30/30" in overview.text
     assert "28/30" in overview.text
-    assert "Mum:" in overview.text
-    assert "Deneme:" in overview.text
+    assert "Mum:" not in overview.text
+    assert "Deneme:" not in overview.text
     # BIST kapanışı 15:10 UTC = 18:10 TSİ, tarama denemesi 15:20 UTC = 18:20 TSİ (ayrı değerler!)
-    assert "18:10" in overview.text
-    assert "18:20" in overview.text
+    assert "18:10" not in overview.text
+    assert "18:20" not in overview.text
 
     # BIST detay ekranında tüm alanlar ayrı satırlarda
     bist_detail = router.render_screen("m:mkt:bist")
@@ -158,7 +158,7 @@ def test_markets_screen_handles_delayed_data_explicitly(tmp_path: Path):
     overview = router.render_screen("m:mkt")
     assert "0/30" in overview.text
     assert "Gecikmiş" in overview.text
-    assert "Doğrulanamadı" in overview.text
+    assert "Güncellik doğrulanamadı" in overview.text
 
     bist_detail = router.render_screen("m:mkt:bist")
     assert "Gecikmiş / eksik veri" in bist_detail.text
@@ -199,12 +199,12 @@ def test_markets_screen_backward_compatible_with_legacy_status_and_flags_unverif
     router = MenuRenderer(cfg, BotStateStore(cfg.state_dir), snapshot_fn=lambda: snap)
     overview = router.render_screen("m:mkt")
     assert "Güncellik doğrulanamadı" in overview.text
-    assert "Mum: Doğrulanamadı" in overview.text
-    assert "18:20" in overview.text  # eski updated_at_utc -> deneme zamanı olarak korunur
+    assert "Mum: Doğrulanamadı" not in overview.text
 
     bist_detail = router.render_screen("m:mkt:bist")
     assert "Güncellik doğrulanamadı" in bist_detail.text
     assert "eski durum dosyası" in bist_detail.text
+    assert "18:20" in bist_detail.text
     assert "Son kapanmış mum" in bist_detail.text
     assert "Doğrulanamadı" in bist_detail.text
 

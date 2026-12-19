@@ -1,4 +1,4 @@
-"""Telegram Kontrol Merkezi long-polling bot çekirdeği (salt-okunur, düz HTML + 3 mobil grafik)."""
+"""Telegram Kontrol Merkezi long-polling bot çekirdeği (salt-okunur, metin ve görsel pano)."""
 from __future__ import annotations
 
 import html
@@ -37,7 +37,6 @@ from .state import BotStateStore
 log = logging.getLogger("trader.telegram.control")
 
 MAX_SEEN_UPDATES = 2000
-MAX_BANNER_FILE_IDS = 128
 
 ALLOWED_TEXT_COMMANDS: dict[str, str] = {
     "/start": "m:home",
@@ -79,8 +78,8 @@ class ControlCenterBot:
         self.renderer = MenuRenderer(cfg, self.state, snapshot_fn=self._snapshot_fn)
         self.notifier = ControlCenterNotifier(cfg, self.client, self.state, now_fn=self.now_fn)
         self._seen_updates: set[int] = set()
+
         self._seen_updates_order: deque[int] = deque()
-        self._banner_file_ids: dict[str, str] = {}
 
     def _remember_update(self, uid: int) -> None:
         if uid in self._seen_updates:
@@ -90,22 +89,6 @@ class ControlCenterBot:
         while len(self._seen_updates_order) > MAX_SEEN_UPDATES:
             oldest = self._seen_updates_order.popleft()
             self._seen_updates.discard(oldest)
-
-    def _cache_photo_file_id(self, cache_key: str | None, res: Any) -> None:
-        if not cache_key or not isinstance(res, Mapping):
-            return
-        photos = res.get("photo")
-        if isinstance(photos, list) and photos:
-            last = photos[-1]
-            if isinstance(last, Mapping):
-                fid = last.get("file_id")
-                if isinstance(fid, str) and fid:
-                    if cache_key in self._banner_file_ids:
-                        self._banner_file_ids.pop(cache_key, None)
-                    elif len(self._banner_file_ids) >= MAX_BANNER_FILE_IDS:
-                        oldest_key = next(iter(self._banner_file_ids))
-                        self._banner_file_ids.pop(oldest_key, None)
-                    self._banner_file_ids[cache_key] = fid
 
     def _delete_message(self, message_id: int) -> bool:
         try:
@@ -121,7 +104,7 @@ class ControlCenterBot:
     def _send_view(self, view: ScreenView) -> None:
         if view.media_bytes:
             try:
-                res = self.client.send_photo(
+                self.client.send_photo(
                     self.cfg.chat_id,
                     view.media_filename,
                     view.media_bytes,
@@ -130,108 +113,60 @@ class ControlCenterBot:
                     parse_mode="HTML",
                     reply_markup=view.reply_markup,
                 )
-                self._cache_photo_file_id(view.media_cache_key, res)
                 return
             except TelegramError:
                 pass
         self.client.send_message(
             self.cfg.chat_id,
-            view.text,
+            view.fallback_text or view.text,
             disable_notification=True,
             reply_markup=view.reply_markup,
             parse_mode="HTML",
         )
 
-    def _edit_view(self, message_id: int, view: ScreenView) -> None:
-        if view.media_bytes:
-            cached_id = self._banner_file_ids.get(view.media_cache_key) if view.media_cache_key else None
+    def _replace_view(self, message_id: int, view: ScreenView) -> None:
+        # Yeni ekran gönderilemezse mevcut pano kullanılabilir kalır.
+        self._send_view(view)
+        payload = {"chat_id": self.cfg.chat_id, "message_id": message_id}
+        if not self._delete_message(message_id):
+            # Telegram eski mesajların silinmesine izin vermeyebilir.
             try:
-                res = self.client.edit_message_media(
+                self.client.call("editMessageReplyMarkup", {**payload, "reply_markup": {"inline_keyboard": []}})
+            except TelegramError as exc:
+                log.warning("Eski pano düğmeleri kaldırılamadı: %s", mask(str(exc), self.cfg.token))
+
+    def _edit_view(self, message_id: int, view: ScreenView, *, has_photo: bool = False) -> None:
+        if has_photo and not view.media_bytes:
+            self._replace_view(message_id, view)
+            return
+        try:
+            if view.media_bytes:
+                self.client.edit_message_media(
                     self.cfg.chat_id,
                     message_id,
                     filename=view.media_filename,
-                    content=None if cached_id else view.media_bytes,
-                    media_file_id=cached_id,
+                    content=view.media_bytes,
                     caption=view.text,
                     reply_markup=view.reply_markup,
                     parse_mode="HTML",
                 )
-                if not cached_id:
-                    self._cache_photo_file_id(view.media_cache_key, res)
-                return
-            except TelegramError as exc:
-                low = str(exc).lower()
-                if "message is not modified" in low:
-                    return
-                if cached_id and ("wrong file identifier" in low or "file_id" in low):
-                    if view.media_cache_key:
-                        self._banner_file_ids.pop(view.media_cache_key, None)
-                    try:
-                        res = self.client.edit_message_media(
-                            self.cfg.chat_id,
-                            message_id,
-                            filename=view.media_filename,
-                            content=view.media_bytes,
-                            caption=view.text,
-                            reply_markup=view.reply_markup,
-                            parse_mode="HTML",
-                        )
-                        self._cache_photo_file_id(view.media_cache_key, res)
-                        return
-                    except TelegramError as exc2:
-                        if "message is not modified" in str(exc2).lower():
-                            return
-                        low = str(exc2).lower()
-                if any(
-                    k in low
-                    for k in (
-                        "there is no media",
-                        "no media",
-                        "can't be edited",
-                        "message to edit not found",
-                        "bad request",
-                    )
-                ):
-                    try:
-                        self.client.edit_message_text(
-                            self.cfg.chat_id,
-                            message_id,
-                            view.text,
-                            reply_markup=view.reply_markup,
-                            parse_mode="HTML",
-                        )
-                        return
-                    except TelegramError as exc3:
-                        if "message is not modified" in str(exc3).lower():
-                            return
-                        self._send_view(view)
-                        return
-                raise
-
-        try:
-            self.client.edit_message_text(
-                self.cfg.chat_id,
-                message_id,
-                view.text,
-                reply_markup=view.reply_markup,
-                parse_mode="HTML",
-            )
-        except TelegramError as exc:
-            low = str(exc).lower()
-            if "message is not modified" in low:
-                return
-            # Eski fotoğraf mesajından basılan butonlarda güvenli düz HTML geçişi
-            if any(
-                k in low
-                for k in (
-                    "no text in the message",
-                    "there is no text",
-                    "can't be edited",
-                    "message to edit not found",
-                    "bad request",
+            else:
+                self.client.edit_message_text(
+                    self.cfg.chat_id,
+                    message_id,
+                    view.text,
+                    reply_markup=view.reply_markup,
+                    parse_mode="HTML",
                 )
+        except TelegramError as exc:
+            description = str(exc).lower()
+            if "message is not modified" in description:
+                return
+            if exc.status == 400 and any(
+                reason in description
+                for reason in ("no media", "no text", "can't be edited", "message to edit not found")
             ):
-                self._send_view(view)
+                self._replace_view(message_id, view)
                 return
             raise
 
@@ -349,7 +284,7 @@ class ControlCenterBot:
             ai_view = self.renderer.render_screen("m:ai")
             self.client.send_message(
                 self.cfg.chat_id,
-                ai_view.text,
+                ai_view.fallback_text or ai_view.text,
                 disable_notification=True,
                 parse_mode="HTML",
                 reply_markup=self._chart_markup("← ML1", "m:ai"),
@@ -542,7 +477,7 @@ class ControlCenterBot:
 
         view = self.renderer.render_screen(data)
         if isinstance(message_id, int) and not isinstance(message_id, bool):
-            self._edit_view(message_id, view)
+            self._edit_view(message_id, view, has_photo=bool(msg.get("photo")))
         if cb_id:
             self.client.answer_callback_query(cb_id, view.toast)
         self.state.append_audit("callback_ok", update_id=uid, route=data)

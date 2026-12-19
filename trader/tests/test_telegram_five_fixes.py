@@ -233,15 +233,11 @@ def test_notifications_strict_boolean_disabled_controls_and_32_strategies(tmp_pa
 
     bot.process_updates([_cb_update(1, "m:notif", ts, cfg=cfg)])
     notif_text, notif_btns = _last_screen_from_transport(tr)
-    btn_labels = [lbl for lbl, _ in notif_btns]
     btn_cbs = [cb for _, cb in notif_btns]
 
     assert "10 Ana" not in notif_text
     assert "Sistem uyarısı" not in notif_text
     assert all("Sistem uyarısı" not in lbl and cb != "a:nt:system_alerts" for lbl, cb in notif_btns)
-    assert "Yeni sinyal: <b>Kapalı (gönderim kapalı)</b>" in notif_text
-    assert "Stop / hedef: <b>Kapalı (gönderim kapalı)</b>" in notif_text
-    assert "Sanal kapanış: <b>Kapalı (gönderim kapalı)</b>" in notif_text
     assert "Yeni sinyal: <b>Açık</b>" not in notif_text
     assert "Stop / hedef: <b>Açık</b>" not in notif_text
     assert "Sanal kapanış: <b>Açık</b>" not in notif_text
@@ -250,13 +246,12 @@ def test_notifications_strict_boolean_disabled_controls_and_32_strategies(tmp_pa
     assert "a:nt:closes" not in btn_cbs
     assert "a:nt:daily_summary" not in btn_cbs
     assert "a:nt:weekly_summary" not in btn_cbs
-    assert all("Günlük özet" not in lbl and "Haftalık özet" not in lbl for lbl in btn_labels)
-    assert "Strateji bildirimleri gönderilmiyor. 32 paper stratejiyi panodan takip edebilirsin." in notif_text
+    assert "Sinyal, stop/hedef ve sanal kapanış bildirimleri sistem genelinde kapalı." in notif_text
 
     # 32 strateji panodan takip edilebilir ve bildirim gönderimi kapalı kalır
     bot.process_updates([_cb_update(2, "m:str", ts, cfg=cfg)])
     str_text, _ = _last_screen_from_transport(tr)
-    assert "32 Paper Stratejisi" in str_text
+    assert "32 strateji" in str_text
     assert "Sayfa 1/4" in str_text
     notif_path.write_text(json.dumps(_sig_rec("OFF-1", "BTCUSDT", ["C16"], now)) + "\n", encoding="utf-8")
     assert bot.notifier.poll_signal_notifications() == 0
@@ -298,8 +293,8 @@ def test_notifications_strict_boolean_disabled_controls_and_32_strategies(tmp_pa
     bot_t = ControlCenterBot(cfg_true, http_post=tr_t, now_fn=lambda: now)
     bot_t.process_updates([_cb_update(10, "m:notif", ts, cfg=cfg_true)])
     t_text, t_btns = _last_screen_from_transport(tr_t)
-    assert "Yeni sinyal: <b>Açık</b>" in t_text
-    assert any(cb == "a:nt:signals" for _, cb in t_btns)
+    assert "Yeni sinyal" not in t_text
+    assert ("Yeni sinyal · Açık", "a:nt:signals") in t_btns
 
 
 # ------------------------------------------------------------------
@@ -553,9 +548,9 @@ def test_history_and_strategy_detail_r_breakdown_and_limited_history(tmp_path: P
 
     bot_r.process_updates([_cb_update(2, "m:strd:main:C10:1:1", ts, cfg=cfg_r)])
     strd_text, _ = _last_screen_from_transport(tr_r)
-    assert "🔴 KAP. <b>LOSSUSDT</b>" in strd_text and "(Kayıp)" in strd_text
-    assert "⚪ KAP. <b>FLATUSDT</b>" in strd_text and "0,00 R (Başabaş)" in strd_text
-    assert "⚪ KAP. <b>MISSUSDT</b>" in strd_text and "R bilinmiyor" in strd_text
+    assert "🔴 <b>LOSSUSDT</b>" in strd_text and "(Kayıp)" in strd_text
+    assert "⚪ <b>FLATUSDT</b>" in strd_text and "0,00 R (Başabaş)" in strd_text
+    assert "⚪ <b>MISSUSDT</b>" in strd_text and "R bilinmiyor" in strd_text
 
     # 5b) Gerçek ledger.sqlite ile sınırlı geçmiş (Performans + Geçmiş + Grafik caption)
     cfg_l = _make_cfg(tmp_path / "ledger_trunc")
@@ -571,7 +566,9 @@ def test_history_and_strategy_detail_r_breakdown_and_limited_history(tmp_path: P
     bot_l = ControlCenterBot(cfg_l, http_post=tr_l, now_fn=lambda: now, snapshot_fn=lambda: snap_l)
     bot_l.process_updates([_cb_update(1, "m:perf:all", ts, cfg=cfg_l)])
     perf_text, _ = _last_screen_from_transport(tr_l)
-    assert "Geçmiş sınırı: son 5 / 8 kapanan işlem gösterilir." in perf_text
+    assert "Geçmiş sınırı" not in perf_text
+    fallback = bot_l.renderer.render_screen("m:perf:all").fallback_text
+    assert fallback and "son 5/8 kayıt gösteriliyor" in fallback
 
     bot_l.process_updates([_cb_update(2, "a:chart:perf:all", ts, cfg=cfg_l)])
     photo_calls = [c for c in tr_l.calls if c[0] == "sendPhoto"]
