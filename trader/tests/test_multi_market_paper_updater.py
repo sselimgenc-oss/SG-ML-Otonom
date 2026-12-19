@@ -755,3 +755,39 @@ def test_legacy_db_interrupted_save_state_still_prevents_reprocess(tmp_path: Pat
     assert res2["eligible_signal_instruments"] == []
     assert tracker_calls[1]["scan_new_signals"] is False
     assert tracker_calls[1]["eligible_signal_instruments"] == set()
+
+
+def test_commodity_ignores_yahoo_synthetic_24h_regular_window_and_uses_cme_close():
+    mod = _load_mod()
+    cals = load_production_calendars(REPO_TRADER / "config" / "calendars")
+    gold = _get_inst("GLOBAL:XAUUSD:SPOT")
+    cal_cme = cals.get(gold.calendar_id, allow_fixture=False)
+
+    now_u = datetime(2026, 12, 18, 22, 18, tzinfo=UTC)
+    ts_17 = int(datetime(2026, 12, 17, 5, 0, tzinfo=UTC).timestamp())
+    ts_18 = int(datetime(2026, 12, 18, 5, 0, tzinfo=UTC).timestamp())
+    meta_yahoo_24h = {
+        "exchangeTimezoneName": "America/New_York",
+        "currentTradingPeriod": {
+            "regular": {
+                "start": int(datetime(2026, 12, 18, 5, 0, tzinfo=UTC).timestamp()),
+                "end": int(datetime(2026, 12, 19, 4, 59, tzinfo=UTC).timestamp()),
+            }
+        },
+    }
+
+    bars, meta = mod.fetch_yahoo_closed_1d_with_meta(
+        gold,
+        now_utc=now_u,
+        calendar_spec=cal_cme,
+        http_get=lambda *a, **k: _yahoo_payload([ts_17, ts_18], [2650.0, 2675.0], meta=meta_yahoo_24h),
+    )
+    assert len(bars) == 2
+    assert bars[-1].open_ts == datetime(2026, 12, 18, 0, 0, tzinfo=UTC)
+    assert bars[-1].close_ts == datetime(2026, 12, 18, 22, 0, tzinfo=UTC)
+
+    exp_d, exp_c = mod.expected_latest_closed_session(
+        gold, now_utc=now_u, meta=meta, calendar_spec=cal_cme
+    )
+    assert exp_d == datetime(2026, 12, 18).date()
+    assert exp_c == datetime(2026, 12, 18, 22, 0, tzinfo=UTC)
