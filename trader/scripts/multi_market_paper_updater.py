@@ -160,7 +160,11 @@ def _load_calendar_for_instrument(
         return None
 
 
-def _extract_provider_regular_period(meta: Mapping[str, Any] | None) -> tuple[datetime, datetime] | None:
+def _extract_provider_regular_period(
+    meta: Mapping[str, Any] | None,
+    *,
+    calendar_spec: MarketCalendarSpec | None = None,
+) -> tuple[datetime, datetime] | None:
     if not isinstance(meta, Mapping):
         return None
     ctp = meta.get("currentTradingPeriod")
@@ -179,6 +183,9 @@ def _extract_provider_regular_period(meta: Mapping[str, Any] | None) -> tuple[da
     except (TypeError, ValueError):
         return None
     if e_i <= s_i:
+        return None
+    # Yahoo Finance emtia vadeli kontratlarinda gercek kapanis yerine ~24 saatlik yapay pencere dondurur; takvim kapanisina dus.
+    if calendar_spec is not None and calendar_spec.market_kind == "commodity" and (e_i - s_i) >= 82800:
         return None
     return datetime.fromtimestamp(s_i, tz=UTC), datetime.fromtimestamp(e_i, tz=UTC)
 
@@ -238,7 +245,7 @@ def resolve_daily_bar_session(
     """
     tz = _resolve_tz(inst, meta, calendar_spec)
     raw_dt = datetime.fromtimestamp(int(ts_raw), tz=UTC)
-    reg_period = _extract_provider_regular_period(meta)
+    reg_period = _extract_provider_regular_period(meta, calendar_spec=calendar_spec)
     in_reg = reg_period is not None and (reg_period[0] <= raw_dt < reg_period[1])
     if raw_dt.hour == 0 and raw_dt.minute == 0 and raw_dt.second == 0 and not in_reg:
         local_date = raw_dt.date()
@@ -274,7 +281,7 @@ def expected_latest_closed_session(
     tz = _resolve_tz(inst, meta, calendar_spec)
     now_local_date = now_u.astimezone(tz).date()
 
-    reg_period = _extract_provider_regular_period(meta)
+    reg_period = _extract_provider_regular_period(meta, calendar_spec=calendar_spec)
     provider_exp: tuple[date, datetime] | None = None
     start_walk_date = now_local_date
     if reg_period is not None:
